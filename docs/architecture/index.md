@@ -64,9 +64,9 @@ providers só via Provider Registry; segredos só via Secrets Manager.
 | `ia-studio.module.automation` | Motor de fluxos/automação orientado a eventos | [`modules/automation/README.md`](../../platform-api/src/modules/automation/README.md) | painel |
 | `ia-studio.module.system` | Settings, versão/atualização, backup, feature flags | [`modules/system/README.md`](../../platform-api/src/modules/system/README.md) | todos; painel |
 | `ia-studio.module.developer` | Ferramentas de desenvolvedor / API keys locais | [`modules/developer/README.md`](../../platform-api/src/modules/developer/README.md) | painel |
-| `ia-studio.module.core` | Usuários, perfis, ACL, autenticação e identidade local | README pendente (ver Lacunas) | todos |
-| `ia-studio.module.dashboards` | Dashboards / leitura de agregações | README pendente (ver Lacunas) | painel |
-| `ia-studio.module.devtools` | Utilitários internos de desenvolvimento | README pendente (ver Lacunas) | — |
+| `ia-studio.module.core` | Identidade e governança locais: usuários, perfis (ACL), auth, convites, settings, feature flags, auditoria, seed | [`modules/core/README.md`](../../platform-api/src/modules/core/README.md) | todos |
+| `ia-studio.module.dashboards` | Visão consolidada read-only (agregações; diretriz 34) | [`modules/dashboards/README.md`](../../platform-api/src/modules/dashboards/README.md) | painel |
+| `ia-studio.module.devtools` | Console do Desenvolvedor (Postman interno, via Integration Manager) | [`modules/devtools/README.md`](../../platform-api/src/modules/devtools/README.md) | painel |
 
 Painel: `platform-admin/` (React 18 + Vite + Tailwind) — superfície única da
 aplicação dedicada (`App.jsx`, `pages/`, `components/`, `context/`, `hooks/`,
@@ -121,8 +121,7 @@ Handoff histórico detalhado (diário longo, pré-RMME): [`docs/ESTADO-e-handoff
 
 ## Lacunas e decisões abertas
 
-- **READMEs de módulo ausentes:** `core`, `dashboards`, `devtools` não têm README; responsabilidade/consumidores a confirmar na leitura do código antes de alterá-los (`desconhecido` é estado válido).
-- **Registros de módulo canônicos** (`docs/architecture/modules/<slug>.md`) não existem; hoje o README de cada módulo faz esse papel. Promoção futura, em plano próprio.
+- **Registros de módulo canônicos** (`docs/architecture/modules/<slug>.md`) não existem; hoje o README de cada módulo faz esse papel. Todos os 10 módulos têm README. Promoção futura, em plano próprio.
 - **Architecture Blueprint** não adotado (`architecture-blueprint` é material do workflow, não instanciado no projeto).
 - **Node não pinado** (`engines.node`/`.nvmrc` ausentes) — runtime do servidor não verificável pelo repo; registrado em [`docs/operations/index.md`](../operations/index.md).
 - **`workflow.agent-validation@1.0.0`** (validação comportamental da Nete) não formalizado; comportamento documentado em `docs/nete-base-comportamento.md` (frente 4 proposta).

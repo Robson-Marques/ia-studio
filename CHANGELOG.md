@@ -1,4 +1,15 @@
 # Changelog
+## [v0.12.70] - 2026-12-03
+### added
+- READMEs de módulo (Studio Workflow — frente 2 da adoção): os três módulos sem documentação viva ganham README, escritos a partir da leitura do código (rotas, permissões, consumidores confirmados — nada inventado):
+  - `platform-api/src/modules/core/README.md` — identidade e governança locais: submódulos `auth`, `users`, `profiles` (ACL), `settings`, `flags`, `invites`, `audit`, `seed`, com rotas e permissões (`CORE_*`, `SYSTEM_MAINTAIN`); ator único local, `SettingsService` como fonte de `system_settings`, seed sincroniza o perfil Administrador no boot.
+  - `platform-api/src/modules/dashboards/README.md` — visão consolidada read-only (diretriz 34): `GET /dashboards/summary`, agrega execuções/WhatsApp/e-mails/saúde de conexões; só agregações, sem logs crus.
+  - `platform-api/src/modules/devtools/README.md` — Console do Desenvolvedor (diretriz 28): `POST /devtools/{execute,sql,http,ai,tool}` com `DEVTOOLS_USE`; tudo via Integration Manager, SQL read-only no provider, HTTP sem injeção de segredo, nada de negócio persistido, mutations auditadas.
+- RMME e change-record atualizados: os 10 módulos agora têm README; lacuna de READMEs ausentes removida; `record.adocao-studio-workflow` com frentes 1, 2 e 3 concluídas e a 4 (`agent-validation`) como próxima (plano próprio).
+
+### note
+- Frente só de documentação: sem código, schema, ACL ou runtime. Verificação: 0 links quebrados. Restam como frente 4 a validação comportamental da Nete (`agent-validation`) e, como lacunas registradas no RMME, o Node não pinado, o Blueprint não adotado e o enxugamento do `ESTADO-e-handoff.md`.
+
 ## [v0.12.69] - 2026-12-03
 ### added
 - Contrato operacional canônico (Studio Workflow 4.2.1 — `workflow.software-delivery-contract@1.0.0`): frente 2 da adoção do Studio Workflow (a frente 3 da ordem combinada). Cria `docs/operations/index.md` — índice operacional que instancia o contrato de software instalável/atualizável/conferível, declarando o mínimo e apontando as fontes autoritativas (não duplica):

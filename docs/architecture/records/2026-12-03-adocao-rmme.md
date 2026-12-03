@@ -23,8 +23,8 @@ executadas em ordem, uma por vez, com checkpoint.
 |---|---|---|
 | 1 — Memória estrutural (`structural-documentation`) | RMME `docs/architecture/index.md` + `records/` + protocolo de leitura | **concluída** |
 | 3 — Contrato operacional (`software-delivery-contract`) | Índice operacional `docs/operations/index.md` | **concluída** |
-| 2 — READMEs de módulo ausentes | `core`, `dashboards`, `devtools` | pendente (próxima) |
-| 4 — Validação comportamental (`agent-validation`) | scorecard/cenários da Nete | pendente (plano próprio) |
+| 2 — READMEs de módulo ausentes | `core`, `dashboards`, `devtools` | **concluída** |
+| 4 — Validação comportamental (`agent-validation`) | scorecard/cenários da Nete | pendente (próxima — plano próprio) |
 
 ## Escopo (concluído)
 
@@ -46,7 +46,7 @@ executadas em ordem, uma por vez, com checkpoint.
 
 ## Arquivos tocados
 
-- **Criados:** `docs/architecture/index.md`, `docs/architecture/records/2026-12-03-adocao-rmme.md`, `docs/operations/index.md`.
+- **Criados:** `docs/architecture/index.md`, `docs/architecture/records/2026-12-03-adocao-rmme.md`, `docs/operations/index.md`, `platform-api/src/modules/core/README.md`, `platform-api/src/modules/dashboards/README.md`, `platform-api/src/modules/devtools/README.md`.
 - **Fontes apontadas (não alteradas):** `CLAUDE.md`, `docs/diretrizes-arquiteturais.md`,
   `docs/architecture-baseline.md`, `docs/base-replicavel.md`, `docs/deploy-e-versionamento.md`,
   `docs/operations/newnet-production.md`, `docs/divida-tecnica.md`, READMEs de módulo,
@@ -77,7 +77,7 @@ executadas em ordem, uma por vez, com checkpoint.
 - **Risco:** baixo (documentação); link quebrado é lacuna de documentação, não falha de runtime.
 - **Lacunas (no RMME):** Node não pinado; READMEs de `core`/`dashboards`/`devtools`; Blueprint não adotado; `agent-validation` não formalizado; `ESTADO-e-handoff.md` a enxugar.
 - **Rollback:** remover os arquivos criados (sem efeito colateral).
-- **Próxima ação:** frente 2 — criar os READMEs de `core`, `dashboards` e `devtools` (exige ler o código desses módulos para não inventar responsabilidade/consumidores).
+- **Próxima ação:** frente 4 — `agent-validation` (validação comportamental da Nete), em plano próprio por ser a maior. Frente 2 (READMEs) concluída: `core`/`dashboards`/`devtools` documentados a partir da leitura do código (rotas, permissões, consumidores confirmados).
 
 ## Links
 
