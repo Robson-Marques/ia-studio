@@ -1,4 +1,14 @@
 # Changelog
+## [v0.12.69] - 2026-12-03
+### added
+- Contrato operacional canônico (Studio Workflow 4.2.1 — `workflow.software-delivery-contract@1.0.0`): frente 2 da adoção do Studio Workflow (a frente 3 da ordem combinada). Cria `docs/operations/index.md` — índice operacional que instancia o contrato de software instalável/atualizável/conferível, declarando o mínimo e apontando as fontes autoritativas (não duplica):
+  - separação código/infraestrutura/ambiente; stack e versões; dependências de sistema e da aplicação; configuração (`.env` + Secrets Manager, exemplo em `platform-api/.env.example`); dados (PostgreSQL `iastudio_<app_id>` + pgvector, Redis, storage, backups); comandos de dev/prod (PM2 fork api+worker); saúde (`GET /health`, público); porta (`PORT`, default 3000); instalação; atualização com fail-safe e filtro de tag descendente; rollback/roll-forward e limite declarado; backup/recuperação (`backup-full.sh`/`restore-full.sh`).
+  - Fatos confirmados no repo (health controller, `main.ts`, `ecosystem.config.js`, scripts, `.env.example`); lacunas registradas (Node não pinado; docs operacionais num índice único em vez de arquivos separados — permitido pelo contrato).
+- RMME e change-record atualizados: `software-delivery-contract` sai de lacuna e passa a apontar o índice operacional; registro `record.adocao-studio-workflow` com frentes 1 e 3 concluídas, 2 e 4 pendentes.
+
+### note
+- Frente só de documentação: sem código, schema, ACL ou runtime — aplicar a tag não muda o app. Verificação: 0 links quebrados nos caminhos referenciados. Próxima frente (na ordem): READMEs de `core`/`dashboards`/`devtools`.
+
 ## [v0.12.68] - 2026-12-03
 ### added
 - Memória estrutural (Studio Workflow 4.2.1 — `workflow.structural-documentation@1.0.0`): o Studio Workflow passou a exigir, em 2026-11-29, o Registro-Mestre da Memória Estrutural (RMME) como ponto de entrada obrigatório de todo trabalho, e o IA Studio não tinha — por isso o método não estava sendo seguido na reancoragem. Criados:

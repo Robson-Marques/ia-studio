@@ -105,13 +105,13 @@ aplicação dedicada (`App.jsx`, `pages/`, `components/`, `context/`, `hooks/`,
 - Operação em produção (Newnet): [`docs/operations/newnet-production.md`](../operations/newnet-production.md).
 - Scripts de ciclo de vida: [`scripts/`](../../scripts/) (`install*.sh`, `upgrade` via painel, `backup-full.sh`, `restore-backup.sh`, `provision-dedicated-schema.sh`, `migration/`).
 - Release: entrada no [`CHANGELOG.md`](../../CHANGELOG.md) → commit → tag anotada `vX.Y.Z` → painel **Configurações > Atualização** aplica por tag. Cada app vive em `/opt/<app-id>` com PM2 `iastudio-<app-id>-api`/`-worker`.
-- Contrato canônico `workflow.software-delivery-contract@1.0.0`: ainda não instanciado (ver Lacunas).
+- Contrato operacional canônico (`workflow.software-delivery-contract@1.0.0`): [`docs/operations/index.md`](../operations/index.md) — stack/versões, dados, saúde (`GET /health`), porta, instalação, atualização, rollback/roll-forward e backup/recuperação, apontando o runbook e os scripts.
 
 ## Registros ativos
 
 | Record ID | Status | Escopo | Fonte autoritativa |
 |---|---|---|---|
-| `record.adocao-rmme` | `active` | Adoção da memória estrutural (este índice + `records/`) | [`records/2026-12-03-adocao-rmme.md`](records/2026-12-03-adocao-rmme.md) |
+| `record.adocao-studio-workflow` | `active` | Adoção do Studio Workflow (RMME + contrato operacional; frentes 1 e 3 concluídas, 2 e 4 pendentes) | [`records/2026-12-03-adocao-rmme.md`](records/2026-12-03-adocao-rmme.md) |
 | Capability `saas-to-dedicated-installation` | `accepted` | Conversão SaaS→instalação dedicada | [`docs/capabilities/saas-to-dedicated-installation.md`](../capabilities/saas-to-dedicated-installation.md) |
 | Capability `nete-autonomous-technical-support` | `in-progress` | Nete como suporte técnico N2 | [`docs/capabilities/nete-autonomous-technical-support.md`](../capabilities/nete-autonomous-technical-support.md) |
 | Capability `ixc-ticket-analysis` | `in-progress` | Análise delimitada de chamados IXC | [`docs/capabilities/ixc-ticket-analysis.md`](../capabilities/ixc-ticket-analysis.md) |
@@ -124,6 +124,6 @@ Handoff histórico detalhado (diário longo, pré-RMME): [`docs/ESTADO-e-handoff
 - **READMEs de módulo ausentes:** `core`, `dashboards`, `devtools` não têm README; responsabilidade/consumidores a confirmar na leitura do código antes de alterá-los (`desconhecido` é estado válido).
 - **Registros de módulo canônicos** (`docs/architecture/modules/<slug>.md`) não existem; hoje o README de cada módulo faz esse papel. Promoção futura, em plano próprio.
 - **Architecture Blueprint** não adotado (`architecture-blueprint` é material do workflow, não instanciado no projeto).
-- **`workflow.software-delivery-contract@1.0.0`** não instanciado em forma canônica; a operação hoje vive em `deploy-e-versionamento.md` + `scripts/` (frente 3 proposta).
+- **Node não pinado** (`engines.node`/`.nvmrc` ausentes) — runtime do servidor não verificável pelo repo; registrado em [`docs/operations/index.md`](../operations/index.md).
 - **`workflow.agent-validation@1.0.0`** (validação comportamental da Nete) não formalizado; comportamento documentado em `docs/nete-base-comportamento.md` (frente 4 proposta).
 - **`ESTADO-e-handoff.md`** mistura histórico e estado; enxugá-lo/migrar o que for estado para cá e o resto para `CHANGELOG`/`records` é trabalho futuro.
