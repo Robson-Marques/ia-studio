@@ -1,4 +1,14 @@
 # Changelog
+## [v0.12.68] - 2026-12-03
+### added
+- Memória estrutural (Studio Workflow 4.2.1 — `workflow.structural-documentation@1.0.0`): o Studio Workflow passou a exigir, em 2026-11-29, o Registro-Mestre da Memória Estrutural (RMME) como ponto de entrada obrigatório de todo trabalho, e o IA Studio não tinha — por isso o método não estava sendo seguido na reancoragem. Criados:
+  - `docs/architecture/index.md` — RMME no contrato canônico: identidade/limites do sistema, protocolo obrigatório de leitura seletiva, mapa de módulos (`platform-api/src/modules/*` + painel), inventário de arquivos-fonte autoritativos, contratos/invariantes, operação/entrega, registros ativos (Capabilities + frentes) e lacunas. Aponta as fontes já existentes (CLAUDE.md, diretrizes, baseline, READMEs de módulo, capabilities, deploy); não copia nem inventa. Versão em produção continua em `git tag` + CHANGELOG, não no RMME.
+  - `docs/architecture/records/2026-12-03-adocao-rmme.md` — primeiro change-record (escopo, fora de escopo, decisões, riscos, rollback, próxima ação).
+- `ESTADO-e-handoff.md` passa a ser histórico consultável; o estado canônico é o RMME.
+
+### note
+- Frente só de documentação (disciplina `documentation`): sem código, schema, ACL ou impacto de runtime — aplicar a tag não muda o app, só versiona os docs. Verificação: os 30+ caminhos referenciados pelo RMME existem no repo (0 links quebrados). Lacunas registradas no próprio RMME: READMEs de `core`/`dashboards`/`devtools`, Blueprint não adotado, e as frentes 3 (`software-delivery-contract`) e 4 (`agent-validation`) por fazer.
+
 ## [v0.12.67] - 2026-11-24
 ### changed
 - ConnectChat/Nete (análise-primeiro restaurada + fala humanizada): dois ajustes que ficaram de fora da v0.12.66 (a tag foi criada em `5ddf2ff`, antes destes commits).
