@@ -1,4 +1,15 @@
 # Changelog
+## [v0.12.71] - 2026-12-03
+### added
+- Adoção do Studio Workflow (documentação) SOBRE a linha de código da v0.12.68 — reúne as três frentes de documentação em cima do flapping/ISP da v0.12.68, para a produção atualizar sem regredir código:
+  - `docs/architecture/index.md` — RMME (memória estrutural): identidade, mapa de módulos, inventário de arquivos autoritativos (incl. `connectchat-link-history.ts` da v0.12.68), contratos, operação e registros ativos.
+  - `docs/operations/index.md` — contrato operacional canônico (`software-delivery-contract`): instalação, atualização, rollback/roll-forward, backup, saúde (`GET /health`), porta.
+  - READMEs de `core`, `dashboards` e `devtools`.
+  - `docs/architecture/records/2026-12-03-adocao-rmme.md` — change-record.
+
+### fixed
+- Linha de versão: a tag doc-only `v0.12.70` que eu havia proposto foi criada a partir da v0.12.67 (24/11) e NÃO contém o flapping da v0.12.68 (27/11, commit `59c63821`). Por isso o painel corretamente a escondia — aplicá-la regrediria o código. Esta v0.12.71 descende da v0.12.68 instalada e só ADICIONA documentação: sem mudança de código, schema, ACL ou runtime. **Não aplicar a v0.12.70** (linha divergente, supersedida por esta).
+
 ## [v0.12.68] - 2026-11-27
 ### fixed
 - IXC/ConnectChat: o histórico de `radacct` passa a pedir as 40 sessões mais recentes ordenadas por `acctstoptime`, reordená-las por data real e analisar janelas de 24h, 48h e 7 dias, incluindo sessões muito curtas para detectar flapping. A Nete passa a registrar esse diagnóstico na OS.

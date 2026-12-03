@@ -1,0 +1,129 @@
+# Registro-Mestre da Memória Estrutural (RMME) — IA Studio (vertente Newnet)
+
+```yaml
+id: ia-studio.system-memory
+type: system-memory
+status: active
+updated_at: 2026-12-03
+policy_refs:
+  - workflow.structural-documentation@1.0.0
+  - project.source-of-truth
+```
+
+> Ponto de entrada obrigatório de todo trabalho. Aponta identidade, módulos,
+> arquivos autoritativos, contratos, operação e registros ativos — **não**
+> reproduz implementação. A fonte autoritativa é apontada, nunca copiada;
+> divergência entre este índice, o código e o comportamento vira `drift` e não
+> se resolve em silêncio. Versão em produção NÃO mora aqui: é `git tag` +
+> [`CHANGELOG.md`](../../CHANGELOG.md) por tag.
+
+## Sistema
+
+- **Propósito:** estrutura-base de automação empresarial, integrações, IA e
+  comunicação, entregue como **instalação dedicada por cliente** (uma instância
+  independente por vertente, não SaaS multi-tenant). A vertente atual é a
+  **Newnet (ISP)**, que usa o **IXC** como ERP embarcado.
+- **Limites:** a plataforma **nunca** é dona de dados de negócio; funcionalidade
+  de negócio entra via **Providers, Tools e Templates**. Multi-tenancy, Console,
+  billing, licensing e domínios por tenant são legado SaaS aposentado e **não
+  podem ser reintroduzidos**. Regras completas em [`CLAUDE.md`](../../CLAUDE.md).
+- **Baseline:** [`docs/architecture-baseline.md`](../architecture-baseline.md) —
+  suficiência estrutural recuperada; Capability de conversão SaaS→dedicada
+  **`accepted`**.
+- **Blueprint:** ainda não adotado (ver Lacunas).
+
+## Protocolo obrigatório de leitura (reancoragem)
+
+No início de todo trabalho, e de novo após compactação/retomada, ler nesta ordem
+(contrato `workflow.structural-documentation@1.0.0`):
+
+1. regras do projeto — [`CLAUDE.md`](../../CLAUDE.md) e `COMO-INTERAGIR-COM-ROBSON.md`;
+2. este RMME;
+3. o `change-record` ativo correspondente em [`records/`](records/), se o trabalho já estiver em andamento;
+4. o README do módulo afetado (ver Mapa de módulos);
+5. contratos e invariantes relacionados ([`diretrizes-arquiteturais.md`](../diretrizes-arquiteturais.md));
+6. consumidores e integrações relacionadas;
+7. arquivos-fonte autoritativos, testes e docs de operação.
+
+Leitura é **seletiva**: não ler o repositório inteiro por padrão; ampliar só ao
+encontrar dependência, consumidor, contrato, alias ou lacuna. `git tag | sort -V | tail`
++ `git log --oneline -3` **antes** de falar de versão (regra de ouro recorrente).
+
+## Mapa de módulos — `platform-api/src/modules/`
+
+Monolito modular NestJS 10 + Fastify + Prisma, com workers BullMQ em processos
+separados. Comunicação entre módulos por injeção de dependência + Event Bus;
+providers só via Provider Registry; segredos só via Secrets Manager.
+
+| ID | Responsabilidade | Documento autoritativo | Consumidores |
+|---|---|---|---|
+| `ia-studio.module.ai` | Assistentes/agentes, runner, RAG, revisão de conteúdo, análise de atendimento e o condutor ConnectChat (Nete) | [`modules/ai/README.md`](../../platform-api/src/modules/ai/README.md) | automation; exposto ao painel |
+| `ia-studio.module.comm` | WhatsApp (Central Nivoo oficial + WAHA por QR), e-mail, templates HSM, inbox e atendimento | [`modules/comm/README.md`](../../platform-api/src/modules/comm/README.md) | ai; automation; painel |
+| `ia-studio.module.integration` | Provider Registry (`IProvider`), Secrets Manager, Storage Manager, Integration Manager e conexões | [`modules/integration/README.md`](../../platform-api/src/modules/integration/README.md) | ai; comm; isp; automation |
+| `ia-studio.module.isp` | Integração IXC (ERP da Newnet): tools ISP, incidentes, config de O.S., projeções | [`modules/isp/README.md`](../../platform-api/src/modules/isp/README.md) | ai (Nete); painel |
+| `ia-studio.module.automation` | Motor de fluxos/automação orientado a eventos | [`modules/automation/README.md`](../../platform-api/src/modules/automation/README.md) | painel |
+| `ia-studio.module.system` | Settings, versão/atualização, backup, feature flags | [`modules/system/README.md`](../../platform-api/src/modules/system/README.md) | todos; painel |
+| `ia-studio.module.developer` | Ferramentas de desenvolvedor / API keys locais | [`modules/developer/README.md`](../../platform-api/src/modules/developer/README.md) | painel |
+| `ia-studio.module.core` | Identidade e governança locais: usuários, perfis (ACL), auth, convites, settings, feature flags, auditoria, seed | [`modules/core/README.md`](../../platform-api/src/modules/core/README.md) | todos |
+| `ia-studio.module.dashboards` | Visão consolidada read-only (agregações; diretriz 34) | [`modules/dashboards/README.md`](../../platform-api/src/modules/dashboards/README.md) | painel |
+| `ia-studio.module.devtools` | Console do Desenvolvedor (Postman interno, via Integration Manager) | [`modules/devtools/README.md`](../../platform-api/src/modules/devtools/README.md) | painel |
+
+Painel: `platform-admin/` (React 18 + Vite + Tailwind) — superfície única da
+aplicação dedicada (`App.jsx`, `pages/`, `components/`, `context/`, `hooks/`,
+`services/`, `lib/`). Não há `platform-console/` (aposentado).
+
+> Registros de módulo canônicos (`docs/architecture/modules/<slug>.md`) ainda não
+> foram criados; por ora o README de cada módulo é a fonte autoritativa. Promovê-los
+> é etapa futura (ver Lacunas).
+
+## Arquivos-fonte autoritativos de entrada
+
+| Caminho | Responsabilidade | Fonte autoritativa para |
+|---|---|---|
+| `platform-api/prisma/schema.prisma` | Modelo de dados | Fonte única da verdade do schema; `db push` no upgrade, sem `--accept-data-loss` |
+| `CLAUDE.md` | Regra máxima do projeto | Princípios, proibições (SaaS), UX, ACL, templates HSM, governança |
+| `docs/diretrizes-arquiteturais.md` | Diretrizes arquiteturais | Invariantes (Event Bus, broker, providers, secrets, camadas de API) |
+| `platform-api/src/modules/ai/connectchat/connectchat-auto-responder.service.ts` | Laço de atendimento da Nete (poll 5s) + preparo do agente | Fronteira do condutor ConnectChat; tools nativas; temperatura |
+| `platform-api/src/modules/ai/connectchat/connectchat-diagnosis.ts` | Diagnóstico determinístico da conduta | O que a Nete afirma/conduz a partir do estado |
+| `platform-api/src/modules/ai/connectchat/connectchat-attendance-protocol.ts` | Identidade e princípios do atendimento | Saudação, grounding, interpretar-não-copiar |
+| `platform-api/src/modules/ai/connectchat/connectchat-recent-history.ts` | Histórico recente literal/datado (OS+chamados) | Classificação de resolução e filtro de ruído/teste |
+| `platform-api/src/modules/ai/connectchat/connectchat-support-context.service.ts` | Contexto verificado (contratos, acessos, incidentes, radacct) | Dados de suporte que alimentam o diagnóstico |
+| `platform-api/src/modules/ai/connectchat/connectchat-link-history.ts` | Análise de flapping/instabilidade do login a partir das sessões `radacct` (janelas 24h/48h/7d) | Detecção de quedas/flapping registrada na OS (v0.12.68) |
+| `platform-api/src/modules/integration/registry/providers/ixc.provider.ts` | Provider IXC (listar/executar operações) | Contrato real com o IXC (OS, conexão, radacct) |
+| `platform-api/src/modules/isp/isp-tools.ts` / `isp-projections.ts` | Tools ISP e projeções dos registros IXC | Campos expostos ao modelo; degradação graciosa |
+
+## Contratos, invariantes e disciplinas
+
+- Diretrizes arquiteturais: [`docs/diretrizes-arquiteturais.md`](../diretrizes-arquiteturais.md).
+- Fronteira de replicação (núcleo vs. vertical ISP/IXC): [`docs/base-replicavel.md`](../base-replicavel.md).
+- Contrato vivo da integração IXC: [`platform-api/src/modules/isp/README.md`](../../platform-api/src/modules/isp/README.md).
+- Contrato vivo de WhatsApp (Central Nivoo + WAHA): [`platform-api/src/modules/comm/README.md`](../../platform-api/src/modules/comm/README.md).
+- Dívida técnica conhecida: [`docs/divida-tecnica.md`](../divida-tecnica.md).
+
+## Operação, entrega e versionamento
+
+- Runbook de deploy/versionamento: [`docs/deploy-e-versionamento.md`](../deploy-e-versionamento.md).
+- Operação em produção (Newnet): [`docs/operations/newnet-production.md`](../operations/newnet-production.md).
+- Scripts de ciclo de vida: [`scripts/`](../../scripts/) (`install*.sh`, `upgrade` via painel, `backup-full.sh`, `restore-backup.sh`, `provision-dedicated-schema.sh`, `migration/`).
+- Release: entrada no [`CHANGELOG.md`](../../CHANGELOG.md) → commit → tag anotada `vX.Y.Z` → painel **Configurações > Atualização** aplica por tag. Cada app vive em `/opt/<app-id>` com PM2 `iastudio-<app-id>-api`/`-worker`.
+- Contrato operacional canônico (`workflow.software-delivery-contract@1.0.0`): [`docs/operations/index.md`](../operations/index.md) — stack/versões, dados, saúde (`GET /health`), porta, instalação, atualização, rollback/roll-forward e backup/recuperação, apontando o runbook e os scripts.
+
+## Registros ativos
+
+| Record ID | Status | Escopo | Fonte autoritativa |
+|---|---|---|---|
+| `record.adocao-studio-workflow` | `active` | Adoção do Studio Workflow (RMME + contrato operacional; frentes 1 e 3 concluídas, 2 e 4 pendentes) | [`records/2026-12-03-adocao-rmme.md`](records/2026-12-03-adocao-rmme.md) |
+| Capability `saas-to-dedicated-installation` | `accepted` | Conversão SaaS→instalação dedicada | [`docs/capabilities/saas-to-dedicated-installation.md`](../capabilities/saas-to-dedicated-installation.md) |
+| Capability `nete-autonomous-technical-support` | `in-progress` | Nete como suporte técnico N2 | [`docs/capabilities/nete-autonomous-technical-support.md`](../capabilities/nete-autonomous-technical-support.md) |
+| Capability `ixc-ticket-analysis` | `in-progress` | Análise delimitada de chamados IXC | [`docs/capabilities/ixc-ticket-analysis.md`](../capabilities/ixc-ticket-analysis.md) |
+| Frente WhatsApp (Central Nivoo + WAHA) | validação em host | Canal WhatsApp | [`platform-api/src/modules/comm/README.md`](../../platform-api/src/modules/comm/README.md) |
+
+Handoff histórico detalhado (diário longo, pré-RMME): [`docs/ESTADO-e-handoff.md`](../ESTADO-e-handoff.md) — consultável como histórico; **não** é o estado canônico. Registro concluído não é estado atual sem confirmação aqui e nas fontes.
+
+## Lacunas e decisões abertas
+
+- **Registros de módulo canônicos** (`docs/architecture/modules/<slug>.md`) não existem; hoje o README de cada módulo faz esse papel. Todos os 10 módulos têm README. Promoção futura, em plano próprio.
+- **Architecture Blueprint** não adotado (`architecture-blueprint` é material do workflow, não instanciado no projeto).
+- **Node não pinado** (`engines.node`/`.nvmrc` ausentes) — runtime do servidor não verificável pelo repo; registrado em [`docs/operations/index.md`](../operations/index.md).
+- **`workflow.agent-validation@1.0.0`** (validação comportamental da Nete) não formalizado; comportamento documentado em `docs/nete-base-comportamento.md` (frente 4 proposta).
+- **`ESTADO-e-handoff.md`** mistura histórico e estado; enxugá-lo/migrar o que for estado para cá e o resto para `CHANGELOG`/`records` é trabalho futuro.
