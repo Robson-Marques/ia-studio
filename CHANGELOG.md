@@ -1,4 +1,15 @@
 # Changelog
+## [v0.12.86] - 2026-12-04 — Chat unificado (etapa 1a): menu único "Conversas"
+
+### added
+- Novo menu "Conversas" no topo — um lugar só para o atendimento. Reúne WhatsApp e ConnectChat reusando as telas inteiras de cada canal (as telas atuais ficam INTACTAS; risco zero). O seletor de canal aparece só quando o usuário tem acesso a mais de um; com um só, cai direto nele. `src/pages/Conversas/Hub.jsx`.
+
+### changed
+- Menu: "Conversas" saiu de dentro de WhatsApp e o grupo ConnectChat (que só tinha Conversas) foi removido — os dois agora no hub. WhatsApp fica com Templates, Equipes e Filas, Números; ConnectChat segue com a conexão em Integrações. As rotas antigas (`/whatsapp/conversas`, `/connectchat/conversas`) continuam existindo por baixo (o hub as reúne), então nada quebra.
+
+### notes
+- Etapa 1b (próxima): fundir os dois numa LISTA só, interleaved, com selo de canal — exige extrair o detalhe do ConnectChat (hoje inline na tela), por isso vem num passo separado e validado por você. Etapa 2: Equipes e Filas para uma área geral (os dados já são neutros: AttendanceTeam/AttendanceQueue).
+
 ## [v0.12.85] - 2026-12-04 — Performance: code-splitting por rota (carrega a tela sob demanda)
 
 ### changed

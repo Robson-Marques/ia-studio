@@ -50,6 +50,10 @@ import { getNotificationsInbox } from '../../services/automation';
 const NAV = [
   { label: 'Dashboard', icon: 'dashboard', path: '/' },
   {
+    label: 'Conversas', icon: 'messages', path: '/conversas',
+    perm: ['comm.whatsapp.view.assigned', 'comm.whatsapp.view.unassigned', 'comm.whatsapp.view.team', 'comm.whatsapp.view.all', 'comm.connectchat.read'],
+  },
+  {
     label: 'IA Studio', icon: 'spark',
     children: [
       { label: 'Configurações da IA', icon: 'bot', path: '/ia/agentes', perm: 'ai.agents.read' },
@@ -75,19 +79,9 @@ const NAV = [
   {
     label: 'WhatsApp', icon: 'message',
     children: [
-      {
-        label: 'Conversas', icon: 'messages', path: '/whatsapp/conversas',
-        perm: ['comm.whatsapp.view.assigned', 'comm.whatsapp.view.unassigned', 'comm.whatsapp.view.team', 'comm.whatsapp.view.all'],
-      },
       { label: 'Templates',       icon: 'file',    path: '/whatsapp/templates', perm: 'comm.whatsapp.templates.read' },
       { label: 'Equipes e Filas', icon: 'list',    path: '/whatsapp/equipes',   perm: 'comm.whatsapp.teams.read' },
       { label: 'Números',         icon: 'phone',   path: '/whatsapp/numeros',   perm: 'comm.whatsapp.numbers.read' },
-    ],
-  },
-  {
-    label: 'ConnectChat', icon: 'messages',
-    children: [
-      { label: 'Conversas', icon: 'messages', path: '/connectchat/conversas', perm: 'comm.connectchat.read' },
     ],
   },
   {
@@ -120,6 +114,7 @@ const NAV = [
 // Mapa estático de breadcrumbs — reflete o legado; nova rota adiciona entrada aqui.
 const BREADCRUMBS = {
   '/':            'Dashboard',
+  '/conversas':   'Conversas',
   '/usuarios':    'Configurações / Pessoas e convites',
   '/perfis':      'Configurações / Perfis de acesso',
   '/auditoria':   'Configurações / Auditoria',

@@ -33,6 +33,7 @@ const EquipeEditor = React.lazy(() => import('./pages/WhatsApp/EquipeEditor'));
 const FilaEditor = React.lazy(() => import('./pages/WhatsApp/FilaEditor'));
 const Numeros = React.lazy(() => import('./pages/WhatsApp/Numeros'));
 const ConnectchatConversas = React.lazy(() => import('./pages/ConnectChat/Conversas'));
+const ConversasHub = React.lazy(() => import('./pages/Conversas/Hub'));
 const Fluxos = React.lazy(() => import('./pages/Automacao/Fluxos'));
 const FluxoNovo = React.lazy(() => import('./pages/Automacao/FluxoNovo'));
 const FluxoImportar = React.lazy(() => import('./pages/Automacao/FluxoImportar'));
@@ -91,6 +92,10 @@ export default function App() {
                 }
               >
                 <Route path="/" element={<Dashboard />} />
+                {/* Conversas — hub único dos canais (etapa 1a da unificação). As rotas
+                    por canal (/whatsapp/conversas, /connectchat/conversas) seguem
+                    existindo por baixo; o hub as reúne num só menu. */}
+                <Route path="/conversas" element={<PermissionRoute perm={[...WHATSAPP_VIEW_PERMS, 'comm.connectchat.read']}><ConversasHub /></PermissionRoute>} />
                 <Route path="/usuarios" element={<PermissionRoute perm="core.users.read"><Usuarios /></PermissionRoute>} />
                 <Route path="/perfis" element={<PermissionRoute perm="core.profiles.read"><PerfisAcesso /></PermissionRoute>} />
                 {/* `novo` antes de `:id` — senão a rota dinâmica trata "novo" como um id. */}
