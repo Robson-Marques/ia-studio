@@ -1,5 +1,6 @@
 # Changelog
-## [v0.12.74] - 2026-12-04 — Nete: descrição de O.S. (datas de abertura/fechamento, parágrafos, sem bloco interno)
+## [v0.12.75] - 2026-12-04 — Nete: descrição de O.S. (datas de abertura/fechamento, parágrafos, sem bloco interno)
+> Renumerado de 0.12.74 para 0.12.75: a tag 0.12.74 já existia no remoto (commit de novembro, linha paralela). Mesma correção da Nete, número livre.
 
 ### fixed
 - Datas de ABERTURA e FECHAMENTO deixam de ser tratadas como uma data só. Antes a Nete dizia "no dia 05/11" (só o fechamento) como se fosse "o dia do atendimento"; agora cada O.S./chamado carrega as duas datas e a descrição cita ambas quando existem (ex.: "aberta em 03/11, fechada em 05/11"). `connectchat-recent-history.ts` expõe `aberturaData`/`fechamentoData` por registro; `connectchat-diagnosis.ts` monta a frase com o helper `datasDoRegistro` (abertura+fechamento / só fechamento / aberta em X em aberto / sem data).
