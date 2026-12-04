@@ -1,6 +1,6 @@
 # Changelog
-## [v0.12.75] - 2026-12-04 — Nete: descrição de O.S. (datas de abertura/fechamento, parágrafos, sem bloco interno)
-> Renumerado de 0.12.74 para 0.12.75: a tag 0.12.74 já existia no remoto (commit de novembro, linha paralela). Mesma correção da Nete, número livre.
+## [v0.12.76] - 2026-12-04 — Nete: descrição de O.S. (datas de abertura/fechamento, parágrafos, sem bloco interno)
+> Renumerado para 0.12.76: as tags 0.12.74 e 0.12.75 caíram por engano no commit de novembro (bd026a0, linha `main`/paralela) porque o `target` por SHA na URL do GitHub é ignorado e o release cai no branch padrão. Esta sai pelo NOME do branch (`studio-workflow-sobre-v68`), que é descendente da 0.12.73 — por isso o painel volta a oferecer atualização. Mesma correção da Nete; não aplicar 0.12.74 nem 0.12.75.
 
 ### fixed
 - Datas de ABERTURA e FECHAMENTO deixam de ser tratadas como uma data só. Antes a Nete dizia "no dia 05/11" (só o fechamento) como se fosse "o dia do atendimento"; agora cada O.S./chamado carrega as duas datas e a descrição cita ambas quando existem (ex.: "aberta em 03/11, fechada em 05/11"). `connectchat-recent-history.ts` expõe `aberturaData`/`fechamentoData` por registro; `connectchat-diagnosis.ts` monta a frase com o helper `datasDoRegistro` (abertura+fechamento / só fechamento / aberta em X em aberto / sem data).
