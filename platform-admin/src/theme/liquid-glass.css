@@ -1,0 +1,120 @@
+/* ─────────────────────────────────────────────────────────────────
+   LIQUID GLASS — tema global do painel (preto + azul vívido)
+   -----------------------------------------------------------------
+   Esta folha REDEFINE os tokens `--su-*` do Studio UX. Importada em
+   main.jsx DEPOIS de `@studio-ux-ds/tokens/tokens.css` e
+   `components.css`, ela vence por ordem de cascata — então re-tematiza
+   o DS inteiro (todos os componentes e todas as telas) sem tocar em
+   nenhum componente nem em nenhuma lógica.
+
+   Por que por tokens e não arrancando o DS: o pacote é privado e não
+   compila no ambiente de edição; reconstruir ~45 componentes em 82
+   arquivos no escuro quebraria o painel. O DS já é dirigido por estes
+   tokens e já tem dark mode — retonar os VALORES é o caminho seguro e
+   completo. A remoção do pacote npm (troca por kit local) é uma frente
+   separada, para quando houver build.
+
+   Regras respeitadas:
+   - Accent (`--su-action*`) continua configurável: definimos só o
+     DEFAULT (azul vívido). Se o admin escolher outra cor em
+     Personalizar, o DS grava inline e vence esta folha.
+   - Espaçamento, raio e tipografia do DS ficam intactos — mexemos só
+     em cor/superfície/elevação.
+   - `backdrop-filter` e o filtro de refração degradam com graça.
+───────────────────────────────────────────────────────────────── */
+
+/* LIGHT — vidro claro coerente (o alvo é o escuro, mas o claro não quebra) */
+:root {
+  --su-surface-base:    #eef2f8;
+  --su-surface-sunken:  #e6ebf3;
+  --su-surface-subtle:  rgba(255, 255, 255, 0.55);
+  --su-surface-raised:  rgba(255, 255, 255, 0.72);
+  --su-surface-overlay: rgba(255, 255, 255, 0.85);
+  --su-surface-hover:   rgba(15, 23, 42, 0.05);
+
+  --su-text-h1:        #0b1220;
+  --su-text-primary:   #0f172a;
+  --su-text-body:      #1e293b;
+  --su-text-secondary: #475569;
+  --su-text-muted:     #64748b;
+
+  --su-border-default: rgba(15, 23, 42, 0.12);
+  --su-border-strong:  rgba(15, 23, 42, 0.2);
+  --su-border-subtle:  rgba(15, 23, 42, 0.07);
+
+  --su-action:         #2f6bff;
+  --su-action-primary: #2f6bff;
+  --su-action-strong:  #1e52d8;
+  --su-action-tint:    rgba(47, 107, 255, 0.12);
+  --su-link:           #1e52d8;
+
+  --su-danger:  #dc2d2d; --su-danger-bg:  rgba(220, 45, 45, 0.1);  --su-danger-fg:  #a32020;
+  --su-success: #0f8a5f; --su-success-bg: rgba(15, 138, 95, 0.1);  --su-success-fg: #0a6244;
+  --su-warning: #b7791f; --su-warning-bg: rgba(183, 121, 31, 0.1); --su-warning-fg: #8a5a12;
+
+  --su-elevation-card:    0 18px 40px -24px rgba(15, 23, 42, 0.28);
+  --su-elevation-overlay: 0 40px 80px -30px rgba(15, 23, 42, 0.35);
+}
+
+/* DARK — preto + azul vívido + vidro translúcido (o visual-alvo) */
+html.dark {
+  --su-surface-base:    #05060a;
+  --su-surface-sunken:  #080a10;
+  --su-surface-subtle:  rgba(20, 26, 40, 0.42);
+  --su-surface-raised:  rgba(22, 29, 45, 0.58);
+  --su-surface-overlay: rgba(12, 16, 26, 0.80);
+  --su-surface-hover:   rgba(255, 255, 255, 0.05);
+
+  --su-text-h1:        #ffffff;
+  --su-text-primary:   #eef2ff;
+  --su-text-body:      #dbe2f2;
+  --su-text-secondary: #aeb8d4;
+  --su-text-muted:     #7b86a6;
+
+  --su-border-default: rgba(255, 255, 255, 0.09);
+  --su-border-strong:  rgba(255, 255, 255, 0.17);
+  --su-border-subtle:  rgba(255, 255, 255, 0.05);
+
+  --su-action:         #2f6bff;
+  --su-action-primary: #2f6bff;
+  --su-action-strong:  #1e52d8;
+  --su-action-tint:    rgba(47, 107, 255, 0.18);
+  --su-link:           #7fa8ff;
+
+  --su-danger:  #ef4d4d; --su-danger-bg:  rgba(239, 77, 77, 0.14);  --su-danger-fg:  #ff9b9b;
+  --su-success: #1d9e75; --su-success-bg: rgba(29, 158, 117, 0.16); --su-success-fg: #5dcaa5;
+  --su-warning: #e0a23a; --su-warning-bg: rgba(224, 162, 58, 0.16); --su-warning-fg: #f3c56f;
+
+  --su-elevation-card:    0 28px 56px -26px rgba(0, 0, 0, 0.70);
+  --su-elevation-overlay: 0 44px 88px -30px rgba(0, 0, 0, 0.82);
+}
+
+/* Campo escuro com a refração por trás de todo o app. Os blobs azul/roxo
+   ficam no fundo; superfícies translúcidas (cards, overlays) os revelam no
+   blur, dando a profundidade de vidro em qualquer tela. */
+html.dark body {
+  background-color: #05060a;
+}
+html.dark body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(38% 38% at 18% 14%, rgba(47, 107, 255, 0.30), transparent 70%),
+    radial-gradient(36% 36% at 86% 22%, rgba(106, 75, 255, 0.24), transparent 72%),
+    radial-gradient(48% 48% at 72% 94%, rgba(27, 70, 190, 0.22), transparent 75%);
+  filter: url(#ap-glass-warp) saturate(1.1);
+}
+html.dark #root { position: relative; z-index: 1; }
+
+/* Vidro real nas superfícies elevadas do DS (classes utilitárias que o DS
+   expõe e o app aplica). Blur só tem efeito onde o fundo é translúcido —
+   então é inócuo nas demais. */
+html.dark .su-surface-raised,
+html.dark .su-surface-overlay,
+html.dark .su-surface-subtle {
+  -webkit-backdrop-filter: blur(14px) saturate(1.5);
+  backdrop-filter: blur(14px) saturate(1.5);
+}

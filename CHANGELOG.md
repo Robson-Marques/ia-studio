@@ -1,13 +1,18 @@
 # Changelog
-## [v0.12.72] - 2026-12-03
+## [v0.12.72] - 2026-12-03 — Liquid Glass (redesenho visual do painel)
+> Versão em construção (faseada). Reúne o redesenho inteiro numa única versão — a ser tagueada quando a frente fechar. Entradas abaixo acumulam por estágio.
+
 ### added
-- Liquid Glass — nova linguagem visual (tema escuro: preto + azul vívido). Camada ADITIVA e por tokens, sem alterar nenhum token ou classe existente, então nenhuma outra tela muda de comportamento:
-  - `platform-admin/src/index.css` — tokens `--ap-glass-*` (tint, rail, rim, hairline, shadow, field, accent) em dark e light, e utilitários `.ap-glass` (vidro fosco), `.ap-glass-soft` (variante legível para áreas densas), `.ap-glass-accent` (vidro de ação em azul vívido) e `.ap-glass-field` (campo escuro com a camada refratada). Cor de ação vem do accent configurável (`--su-action`), com azul vívido apenas como fallback — nada cravado.
-  - `platform-admin/index.html` — filtro SVG global `#ap-glass-warp` (feTurbulence + feDisplacementMap) que deforma a camada de fundo do card (técnica do liqui.design, sem a lib). Degradação graciosa: sem suporte a `backdrop-filter`/filtro, fica o tom translúcido / o degradê sem deformar.
+- Liquid Glass — tema global (preto + azul vívido + vidro) aplicado ao painel INTEIRO por re-tematização dos tokens do Studio UX:
+  - `platform-admin/src/theme/liquid-glass.css` — redefine o conjunto `--su-*` (superfícies, texto, bordas, ação, estados, elevação) em dark e light, importado DEPOIS do CSS do DS em `main.jsx` (vence por cascata; especificidade `html.dark` > `[data-theme]` do DS). Re-tematiza todos os componentes e todas as telas sem tocar em componente nem lógica. Accent segue configurável (default azul vívido; Personalizar sobrepõe inline). Campo escuro com refração atrás do app; vidro (`backdrop-filter`) nas superfícies elevadas do DS.
+- Liquid Glass — camada de material reutilizável (base do redesenho):
+  - `platform-admin/src/index.css` — tokens `--ap-glass-*` e utilitários `.ap-glass` / `.ap-glass-soft` / `.ap-glass-accent` / `.ap-glass-field`.
+  - `platform-admin/index.html` — filtro SVG global `#ap-glass-warp` (feTurbulence + feDisplacementMap), técnica do liqui.design sem a lib. Degradação graciosa sem suporte a `backdrop-filter`/filtro.
 ### changed
-- ConnectChat / Conversas: tela reskinada para Liquid Glass (campo escuro refratado, bolhas recebidas em vidro fosco, respostas da Nete em vidro azul vívido, rail/cabeçalho/barra de informação/compositor em vidro). Só visual — toda a lógica, componentes do DS, acessibilidade, recibos e polling preservados.
+- ConnectChat / Conversas: tela reskinada para Liquid Glass com refração por superfície (campo escuro refratado, bolhas recebidas em vidro fosco, respostas da Nete em vidro azul vívido, rail/cabeçalho/barra de informação/compositor em vidro). Só visual — lógica, componentes do DS, acessibilidade, recibos e polling preservados.
 ### notes
-- Escopo deliberado deste 1º checkpoint do redesenho: a tela ConnectChat (full-bleed, markup próprio). O chrome do AppShell e as demais telas ainda exibem o visual atual do Studio UX e entram na frente seguinte — quando o Studio UX for substituído (mudança estrutural, 1 por vez). A refração "ao vivo" do fundo da página só roda em Chromium; por isso a técnica deforma a imagem/degradê de DENTRO do card, que funciona em todo navegador.
+- Estratégia: o visual do Studio UX é substituído em TODO o painel pela re-tematização dos tokens (uma folha, vence a cascata). A remoção física do pacote `@studio-ux-ds` (troca por kit de componentes local) é frente SEPARADA — exige build para não quebrar os 82 arquivos/~45 componentes, e o pacote é privado (não compila no ambiente de edição).
+- Refração por superfície (profundidade de vidro, como no ConnectChat) é aplicada tela a tela no markup próprio; nas telas montadas sobre scaffolds do DS, o material vem do campo global + superfícies translúcidas.
 
 ## [v0.12.71] - 2026-12-03
 ### added
