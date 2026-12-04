@@ -50,3 +50,18 @@
 /* Spinner utilitário (classe) — paridade com telas que usam .su-spinner. */
 .su-spinner { display: inline-block; width: 20px; height: 20px; border: 2px solid var(--su-border-strong); border-top-color: var(--su-action); border-radius: 50%; animation: su-spin .8s linear infinite; }
 @keyframes su-spin { to { transform: rotate(360deg); } }
+
+/* Textarea de compositor (ConnectChat/WhatsApp usam .su-textarea cru, fora do
+   componente TextArea do kit). Sem esta classe o textarea herdava texto claro do
+   tema sobre o fundo branco padrão do navegador = texto invisível. Espelha o
+   fieldBase do kit: vidro escuro + texto claro + placeholder legível. */
+.su-textarea {
+  width: 100%; padding: 10px 12px; border-radius: 10px;
+  background: var(--su-surface-subtle); color: var(--su-text-primary);
+  border: 1px solid var(--su-border-default);
+  font-family: inherit; font-size: 14px; line-height: 1.5; outline: none;
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+}
+.su-textarea::placeholder { color: var(--su-text-muted); opacity: 1; }
+.su-textarea:focus { border-color: var(--su-action); }
+.su-textarea:disabled { opacity: .6; cursor: not-allowed; }

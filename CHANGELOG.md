@@ -1,4 +1,21 @@
 # Changelog
+## [v0.12.78] - 2026-12-04 — Glass: fundo neon, contraste do compositor, item ativo da sidebar, sobreposição do menu
+
+### added
+- Fundo do app: imagem neon (roxo/teal, perfil do usuário) como campo refratável do `.su-appshell`, por baixo do glass, com véu leve (rgba 0.32) para legibilidade. `platform-admin/src/assets/liquid-bg.png`. O glass das superfícies refrata a imagem.
+
+### fixed
+- Contraste do COMPOSITOR (ConnectChat e WhatsApp): o `<textarea className="su-textarea">` não tinha a classe definida em lugar nenhum — herdava texto claro do tema sobre o branco padrão do navegador = texto invisível. Criada a classe `.su-textarea` em `ui.css` (vidro escuro + texto claro + placeholder legível), espelhando o input do kit. Vale para os dois compositores.
+- Item ATIVO da sidebar: estava com texto roxo (`--su-action`) sobre fundo escuro = ilegível. Agora usa texto claro (`--su-text-primary`) + barra de destaque roxa à esquerda (`inset 3px`).
+- Sobreposição menu/notificações x cards: o `backdrop-filter` do topbar criava um stacking context que prendia os popovers abaixo do conteúdo. Topbar/sidebar passam a `position: relative; z-index: 20`; menu do usuário vai a `z-index: 1000`. O que desce do topbar renderiza por cima.
+
+### changed
+- Compositor cresce com o texto até um teto: WhatsApp subiu de 120px para 170px; ConnectChat ganhou o mesmo auto-grow (antes não crescia). Os dois ficam iguais no comportamento.
+
+### notes
+- PENDENTE do usuário: hex de "Ocean Blue" e "Ruby Nocturne". Se o véu do fundo ficar forte/fraco, ajuste o `rgba` do `.su-appshell::before` em `liquid-glass.css`.
+- Próximo: unificar ConnectChat + WhatsApp num único menu de conversas (pedido do usuário) — frente à parte.
+
 ## [v0.12.77] - 2026-12-04 — Nete: volta a identificar equipes/técnicos pelos NOMES do texto do chamado
 
 ### fixed

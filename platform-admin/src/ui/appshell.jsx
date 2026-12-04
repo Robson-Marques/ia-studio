@@ -36,8 +36,10 @@ function NavLeaf({ item, collapsed }) {
         padding: collapsed ? '10px' : '9px 12px', justifyContent: collapsed ? 'center' : 'flex-start',
         borderRadius: 10, textDecoration: 'none', fontSize: 13.5,
         fontWeight: item.active ? 600 : 500,
-        color: item.active ? 'var(--su-action)' : 'var(--su-text-secondary)',
+        // Item ativo: texto CLARO (nunca roxo sobre escuro) + barra de destaque roxa à esquerda.
+        color: item.active ? 'var(--su-text-primary)' : 'var(--su-text-secondary)',
         background: item.active ? 'var(--su-action-tint)' : 'transparent',
+        boxShadow: item.active ? 'inset 3px 0 0 var(--su-action)' : 'none',
       }}
     >
       <DSIcon name={item.icon} size="sm" animate={false} />
@@ -184,9 +186,9 @@ export function AppShell({ brand, nav = [], version, breadcrumb = [], onBreadcru
               <AnimatePresence>
                 {userOpen && (
                   <>
-                    <div onClick={() => setUserOpen(false)} style={{ position: 'fixed', inset: 0, zIndex: 50 }} />
+                    <div onClick={() => setUserOpen(false)} style={{ position: 'fixed', inset: 0, zIndex: 999 }} />
                     <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }}
-                      style={{ position: 'absolute', top: 'calc(100% + 6px)', right: 0, zIndex: 51, minWidth: 230, padding: 6, borderRadius: 14, background: 'var(--su-surface-overlay)', WebkitBackdropFilter: 'blur(16px) saturate(1.5)', backdropFilter: 'blur(16px) saturate(1.5)', border: '1px solid var(--su-border-default)', boxShadow: 'var(--su-elevation-overlay)' }}>
+                      style={{ position: 'absolute', top: 'calc(100% + 6px)', right: 0, zIndex: 1000, minWidth: 230, padding: 6, borderRadius: 14, background: 'var(--su-surface-overlay)', WebkitBackdropFilter: 'blur(16px) saturate(1.5)', backdropFilter: 'blur(16px) saturate(1.5)', border: '1px solid var(--su-border-default)', boxShadow: 'var(--su-elevation-overlay)' }}>
                       <div style={{ padding: '8px 10px 10px', borderBottom: '1px solid var(--su-border-subtle)', marginBottom: 4 }}>
                         <div style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--su-text-primary)' }}>{user?.name}</div>
                         {user?.email && <div style={{ fontSize: 11.5, color: 'var(--su-text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user.email}</div>}

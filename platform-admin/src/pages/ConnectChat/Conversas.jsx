@@ -97,6 +97,15 @@ export default function ConnectchatConversas() {
   const typingHeartbeatRef = useRef(null);
   const typingConversationRef = useRef(null);
   const attachmentInputRef = useRef(null);
+  // Compositor cresce com o texto até um teto (igual ao WhatsApp/MessageComposer).
+  const composerRef = useRef(null);
+  const growComposer = () => {
+    const el = composerRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.min(el.scrollHeight, 170)}px`;
+  };
+  const resetComposer = () => { if (composerRef.current) composerRef.current.style.height = 'auto'; };
   selectedRef.current = selected;
   messagesRef.current = messages;
 
@@ -215,6 +224,7 @@ export default function ConnectchatConversas() {
       setMessages([]);
       messagesRef.current = [];
       setText('');
+      resetComposer();
       toast.success('Conversa local limpa e contexto da Nete reiniciado.');
     } catch (error) {
       toast.error(error.message);
@@ -233,6 +243,7 @@ export default function ConnectchatConversas() {
       const sent = await sendConnectchatMessage(selected.id, body, stableClientMessageId);
       setMessages((current) => mergeMessages(current, [sent]));
       setText('');
+      resetComposer();
       await loadConversations(true);
     } catch (error) {
       toast.error(error.message);
@@ -363,7 +374,7 @@ export default function ConnectchatConversas() {
               <div className="flex gap-2 ap-glass-soft" style={{ padding: 'var(--su-space-3)', borderTop: '1px solid var(--ap-glass-hairline)' }}>
                 <input ref={attachmentInputRef} type="file" accept="image/*,audio/*,video/*,.pdf,.doc,.docx,.xls,.xlsx,.txt" hidden onChange={sendAttachment} />
                 <Button variant="secondary" size="sm" loading={sendingAttachment} disabled={sending || sendingAttachment} onClick={() => attachmentInputRef.current?.click()}>Anexar</Button>
-                <textarea className="su-textarea" value={text} onChange={(event) => { const value = event.target.value; setText(value); if (value.trim()) scheduleTyping(); else stopTyping(selected.id); }} onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); send(); } }} placeholder="Mensagem" disabled={sending || sendingAttachment} style={{ flex: 1, minHeight: 42, resize: 'none' }} />
+                <textarea ref={composerRef} className="su-textarea" value={text} rows={1} onChange={(event) => { const value = event.target.value; setText(value); growComposer(); if (value.trim()) scheduleTyping(); else stopTyping(selected.id); }} onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); send(); } }} placeholder="Mensagem" disabled={sending || sendingAttachment} style={{ flex: 1, minHeight: 42, maxHeight: 170, resize: 'none' }} />
                 <Button variant="primary" loading={sending} disabled={!text.trim() || sendingAttachment} onClick={send}>Enviar</Button>
               </div>
               </>

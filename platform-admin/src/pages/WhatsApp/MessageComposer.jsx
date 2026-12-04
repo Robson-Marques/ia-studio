@@ -28,7 +28,7 @@ function isTakeover(err) {
     || (err?.status === 409 && /assumir/i.test(err?.message || ''));
 }
 
-const MAX_TA = 120;
+const MAX_TA = 170;
 
 export default function MessageComposer({ chat, windowInfo, templates, scope, onSent }) {
   const toast = useToast();

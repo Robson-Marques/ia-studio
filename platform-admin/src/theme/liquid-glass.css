@@ -90,14 +90,16 @@ body { font-family: var(--su-font-sans); }
 /* ---- Campo refratável: superfície #232627 + variação (o que o vidro deforma) ----
    Sem variação atrás, a refração não aparece. Blobs discretos nas cores do perfil. */
 html.dark body, body { background-color: #232627; }
-.su-appshell { position: relative; isolation: isolate; background: #232627 !important; }
+.su-appshell {
+  position: relative; isolation: isolate;
+  background: #232627 url('../assets/liquid-bg.png') center / cover no-repeat fixed !important;
+}
+/* Véu leve sobre a imagem: mantém a legibilidade do conteúdo sem esconder o campo
+   (o que o glass refrata). A própria imagem já traz a variação roxo/teal do perfil. */
 .su-appshell::before {
   content: "";
   position: absolute; inset: 0; z-index: 0; pointer-events: none;
-  background:
-    radial-gradient(40% 40% at 16% 14%, rgba(148, 54, 233, 0.26), transparent 70%),
-    radial-gradient(38% 38% at 86% 20%, rgba(47, 143, 214, 0.20), transparent 72%),
-    radial-gradient(46% 46% at 74% 94%, rgba(61, 104, 109, 0.22), transparent 75%);
+  background: rgba(16, 18, 22, 0.32);
 }
 .su-appshell > * { position: relative; z-index: 1; }
 .su-appshell__content { background: transparent !important; }
@@ -108,4 +110,10 @@ html.dark body, body { background-color: #232627; }
   background: var(--su-surface-overlay) !important;
   -webkit-backdrop-filter: blur(18px) saturate(1.4);
   backdrop-filter: blur(18px) saturate(1.4);
+  /* O backdrop-filter cria um stacking context. Sem posição/z-index própria, os
+     popovers que descem do topbar (menu do usuário, notificações) ficavam PRESOS
+     abaixo dos cards do conteúdo. Elevando o chrome acima do conteúdo, o que
+     desce dele passa a renderizar por cima. */
+  position: relative;
+  z-index: 20;
 }
