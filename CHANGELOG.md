@@ -2,7 +2,7 @@
 ## [v0.12.78] - 2026-12-04 — Glass: fundo neon, contraste do compositor, item ativo da sidebar, sobreposição do menu
 
 ### added
-- Fundo do app: imagem neon (roxo/teal, perfil do usuário) como campo refratável do `.su-appshell`, por baixo do glass, com véu leve (rgba 0.32) para legibilidade. `platform-admin/src/assets/liquid-bg.png`. O glass das superfícies refrata a imagem.
+- Fundo do app: imagem neon (roxo/teal, perfil do usuário) como campo refratável do `.su-appshell`, por baixo do glass, com véu bem leve (rgba 0.18) só para legibilidade — a imagem aparece forte. `platform-admin/src/assets/liquid-bg.png` (o arquivo exato que o usuário enviou). O glass das superfícies refrata a imagem.
 
 ### fixed
 - Contraste do COMPOSITOR (ConnectChat e WhatsApp): o `<textarea className="su-textarea">` não tinha a classe definida em lugar nenhum — herdava texto claro do tema sobre o branco padrão do navegador = texto invisível. Criada a classe `.su-textarea` em `ui.css` (vidro escuro + texto claro + placeholder legível), espelhando o input do kit. Vale para os dois compositores.

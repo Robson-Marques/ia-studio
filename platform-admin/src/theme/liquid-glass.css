@@ -99,7 +99,7 @@ html.dark body, body { background-color: #232627; }
 .su-appshell::before {
   content: "";
   position: absolute; inset: 0; z-index: 0; pointer-events: none;
-  background: rgba(16, 18, 22, 0.32);
+  background: rgba(16, 18, 22, 0.18);
 }
 .su-appshell > * { position: relative; z-index: 1; }
 .su-appshell__content { background: transparent !important; }
