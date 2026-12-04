@@ -1,4 +1,11 @@
 # Changelog
+## [v0.12.77] - 2026-12-04 — Nete: volta a identificar equipes/técnicos pelos NOMES do texto do chamado
+
+### fixed
+- Regressão da v0.12.76: a O.S. passou a registrar a equipe como "suporte" (o setor genérico) e perdeu os NOMES dos técnicos/equipes que fizeram os atendimentos anteriores (que a Nete lia antes). Causa: a v0.12.76 (a) instruía o modelo a NÃO escrever a equipe e (b) anexava automaticamente o campo de setor do IXC (`setor_nome`/`equipe_nome` = "suporte"), que nunca traz nomes.
+- Removido o anexo automático determinístico da equipe — o campo de setor só devolve "suporte", nunca os nomes. Saíram o método `technicalOsAppendix`, o import `buildRecentHistory` e a concatenação na descrição da O.S.
+- O diagnóstico volta a orientar o modelo a LER os NOMES das equipes/técnicos escritos no TEXTO do chamado (relato/fechamento) e citá-los na O.S. quando aparecerem — pode haver duas equipes/dois técnicos (cite as duas); nunca o setor genérico; nunca ao cliente. As datas de abertura/fechamento e os parágrafos da v0.12.76 seguem. Typecheck do backend limpo.
+
 ## [v0.12.76] - 2026-12-04 — Nete: descrição de O.S. (datas de abertura/fechamento, parágrafos, sem bloco interno)
 > Renumerado para 0.12.76: as tags 0.12.74 e 0.12.75 caíram por engano no commit de novembro (bd026a0, linha `main`/paralela) porque o `target` por SHA na URL do GitHub é ignorado e o release cai no branch padrão. Esta sai pelo NOME do branch (`studio-workflow-sobre-v68`), que é descendente da 0.12.73 — por isso o painel volta a oferecer atualização. Mesma correção da Nete; não aplicar 0.12.74 nem 0.12.75.
 
