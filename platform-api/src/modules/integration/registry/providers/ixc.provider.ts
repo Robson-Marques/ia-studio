@@ -860,10 +860,14 @@ export class IxcProvider extends BaseProvider {
       qtype: `${T.radacct}.username`,
       query: login,
       oper: '=',
-      // O ID não é uma garantia suficiente de ordem temporal em todas as
-      // instalações. O IXC deve devolver as últimas 40 sessões pela hora em
-      // que terminaram; a análise ainda reordena e valida as datas recebidas.
-      rp: '40',
+      // A análise de flapping conta por janela (24h/48h/7d), então precisa das
+      // sessões dos ÚLTIMOS 7 DIAS — não das 40 mais recentes. Com rp:40, numa
+      // conexão que cai muito as 40 últimas ficam todas dentro de 24h e as três
+      // janelas davam o mesmo número (o "40/40/40"). Buscamos um lote amplo pela
+      // hora de término (desc); `analyzeLinkHistory` reordena, valida as datas
+      // (parseIxcDate) e distribui corretamente nas janelas. Não filtramos por
+      // data na query porque o formato/fuso de data do IXC varia entre instalações.
+      rp: '500',
       sortname: `${T.radacct}.acctstoptime`,
       sortorder: 'desc',
     });

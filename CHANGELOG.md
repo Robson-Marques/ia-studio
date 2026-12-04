@@ -1,4 +1,9 @@
 # Changelog
+## [v0.12.82] - 2026-12-04 — Nete: corrige flapping 40/40/40 (busca 7 dias de sessões, não 40)
+
+### fixed
+- As quedas por janela saíam iguais nas três (ex.: 40 em 24h, 40 em 48h, 40 em 7d) — impossível, já que 48h e 7d contêm a janela de 24h. Causa: a busca `conexao.historico` trazia só as 40 sessões mais recentes (`rp:40`) no provider IXC; numa conexão que cai muito, as 40 últimas ficam todas dentro de 24h, então as três janelas batiam no mesmo teto (40). A contagem (`analyzeLinkHistory`) estava certa — faltava dado. Subido para `rp:500`, cobrindo os 7 dias; a análise valida as datas (`parseIxcDate`) e distribui corretamente nas janelas. Não se filtra por data na própria query porque o formato/fuso de data do IXC varia entre instalações.
+
 ## [v0.12.81] - 2026-12-04 — Fix: Avatar (NaN no fontSize do console + "?" no lugar das iniciais)
 
 ### fixed
