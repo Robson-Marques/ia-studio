@@ -1,0 +1,52 @@
+/* ui.css — tokens estruturais e utilitários do kit local.
+   -----------------------------------------------------------------
+   Substitui o @studio-ux-ds/tokens/tokens.css (estrutura) + a parte de
+   utilitários do components.css. As CORES dos tokens --su-* ficam no
+   liquid-glass.css (tema escuro + vidro), que é importado DEPOIS. Aqui só o
+   que NÃO muda com o tema: espaçamento, raio, tipografia, z-index, duração,
+   easing — tudo que os 82 arquivos usam inline como var(--su-*) e que deixaria
+   de existir ao remover o DS. */
+
+:root {
+  /* Espaçamento */
+  --su-space-1: 4px;  --su-space-2: 8px;  --su-space-3: 12px; --su-space-4: 16px;
+  --su-space-5: 20px; --su-space-6: 24px; --su-space-8: 32px; --su-space-12: 48px;
+  --su-space-16: 64px; --su-space-24: 96px;
+
+  /* Raio */
+  --su-radius-xs: 4px; --su-radius-sm: 6px; --su-radius-md: 10px;
+  --su-radius-lg: 14px; --su-radius-full: 999px;
+
+  /* Tipografia */
+  --su-font-sans: Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --su-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --su-fs-micro: 10px; --su-fs-meta: 11px; --su-fs-caption: 12px;
+  --su-fs-body-sm: 13px; --su-fs-body: 14px; --su-fs-h3: 16px; --su-fs-h1: 22px;
+  --su-fw-regular: 400; --su-fw-medium: 500; --su-fw-semibold: 600;
+
+  /* Camadas, movimento, diversos */
+  --su-z-overlay: 1000; --su-z-modal: 1100;
+  --su-duration-fast: .12s; --su-duration-base: .2s;
+  --su-ease-standard: cubic-bezier(.2, 0, 0, 1);
+  --su-ease-entrance: cubic-bezier(.16, 1, .3, 1);
+  --su-opacity-muted: .7;
+
+  /* alias de contraste sobre ação (o valor real vem do liquid-glass.css) */
+  --su-text-on-action: #ffffff;
+}
+
+/* Utilitários de superfície do DS que algumas telas usam como className.
+   O vidro (backdrop-filter) vem do liquid-glass.css nas variantes dark. */
+.su-surface-base    { background: var(--su-surface-base); }
+.su-surface-sunken  { background: var(--su-surface-sunken); }
+.su-surface-subtle  { background: var(--su-surface-subtle); }
+.su-surface-raised  { background: var(--su-surface-raised); border: 1px solid var(--su-border-default); border-radius: var(--su-radius-lg); }
+.su-surface-overlay { background: var(--su-surface-overlay); }
+
+/* Ritmo vertical de tela, caso alguma página use a classe direto. */
+.su-screen { display: flex; flex-direction: column; gap: var(--su-space-5); width: 100%; max-width: 1280px; margin-inline: auto; min-width: 0; }
+.su-screen > * { min-width: 0; }
+
+/* Spinner utilitário (classe) — paridade com telas que usam .su-spinner. */
+.su-spinner { display: inline-block; width: 20px; height: 20px; border: 2px solid var(--su-border-strong); border-top-color: var(--su-action); border-radius: 50%; animation: su-spin .8s linear infinite; }
+@keyframes su-spin { to { transform: rotate(360deg); } }

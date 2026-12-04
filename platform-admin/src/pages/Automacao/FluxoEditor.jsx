@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Screen, PageHeader, Card, Badge, Button, Modal, ConfirmDialog, EmptyState, SegmentedControl, Field, Input, Select, IconButton, useToast, Spinner } from '@studio-ux-ds/react';
+import { Screen, PageHeader, Card, Badge, Button, Modal, ConfirmDialog, EmptyState, SegmentedControl, Field, Input, Select, IconButton, useToast, Spinner } from '@ui';
 import {
   getWorkflow, getNodesCatalog, saveWorkflowVersion, listWorkflowVersions, exportWorkflow,
   publishWorkflow, unpublishWorkflow,

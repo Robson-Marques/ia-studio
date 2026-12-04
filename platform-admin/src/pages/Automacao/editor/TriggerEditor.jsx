@@ -1,7 +1,7 @@
 import React, { useEffect, useId, useState } from 'react';
 import {
   FormGrid, Field, Input, Select, NumericInput, Radio, CheckGroup, Button, useToast,
-} from '@studio-ux-ds/react';
+} from '@ui';
 import { previewSchedule, listCalendars } from '../../../services/automation';
 import { SCHEDULE_KINDS, WEEKDAYS, formatDateTime } from '../automation.constants';
 

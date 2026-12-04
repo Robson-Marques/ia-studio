@@ -1,5 +1,5 @@
 import React from 'react';
-import { Field, Input, Select, Button, CopyButton } from '@studio-ux-ds/react';
+import { Field, Input, Select, Button, CopyButton } from '@ui';
 
 // Renderizador declarativo dos campos do `wizard_schema` — COMPARTILHADO entre a
 // criação (`ConexaoNova`) e a edição (`ConexaoEditar`). Nenhum código por tipo de

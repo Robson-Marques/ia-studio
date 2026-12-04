@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { DashboardScreen, Card, Badge, DSIcon, useToast } from '@studio-ux-ds/react';
+import { DashboardScreen, Card, Badge, DSIcon, useToast } from '@ui';
 import api, { extractErrorMessage } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import { formatNumber } from '../lib/format';

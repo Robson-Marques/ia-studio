@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useToast } from '@studio-ux-ds/react';
+import { useToast } from '@ui';
 import { ensureNativeAgent, listAgents, getAgent, updateAgent } from '../../services/ai';
 import { usePermissions } from '../../hooks/usePermissions';
 import './configuracoes-ia.css';

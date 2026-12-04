@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Card, Badge, Button, EmptyState, Spinner, Modal, Field, Select, useToast, DSIcon } from '@studio-ux-ds/react';
+import { Card, Badge, Button, EmptyState, Spinner, Modal, Field, Select, useToast, DSIcon } from '@ui';
 import { listAttendanceAnalyses, analyzeAttendanceChat } from '../../services/ai';
 import { listChats } from '../../services/whatsapp';
 import { usePermissions } from '../../hooks/usePermissions';

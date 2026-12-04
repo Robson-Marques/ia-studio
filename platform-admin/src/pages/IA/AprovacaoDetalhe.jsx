@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
-import { DetailScreen, Card, DescriptionList, Badge, Field, TextArea, Button, ConfirmDialog, useToast } from '@studio-ux-ds/react';
+import { DetailScreen, Card, DescriptionList, Badge, Field, TextArea, Button, ConfirmDialog, useToast } from '@ui';
 import { listApprovals, decideApproval } from '../../services/ai';
 import { usePermissions } from '../../hooks/usePermissions';
 import { APPROVAL_STATUS, formatDateTime, friendlyTarget } from './ia.constants';

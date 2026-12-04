@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { isDark as dsIsDark, setTheme as dsSetTheme } from '@studio-ux-ds/react';
+import { isDark as dsIsDark, setTheme as dsSetTheme } from '@ui';
 
 // ThemeContext — wrapper fino do mecanismo de tema do @studio-ux-ds/react.
 // A partir da adoção v2 (2026-07-24), o DS é a fonte única do tema (chaves

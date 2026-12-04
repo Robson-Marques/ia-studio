@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Field, Input, TextArea, Select, NumericInput } from '@studio-ux-ds/react';
+import { Field, Input, TextArea, Select, NumericInput } from '@ui';
 import { listConnections } from '../../../services/integrations';
 import { listAutomationTemplates } from '../../../services/automation';
 import { listAgents } from '../../../services/ai';

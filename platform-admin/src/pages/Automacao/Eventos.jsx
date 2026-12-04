@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ListScreen, Badge, Modal, ConfirmDialog, Button, DescriptionList, useToast } from '@studio-ux-ds/react';
+import { ListScreen, Badge, Modal, ConfirmDialog, Button, DescriptionList, useToast } from '@ui';
 import { listEvents, replayEvent } from '../../services/automation';
 import { usePermissions } from '../../hooks/usePermissions';
 import { formatDateTime } from './automation.constants';

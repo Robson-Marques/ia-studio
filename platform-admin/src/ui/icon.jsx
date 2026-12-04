@@ -30,6 +30,9 @@ const MAP = {
   shield: 'Shield', sliders: 'SlidersHorizontal', spark: 'Sparkles', square: 'Square',
   terminal: 'Terminal', ticket: 'Ticket', trash: 'Trash2', upload: 'Upload', user: 'User',
   'user-plus': 'UserPlus', users: 'Users', workflow: 'Workflow', zap: 'Zap',
+  sun: 'Sun', moon: 'Moon', inbox: 'Inbox', filter: 'Filter', eye: 'Eye',
+  'eye-off': 'EyeOff', 'more-vertical': 'MoreVertical', 'more-horizontal': 'MoreHorizontal',
+  x: 'X', trash2: 'Trash2', 'log-in': 'LogIn', 'log-out': 'LogOut', info: 'Info',
 };
 
 const SIZE = { xs: 14, sm: 16, md: 20, lg: 24, xl: 32 };

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Screen, PageHeader, Card, Tabs, FormGrid, Field, Input, TextArea, Select, NumericInput, Button, Banner, CopyButton, useToast, Spinner } from '@studio-ux-ds/react';
+import { Screen, PageHeader, Card, Tabs, FormGrid, Field, Input, TextArea, Select, NumericInput, Button, Banner, CopyButton, useToast, Spinner } from '@ui';
 import { listConnections } from '../../services/integrations';
 import { listTools } from '../../services/ai';
 import { runExecute, runSql, runHttp, runAi, runTool } from '../../services/devtools';

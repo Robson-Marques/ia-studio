@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ListScreen, Badge, Button, Modal, Field, Input, Select, Checkbox, ConfirmDialog, useToast } from '@studio-ux-ds/react';
+import { ListScreen, Badge, Button, Modal, Field, Input, Select, Checkbox, ConfirmDialog, useToast } from '@ui';
 import { usePermissions } from '../../hooks/usePermissions';
 import { formatDateTime } from '../../lib/format';
 import {

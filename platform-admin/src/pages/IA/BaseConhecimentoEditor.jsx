@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   FormScreen, Card, FormGrid, Field, Input, Select, NumericInput, TextArea, useToast,
-} from '@studio-ux-ds/react';
+} from '@ui';
 import { createKnowledgeBase } from '../../services/ai';
 import { listConnections } from '../../services/integrations';
 import { usePermissions } from '../../hooks/usePermissions';

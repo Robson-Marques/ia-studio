@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Button, EmptyState, useToast } from '@studio-ux-ds/react';
+import { Button, EmptyState, useToast } from '@ui';
 import { useAuth } from '../../context/AuthContext';
 import {
   getChat, getChatCounts, getChatWindow, getWhatsappScope, listChats, listMessages,
@@ -110,7 +110,7 @@ export default function Conversas() {
 
   return (
     <div
-      className="flex overflow-hidden"
+      className="flex overflow-hidden ap-glass-field"
       style={{
         // `flex: 1` em vez de `100dvh - 8.5rem`: a rota é full-bleed no AppShell
         // (DS v1.2.31), então a região de conteúdo já é um container flex com a
@@ -118,13 +118,12 @@ export default function Conversas() {
         // de altura — e errava diferente no celular.
         flex: 1,
         minHeight: 0,
-        background: 'var(--su-surface-overlay)',
       }}
     >
       {/* No celular, a lista dá lugar à conversa aberta. */}
       <div
-        className={`${selected ? 'hidden md:flex' : 'flex'} flex-col w-full md:w-80 lg:w-96 shrink-0 min-h-0`}
-        style={{ borderRight: '1px solid var(--su-border-default)' }}
+        className={`${selected ? 'hidden md:flex' : 'flex'} flex-col w-full md:w-80 lg:w-96 shrink-0 min-h-0 ap-glass-soft`}
+        style={{ borderRight: '1px solid var(--ap-glass-hairline)' }}
       >
         <ChatList
           scope={scope}

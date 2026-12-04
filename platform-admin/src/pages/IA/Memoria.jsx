@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ListScreen, Badge, Button, useToast } from '@studio-ux-ds/react';
+import { ListScreen, Badge, Button, useToast } from '@ui';
 import { listMemoryProfiles } from '../../services/ai';
 import { usePermissions } from '../../hooks/usePermissions';
 import { MEMORY_SCOPES } from './ia.constants';

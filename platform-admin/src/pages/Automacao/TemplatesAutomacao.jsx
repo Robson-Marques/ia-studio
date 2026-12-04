@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ListScreen, Badge, Button, Select, Field, ConfirmDialog, useToast } from '@studio-ux-ds/react';
+import { ListScreen, Badge, Button, Select, Field, ConfirmDialog, useToast } from '@ui';
 import { listAutomationTemplates, deleteAutomationTemplate } from '../../services/automation';
 import { usePermissions } from '../../hooks/usePermissions';
 import { CHANNEL_LABEL, formatDateTime } from './automation.constants';

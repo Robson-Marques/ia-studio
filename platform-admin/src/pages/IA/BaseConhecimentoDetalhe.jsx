@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
-import { DetailScreen, Card, DataTable, EmptyState, Badge, FormRow, Field, Input, NumericInput, Button, ConfirmDialog, useToast, Spinner } from '@studio-ux-ds/react';
+import { DetailScreen, Card, DataTable, EmptyState, Badge, FormRow, Field, Input, NumericInput, Button, ConfirmDialog, useToast, Spinner } from '@ui';
 import {
   getKnowledgeBase, deleteKnowledgeBase, queryKnowledgeBase,
 } from '../../services/ai';

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Tabs, Input, Select, Badge, EmptyState, Avatar, DSIcon, Spinner } from '@studio-ux-ds/react';
+import { Tabs, Input, Select, Badge, EmptyState, Avatar, DSIcon, Spinner } from '@ui';
 import { ATTENDANCE_STATUS, CHAT_TABS, contactInitials, formatPhone } from './whatsapp.constants';
 import { statusToTone } from '../../lib/tone';
 

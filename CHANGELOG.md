@@ -4,14 +4,23 @@
 
 ### added
 - Liquid Glass — tema global (preto + azul vívido + vidro) aplicado ao painel INTEIRO por re-tematização dos tokens do Studio UX:
-  - `platform-admin/src/theme/liquid-glass.css` — redefine o conjunto `--su-*` (superfícies, texto, bordas, ação, estados, elevação) em dark e light, importado DEPOIS do CSS do DS em `main.jsx` (vence por cascata; especificidade `html.dark` > `[data-theme]` do DS). Re-tematiza todos os componentes e todas as telas sem tocar em componente nem lógica. Accent segue configurável (default azul vívido; Personalizar sobrepõe inline). Campo escuro com refração atrás do app; vidro (`backdrop-filter`) nas superfícies elevadas do DS.
+  - `platform-admin/src/theme/liquid-glass.css` — redefine o conjunto `--su-*` (superfícies, texto, bordas, ação, estados, elevação) em dark e light, importado DEPOIS do CSS do DS em `main.jsx` (vence por cascata; especificidade `html.dark` > `[data-theme]` do DS). Re-tematiza todos os componentes e todas as telas sem tocar em componente nem lógica. Accent segue configurável (default azul vívido; Personalizar sobrepõe inline). Campo escuro com refração atrás do app; vidro (`backdrop-filter`) nas superfícies elevadas do DS. O chrome do AppShell é envidraçado pelas classes reais do DS (`.su-appshell` recebe o campo refratado; `.su-sidebar`/`.su-topbar` viram vidro translúcido; `.su-appshell__content` fica transparente; `.su-card`/`.su-modal`/`.su-drawer` frostam o campo). Tokens estruturais levam `!important` para vencer até valores inline do `applyTheme`.
 - Liquid Glass — camada de material reutilizável (base do redesenho):
   - `platform-admin/src/index.css` — tokens `--ap-glass-*` e utilitários `.ap-glass` / `.ap-glass-soft` / `.ap-glass-accent` / `.ap-glass-field`.
   - `platform-admin/index.html` — filtro SVG global `#ap-glass-warp` (feTurbulence + feDisplacementMap), técnica do liqui.design sem a lib. Degradação graciosa sem suporte a `backdrop-filter`/filtro.
 ### changed
 - ConnectChat / Conversas: tela reskinada para Liquid Glass com refração por superfície (campo escuro refratado, bolhas recebidas em vidro fosco, respostas da Nete em vidro azul vívido, rail/cabeçalho/barra de informação/compositor em vidro). Só visual — lógica, componentes do DS, acessibilidade, recibos e polling preservados.
+- WhatsApp / Conversas: chrome em vidro (container no campo escuro, rail de conversas em vidro, papel de parede bege da área de mensagens trocado por transparente para o campo aparecer). As bolhas seguem no visual do WhatsApp (verde/branca) — decisão de produto: chrome em vidro, bolhas WhatsApp.
+### removed
+- Studio UX arrancado. O pacote privado `@studio-ux-ds/*` saiu do `package.json` e dos 82 arquivos; nenhum import remanescente. No lugar, um kit local em `src/ui/` com a MESMA API (import trocado para o alias `@ui`):
+  - Ícones: `src/ui/icon.jsx` — `DSIcon` compatível sobre `lucide-react` + animação `motion` (hover/tap). ~75 glifos mapeados e verificados. (O pacote `@animate-ui/react` exige React 19; o painel é React 18, então os ícones usam lucide+motion, mesma base/efeito — subir para animate-ui literal seria uma frente de upgrade do React à parte.)
+  - Componentes: Button, IconButton, Spinner, Badge, Card, StatCard, EmptyState, Banner, Avatar, CopyButton, DescriptionList, Field, Input, TextArea, Select, Checkbox, Radio, Switch, NumericInput, CheckGroup, FormGrid, FormRow, PhoneInput, Modal, Drawer, ConfirmDialog, Tabs, SegmentedControl, DataTable, Timeline, Pagination, PageHeader, Screen/ListScreen/DetailScreen/SettingsScreen/FormScreen/SettingsSection/DashboardScreen/MessageScreen/WizardScreen/AuthScreen/AuthLink, AppShell, Toast (useToast/ToastProvider) e as funções de tema (configureTheme/applyTheme/setTheme/isDark).
+  - CSS: `src/ui/ui.css` (tokens estruturais --su-* + utilitários) substitui o tokens.css/components.css do DS; as cores continuam no `liquid-glass.css`.
+  - Deps públicas novas: `lucide-react`, `motion`. Alias `@ui` em `vite.config.js`.
+- Verificação: `npm install` + `vite build` compilam limpo (2861 módulos). Tela de login renderizada do build real (dark, vidro, azul vívido) confere.
 ### notes
-- Estratégia: o visual do Studio UX é substituído em TODO o painel pela re-tematização dos tokens (uma folha, vence a cascata). A remoção física do pacote `@studio-ux-ds` (troca por kit de componentes local) é frente SEPARADA — exige build para não quebrar os 82 arquivos/~45 componentes, e o pacote é privado (não compila no ambiente de edição).
+- Aplicar esta versão exige `npm install` antes do build (deps novas, DS fora). O pipeline de deploy já roda install+build.
+- Pendente para fechar a v0.12.72: QA das demais telas rodando (comportamento dos ~45 componentes portados além do login) e passada de refração por tela. Como os componentes são reimplementações, podem aparecer ajustes finos de layout/propriedade que o build não pega.
 - Refração por superfície (profundidade de vidro, como no ConnectChat) é aplicada tela a tela no markup próprio; nas telas montadas sobre scaffolds do DS, o material vem do campo global + superfícies translúcidas.
 
 ## [v0.12.71] - 2026-12-03

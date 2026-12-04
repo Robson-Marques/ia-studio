@@ -3,7 +3,7 @@ import { useTheme } from '../context/ThemeContext';
 import {
   Button, Badge, StatCard, Card, Tabs, DataTable,
   Field, Input, Select, Switch, SegmentedControl,
-} from '@studio-ux-ds/react';
+} from '@ui';
 
 // PILOTO DE ADOÇÃO — consome os pacotes publicados @studio-ux-ds/* (GitLab da Nivoo)
 // dentro do app real do IA Studio. Rota isolada: NÃO toca em nenhuma tela existente.

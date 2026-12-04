@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { FormScreen, FormGrid, Field, Input, Select, TextArea, Badge, useToast } from '@studio-ux-ds/react';
+import { FormScreen, FormGrid, Field, Input, Select, TextArea, Badge, useToast } from '@ui';
 import {
   listAutomationTemplates, createAutomationTemplate, updateAutomationTemplate,
 } from '../../services/automation';

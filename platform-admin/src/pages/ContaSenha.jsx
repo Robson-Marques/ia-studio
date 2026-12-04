@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { SettingsScreen, SettingsSection, Field, Input, useToast } from '@studio-ux-ds/react';
+import { SettingsScreen, SettingsSection, Field, Input, useToast } from '@ui';
 import { useAuth } from '../context/AuthContext';
 
 // ContaSenha — rota /conta/senha. Substitui o ChangePasswordModal do Header

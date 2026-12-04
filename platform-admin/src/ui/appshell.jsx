@@ -1,0 +1,229 @@
+import React, { useState, useMemo } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import { DSIcon } from './icon';
+import { Avatar, Badge } from './primitives';
+import { Drawer, SegmentedControl } from './overlay';
+import { getMode, setTheme, getAccent, setAccent, isDark } from './theme';
+
+// AppShell do kit (substitui o do Studio UX). Mesma API do Layout:
+// brand, nav (leaf {icon,label,href,active,onClick} | group {group,icon,items}),
+// version, breadcrumb [{label,href}], onBreadcrumbNavigate, fullBleed, user
+// {name,initials,email}, userMenuItems, onNotifications, notifications,
+// customize, onLogout, children.
+//
+// Usa as classes .su-appshell/.su-sidebar/.su-topbar/.su-appshell__content que o
+// liquid-glass.css envidraça (campo refratado + vidro).
+
+const ACCENTS = [
+  { name: 'Azul', hex: '#2f6bff' },
+  { name: 'Índigo', hex: '#6366f1' },
+  { name: 'Violeta', hex: '#8b5cf6' },
+  { name: 'Ciano', hex: '#06b6d4' },
+  { name: 'Verde', hex: '#10b981' },
+  { name: 'Âmbar', hex: '#f59e0b' },
+  { name: 'Rosa', hex: '#ec4899' },
+];
+
+function NavLeaf({ item, collapsed }) {
+  return (
+    <a
+      href={item.href || '#'}
+      onClick={item.onClick}
+      className={`su-nav__item ${item.active ? 'su-nav__item--active' : ''}`}
+      title={collapsed ? item.label : undefined}
+      style={{
+        position: 'relative', display: 'flex', alignItems: 'center', gap: 10,
+        padding: collapsed ? '10px' : '9px 12px', justifyContent: collapsed ? 'center' : 'flex-start',
+        borderRadius: 10, textDecoration: 'none', fontSize: 13.5,
+        fontWeight: item.active ? 600 : 500,
+        color: item.active ? 'var(--su-action)' : 'var(--su-text-secondary)',
+        background: item.active ? 'var(--su-action-tint)' : 'transparent',
+      }}
+    >
+      <DSIcon name={item.icon} size="sm" animate={false} />
+      {!collapsed && <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.label}</span>}
+    </a>
+  );
+}
+
+function NavGroup({ group, collapsed, openGroups, toggleGroup }) {
+  const open = collapsed ? false : (openGroups[group.group] ?? group.items.some((i) => i.active));
+  return (
+    <div className="su-nav__group" style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+      <button
+        onClick={() => toggleGroup(group.group)}
+        className="su-nav__item"
+        style={{ display: 'flex', alignItems: 'center', gap: 10, padding: collapsed ? '10px' : '9px 12px', justifyContent: collapsed ? 'center' : 'flex-start', borderRadius: 10, border: 0, background: 'transparent', color: 'var(--su-text-secondary)', fontSize: 13.5, fontWeight: 500, cursor: 'pointer', width: '100%', textAlign: 'left' }}
+        title={collapsed ? group.group : undefined}
+      >
+        <DSIcon name={group.icon} size="sm" animate={false} />
+        {!collapsed && <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{group.group}</span>}
+        {!collapsed && <motion.span animate={{ rotate: open ? 90 : 0 }} style={{ display: 'inline-flex', color: 'var(--su-text-muted)' }}><DSIcon name="chevron-right" size="sm" animate={false} /></motion.span>}
+      </button>
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} style={{ overflow: 'hidden', marginLeft: 18, display: 'flex', flexDirection: 'column', gap: 2 }}>
+            {group.items.map((it) => <NavLeaf key={it.href} item={it} collapsed={false} />)}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+function Sidebar({ brand, nav, version, collapsed, openGroups, toggleGroup, onToggleCollapse }) {
+  return (
+    <aside className="su-sidebar" style={{ width: collapsed ? 72 : 264, display: 'flex', flexDirection: 'column', flex: '0 0 auto', minHeight: 0, borderRight: '1px solid var(--su-border-subtle)' }}>
+      <div className="su-sidebar__brand" style={{ padding: collapsed ? '16px 0' : '16px 14px', display: 'flex', justifyContent: collapsed ? 'center' : 'space-between', alignItems: 'center' }}>
+        {!collapsed && brand}
+        <button onClick={onToggleCollapse} aria-label="Recolher menu" style={{ background: 'none', border: 0, color: 'var(--su-text-muted)', cursor: 'pointer', lineHeight: 0 }}>
+          <DSIcon name={collapsed ? 'chevron-right' : 'chevron-left'} size="sm" animate={false} />
+        </button>
+      </div>
+      <nav style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '4px 12px', display: 'flex', flexDirection: 'column', gap: 3 }}>
+        {nav.map((entry, i) => entry.group
+          ? <NavGroup key={entry.group} group={entry} collapsed={collapsed} openGroups={openGroups} toggleGroup={toggleGroup} />
+          : <NavLeaf key={entry.href || i} item={entry} collapsed={collapsed} />)}
+      </nav>
+      {version && (
+        <div style={{ padding: 12, textAlign: 'center', fontSize: 10, color: 'var(--su-text-muted)', borderTop: '1px solid var(--su-border-subtle)' }}>{version}</div>
+      )}
+    </aside>
+  );
+}
+
+function CustomizeDrawer({ open, onClose, onThemeChange, onAccentChange, mode, accent }) {
+  return (
+    <Drawer open={open} onClose={onClose} title="Personalizar" width={360}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div style={{ fontSize: 11.5, fontWeight: 600, letterSpacing: '.04em', textTransform: 'uppercase', color: 'var(--su-text-muted)' }}>Tema</div>
+          <SegmentedControl
+            options={[{ value: 'light', label: 'Claro' }, { value: 'dark', label: 'Escuro' }, { value: 'system', label: 'Sistema' }]}
+            value={mode} onChange={onThemeChange} style={{ width: '100%' }}
+          />
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div style={{ fontSize: 11.5, fontWeight: 600, letterSpacing: '.04em', textTransform: 'uppercase', color: 'var(--su-text-muted)' }}>Cor de destaque</div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
+            {ACCENTS.map((a) => {
+              const on = (accent || '#2f6bff').toLowerCase() === a.hex.toLowerCase();
+              return (
+                <button key={a.hex} onClick={() => onAccentChange(a.hex)} aria-label={a.name} title={a.name}
+                  style={{ width: 38, height: 38, borderRadius: '50%', background: a.hex, border: on ? '2px solid var(--su-text-primary)' : '2px solid transparent', boxShadow: on ? '0 0 0 2px var(--su-surface-raised) inset' : 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  {on && <span style={{ color: '#fff', lineHeight: 0 }}><DSIcon name="check" size="sm" animate={false} /></span>}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </Drawer>
+  );
+}
+
+export function AppShell({ brand, nav = [], version, breadcrumb = [], onBreadcrumbNavigate, fullBleed, user, userMenuItems = [], onNotifications, notifications = 0, customize, onLogout, children }) {
+  const [collapsed, setCollapsed] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [userOpen, setUserOpen] = useState(false);
+  const [custOpen, setCustOpen] = useState(false);
+  const [openGroups, setOpenGroups] = useState({});
+  const [mode, setMode] = useState(() => getMode());
+  const [accent, setAccentState] = useState(() => getAccent() || '#2f6bff');
+  const [, force] = useState(0);
+
+  const toggleGroup = (g) => setOpenGroups((s) => ({ ...s, [g]: !(s[g] ?? nav.find((n) => n.group === g)?.items?.some((i) => i.active)) }));
+  const changeTheme = (m) => { setMode(m); setTheme(m); force((x) => x + 1); };
+  const changeAccent = (hex) => { setAccentState(hex); setAccent(hex); };
+
+  const sidebar = (
+    <Sidebar brand={brand} nav={nav} version={version} collapsed={collapsed} openGroups={openGroups} toggleGroup={toggleGroup} onToggleCollapse={() => setCollapsed((c) => !c)} />
+  );
+
+  return (
+    <div className="su-appshell" style={{ display: 'flex', height: '100vh', overflow: 'hidden' }}>
+      <div className="su-appshell__desktop-sidebar" style={{ display: 'flex' }}>{sidebar}</div>
+
+      <AnimatePresence>
+        {mobileOpen && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onMouseDown={(e) => { if (e.target === e.currentTarget) setMobileOpen(false); }}
+            style={{ position: 'fixed', inset: 0, zIndex: 900, background: 'rgba(3,5,10,.6)', display: 'flex' }}>
+            <motion.div initial={{ x: -280 }} animate={{ x: 0 }} exit={{ x: -280 }} transition={{ type: 'spring', stiffness: 340, damping: 34 }} style={{ height: '100%' }}>{sidebar}</motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <div className="su-appshell__main" style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+        <header className="su-topbar" style={{ display: 'flex', alignItems: 'center', gap: 12, height: 56, padding: '0 16px', borderBottom: '1px solid var(--su-border-subtle)' }}>
+          <button className="su-topbar__menu-btn" onClick={() => setMobileOpen(true)} aria-label="Menu" style={{ background: 'none', border: 0, color: 'var(--su-text-secondary)', cursor: 'pointer', lineHeight: 0 }}>
+            <DSIcon name="menu" size="md" animate={false} />
+          </button>
+          <nav style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 6, overflow: 'hidden' }}>
+            {breadcrumb.map((c, i) => (
+              <span key={i} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+                {i > 0 && <span style={{ color: 'var(--su-text-muted)' }}>/</span>}
+                {c.href && i < breadcrumb.length - 1
+                  ? <a href={c.href} onClick={(e) => { e.preventDefault(); onBreadcrumbNavigate?.(c.href); }} style={{ fontSize: 13.5, color: 'var(--su-text-secondary)', textDecoration: 'none', whiteSpace: 'nowrap' }}>{c.label}</a>
+                  : <span style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--su-text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{c.label}</span>}
+              </span>
+            ))}
+          </nav>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            {onNotifications && (
+              <button onClick={onNotifications} aria-label="Notificações" style={{ position: 'relative', background: 'none', border: '1px solid var(--su-border-default)', borderRadius: 10, width: 36, height: 36, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--su-text-secondary)', cursor: 'pointer' }}>
+                <DSIcon name="bell" size="sm" animate={false} />
+                {notifications > 0 && <span style={{ position: 'absolute', top: -5, right: -5, minWidth: 17, height: 17, padding: '0 4px', borderRadius: 999, background: 'var(--su-danger)', color: '#fff', fontSize: 10.5, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{notifications > 99 ? '99+' : notifications}</span>}
+              </button>
+            )}
+            <div style={{ position: 'relative' }}>
+              <button onClick={() => setUserOpen((o) => !o)} style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'none', border: '1px solid transparent', borderRadius: 10, padding: '3px 6px', cursor: 'pointer', color: 'var(--su-text-primary)' }}>
+                <Avatar name={user?.name} size={30} />
+                <span className="su-topbar__user-name" style={{ fontSize: 13, fontWeight: 500, maxWidth: 140, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user?.name}</span>
+                <DSIcon name="chevron-down" size="sm" animate={false} />
+              </button>
+              <AnimatePresence>
+                {userOpen && (
+                  <>
+                    <div onClick={() => setUserOpen(false)} style={{ position: 'fixed', inset: 0, zIndex: 50 }} />
+                    <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }}
+                      style={{ position: 'absolute', top: 'calc(100% + 6px)', right: 0, zIndex: 51, minWidth: 230, padding: 6, borderRadius: 14, background: 'var(--su-surface-overlay)', WebkitBackdropFilter: 'blur(16px) saturate(1.5)', backdropFilter: 'blur(16px) saturate(1.5)', border: '1px solid var(--su-border-default)', boxShadow: 'var(--su-elevation-overlay)' }}>
+                      <div style={{ padding: '8px 10px 10px', borderBottom: '1px solid var(--su-border-subtle)', marginBottom: 4 }}>
+                        <div style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--su-text-primary)' }}>{user?.name}</div>
+                        {user?.email && <div style={{ fontSize: 11.5, color: 'var(--su-text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user.email}</div>}
+                      </div>
+                      <MenuItem icon={isDark() ? 'sun' : 'moon'} label={isDark() ? 'Tema claro' : 'Tema escuro'} onClick={() => changeTheme(isDark() ? 'light' : 'dark')} />
+                      {customize && <MenuItem icon="sliders" label="Personalizar" onClick={() => { setUserOpen(false); setCustOpen(true); }} />}
+                      {userMenuItems.map((m, i) => <MenuItem key={i} icon={m.icon} label={m.label} onClick={() => { setUserOpen(false); m.onClick?.(); }} />)}
+                      {onLogout && <MenuItem icon="logout" label="Sair" danger onClick={() => { setUserOpen(false); onLogout(); }} />}
+                    </motion.div>
+                  </>
+                )}
+              </AnimatePresence>
+            </div>
+          </div>
+        </header>
+
+        <main
+          className={`su-appshell__content ${fullBleed ? 'su-appshell__content--bleed' : ''}`}
+          style={fullBleed
+            ? { flex: 1, minHeight: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' }
+            : { flex: 1, minHeight: 0, overflow: 'auto', padding: 28 }}
+        >
+          {children}
+        </main>
+      </div>
+
+      {customize && <CustomizeDrawer open={custOpen} onClose={() => setCustOpen(false)} mode={mode} accent={accent} onThemeChange={changeTheme} onAccentChange={changeAccent} />}
+    </div>
+  );
+}
+
+function MenuItem({ icon, label, onClick, danger }) {
+  return (
+    <button onClick={onClick} style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '9px 10px', borderRadius: 9, border: 0, background: 'transparent', cursor: 'pointer', fontSize: 13.5, color: danger ? 'var(--su-danger-fg, var(--su-danger))' : 'var(--su-text-primary)', textAlign: 'left' }}
+      onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--su-surface-hover)'; }}
+      onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}>
+      <DSIcon name={icon} size="sm" animate={false} /> {label}
+    </button>
+  );
+}

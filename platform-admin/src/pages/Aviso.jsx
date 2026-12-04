@@ -1,6 +1,6 @@
 import React from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { MessageScreen, Button, DSIcon } from '@studio-ux-ds/react';
+import { MessageScreen, Button, DSIcon } from '@ui';
 
 // Aviso — instancia o **molde `empty` de tela inteira** do DS (`MessageScreen`,
 // v1.2.40) nos dois casos que faltavam: **endereço que não existe** e **acesso

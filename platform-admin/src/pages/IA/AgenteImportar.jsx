@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FormScreen, Field, TextArea, useToast } from '@studio-ux-ds/react';
+import { FormScreen, Field, TextArea, useToast } from '@ui';
 import { importAgent } from '../../services/ai';
 import { usePermissions } from '../../hooks/usePermissions';
 

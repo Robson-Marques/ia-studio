@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import {
   Modal, ConfirmDialog, Badge, Button, EmptyState, useToast,
-} from '@studio-ux-ds/react';
+} from '@ui';
 import { publishAgent } from '../../../services/ai';
 import { usePermissions } from '../../../hooks/usePermissions';
 import { formatDateTime } from '../ia.constants';

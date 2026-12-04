@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ListScreen, Badge, Button, Modal, ConfirmDialog, Field, Input, Select, PhoneInput, CopyButton, useToast } from '@studio-ux-ds/react';
+import { ListScreen, Badge, Button, Modal, ConfirmDialog, Field, Input, Select, PhoneInput, CopyButton, useToast } from '@ui';
 import { listUsers, createUser, updateUser, inactivateUser, activateUser } from '../services/users';
 import { listInvites, createInvite, revokeInvite } from '../services/invites';
 import { listProfiles } from '../services/profiles';

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Screen, PageHeader, Tabs, Card, DataTable, EmptyState, Badge, Modal, ConfirmDialog, FormGrid, FormRow, Field, Input, Select, TextArea, NumericInput, Button, Checkbox, CheckGroup, useToast, Spinner } from '@studio-ux-ds/react';
+import { Screen, PageHeader, Tabs, Card, DataTable, EmptyState, Badge, Modal, ConfirmDialog, FormGrid, FormRow, Field, Input, Select, TextArea, NumericInput, Button, Checkbox, CheckGroup, useToast, Spinner } from '@ui';
 import {
   getIncident, createIncident, updateIncident,
   resolveAffected, listTargets, updateTargets,

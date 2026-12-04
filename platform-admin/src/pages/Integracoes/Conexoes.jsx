@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ListScreen, Badge, Button, ConfirmDialog, useToast } from '@studio-ux-ds/react';
+import { ListScreen, Badge, Button, ConfirmDialog, useToast } from '@ui';
 import {
   listConnections, changeConnectionState, testConnection, listConnectionProviders, archiveCodexConnection,
 } from '../../services/integrations';

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { FormScreen, Field, Input, TextArea, CheckGroup, Checkbox, useToast } from '@studio-ux-ds/react';
+import { FormScreen, Field, Input, TextArea, CheckGroup, Checkbox, useToast } from '@ui';
 import { listCalendars, createCalendar, updateCalendar } from '../../services/automation';
 import { usePermissions } from '../../hooks/usePermissions';
 import { WEEKDAYS } from './automation.constants';

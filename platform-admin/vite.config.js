@@ -28,6 +28,13 @@ const appVersion = resolveAppVersion();
 
 export default defineConfig({
   plugins: [react()],
+  resolve: {
+    alias: {
+      // Kit de UI local (substitui o @studio-ux-ds/react). Alias evita
+      // calcular profundidade relativa em cada um dos arquivos migrados.
+      '@ui': here + 'src/ui',
+    },
+  },
   define: {
     __APP_VERSION__: JSON.stringify(appVersion),
   },

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Screen, PageHeader, Card, Badge, Button, Spinner, useToast } from '@studio-ux-ds/react';
+import { Screen, PageHeader, Card, Badge, Button, Spinner, useToast } from '@ui';
 import { ensureNativeAgent, listAgents } from '../../services/ai';
 import { usePermissions } from '../../hooks/usePermissions';
 

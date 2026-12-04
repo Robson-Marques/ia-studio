@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
-import { FormScreen, Field, Input, Select, TextArea, useToast } from '@studio-ux-ds/react';
+import { FormScreen, Field, Input, Select, TextArea, useToast } from '@ui';
 import { getKnowledgeBase, addKnowledgeDocument } from '../../services/ai';
 import { usePermissions } from '../../hooks/usePermissions';
 

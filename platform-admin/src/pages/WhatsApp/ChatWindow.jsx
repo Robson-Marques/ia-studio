@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Badge, Button, IconButton, Avatar, ConfirmDialog, useToast, Spinner, DSIcon } from '@studio-ux-ds/react';
+import { Badge, Button, IconButton, Avatar, ConfirmDialog, useToast, Spinner, DSIcon } from '@ui';
 import { usePermissions } from '../../hooks/usePermissions';
 import {
   claimChat, releaseChat, closeChat, reopenChat, downloadChatMedia, unlinkCustomer,
@@ -447,9 +447,11 @@ export default function ChatWindow({
         }}
         className="flex-1 min-h-0 overflow-y-auto px-3 py-3"
         style={{
-          backgroundColor: '#efeae2',
-          backgroundImage: 'radial-gradient(rgba(11,20,26,0.045) 1px, transparent 0)',
-          backgroundSize: '22px 22px',
+          // Liquid Glass: o papel de parede bege do WhatsApp (#efeae2 + textura)
+          // vira transparente para o campo escuro refratado da tela aparecer. As
+          // bolhas seguem no verde/branco do WhatsApp (decisão: chrome em vidro,
+          // bolhas WhatsApp).
+          background: 'transparent',
         }}
       >
         <div ref={contentRef} className="space-y-2">

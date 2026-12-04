@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   FormScreen, Card, FormGrid, Field, Input, TextArea, Select, Badge, Button, IconButton, useToast,
-} from '@studio-ux-ds/react';
+} from '@ui';
 import { createTemplate, listNumbers, getTemplate, updateTemplate, pushEditTemplate, uploadTemplateHeaderMedia } from '../../services/whatsapp';
 import { CATEGORY_LABEL, LANGUAGE_LABEL } from './Templates';
 

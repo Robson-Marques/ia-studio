@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Card, Badge, Button, EmptyState, Spinner, useToast } from '@studio-ux-ds/react';
+import { Card, Badge, Button, EmptyState, Spinner, useToast } from '@ui';
 import { listContentReviews, reviewAgentContent, exportContentReview } from '../../../services/ai';
 
 // AgenteEditor › aba "Revisão" (Checkpoint 2b). Compara por IA as fontes de

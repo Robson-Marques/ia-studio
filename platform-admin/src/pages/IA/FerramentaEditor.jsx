@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
-import { FormScreen, FormGrid, Field, Input, NumericInput, TextArea, Checkbox, Badge, useToast } from '@studio-ux-ds/react';
+import { FormScreen, FormGrid, Field, Input, NumericInput, TextArea, Checkbox, Badge, useToast } from '@ui';
 import { listTools, createTool, updateTool } from '../../services/ai';
 import { usePermissions } from '../../hooks/usePermissions';
 

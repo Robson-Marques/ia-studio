@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ListScreen, Badge, useToast } from '@studio-ux-ds/react';
+import { ListScreen, Badge, useToast } from '@ui';
 import { getNotificationsLog } from '../../services/automation';
 import { NOTIFICATION_STATUS, NOTIFICATION_CHANNEL, formatDateTime } from './automation.constants';
 import { statusToTone } from '../../lib/tone';

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { FormScreen, FormGrid, Field, Input, Select, useToast } from '@studio-ux-ds/react';
+import { FormScreen, FormGrid, Field, Input, Select, useToast } from '@ui';
 import { usePermissions } from '../../hooks/usePermissions';
 import { createQueue, listQueues, listTeams, updateQueue } from '../../services/whatsapp';
 

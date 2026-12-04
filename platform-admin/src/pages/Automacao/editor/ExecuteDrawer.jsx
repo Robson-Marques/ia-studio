@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Drawer, Field, TextArea, Checkbox, Button, useToast } from '@studio-ux-ds/react';
+import { Drawer, Field, TextArea, Checkbox, Button, useToast } from '@ui';
 import { executeWorkflow } from '../../../services/automation';
 
 // Automação/editor/ExecuteDrawer — rodar o fluxo agora, à mão (v0.10.2).

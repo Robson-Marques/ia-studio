@@ -1,19 +1,23 @@
 // Kit de UI local — substitui o @studio-ux-ds/react.
-// -----------------------------------------------------------------
-// Barril único: as telas trocam `from '@studio-ux-ds/react'` por `from
-// '../ui'` (ou o caminho relativo) e nada mais muda, porque a API dos
-// componentes aqui espelha a do DS. Vai crescendo conforme cada componente é
-// portado. A folha de estilos do kit mora em `src/ui/ui.css` (importada no
-// main.jsx no lugar do CSS do DS).
-//
-// Estado do porte (atualizado a cada estágio):
-//   [ok] DSIcon / Icon  — ícones lucide + animação motion
-//   [  ] Button, Badge, Spinner, Card, EmptyState
-//   [  ] Field, Input, Select, TextArea, Checkbox, Radio, Switch, NumericInput, PhoneInput
-//   [  ] Modal, Drawer, ConfirmDialog, Tabs, SegmentedControl, Banner, Avatar, CopyButton, IconButton, Timeline, DescriptionList, DataTable
-//   [  ] Toast (useToast, ToastProvider)
-//   [  ] Scaffolds: Screen, ListScreen, FormScreen, DetailScreen, SettingsScreen, DashboardScreen, MessageScreen, WizardScreen, AuthScreen, PageHeader, FormGrid, FormRow, CheckGroup, SettingsSection, AuthLink
-//   [  ] AppShell
-//   [  ] Tema: configureTheme, applyTheme, setTheme, isDark
+// Barril único: as telas trocam `from '@ui'` por `from
+// '../ui'` (caminho relativo) e nada mais muda, porque a API espelha a do DS.
+// Estilo em src/ui/ui.css (estrutura) + liquid-glass.css (tema/vidro).
 
 export { DSIcon, Icon } from './icon';
+export { ToastProvider, useToast } from './toast';
+export {
+  Button, IconButton, Spinner, Badge, Card, EmptyState, Banner, Avatar, CopyButton, DescriptionList, StatCard,
+} from './primitives';
+export {
+  Field, Input, TextArea, Select, Checkbox, Radio, Switch, NumericInput, CheckGroup, FormGrid, FormRow, PhoneInput,
+} from './form';
+export { Modal, Drawer, ConfirmDialog, Tabs, SegmentedControl } from './overlay';
+export { DataTable, Timeline, Pagination } from './data';
+export {
+  PageHeader, Screen, ListScreen, DetailScreen, SettingsScreen, FormScreen, SettingsSection,
+  DashboardScreen, MessageScreen, WizardScreen, AuthScreen, AuthLink,
+} from './scaffold';
+export { AppShell } from './appshell';
+export {
+  configureTheme, applyTheme, setTheme, isDark, getMode, getAccent, setAccent,
+} from './theme';

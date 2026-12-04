@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FormScreen, Field, TextArea, useToast } from '@studio-ux-ds/react';
+import { FormScreen, Field, TextArea, useToast } from '@ui';
 import { importWorkflow } from '../../services/automation';
 
 // Automação/FluxoImportar — recria um fluxo a partir do arquivo exportado (v0.10.2).
