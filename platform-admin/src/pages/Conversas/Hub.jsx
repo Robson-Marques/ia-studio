@@ -1,6 +1,9 @@
-import React, { useState } from 'react';
-import { SegmentedControl } from '@ui';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Avatar, Badge, EmptyState, Spinner } from '@ui';
 import { usePermissions } from '../../hooks/usePermissions';
+import { listChats } from '../../services/whatsapp';
+import { formatPhone, contactInitials } from '../WhatsApp/whatsapp.constants';
+import { listConnectchatConversations } from '../../services/connectchat';
 import WhatsappConversas from '../WhatsApp/Conversas';
 import ConnectchatConversas from '../ConnectChat/Conversas';
 
@@ -10,34 +13,153 @@ const WHATSAPP_VIEW_PERMS = [
   'comm.whatsapp.view.team',
   'comm.whatsapp.view.all',
 ];
+const POLL_MS = 5000;
 
-// Conversas — hub único dos canais de atendimento (etapa 1a da unificação).
-// Reúne WhatsApp e ConnectChat sob UM só menu, reusando as telas inteiras de cada
-// canal (risco zero para as telas atuais, que seguem intactas). O seletor de canal
-// aparece só quando o usuário tem acesso a mais de um; com um só, cai direto nele.
-// Próxima sub-etapa (1b): fundir os dois numa LISTA só, com selo de canal — exige
-// extrair o detalhe de cada tela, por isso vem num passo separado e validado.
+// Conversas — hub unificado (etapa 1b). UMA lista só, interleaved, com selo de
+// canal; ao abrir, reaproveita a tela do canal em modo embutido (só o detalhe).
+// As telas por canal seguem intactas e acessíveis; aqui elas entram sem a própria
+// lista. Observação: o ConnectChat ainda não expõe um timestamp de última mensagem
+// na listagem, então a ordenação por recência é exata para o WhatsApp e aproximada
+// para o ConnectChat — a ordenação fina cross-canal pede um campo de data no back
+// (próximo passo, se necessário).
+function ccLabel(c) {
+  return c.customerDisplayName || c.businessContact?.displayName || 'Cliente em identificação';
+}
+function timeOf(value) {
+  const ms = value ? new Date(value).getTime() : 0;
+  return Number.isFinite(ms) ? ms : 0;
+}
+function timeLabel(ms) {
+  if (!ms) return '';
+  const d = new Date(ms);
+  const now = new Date();
+  const sameDay = d.toDateString() === now.toDateString();
+  return sameDay
+    ? d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+    : d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+}
+
 export default function ConversasHub() {
   const { can } = usePermissions();
   const canWhatsapp = WHATSAPP_VIEW_PERMS.some((p) => can(p));
   const canConnectchat = can('comm.connectchat.read');
 
-  const channels = [
-    canWhatsapp && { value: 'whatsapp', label: 'WhatsApp' },
-    canConnectchat && { value: 'connectchat', label: 'ConnectChat' },
-  ].filter(Boolean);
+  const [items, setItems] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [sel, setSel] = useState(null); // { channel, id }
 
-  const [channel, setChannel] = useState(channels[0]?.value ?? 'whatsapp');
+  const load = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
+    const [wa, cc] = await Promise.all([
+      canWhatsapp ? listChats().catch(() => []) : Promise.resolve([]),
+      canConnectchat ? listConnectchatConversations().catch(() => []) : Promise.resolve([]),
+    ]);
+    const waRows = Array.isArray(wa) ? wa : (wa?.items ?? []);
+    const ccRows = Array.isArray(cc) ? cc : (cc?.items ?? []);
+    const waItems = waRows.map((c) => ({
+      channel: 'whatsapp',
+      id: c.id,
+      name: c.contact_name || formatPhone(c.phone),
+      initials: contactInitials(c.contact_name, c.phone),
+      preview: c.last_message || '',
+      time: timeOf(c.last_message_at),
+      unread: c.unread_count || 0,
+    }));
+    const ccItems = ccRows.map((c) => ({
+      channel: 'connectchat',
+      id: c.id,
+      name: ccLabel(c),
+      initials: (ccLabel(c).trim().slice(0, 2) || '?').toUpperCase(),
+      preview: c.status === 'OPEN' ? 'Conversa aberta' : 'Conversa encerrada',
+      time: timeOf(c.lastMessageAt ?? c.updatedAt ?? c.lastActivityAt),
+      unread: 0,
+    }));
+    setItems([...waItems, ...ccItems].sort((a, b) => b.time - a.time));
+    if (!silent) setLoading(false);
+  }, [canWhatsapp, canConnectchat]);
+
+  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    const timer = setInterval(() => load(true), POLL_MS);
+    return () => clearInterval(timer);
+  }, [load]);
+
+  const selectedWa = sel?.channel === 'whatsapp' ? sel.id : null;
+  const selectedCc = sel?.channel === 'connectchat' ? sel.id : null;
 
   return (
-    <div className="flex flex-col" style={{ flex: 1, minHeight: 0 }}>
-      {channels.length > 1 && (
-        <div style={{ padding: 'var(--su-space-3) var(--su-space-4) 0', flexShrink: 0 }}>
-          <SegmentedControl options={channels} value={channel} onChange={setChannel} />
+    <div className="flex overflow-hidden ap-glass-field" style={{ flex: 1, minHeight: 0 }}>
+      {/* Lista unificada (os dois canais, com selo). No celular dá lugar ao detalhe. */}
+      <aside
+        className={`${sel ? 'hidden md:flex' : 'flex'} flex-col w-full md:w-80 lg:w-96 shrink-0 min-h-0 ap-glass-soft`}
+        style={{ borderRight: '1px solid var(--ap-glass-hairline)' }}
+      >
+        <div style={{ padding: 'var(--su-space-4)', borderBottom: '1px solid var(--su-border-default)' }}>
+          <h1 style={{ margin: 0, fontSize: 16, color: 'var(--su-text-primary)' }}>Conversas</h1>
+          <p style={{ margin: '4px 0 0', fontSize: 12, color: 'var(--su-text-muted)' }}>Todos os canais</p>
         </div>
-      )}
-      <div style={{ flex: 1, minHeight: 0, display: 'flex' }}>
-        {channel === 'connectchat' ? <ConnectchatConversas /> : <WhatsappConversas />}
+        <div className="flex-1 min-h-0 overflow-y-auto">
+          {loading && items.length === 0 && (
+            <div className="flex justify-center py-10"><Spinner /></div>
+          )}
+          {!loading && items.length === 0 && (
+            <EmptyState
+              icon="message"
+              title="Nenhuma conversa"
+              description="As conversas de WhatsApp e ConnectChat aparecem aqui."
+            />
+          )}
+          {items.map((it) => {
+            const active = sel?.channel === it.channel && sel?.id === it.id;
+            return (
+              <button
+                key={`${it.channel}:${it.id}`}
+                type="button"
+                onClick={() => setSel({ channel: it.channel, id: it.id })}
+                className="w-full text-left flex items-start gap-2.5"
+                style={{
+                  minHeight: 44, padding: '10px 12px', border: 0,
+                  borderBottom: '1px solid var(--su-border-subtle)', font: 'inherit',
+                  cursor: 'pointer', background: active ? 'var(--su-action-tint)' : 'transparent',
+                }}
+                aria-current={active ? 'true' : undefined}
+              >
+                <Avatar initials={it.initials} size="sm" alt="" />
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="truncate" style={{ fontSize: 14, fontWeight: 500, color: 'var(--su-text-primary)' }}>{it.name}</span>
+                    <span className="shrink-0" style={{ fontSize: 10, color: 'var(--su-text-muted)' }}>{timeLabel(it.time)}</span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2" style={{ marginTop: 2 }}>
+                    <span className="truncate" style={{ fontSize: 12, color: 'var(--su-text-muted)' }}>{it.preview || '—'}</span>
+                    <Badge tone={it.channel === 'whatsapp' ? 'success' : 'info'}>
+                      {it.channel === 'whatsapp' ? 'WhatsApp' : 'ConnectChat'}
+                    </Badge>
+                  </div>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </aside>
+
+      {/* Detalhe do canal selecionado — reaproveita a tela do canal, embutida. */}
+      <div className={`${sel ? 'flex' : 'hidden md:flex'} flex-1 min-w-0 min-h-0`}>
+        {!sel && (
+          <div className="flex-1 flex items-center justify-center">
+            <EmptyState
+              icon="message"
+              title="Escolha uma conversa"
+              description="Selecione uma conversa da lista para começar a atender."
+            />
+          </div>
+        )}
+        {sel?.channel === 'whatsapp' && canWhatsapp && (
+          <WhatsappConversas embedded selectedChatId={selectedWa} />
+        )}
+        {sel?.channel === 'connectchat' && canConnectchat && (
+          <ConnectchatConversas embedded selectedConversationId={selectedCc} />
+        )}
       </div>
     </div>
   );

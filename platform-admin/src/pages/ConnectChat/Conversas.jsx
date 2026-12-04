@@ -74,7 +74,10 @@ function MessageAttachment({ attachment }) {
   return <a href={asset.url} download={attachment.originalName} style={{ display: 'block', marginTop: 'var(--su-space-2)', color: 'inherit', fontSize: 13, fontWeight: 700 }}>📎 {attachment.originalName}</a>;
 }
 
-export default function ConnectchatConversas() {
+// `embedded`/`selectedConversationId`: quando o hub de Conversas usa esta tela como
+// painel de detalhe (lista unificada à esquerda), escondemos a lista daqui e abrimos
+// a conversa que o hub pediu. Sem props, a tela é a de sempre (comportamento intacto).
+export default function ConnectchatConversas({ embedded = false, selectedConversationId = null }) {
   const toast = useToast();
   const { can } = usePermissions();
   const canLinkCustomer = can('comm.connectchat.link.customer');
@@ -215,6 +218,16 @@ export default function ConnectchatConversas() {
     await loadMessages(conversation, true);
   }
 
+  // Modo embutido (hub): abre a conversa que o hub selecionou na lista unificada.
+  useEffect(() => {
+    if (!embedded) return;
+    if (!selectedConversationId) { setSelected(null); setMessages([]); return; }
+    if (selectedRef.current?.id === selectedConversationId) return;
+    const found = conversations.find((c) => c.id === selectedConversationId);
+    if (found) void selectConversation(found);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [embedded, selectedConversationId, conversations]);
+
   async function resetNete() {
     if (!selected || resettingNete) return;
     if (!window.confirm('Limpar esta conversa no IA Studio e reiniciar a Nete? A conversa aparecerá vazia aqui e a próxima mensagem iniciará uma nova interação. O histórico original do ConnectChat não será alterado.')) return;
@@ -291,6 +304,7 @@ export default function ConnectchatConversas() {
 
   return (
     <div className="flex overflow-hidden ap-glass-field" style={{ flex: 1, minHeight: 0 }}>
+      {!embedded && (
       <aside className={`${selected ? 'hidden md:flex' : 'flex'} flex-col w-full md:w-96 shrink-0 min-h-0 ap-glass-soft`} style={{ borderRight: '1px solid var(--ap-glass-hairline)' }}>
         <div style={{ padding: 'var(--su-space-4)', borderBottom: '1px solid var(--su-border-default)' }}>
           <h1 style={{ margin: 0, fontSize: 16, color: 'var(--su-text-primary)' }}>Conversas internas</h1>
@@ -317,6 +331,7 @@ export default function ConnectchatConversas() {
           ))}
         </div>
       </aside>
+      )}
 
       <main className={`${selected ? 'flex' : 'hidden md:flex'} flex-col flex-1 min-w-0 min-h-0`}>
         {selected ? (

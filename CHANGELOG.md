@@ -1,4 +1,13 @@
 # Changelog
+## [v0.12.87] - 2026-12-04 — Chat unificado (etapa 1b): lista única com os dois canais
+
+### changed
+- Conversas agora é UMA lista só, com WhatsApp e ConnectChat juntos e um selo de canal em cada conversa. Ao abrir uma, o hub reaproveita a tela do canal em modo EMBUTIDO (só o detalhe). As telas por canal (`WhatsApp/Conversas`, `ConnectChat/Conversas`) ganharam uma prop `embedded` ADITIVA (padrão desligado) — fora do hub elas seguem idênticas; dentro do hub, entram sem a própria lista e abrem a conversa que o hub selecionou. `src/pages/Conversas/Hub.jsx`.
+
+### notes
+- Ordenação por recência: exata no WhatsApp (tem `last_message_at`); no ConnectChat a listagem não expõe um timestamp de última mensagem, então hoje tentamos `lastMessageAt`/`updatedAt`/`lastActivityAt` e, faltando, a conversa vai para o fim. Ordenação fina cross-canal pede um campo de data na listagem do ConnectChat no backend — passo opcional seguinte.
+- Cada tela embutida ainda roda o próprio polling de lista por baixo (a lista fica escondida) — funciona, mas é um refino a fazer depois. Etapa 2: Equipes e Filas para área geral.
+
 ## [v0.12.86] - 2026-12-04 — Chat unificado (etapa 1a): menu único "Conversas"
 
 ### added

@@ -14,7 +14,11 @@ const POLL_MS = 5000; // realtime desta fase = polling 5s (sem WebSocket — ver
 
 // Conversas WhatsApp — contact center: lista (abas por escopo) + janela da
 // conversa + composer com janela de 24h + ações de atendimento.
-export default function Conversas() {
+// `embedded`/`selectedChatId`: quando o hub de Conversas usa esta tela como painel
+// de detalhe (lista unificada à esquerda, no hub), escondemos a faixa de abas e a
+// coluna de lista daqui e abrimos o chat que o hub pediu. Sem props, a tela é a de
+// sempre (comportamento intacto).
+export default function Conversas({ embedded = false, selectedChatId = null }) {
   const toast = useToast();
   const { user, me } = useAuth();
   const meId = me?.user?.id || user?.id || user?.sub || null;
@@ -102,6 +106,15 @@ export default function Conversas() {
     markChatRead(chat.id); // best-effort
   }
 
+  // Modo embutido (hub): abre o chat que o hub selecionou na lista unificada.
+  useEffect(() => {
+    if (!embedded) return;
+    if (!selectedChatId) { setSelected(null); setMessages([]); return; }
+    if (selectedRef.current?.id === selectedChatId) return;
+    loadChat(selectedChatId);
+    markChatRead(selectedChatId);
+  }, [embedded, selectedChatId, loadChat]);
+
   const refreshAll = useCallback(async () => {
     await loadList(true);
     const current = selectedRef.current;
@@ -114,17 +127,21 @@ export default function Conversas() {
       style={{ flex: 1, minHeight: 0 }}
     >
       {/* Faixa de abas de filtro — largura TOTAL, no topo da tela. Some no celular
-          quando há conversa aberta (a lista também some ali). */}
-      <div
-        className={`${selected ? 'hidden md:block' : 'block'} shrink-0`}
-        style={{ padding: 'var(--su-space-3) var(--su-space-3) 0', borderBottom: '1px solid var(--ap-glass-hairline)' }}
-      >
-        <ChatTabs scope={scope} tab={tab} onTab={setTab} counts={counts} />
-      </div>
+          quando há conversa aberta (a lista também some ali). No hub (embedded), a
+          faixa e a lista somem: quem lista é a lista unificada do hub. */}
+      {!embedded && (
+        <div
+          className={`${selected ? 'hidden md:block' : 'block'} shrink-0`}
+          style={{ padding: 'var(--su-space-3) var(--su-space-3) 0', borderBottom: '1px solid var(--ap-glass-hairline)' }}
+        >
+          <ChatTabs scope={scope} tab={tab} onTab={setTab} counts={counts} />
+        </div>
+      )}
 
       {/* Lista + conversa, lado a lado, abaixo da faixa. */}
       <div className="flex overflow-hidden" style={{ flex: 1, minHeight: 0 }}>
         {/* No celular, a lista dá lugar à conversa aberta. */}
+        {!embedded && (
         <div
           className={`${selected ? 'hidden md:flex' : 'flex'} flex-col w-full md:w-80 lg:w-96 shrink-0 min-h-0 ap-glass-soft`}
           style={{ borderRight: '1px solid var(--ap-glass-hairline)' }}
@@ -139,7 +156,8 @@ export default function Conversas() {
           selectedId={selected?.id}
           onSelect={handleSelect}
         />
-      </div>
+        </div>
+        )}
 
       {/* Janela */}
       <div className={`${selected ? 'flex' : 'hidden md:flex'} flex-col flex-1 min-w-0 min-h-0`}>
