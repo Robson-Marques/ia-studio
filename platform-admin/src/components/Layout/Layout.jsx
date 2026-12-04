@@ -1,6 +1,6 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState, Suspense } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { AppShell, Badge, DSIcon, ConfirmDialog } from '@ui';
+import { AppShell, Badge, DSIcon, ConfirmDialog, Spinner } from '@ui';
 import { useAuth } from '../../context/AuthContext';
 import { usePermissions } from '../../hooks/usePermissions';
 import { getNotificationsInbox } from '../../services/automation';
@@ -366,7 +366,12 @@ export default function Layout() {
         customize
         onLogout={() => setConfirmarSaida(true)}
       >
-        <Outlet />
+        {/* Suspense AQUI (dentro do AppShell) para que, ao carregar o chunk de
+            uma rota lazy, só a área de conteúdo mostre o spinner — a sidebar/topbar
+            ficam. Sem isto, o boundary acima do Layout piscaria a casca inteira. */}
+        <Suspense fallback={<div style={{ display: 'grid', placeItems: 'center', minHeight: '50vh' }}><Spinner size="lg" /></div>}>
+          <Outlet />
+        </Suspense>
       </AppShell>
       {/* Sair encerra a sessão de verdade — e vivia num item de menu que fecha no
           clique, ao lado de "Minha conta" e "Trocar senha". Um clique errado

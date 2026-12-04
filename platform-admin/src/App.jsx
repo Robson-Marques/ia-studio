@@ -1,62 +1,68 @@
-import React from 'react';
+import React, { Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { Spinner } from '@ui';
 import { AuthProvider } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 import ProtectedRoute, { PermissionRoute } from './components/ProtectedRoute';
 import Layout from './components/Layout/Layout';
 
+// Eager: Login (porta de entrada) e Aviso (catch-all, minúsculo). O resto é
+// carregado SOB DEMANDA (code-splitting) para encolher o bundle inicial — cada
+// página vira um chunk que só baixa quando a rota é aberta. O Suspense do Layout
+// mostra o spinner na área de conteúdo enquanto o chunk chega (a casca fica).
 import Login from './pages/Login';
-import AcceptInvite from './pages/AcceptInvite';
-import Dashboard from './pages/Dashboard';
-import ContaSenha from './pages/ContaSenha';
-import Usuarios from './pages/Usuarios';
-import PerfisAcesso from './pages/PerfisAcesso';
-import PerfilEditor from './pages/PerfilEditor';
-import Auditoria from './pages/Auditoria';
-import Conexoes from './pages/Integracoes/Conexoes';
-import ConexaoNova from './pages/Integracoes/ConexaoNova';
-import ConexaoDetalhe from './pages/Integracoes/ConexaoDetalhe';
-import ConexaoEditar from './pages/Integracoes/ConexaoEditar';
-import Segredos from './pages/Integracoes/Segredos';
-import Conversas from './pages/WhatsApp/Conversas';
-import Templates from './pages/WhatsApp/Templates';
-import TemplateNovo from './pages/WhatsApp/TemplateNovo';
-import EquipesFilas from './pages/WhatsApp/EquipesFilas';
-import EquipeEditor from './pages/WhatsApp/EquipeEditor';
-import FilaEditor from './pages/WhatsApp/FilaEditor';
-import Numeros from './pages/WhatsApp/Numeros';
-import ConnectchatConversas from './pages/ConnectChat/Conversas';
-import Fluxos from './pages/Automacao/Fluxos';
-import FluxoNovo from './pages/Automacao/FluxoNovo';
-import FluxoImportar from './pages/Automacao/FluxoImportar';
-import FluxoEditor from './pages/Automacao/FluxoEditor';
-import FluxoCanvas from './pages/Automacao/FluxoCanvas';
-import Agendamentos from './pages/Automacao/Agendamentos';
-import CalendarioEditor from './pages/Automacao/CalendarioEditor';
-import ExecucaoDetalhe from './pages/Automacao/ExecucaoDetalhe';
-import TemplatesAutomacao from './pages/Automacao/TemplatesAutomacao';
-import TemplateEditor from './pages/Automacao/TemplateEditor';
-import Monitoramento from './pages/Automacao/Monitoramento';
-import ConfiguracoesIA from './pages/IA/ConfiguracoesIA';
-import BasesConhecimento from './pages/IA/BasesConhecimento';
-import BaseConhecimentoEditor from './pages/IA/BaseConhecimentoEditor';
-import BaseConhecimentoDetalhe from './pages/IA/BaseConhecimentoDetalhe';
-import BaseDocumentoEditor from './pages/IA/BaseDocumentoEditor';
-import MemoriaEntradas from './pages/IA/MemoriaEntradas';
-import MemoriaPerfilEditor from './pages/IA/MemoriaPerfilEditor';
-import FerramentaEditor from './pages/IA/FerramentaEditor';
-import AjustesGerais from './pages/IA/AjustesGerais';
-import Aprovacoes from './pages/IA/Aprovacoes';
-import AprovacaoDetalhe from './pages/IA/AprovacaoDetalhe';
-import AprovacaoPoliticaEditor from './pages/IA/AprovacaoPoliticaEditor';
-import AnaliseAtendimento from './pages/IA/AnaliseAtendimento';
-import Incidentes from './pages/ISP/Incidentes';
-import IncidenteEditor from './pages/ISP/IncidenteEditor';
-import AberturaChamado from './pages/ISP/AberturaChamado';
-import ConsoleDev from './pages/Desenvolvedor/Console';
-import ApiKeys from './pages/Desenvolvedor/ApiKeys';
 import Aviso from './pages/Aviso';
-import AdministracaoInstalacao from './pages/AdministracaoInstalacao';
+
+const AcceptInvite = React.lazy(() => import('./pages/AcceptInvite'));
+const Dashboard = React.lazy(() => import('./pages/Dashboard'));
+const ContaSenha = React.lazy(() => import('./pages/ContaSenha'));
+const Usuarios = React.lazy(() => import('./pages/Usuarios'));
+const PerfisAcesso = React.lazy(() => import('./pages/PerfisAcesso'));
+const PerfilEditor = React.lazy(() => import('./pages/PerfilEditor'));
+const Auditoria = React.lazy(() => import('./pages/Auditoria'));
+const Conexoes = React.lazy(() => import('./pages/Integracoes/Conexoes'));
+const ConexaoNova = React.lazy(() => import('./pages/Integracoes/ConexaoNova'));
+const ConexaoDetalhe = React.lazy(() => import('./pages/Integracoes/ConexaoDetalhe'));
+const ConexaoEditar = React.lazy(() => import('./pages/Integracoes/ConexaoEditar'));
+const Segredos = React.lazy(() => import('./pages/Integracoes/Segredos'));
+const Conversas = React.lazy(() => import('./pages/WhatsApp/Conversas'));
+const Templates = React.lazy(() => import('./pages/WhatsApp/Templates'));
+const TemplateNovo = React.lazy(() => import('./pages/WhatsApp/TemplateNovo'));
+const EquipesFilas = React.lazy(() => import('./pages/WhatsApp/EquipesFilas'));
+const EquipeEditor = React.lazy(() => import('./pages/WhatsApp/EquipeEditor'));
+const FilaEditor = React.lazy(() => import('./pages/WhatsApp/FilaEditor'));
+const Numeros = React.lazy(() => import('./pages/WhatsApp/Numeros'));
+const ConnectchatConversas = React.lazy(() => import('./pages/ConnectChat/Conversas'));
+const Fluxos = React.lazy(() => import('./pages/Automacao/Fluxos'));
+const FluxoNovo = React.lazy(() => import('./pages/Automacao/FluxoNovo'));
+const FluxoImportar = React.lazy(() => import('./pages/Automacao/FluxoImportar'));
+const FluxoEditor = React.lazy(() => import('./pages/Automacao/FluxoEditor'));
+const FluxoCanvas = React.lazy(() => import('./pages/Automacao/FluxoCanvas'));
+const Agendamentos = React.lazy(() => import('./pages/Automacao/Agendamentos'));
+const CalendarioEditor = React.lazy(() => import('./pages/Automacao/CalendarioEditor'));
+const ExecucaoDetalhe = React.lazy(() => import('./pages/Automacao/ExecucaoDetalhe'));
+const TemplatesAutomacao = React.lazy(() => import('./pages/Automacao/TemplatesAutomacao'));
+const TemplateEditor = React.lazy(() => import('./pages/Automacao/TemplateEditor'));
+const Monitoramento = React.lazy(() => import('./pages/Automacao/Monitoramento'));
+const ConfiguracoesIA = React.lazy(() => import('./pages/IA/ConfiguracoesIA'));
+const BasesConhecimento = React.lazy(() => import('./pages/IA/BasesConhecimento'));
+const BaseConhecimentoEditor = React.lazy(() => import('./pages/IA/BaseConhecimentoEditor'));
+const BaseConhecimentoDetalhe = React.lazy(() => import('./pages/IA/BaseConhecimentoDetalhe'));
+const BaseDocumentoEditor = React.lazy(() => import('./pages/IA/BaseDocumentoEditor'));
+const MemoriaEntradas = React.lazy(() => import('./pages/IA/MemoriaEntradas'));
+const MemoriaPerfilEditor = React.lazy(() => import('./pages/IA/MemoriaPerfilEditor'));
+const FerramentaEditor = React.lazy(() => import('./pages/IA/FerramentaEditor'));
+const AjustesGerais = React.lazy(() => import('./pages/IA/AjustesGerais'));
+const Aprovacoes = React.lazy(() => import('./pages/IA/Aprovacoes'));
+const AprovacaoDetalhe = React.lazy(() => import('./pages/IA/AprovacaoDetalhe'));
+const AprovacaoPoliticaEditor = React.lazy(() => import('./pages/IA/AprovacaoPoliticaEditor'));
+const AnaliseAtendimento = React.lazy(() => import('./pages/IA/AnaliseAtendimento'));
+const Incidentes = React.lazy(() => import('./pages/ISP/Incidentes'));
+const IncidenteEditor = React.lazy(() => import('./pages/ISP/IncidenteEditor'));
+const AberturaChamado = React.lazy(() => import('./pages/ISP/AberturaChamado'));
+const ConsoleDev = React.lazy(() => import('./pages/Desenvolvedor/Console'));
+const ApiKeys = React.lazy(() => import('./pages/Desenvolvedor/ApiKeys'));
+const AdministracaoInstalacao = React.lazy(() => import('./pages/AdministracaoInstalacao'));
 
 const WHATSAPP_VIEW_PERMS = [
   'comm.whatsapp.view.assigned',
@@ -70,6 +76,7 @@ export default function App() {
     <ThemeProvider>
       <AuthProvider>
         <BrowserRouter>
+          <Suspense fallback={<div style={{ display: 'grid', placeItems: 'center', minHeight: '100vh' }}><Spinner size="lg" /></div>}>
             <Routes>
               {/* Publicas */}
               <Route path="/login" element={<Login />} />
@@ -167,6 +174,7 @@ export default function App() {
                 <Route path="*" element={<Aviso motivo="nao-encontrado" />} />
               </Route>
             </Routes>
+          </Suspense>
         </BrowserRouter>
       </AuthProvider>
     </ThemeProvider>

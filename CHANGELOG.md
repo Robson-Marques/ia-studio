@@ -1,4 +1,12 @@
 # Changelog
+## [v0.12.85] - 2026-12-04 — Performance: code-splitting por rota (carrega a tela sob demanda)
+
+### changed
+- As páginas do painel passam a carregar SOB DEMANDA (`React.lazy` por rota). O bundle inicial caiu de ~1,70MB para ~1,12MB (gzip ~471KB → ~302KB); cada tela virou um chunk próprio que só baixa quando aberta. Suspense fica na área de conteúdo do Layout: a casca (sidebar/topbar) permanece e só o conteúdo mostra o spinner enquanto o chunk chega. Login e a tela de aviso seguem eager (porta de entrada e catch-all).
+
+### notes
+- Próximo ganho de carga: `icon.jsx` faz `import * as lucide` (puxa TODOS os ícones pro chunk principal, pois o acesso é dinâmico e não faz tree-shake). Trocar pelos imports nomeados dos ~75 usados corta mais uns bons KB — frente seguinte de performance.
+
 ## [v0.12.84] - 2026-12-04 — Conversas (WhatsApp): abas em faixa de largura total + sem scrollbar
 
 ### changed
