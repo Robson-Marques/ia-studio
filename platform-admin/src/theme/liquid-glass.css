@@ -92,8 +92,16 @@ body { font-family: var(--su-font-sans); }
 html.dark body, body { background-color: #232627; }
 .su-appshell {
   position: relative; isolation: isolate;
-  background: #232627 url('../assets/liquid-bg.png') center / cover no-repeat fixed !important;
+  /* Sem `fixed`: o .su-appshell não rola (100vh, overflow hidden), então a imagem
+     já fica parada — e `fixed` forçava recomposição cara atrás dos backdrop-filter
+     a cada scroll (era a lentidão). Imagem em JPG (~120KB, era 1.7MB). */
+  background: #232627 url('../assets/liquid-bg.jpg') center / cover no-repeat !important;
 }
+/* As telas de conversa (WhatsApp/ConnectChat) usavam .ap-glass-field, que pintava
+   o próprio fundo quase-preto (#05060a) + borrões por cima, tapando o campo global.
+   Transparentes, deixam a MESMA imagem aparecer no app inteiro. */
+.ap-glass-field { background: transparent !important; }
+.ap-glass-field::before { display: none !important; }
 /* Véu leve sobre a imagem: mantém a legibilidade do conteúdo sem esconder o campo
    (o que o glass refrata). A própria imagem já traz a variação roxo/teal do perfil. */
 .su-appshell::before {

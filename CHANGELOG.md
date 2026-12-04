@@ -1,4 +1,15 @@
 # Changelog
+## [v0.12.79] - 2026-12-04 — Glass: fundo em TODO o app + performance (sem `fixed`, imagem 1.7MB→120KB)
+
+### fixed
+- Fundo aparecia "só em alguns lugares": as telas de conversa (WhatsApp/ConnectChat) usam `.ap-glass-field`, que no escuro pintava o PRÓPRIO fundo quase-preto (`#05060a`) + borrões por cima, tapando o campo global. Agora `.ap-glass-field` é transparente (e seu `::before` some) — a MESMA imagem aparece no app inteiro (dashboard, listas e conversas), não só nas frestas.
+- Performance (carregamento e scroll lentos): (1) removido `background-attachment: fixed` do campo — forçava recomposição cara da imagem atrás dos `backdrop-filter` a cada scroll; como o `.su-appshell` não rola (100vh/overflow hidden), a imagem continua parada sem esse custo. (2) imagem convertida de PNG 1.7MB para JPG progressivo ~120KB.
+- Véu do fundo em 0.18 (a imagem enviada aparece forte) — confirmado byte a byte que é o arquivo exato que o usuário mandou.
+
+### notes
+- Se a carga INICIAL continuar pesada, o próximo passo é dividir o bundle JS (hoje ~1.7MB num único chunk) — frente à parte, não é o fundo.
+- Pendente do usuário: hex de "Ocean Blue" e "Ruby Nocturne". Próximo: unificar ConnectChat + WhatsApp num único menu de conversas.
+
 ## [v0.12.78] - 2026-12-04 — Glass: fundo neon, contraste do compositor, item ativo da sidebar, sobreposição do menu
 
 ### added
