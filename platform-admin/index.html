@@ -15,6 +15,19 @@
   </head>
   <body>
     <div id="root"></div>
+    <!-- Filtro de refração do Liquid Glass. Fica no HTML (e não num componente)
+         porque é um recurso global, referenciado por CSS via `filter: url(#ap-glass-warp)`
+         na camada de vidro (ver index.css). feTurbulence gera um ruído suave e
+         feDisplacementMap deforma a camada de fundo do card com ele — a mesma
+         técnica do liqui.design, sem depender da lib. Navegador que não suporta o
+         filtro simplesmente mostra o degradê sem deformar (degradação graciosa). -->
+    <svg aria-hidden="true" focusable="false" width="0" height="0" style="position:absolute;pointer-events:none">
+      <filter id="ap-glass-warp" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="0.009 0.013" numOctaves="2" seed="7" result="n" />
+        <feGaussianBlur in="n" stdDeviation="1.2" result="nb" />
+        <feDisplacementMap in="SourceGraphic" in2="nb" scale="46" xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+    </svg>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

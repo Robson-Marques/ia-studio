@@ -279,8 +279,8 @@ export default function ConnectchatConversas() {
   }
 
   return (
-    <div className="flex overflow-hidden" style={{ flex: 1, minHeight: 0, background: 'var(--su-surface-overlay)' }}>
-      <aside className={`${selected ? 'hidden md:flex' : 'flex'} flex-col w-full md:w-96 shrink-0 min-h-0`} style={{ borderRight: '1px solid var(--su-border-default)' }}>
+    <div className="flex overflow-hidden ap-glass-field" style={{ flex: 1, minHeight: 0 }}>
+      <aside className={`${selected ? 'hidden md:flex' : 'flex'} flex-col w-full md:w-96 shrink-0 min-h-0 ap-glass-soft`} style={{ borderRight: '1px solid var(--ap-glass-hairline)' }}>
         <div style={{ padding: 'var(--su-space-4)', borderBottom: '1px solid var(--su-border-default)' }}>
           <h1 style={{ margin: 0, fontSize: 16, color: 'var(--su-text-primary)' }}>Conversas internas</h1>
           <p style={{ margin: '4px 0 0', fontSize: 12, color: 'var(--su-text-muted)' }}>ConnectChat</p>
@@ -310,7 +310,7 @@ export default function ConnectchatConversas() {
       <main className={`${selected ? 'flex' : 'hidden md:flex'} flex-col flex-1 min-w-0 min-h-0`}>
         {selected ? (
           <>
-            <header className="flex items-center justify-between gap-3" style={{ padding: 'var(--su-space-3) var(--su-space-4)', borderBottom: '1px solid var(--su-border-default)' }}>
+            <header className="flex items-center justify-between gap-3 ap-glass-soft" style={{ padding: 'var(--su-space-3) var(--su-space-4)', borderBottom: '1px solid var(--ap-glass-hairline)' }}>
               <div>
                 <strong style={{ color: 'var(--su-text-primary)' }}>{labelForConversation(selected)}</strong>
                 <span style={{ display: 'block', fontSize: 11, color: 'var(--su-text-muted)' }}>
@@ -336,16 +336,16 @@ export default function ConnectchatConversas() {
                 <div className="md:hidden"><Button variant="ghost" size="sm" onClick={() => setSelected(null)}>Voltar</Button></div>
               </div>
             </header>
-            <div style={{ padding: '6px 14px', fontSize: 12, borderBottom: '1px solid var(--su-border-default)', color: 'var(--su-text-secondary)' }}>
+            <div style={{ padding: '6px 14px', fontSize: 12, borderBottom: '1px solid var(--ap-glass-hairline)', color: 'var(--su-text-secondary)', background: 'var(--ap-glass-rail)' }}>
               IA Newnet integrada ao ConnectChat · As mensagens recebem resposta automaticamente quando a opção está ligada em Configurações da IA.
             </div>
-            <div className="flex-1 min-h-0 overflow-y-auto space-y-2" style={{ padding: 'var(--su-space-4)', background: 'var(--su-surface-subtle)' }}>
+            <div className="flex-1 min-h-0 overflow-y-auto space-y-2" style={{ padding: 'var(--su-space-4)', background: 'transparent' }}>
               {messages.length === 0 ? <EmptyState icon="message" title="Sem mensagens" description="Ainda não há mensagens para mostrar nesta conversa." /> : messages.map((message) => {
                 const outgoing = message.senderKind === 'BUSINESS';
                 const receipt = receiptMark(message);
                 return (
                   <div key={message.id} className={`flex ${outgoing ? 'justify-end' : 'justify-start'}`}>
-                    <div style={{ maxWidth: '80%', padding: 'var(--su-space-3)', borderRadius: 'var(--su-radius-md)', background: outgoing ? 'var(--su-action, var(--ap-accent, #6366f1))' : 'var(--su-surface-raised)', color: outgoing ? 'var(--su-action-contrast, #ffffff)' : 'var(--su-text-primary)', boxShadow: 'var(--su-shadow-sm)' }}>
+                    <div className={outgoing ? 'ap-glass-accent' : 'ap-glass'} style={{ maxWidth: '80%', padding: 'var(--su-space-3)', borderRadius: 16, color: outgoing ? '#fff' : 'var(--su-text-primary)' }}>
                       {message.body ? <p style={{ margin: 0, whiteSpace: 'pre-wrap', fontSize: 14 }}>{message.body}</p> : null}
                       {message.attachments?.map((attachment) => <MessageAttachment key={attachment.id} attachment={attachment} />)}
                       <span style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 4, marginTop: 4, fontSize: 10, opacity: 0.82 }}>
@@ -360,7 +360,7 @@ export default function ConnectchatConversas() {
             {selected.status === 'OPEN' && can('comm.connectchat.write') ? (
               <>
               {customerActivity ? <p style={{ margin: 0, padding: 'var(--su-space-2) var(--su-space-3) 0', color: 'var(--su-text-muted)', fontSize: 12 }}>{presenceCopy(customerActivity)}</p> : null}
-              <div className="flex gap-2" style={{ padding: 'var(--su-space-3)', borderTop: '1px solid var(--su-border-default)' }}>
+              <div className="flex gap-2 ap-glass-soft" style={{ padding: 'var(--su-space-3)', borderTop: '1px solid var(--ap-glass-hairline)' }}>
                 <input ref={attachmentInputRef} type="file" accept="image/*,audio/*,video/*,.pdf,.doc,.docx,.xls,.xlsx,.txt" hidden onChange={sendAttachment} />
                 <Button variant="secondary" size="sm" loading={sendingAttachment} disabled={sending || sendingAttachment} onClick={() => attachmentInputRef.current?.click()}>Anexar</Button>
                 <textarea className="su-textarea" value={text} onChange={(event) => { const value = event.target.value; setText(value); if (value.trim()) scheduleTyping(); else stopTyping(selected.id); }} onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); send(); } }} placeholder="Mensagem" disabled={sending || sendingAttachment} style={{ flex: 1, minHeight: 42, resize: 'none' }} />

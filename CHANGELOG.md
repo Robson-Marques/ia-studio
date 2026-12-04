@@ -1,4 +1,14 @@
 # Changelog
+## [v0.12.72] - 2026-12-03
+### added
+- Liquid Glass — nova linguagem visual (tema escuro: preto + azul vívido). Camada ADITIVA e por tokens, sem alterar nenhum token ou classe existente, então nenhuma outra tela muda de comportamento:
+  - `platform-admin/src/index.css` — tokens `--ap-glass-*` (tint, rail, rim, hairline, shadow, field, accent) em dark e light, e utilitários `.ap-glass` (vidro fosco), `.ap-glass-soft` (variante legível para áreas densas), `.ap-glass-accent` (vidro de ação em azul vívido) e `.ap-glass-field` (campo escuro com a camada refratada). Cor de ação vem do accent configurável (`--su-action`), com azul vívido apenas como fallback — nada cravado.
+  - `platform-admin/index.html` — filtro SVG global `#ap-glass-warp` (feTurbulence + feDisplacementMap) que deforma a camada de fundo do card (técnica do liqui.design, sem a lib). Degradação graciosa: sem suporte a `backdrop-filter`/filtro, fica o tom translúcido / o degradê sem deformar.
+### changed
+- ConnectChat / Conversas: tela reskinada para Liquid Glass (campo escuro refratado, bolhas recebidas em vidro fosco, respostas da Nete em vidro azul vívido, rail/cabeçalho/barra de informação/compositor em vidro). Só visual — toda a lógica, componentes do DS, acessibilidade, recibos e polling preservados.
+### notes
+- Escopo deliberado deste 1º checkpoint do redesenho: a tela ConnectChat (full-bleed, markup próprio). O chrome do AppShell e as demais telas ainda exibem o visual atual do Studio UX e entram na frente seguinte — quando o Studio UX for substituído (mudança estrutural, 1 por vez). A refração "ao vivo" do fundo da página só roda em Chromium; por isso a técnica deforma a imagem/degradê de DENTRO do card, que funciona em todo navegador.
+
 ## [v0.12.71] - 2026-12-03
 ### added
 - Adoção do Studio Workflow (documentação) SOBRE a linha de código da v0.12.68 — reúne as três frentes de documentação em cima do flapping/ISP da v0.12.68, para a produção atualizar sem regredir código:

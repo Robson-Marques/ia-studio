@@ -226,3 +226,104 @@ html.dark {
   }
   .sidebar-sub.active { @apply text-brand bg-brand/10; }
 }
+
+/* ─────────────────────────────────────────────────────────────────
+   LIQUID GLASS — camada visual nova (preto + azul vívido)
+   -----------------------------------------------------------------
+   Bloco ADITIVO: não altera nenhum token nem classe acima, então não
+   mexe em nenhuma tela existente. É a base reutilizável do redesenho
+   (adotada primeiro no ConnectChat; as demais telas e o chrome do DS
+   entram quando o Studio UX for substituído).
+
+   Regras respeitadas:
+   - Cor de ação vem do accent configurável (`--su-action`), com azul
+     vívido só como FALLBACK — nada de cor de marca cravada.
+   - Dark e light definidos; o alvo é o escuro, mas o claro renderiza
+     como vidro fosco coerente.
+   - `backdrop-filter` e `filter: url(#ap-glass-warp)` degradam com
+     graça: sem suporte, fica o tom translúcido / o degradê sem deformar.
+───────────────────────────────────────────────────────────────── */
+:root {
+  --ap-glass-radius:     20px;
+  --ap-glass-blur:       14px;
+  --ap-glass-tint:       rgba(255, 255, 255, 0.55);
+  --ap-glass-rail:       rgba(255, 255, 255, 0.6);
+  --ap-glass-rim:        rgba(255, 255, 255, 0.75);
+  --ap-glass-hairline:   rgba(148, 163, 184, 0.28);
+  --ap-glass-shadow:     0 24px 48px -24px rgba(15, 23, 42, 0.35);
+  --ap-glass-field:      #e8edf4;
+  /* azul vívido como padrão do vidro; o accent do tema sobrepõe */
+  --ap-glass-accent:     var(--su-action, #2f6bff);
+  --ap-glass-accent-2:   var(--su-action-strong, #6a4bff);
+}
+html.dark {
+  --ap-glass-tint:       rgba(18, 24, 38, 0.46);
+  --ap-glass-rail:       rgba(8, 11, 18, 0.55);
+  --ap-glass-rim:        rgba(255, 255, 255, 0.5);
+  --ap-glass-hairline:   rgba(255, 255, 255, 0.08);
+  --ap-glass-shadow:     0 30px 60px -24px rgba(0, 0, 0, 0.7);
+  --ap-glass-field:      #05060a;
+}
+
+@layer components {
+  /* Superfície de vidro padrão (frosted) — cards, bolhas recebidas, painéis. */
+  .ap-glass {
+    position: relative;
+    background: var(--ap-glass-tint);
+    -webkit-backdrop-filter: blur(var(--ap-glass-blur)) saturate(1.6);
+    backdrop-filter: blur(var(--ap-glass-blur)) saturate(1.6);
+    border: 1px solid var(--ap-glass-hairline);
+    border-radius: var(--ap-glass-radius);
+    box-shadow: inset 0 1px 0 var(--ap-glass-rim), var(--ap-glass-shadow);
+  }
+  /* Reflexo diagonal do vidro — sutil, não interativo. */
+  .ap-glass::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0) 34%);
+    mix-blend-mode: screen;
+  }
+
+  /* Variante mais calma e legível — para áreas densas (rail de conversas). */
+  .ap-glass-soft {
+    background: var(--ap-glass-rail);
+    -webkit-backdrop-filter: blur(10px) saturate(1.25);
+    backdrop-filter: blur(10px) saturate(1.25);
+    border: 1px solid var(--ap-glass-hairline);
+  }
+
+  /* Vidro de AÇÃO (azul vívido) — bolha de resposta, botão primário. */
+  .ap-glass-accent {
+    position: relative;
+    background: linear-gradient(135deg, var(--ap-glass-accent), var(--ap-glass-accent-2));
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.35),
+      0 16px 32px -16px color-mix(in srgb, var(--ap-glass-accent) 75%, transparent);
+    color: #fff;
+  }
+
+  /* Campo de fundo escuro com a camada refratada por trás (os blobs azul/roxo
+     deformados). O conteúdo em vidro fica por cima e deixa o campo transparecer
+     no blur. */
+  .ap-glass-field {
+    position: relative;
+    background: var(--ap-glass-field);
+    isolation: isolate;
+  }
+  .ap-glass-field::before {
+    content: "";
+    position: absolute;
+    inset: -12%;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(42% 42% at 22% 18%, color-mix(in srgb, var(--ap-glass-accent) 55%, transparent), transparent 70%),
+      radial-gradient(40% 40% at 82% 26%, color-mix(in srgb, var(--ap-glass-accent-2) 45%, transparent), transparent 72%),
+      radial-gradient(55% 55% at 68% 90%, color-mix(in srgb, var(--ap-glass-accent) 36%, transparent), transparent 75%);
+    filter: url(#ap-glass-warp) saturate(1.1);
+  }
+}
