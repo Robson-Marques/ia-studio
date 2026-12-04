@@ -1,0 +1,74 @@
+# Glossário interno da Nete — base de conhecimento (RAG)
+
+> **O que é:** documento vivo (docs-as-code) que descreve, em linguagem natural, **o
+> nosso jeito** de fazer cada coisa na Nete — o caminho, o que depende do quê, o que a
+> IA decide e o que vem da config. É a base que a Nete consulta (RAG) para agir com
+> **liberdade sem alucinar**: ela raciocina em cima daqui em vez de decorar frases, então
+> nunca responde igual, mas sempre certo.
+>
+> **O que NÃO é:** não é a documentação crua da API do IXC (as funções já estão no nosso
+> código, no Provider Registry/`isp-tools`). Aqui descrevemos o comportamento, não a API.
+>
+> **Regra de manutenção (obrigatória):** toda vez que se programa algo na Nete/ISP
+> (nova ferramenta, novo comportamento, mudança de fluxo/diagnóstico), **atualiza-se a
+> entrada correspondente aqui, na mesma mudança** — faz parte da Definição de Pronto.
+> Ver `CLAUDE.md`.
+
+---
+
+## Abertura de chamado / O.S.
+
+### Caminho (como ela abre)
+A O.S. é aberta pelo **fluxo NATIVO do IXC (OpaSuite)**: gera um protocolo de atendimento
+e insere um `su_ticket` cujo **assunto tem um processo vinculado** ("O.S. OPA SUITE") — o
+processo é quem abre a O.S. já com **contrato** e **endereço** no contexto (o insert direto
+em `su_oss_chamado` deixava esses campos vazios). Ferramenta: `abrir_os` em
+`platform-api/src/modules/isp/isp-tools.ts`; execução do IXC em `ixc.provider.ts`.
+
+### O que a IA decide × o que vem da config
+- **A IA decide** o que é dela: o CPF/identificação do cliente, a **descrição** do chamado
+  e a escolha do cliente.
+- **A IA NUNCA escolhe id de infra** (conexão, setor, assunto, fila). Esses vêm da **config
+  curada** ou são **auto-resolvidos em runtime** (configuração local + prioridade/tag),
+  sempre lidos do banco — determinístico, não chumbado. O modelo confunde id com texto
+  (já passou login como conexão, a palavra "suporte" como setor) e o ERP recusa calado.
+
+### O que vai na DESCRIÇÃO da O.S. (comportamento, não texto fixo)
+Um resumo que o técnico entenda, SINTETIZADO (compreensão, não recorte — nada de colar
+trechos entre aspas):
+- O **motivo do contato de hoje**.
+- A **evolução dos atendimentos dos últimos 30 dias**: quantos houve, o que ocorreu em
+  cada um e como o último foi resolvido; o que aconteceu entre eles (inclua
+  atualizações/ausências do cliente quando houver).
+- Havendo **anomalia de conexão**, o resumo das quedas em 24h/48h/7d (ver "Flapping").
+- **Datas:** cada O.S./chamado tem data de **abertura** e de **fechamento**, que são
+  **diferentes** — citar as duas quando existirem (ex.: "aberta em 03/11, fechada em
+  05/11"); nunca tratar uma data só como "o dia do atendimento".
+- **Equipe/técnicos:** os **nomes** das equipes/técnicos que fizeram os atendimentos
+  anteriores vêm escritos no **texto** do registro (relato/fechamento) — a Nete lê e cita
+  esses nomes (podem ser dois); usa os nomes escritos, **nunca o setor genérico**
+  ("suporte"). Se o texto não traz nome, não inventa.
+- **Formato:** parágrafos curtos, com uma linha em branco entre os blocos (motivo;
+  histórico por data; anomalia; pedido) — nunca um bloco corrido.
+
+### O que NUNCA vai ao cliente
+Dado interno fica só na O.S.: números/horários de quedas, nome de técnico, código, id,
+trechos copiados do sistema. Ao cliente, o mínimo, em linguagem simples e interpretada.
+
+### Flapping (quedas de conexão) — de onde sai o número
+`analyzeLinkHistory` (`connectchat-link-history.ts`) conta sessões RADIUS encerradas por
+janela (24h/48h/7d) sobre o histórico do login. Os dados vêm de `conexao.historico`, que
+busca um **lote amplo dos últimos ~7 dias** (não só as últimas sessões) — senão as três
+janelas dão o mesmo número. A análise valida as datas (`parseIxcDate`, fuso do IXC varia)
+e reordena. Anomalia quando: quedas24h ≥ 3, ou 48h ≥ 5, ou 7d ≥ 8, ou ≥ 3 sessões de até
+10 min em 24h. Os números entram só na O.S.; ao cliente, apenas "verifiquei uma
+instabilidade na sua conexão".
+
+### Degradação graciosa
+Infra/config quebrada (conexão inativa, setor sem processo, etc.) → encaminha para a fila
+/ avisa o operador. **Nunca** erro críptico ao cliente.
+
+---
+
+*Próximas entradas a alimentar conforme programarmos: consulta de cliente/contrato,
+financeiro (2ª via/desbloqueio), múltiplos logins, offline/online, reinício de equipamento.*
