@@ -140,10 +140,15 @@ export function Banner({ tone = 'info', title, children, icon, style }) {
 }
 
 /* ---------- Avatar ---------- */
-export function Avatar({ name = '', src, size = 36, style }) {
-  const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join('');
+const AVATAR_SIZES = { sm: 28, md: 36, lg: 48 };
+export function Avatar({ name = '', initials: initialsProp, src, size = 36, style }) {
+  // Tolerante: size pode vir número, token ("sm"/"md"/"lg"), string ("40"/"40px")
+  // ou algo inválido — coage pra número com fallback para não gerar NaN (warning do React).
+  const px = typeof size === 'number' && Number.isFinite(size) ? size : (AVATAR_SIZES[size] || parseFloat(size) || 36);
+  // Aceita `initials` direto (callers de WhatsApp passam) ou deriva do `name`.
+  const initials = initialsProp || name.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join('');
   return (
-    <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: size, height: size, borderRadius: '50%', overflow: 'hidden', background: 'linear-gradient(145deg, var(--su-action), var(--su-action-strong, var(--su-action)))', color: '#fff', fontSize: size * 0.4, fontWeight: 600, boxShadow: 'inset 0 1px 0 rgba(255,255,255,.4)', ...style }}>
+    <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: px, height: px, borderRadius: '50%', overflow: 'hidden', background: 'linear-gradient(145deg, var(--su-action), var(--su-action-strong, var(--su-action)))', color: '#fff', fontSize: px * 0.4, fontWeight: 600, boxShadow: 'inset 0 1px 0 rgba(255,255,255,.4)', ...style }}>
       {src ? <img src={src} alt={name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : (initials || '?')}
     </span>
   );

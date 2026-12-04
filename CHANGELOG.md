@@ -1,4 +1,10 @@
 # Changelog
+## [v0.12.81] - 2026-12-04 — Fix: Avatar (NaN no fontSize do console + "?" no lugar das iniciais)
+
+### fixed
+- Warning do console `NaN is an invalid value for the fontSize`: o `Avatar` fazia `fontSize: size * 0.4`, e os avatares das conversas (ChatWindow/ChatList) passavam `size="sm"` (string) — `"sm" * 0.4` = NaN. Agora o `size` é coagido com fallback e aceita tokens `sm`/`md`/`lg`.
+- Avatares das conversas apareciam como "?": os callers passavam `initials=`, prop que o `Avatar` não tinha (ele só lia `name`). Agora o `Avatar` aceita `initials` direto — as iniciais do contato voltam a aparecer.
+
 ## [v0.12.80] - 2026-12-04 — Glass: indicador de carregamento visível (verde-limão)
 
 ### fixed
