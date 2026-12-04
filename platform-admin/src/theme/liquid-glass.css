@@ -67,6 +67,7 @@ html.dark, :root {
   --su-action-strong:  #7a28c4;
   --su-action-tint:    rgba(148, 54, 233, 0.20);
   --su-link:           #b98cff !important;
+  --su-loading:        #8ee64b !important;   /* indicador de carregamento — verde-limão vibrante, visível no escuro */
 
   --su-info:    #2f8fd6 !important; --su-info-bg:    rgba(47, 143, 214, 0.16);  --su-info-fg:    #7ec0f0;   /* PROVISÓRIO (Ocean Blue?) */
   --su-danger:  #c0315a !important; --su-danger-bg:  rgba(192, 49, 90, 0.16);   --su-danger-fg:  #ff8fa6;   /* PROVISÓRIO (Ruby Nocturne?) */

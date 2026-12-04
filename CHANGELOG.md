@@ -1,4 +1,9 @@
 # Changelog
+## [v0.12.80] - 2026-12-04 — Glass: indicador de carregamento visível (verde-limão)
+
+### fixed
+- O spinner de carregamento usava o roxo do controle (`--su-action`) sobre borda escura — sumia no fundo escuro. Agora usa um token novo `--su-loading` (verde-limão vibrante, `#8ee64b`) no topo e um anel base claro (rgba branco 0.18), bem visível. Aplicado nos DOIS spinners do kit: a classe `.su-spinner` e o componente `Spinner` (o que o Button mostra no loading). É token de tema (configurável), não cor cravada.
+
 ## [v0.12.79] - 2026-12-04 — Glass: fundo em TODO o app + performance (sem `fixed`, imagem 1.7MB→120KB)
 
 ### fixed

@@ -69,7 +69,7 @@ export function Spinner({ size = 'md', inline = false }) {
       transition={{ repeat: Infinity, ease: 'linear', duration: 0.8 }}
       style={{
         display: inline ? 'inline-block' : 'block', width: d, height: d,
-        border: `2px solid var(--su-border-strong)`, borderTopColor: 'var(--su-action)',
+        border: '2px solid rgba(255, 255, 255, 0.18)', borderTopColor: 'var(--su-loading, var(--su-action))',
         borderRadius: '50%',
       }}
     />

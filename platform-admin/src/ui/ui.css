@@ -48,7 +48,7 @@
 .su-screen > * { min-width: 0; }
 
 /* Spinner utilitário (classe) — paridade com telas que usam .su-spinner. */
-.su-spinner { display: inline-block; width: 20px; height: 20px; border: 2px solid var(--su-border-strong); border-top-color: var(--su-action); border-radius: 50%; animation: su-spin .8s linear infinite; }
+.su-spinner { display: inline-block; width: 20px; height: 20px; border: 2px solid rgba(255, 255, 255, 0.18); border-top-color: var(--su-loading, var(--su-action)); border-radius: 50%; animation: su-spin .8s linear infinite; }
 @keyframes su-spin { to { transform: rotate(360deg); } }
 
 /* Textarea de compositor (ConnectChat/WhatsApp usam .su-textarea cru, fora do
