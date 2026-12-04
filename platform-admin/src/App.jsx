@@ -55,7 +55,6 @@ import IncidenteEditor from './pages/ISP/IncidenteEditor';
 import AberturaChamado from './pages/ISP/AberturaChamado';
 import ConsoleDev from './pages/Desenvolvedor/Console';
 import ApiKeys from './pages/Desenvolvedor/ApiKeys';
-import StudioUxDemo from './pages/StudioUxDemo';
 import Aviso from './pages/Aviso';
 import AdministracaoInstalacao from './pages/AdministracaoInstalacao';
 
@@ -160,7 +159,6 @@ export default function App() {
                 <Route path="/isp/abertura-chamado" element={<PermissionRoute perm="isp.incidents.read"><AberturaChamado /></PermissionRoute>} />
                 <Route path="/desenvolvedor/bancada" element={<PermissionRoute perm="devtools.use"><ConsoleDev /></PermissionRoute>} />
                 <Route path="/desenvolvedor/api-keys" element={<PermissionRoute perm="developer.apikeys.read"><ApiKeys /></PermissionRoute>} />
-                <Route path="/studio-ux-demo" element={<StudioUxDemo />} />
 
                 {/* Catch-all DENTRO da casca autenticada, de propósito: quem
                     digitou errado continua vendo menu e caminho de volta, e quem

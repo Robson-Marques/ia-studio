@@ -8,8 +8,6 @@ import { getNotificationsInbox } from '../../services/automation';
 // Layout — casca principal da instância dedicada. Adota o AppShell do Studio UX
 // (passo 2 da expansão de adoção, 2026-07-24). Substitui a dupla Sidebar+Header
 // legada — que vive no histórico do git, não em arquivo `.legacy` ao lado.
-// O piloto isolado /studio-ux-demo continua funcionando dentro desta
-// casca — o tema DS já vive lá.
 //
 // Slots do AppShell usados:
 //   brand           — logo do IA Studio local
@@ -148,7 +146,6 @@ const BREADCRUMBS = {
   '/ia/ajustes':      'IA Studio / Ajustes gerais',
   '/desenvolvedor/bancada': 'Desenvolvedor / Bancada de testes',
   '/desenvolvedor/api-keys':'Desenvolvedor / Chaves de API',
-  '/studio-ux-demo':        'Studio UX (piloto)',
 };
 
 // Rotas com parâmetro (:id) não cabem no mapa estático acima. Lista ordenada de

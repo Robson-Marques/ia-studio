@@ -1,4 +1,16 @@
 # Changelog
+## [v0.12.83] - 2026-12-04 — Sidebar em acordeão + limpeza final do Studio UX
+
+### fixed
+- Sidebar: abrir um grupo não fechava os outros (ficavam todos abertos). O estado era um mapa que ligava cada grupo de forma independente. Agora é acordeão — UM grupo aberto por vez; abrir um fecha os demais; o grupo da página atual abre por padrão.
+
+### removed
+- Página-piloto `StudioUxDemo.jsx` apagada (rascunho descartável — já usava o kit local `@ui`, mas ainda carregava fontes/ícones externos via CDN só naquela rota). Removidas a rota `/studio-ux-demo` e seu import em `App.jsx`, e o breadcrumb em `Layout.jsx`.
+- Comentários que ainda citavam `@studio-ux-ds` atualizados para refletir o kit local (ThemeContext, ui/index.js). O pacote `@studio-ux-ds` já não estava no `package.json` nem era importado — agora não há mais nenhuma referência viva no código.
+
+### notes
+- Isto não era a causa da lentidão (o Studio UX já não entrava no build). A lentidão de carga é o bundle JS num chunk só (~1.7MB) — o próximo passo é dividir ele (code-splitting por rota + lazy do PDF).
+
 ## [v0.12.82] - 2026-12-04 — Nete: corrige flapping 40/40/40 (busca 7 dias de sessões, não 40)
 
 ### fixed

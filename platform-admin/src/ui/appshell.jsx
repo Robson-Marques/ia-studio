@@ -48,8 +48,10 @@ function NavLeaf({ item, collapsed }) {
   );
 }
 
-function NavGroup({ group, collapsed, openGroups, toggleGroup }) {
-  const open = collapsed ? false : (openGroups[group.group] ?? group.items.some((i) => i.active));
+function NavGroup({ group, collapsed, openGroup, toggleGroup }) {
+  // Aberto quando é o grupo escolhido; se nenhum foi escolhido ainda (null),
+  // abre o grupo que contém a página atual.
+  const open = collapsed ? false : (openGroup === group.group || (openGroup === null && group.items.some((i) => i.active)));
   return (
     <div className="su-nav__group" style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
       <button
@@ -73,7 +75,7 @@ function NavGroup({ group, collapsed, openGroups, toggleGroup }) {
   );
 }
 
-function Sidebar({ brand, nav, version, collapsed, openGroups, toggleGroup, onToggleCollapse }) {
+function Sidebar({ brand, nav, version, collapsed, openGroup, toggleGroup, onToggleCollapse }) {
   return (
     <aside className="su-sidebar" style={{ width: collapsed ? 72 : 264, display: 'flex', flexDirection: 'column', flex: '0 0 auto', minHeight: 0, borderRight: '1px solid var(--su-border-subtle)' }}>
       <div className="su-sidebar__brand" style={{ padding: collapsed ? '16px 0' : '16px 14px', display: 'flex', justifyContent: collapsed ? 'center' : 'space-between', alignItems: 'center' }}>
@@ -84,7 +86,7 @@ function Sidebar({ brand, nav, version, collapsed, openGroups, toggleGroup, onTo
       </div>
       <nav style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '4px 12px', display: 'flex', flexDirection: 'column', gap: 3 }}>
         {nav.map((entry, i) => entry.group
-          ? <NavGroup key={entry.group} group={entry} collapsed={collapsed} openGroups={openGroups} toggleGroup={toggleGroup} />
+          ? <NavGroup key={entry.group} group={entry} collapsed={collapsed} openGroup={openGroup} toggleGroup={toggleGroup} />
           : <NavLeaf key={entry.href || i} item={entry} collapsed={collapsed} />)}
       </nav>
       {version && (
@@ -129,17 +131,19 @@ export function AppShell({ brand, nav = [], version, breadcrumb = [], onBreadcru
   const [mobileOpen, setMobileOpen] = useState(false);
   const [userOpen, setUserOpen] = useState(false);
   const [custOpen, setCustOpen] = useState(false);
-  const [openGroups, setOpenGroups] = useState({});
+  // Acordeão: UM grupo aberto por vez. null = nenhum forçado (abre o grupo da
+  // página atual por padrão). Abrir um fecha os outros.
+  const [openGroup, setOpenGroup] = useState(null);
   const [mode, setMode] = useState(() => getMode());
   const [accent, setAccentState] = useState(() => getAccent() || '#2f6bff');
   const [, force] = useState(0);
 
-  const toggleGroup = (g) => setOpenGroups((s) => ({ ...s, [g]: !(s[g] ?? nav.find((n) => n.group === g)?.items?.some((i) => i.active)) }));
+  const toggleGroup = (g) => setOpenGroup((cur) => (cur === g ? null : g));
   const changeTheme = (m) => { setMode(m); setTheme(m); force((x) => x + 1); };
   const changeAccent = (hex) => { setAccentState(hex); setAccent(hex); };
 
   const sidebar = (
-    <Sidebar brand={brand} nav={nav} version={version} collapsed={collapsed} openGroups={openGroups} toggleGroup={toggleGroup} onToggleCollapse={() => setCollapsed((c) => !c)} />
+    <Sidebar brand={brand} nav={nav} version={version} collapsed={collapsed} openGroup={openGroup} toggleGroup={toggleGroup} onToggleCollapse={() => setCollapsed((c) => !c)} />
   );
 
   return (
