@@ -65,3 +65,8 @@
 .su-textarea::placeholder { color: var(--su-text-muted); opacity: 1; }
 .su-textarea:focus { border-color: var(--su-action); }
 .su-textarea:disabled { opacity: .6; cursor: not-allowed; }
+
+/* Esconde o scrollbar nativo (grosso no Chrome) mantendo a rolagem — usado nas
+   abas/tablist que podem transbordar a largura. */
+.su-noscrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+.su-noscrollbar::-webkit-scrollbar { width: 0; height: 0; display: none; }

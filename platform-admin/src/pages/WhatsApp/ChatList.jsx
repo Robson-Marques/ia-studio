@@ -30,11 +30,10 @@ function timeLabel(iso) {
     : d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
 }
 
-export default function ChatList({
-  scope, tab, onTab, status, onStatus, search, onSearch,
-  chats, loading, counts = {}, selectedId, onSelect,
-}) {
-  const visibleTabs = CHAT_TABS.filter((t) => {
+// Filtra as abas pela permissão/escopo do operador. Exportada para a faixa de
+// abas (ChatTabs) poder viver no TOPO da tela, em largura total, fora da coluna.
+export function visibleChatTabs(scope) {
+  return CHAT_TABS.filter((t) => {
     if (!scope) return t.id === 'mine';
     if (t.id === 'mine') return scope.view?.assigned || scope.isSuper;
     if (t.id === 'unassigned') return scope.view?.unassigned || scope.isSuper;
@@ -43,31 +42,39 @@ export default function ChatList({
     if (t.id === 'all') return scope.view?.all || scope.isSuper;
     return false;
   });
+}
 
+// Faixa de abas de filtro — largura total, no topo da tela de conversas.
+export function ChatTabs({ scope, tab, onTab, counts = {} }) {
+  return (
+    <Tabs
+      variant="pills"
+      value={tab}
+      onChange={onTab}
+      items={visibleChatTabs(scope).map((t) => ({
+        id: t.id,
+        label: (
+          <span className="inline-flex items-center gap-1.5">
+            {t.label}
+            {counts[t.id] > 0 && (
+              <Badge tone={tab === t.id ? 'neutral' : 'info'}>
+                {counts[t.id] > 99 ? '99+' : counts[t.id]}
+              </Badge>
+            )}
+          </span>
+        ),
+      }))}
+    />
+  );
+}
+
+export default function ChatList({
+  scope, status, onStatus, search, onSearch,
+  chats, loading, counts = {}, selectedId, onSelect,
+}) {
   return (
     <div className="flex flex-col h-full min-h-0">
-      <div style={{ padding: 'var(--su-space-3) var(--su-space-3) 0' }}>
-        <Tabs
-          variant="pills"
-          value={tab}
-          onChange={onTab}
-          items={visibleTabs.map((t) => ({
-            id: t.id,
-            label: (
-              <span className="inline-flex items-center gap-1.5">
-                {t.label}
-                {counts[t.id] > 0 && (
-                  <Badge tone={tab === t.id ? 'neutral' : 'info'}>
-                    {counts[t.id] > 99 ? '99+' : counts[t.id]}
-                  </Badge>
-                )}
-              </span>
-            ),
-          }))}
-        />
-      </div>
-
-      <div className="flex items-center gap-2" style={{ padding: 'var(--su-space-2) var(--su-space-3)' }}>
+      <div className="flex items-center gap-2" style={{ padding: 'var(--su-space-3) var(--su-space-3)' }}>
         <div style={{ flex: 1, minWidth: 0 }}>
           <Input
             value={search}

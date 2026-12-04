@@ -5,7 +5,7 @@ import {
   getChat, getChatCounts, getChatWindow, getWhatsappScope, listChats, listMessages,
   listTemplates, markChatRead,
 } from '../../services/whatsapp';
-import ChatList from './ChatList';
+import ChatList, { ChatTabs } from './ChatList';
 import ChatWindow from './ChatWindow';
 import TransferModal from './TransferModal';
 import TimelineModal from './TimelineModal';
@@ -110,21 +110,25 @@ export default function Conversas() {
 
   return (
     <div
-      className="flex overflow-hidden ap-glass-field"
-      style={{
-        // `flex: 1` em vez de `100dvh - 8.5rem`: a rota é full-bleed no AppShell
-        // (DS v1.2.31), então a região de conteúdo já é um container flex com a
-        // altura certa. O cálculo à mão errava sempre que a barra de cima mudava
-        // de altura — e errava diferente no celular.
-        flex: 1,
-        minHeight: 0,
-      }}
+      className="flex flex-col overflow-hidden ap-glass-field"
+      style={{ flex: 1, minHeight: 0 }}
     >
-      {/* No celular, a lista dá lugar à conversa aberta. */}
+      {/* Faixa de abas de filtro — largura TOTAL, no topo da tela. Some no celular
+          quando há conversa aberta (a lista também some ali). */}
       <div
-        className={`${selected ? 'hidden md:flex' : 'flex'} flex-col w-full md:w-80 lg:w-96 shrink-0 min-h-0 ap-glass-soft`}
-        style={{ borderRight: '1px solid var(--ap-glass-hairline)' }}
+        className={`${selected ? 'hidden md:block' : 'block'} shrink-0`}
+        style={{ padding: 'var(--su-space-3) var(--su-space-3) 0', borderBottom: '1px solid var(--ap-glass-hairline)' }}
       >
+        <ChatTabs scope={scope} tab={tab} onTab={setTab} counts={counts} />
+      </div>
+
+      {/* Lista + conversa, lado a lado, abaixo da faixa. */}
+      <div className="flex overflow-hidden" style={{ flex: 1, minHeight: 0 }}>
+        {/* No celular, a lista dá lugar à conversa aberta. */}
+        <div
+          className={`${selected ? 'hidden md:flex' : 'flex'} flex-col w-full md:w-80 lg:w-96 shrink-0 min-h-0 ap-glass-soft`}
+          style={{ borderRight: '1px solid var(--ap-glass-hairline)' }}
+        >
         <ChatList
           scope={scope}
           tab={tab} onTab={setTab}
@@ -172,6 +176,7 @@ export default function Conversas() {
             />
           </div>
         )}
+      </div>
       </div>
 
       {selected && (

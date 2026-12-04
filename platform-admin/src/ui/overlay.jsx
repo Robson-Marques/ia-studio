@@ -117,7 +117,7 @@ export function ConfirmDialog({
 function tabKey(it) { return it.value ?? it.id ?? it.key; }
 export function Tabs({ items = [], value, onChange, style }) {
   return (
-    <div role="tablist" style={{ display: 'flex', gap: 4, borderBottom: '1px solid var(--su-border-subtle)', overflowX: 'auto', ...style }}>
+    <div role="tablist" className="su-noscrollbar" style={{ display: 'flex', gap: 4, borderBottom: '1px solid var(--su-border-subtle)', overflowX: 'auto', ...style }}>
       {items.map((it) => {
         const k = tabKey(it);
         const active = k === value;

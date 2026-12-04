@@ -1,4 +1,12 @@
 # Changelog
+## [v0.12.84] - 2026-12-04 — Conversas (WhatsApp): abas em faixa de largura total + sem scrollbar
+
+### changed
+- WhatsApp/Conversas: as abas de filtro (Minhas/Aguardando/IA/Todas) saíram da coluna estreita da lista e viraram uma FAIXA de largura TOTAL no topo da tela — lista e conversa ficam abaixo, e sobra espaço para mais abas no futuro. Extraídas do `ChatList` para `ChatTabs`/`visibleChatTabs` (reutilizáveis). No celular, a faixa some quando há conversa aberta (igual à lista). O ConnectChat recebe o mesmo tratamento depois de validar o WhatsApp (checkpoint).
+
+### fixed
+- Scrollbar nativo grosso das abas (do `overflowX` do componente Tabs) escondido via `.su-noscrollbar` — a rolagem continua, só o "cano" cinza do Chrome sai.
+
 ## [v0.12.83] - 2026-12-04 — Sidebar em acordeão + limpeza final do Studio UX
 
 ### fixed
