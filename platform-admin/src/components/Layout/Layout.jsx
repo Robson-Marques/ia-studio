@@ -53,6 +53,9 @@ const NAV = [
     label: 'Conversas', icon: 'messages', path: '/conversas',
     perm: ['comm.whatsapp.view.assigned', 'comm.whatsapp.view.unassigned', 'comm.whatsapp.view.team', 'comm.whatsapp.view.all', 'comm.connectchat.read'],
   },
+  // Equipes e Filas são GERAIS (atendimento, não só WhatsApp) — os dados já são
+  // neutros (AttendanceTeam/AttendanceQueue). Ficam no topo, fora do grupo WhatsApp.
+  { label: 'Equipes e Filas', icon: 'list', path: '/whatsapp/equipes', perm: 'comm.whatsapp.teams.read' },
   {
     label: 'IA Studio', icon: 'spark',
     children: [
@@ -80,7 +83,6 @@ const NAV = [
     label: 'WhatsApp', icon: 'message',
     children: [
       { label: 'Templates',       icon: 'file',    path: '/whatsapp/templates', perm: 'comm.whatsapp.templates.read' },
-      { label: 'Equipes e Filas', icon: 'list',    path: '/whatsapp/equipes',   perm: 'comm.whatsapp.teams.read' },
       { label: 'Números',         icon: 'phone',   path: '/whatsapp/numeros',   perm: 'comm.whatsapp.numbers.read' },
     ],
   },
@@ -124,7 +126,7 @@ const BREADCRUMBS = {
   '/integracoes/segredos':    'Integrações / Cofre de segredos',
   '/whatsapp/conversas': 'WhatsApp / Conversas',
   '/whatsapp/templates': 'WhatsApp / Templates',
-  '/whatsapp/equipes':   'WhatsApp / Equipes e Filas',
+  '/whatsapp/equipes':   'Equipes e Filas',
   '/whatsapp/numeros':   'WhatsApp / Números',
   '/connectchat/conversas': 'ConnectChat / Conversas',
   '/isp/abertura-chamado': 'ISP / Abertura de chamado',
@@ -168,10 +170,10 @@ const BREADCRUMB_PATTERNS = [
   [/^\/integracoes\/conexoes\/[^/]+\/editar$/,     'Integrações / Conexões / Editar'],
   [/^\/integracoes\/conexoes\/[^/]+$/,             'Integrações / Conexões / Detalhe'],
   [/^\/whatsapp\/templates\/novo$/,                'WhatsApp / Templates / Novo'],
-  [/^\/whatsapp\/equipes\/nova$/,                  'WhatsApp / Equipes e Filas / Nova equipe'],
-  [/^\/whatsapp\/equipes\/[^/]+$/,                 'WhatsApp / Equipes e Filas / Equipe'],
-  [/^\/whatsapp\/filas\/nova$/,                    'WhatsApp / Equipes e Filas / Nova fila'],
-  [/^\/whatsapp\/filas\/[^/]+$/,                   'WhatsApp / Equipes e Filas / Fila'],
+  [/^\/whatsapp\/equipes\/nova$/,                  'Equipes e Filas / Nova equipe'],
+  [/^\/whatsapp\/equipes\/[^/]+$/,                 'Equipes e Filas / Equipe'],
+  [/^\/whatsapp\/filas\/nova$/,                    'Equipes e Filas / Nova fila'],
+  [/^\/whatsapp\/filas\/[^/]+$/,                   'Equipes e Filas / Fila'],
   [/^\/automacao\/fluxos\/novo$/,                  'Automação / Fluxos / Novo'],
   [/^\/automacao\/fluxos\/importar$/,              'Automação / Fluxos / Importar'],
   [/^\/automacao\/fluxos\/[^/]+\/lista$/,          'Automação / Fluxos / Passos'],

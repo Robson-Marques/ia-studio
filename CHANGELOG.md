@@ -1,4 +1,12 @@
 # Changelog
+## [v0.12.88] - 2026-12-04 — Chat unificado (etapa 2a): Equipes e Filas vira área geral
+
+### changed
+- "Equipes e Filas" saiu de dentro do grupo WhatsApp e virou um item GERAL no topo do menu — porque atende os dois canais (os dados já são neutros: `AttendanceTeam`/`AttendanceQueue`). WhatsApp fica só com Templates e Números. Breadcrumbs ajustados (sem o prefixo "WhatsApp /"). Rota mantida (`/whatsapp/equipes`) — o rename da rota fica para a limpeza da etapa 3.
+
+### notes
+- Etapa 2b (funcional, maior): permitir que conversas do ConnectChat sejam atribuídas a equipes/filas (hoje a atribuição é do fluxo WhatsApp) — é backend + frontend, vem em passo próprio. Esta 2a é só a reposição/linguagem (a tela de Equipes/Filas em si ainda tem textos voltados ao WhatsApp, que neutralizo junto da 2b).
+
 ## [v0.12.87] - 2026-12-04 — Chat unificado (etapa 1b): lista única com os dois canais
 
 ### changed
