@@ -24,9 +24,8 @@ import { IspDiagnosisService } from './isp-diagnosis.service';
 import { IncidentLookupService } from './incident-lookup.service';
 import { IspIncidentsService } from './isp-incidents.service';
 import { SCOPE_KEYS, ISP_QUEUE_SETTING_KEYS, IspQueueSetor } from './isp.constants';
-import { projectBoleto, projectChamado, projectOrdemServico, projectCliente, projectConexao, projectContrato, projectSessaoRadacct, rows, limitBoletos } from './isp-projections';
+import { projectBoleto, projectChamado, projectOrdemServico, projectCliente, projectConexao, projectContrato, rows, limitBoletos } from './isp-projections';
 import { buildRecentHistory } from '../ai/connectchat/connectchat-recent-history';
-import { analyzeLinkHistory } from '../ai/connectchat/connectchat-link-history';
 
 function asString(value: unknown, field: string): string {
   if (typeof value !== 'string' || !value.trim()) {
@@ -97,7 +96,6 @@ export class IspTools implements OnModuleInit {
     connectionId: string,
     customerId: string | undefined,
     cpf: string | undefined,
-    login: string | undefined,
   ): Promise<string | null> {
     const parts: string[] = [];
     try {
@@ -112,42 +110,11 @@ export class IspTools implements OnModuleInit {
       this.logger.warn(`abrir_os: histórico de equipe técnica indisponível: ${(error as Error).message}`);
     }
 
-    let loginToRead = login;
-    if (!loginToRead && customerId) {
-      try {
-        const accesses = rows(await this.connections.execute(connectionId, 'ixc.listar', {
-          tabela: 'radusuarios',
-          qtype: 'radusuarios.id_cliente', query: customerId, oper: '=', rp: '30',
-          sortname: 'radusuarios.id', sortorder: 'asc',
-        })).map(projectConexao).filter((access) => access['ativo'] === true);
-        if (accesses.length === 1 && typeof accesses[0]?.['login'] === 'string') {
-          loginToRead = accesses[0]['login'] as string;
-        }
-      } catch (error) {
-        this.logger.warn(`abrir_os: login único indisponível para análise de quedas: ${(error as Error).message}`);
-      }
-    }
-
-    if (loginToRead) {
-      try {
-        const sessions = rows(await this.connections.execute(connectionId, 'conexao.historico', {
-          login: loginToRead,
-        })).map(projectSessaoRadacct);
-        const link = analyzeLinkHistory(sessions);
-        if (link.anomalia) {
-          parts.push(
-            `Flapping confirmado no log do login: ${link.quedas24h} queda(s) nas últimas 24h, `
-            + `${link.quedas48h} em 48h e ${link.quedas7d} em 7 dias; `
-            + `${link.sessoesCurtas24h} sessão(ões) de até 10 minutos nas últimas 24h`
-            + (link.ultimoMotivo ? `; último motivo técnico: ${link.ultimoMotivo}.` : '.'),
-          );
-        }
-      } catch (error) {
-        this.logger.warn(`abrir_os: histórico de desconexões indisponível: ${(error as Error).message}`);
-      }
-    }
-
-    return parts.length ? `[Contexto técnico automático — uso interno]\n${parts.map((part) => `- ${part}`).join('\n')}` : null;
+    // Só a equipe técnica do último fechamento entra de forma determinística, como
+    // uma LINHA SIMPLES na própria O.S. — sem o bloco "[Contexto técnico ... uso
+    // interno]" e sem repetir o flapping (a Nete já relata as quedas no corpo da
+    // descrição, guiada pelo diagnóstico).
+    return parts.length ? parts.join('\n') : null;
   }
 
   // Trava anti-enumeracao por conversa (ConnectChat): no max. 5 buscas por
@@ -686,7 +653,7 @@ export class IspTools implements OnModuleInit {
         if (ctx.dryRun) return { simulated: true, cpf };
 
         const connectionId = await this.connectionId(args, ctx);
-        const technicalAppendix = await this.technicalOsAppendix(connectionId, customerId, cpf, login);
+        const technicalAppendix = await this.technicalOsAppendix(connectionId, customerId, cpf);
         const descricaoDaOs = technicalAppendix ? `${descricao}\n\n${technicalAppendix}` : descricao;
 
         // 2) Setor + assunto da CONFIG curada (a IA não chuta ids). Override

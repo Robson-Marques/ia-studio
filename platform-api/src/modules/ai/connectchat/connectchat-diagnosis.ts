@@ -106,10 +106,20 @@ export function buildDiagnosis(
     lines.push(`- Cliente REINCIDENTE: ${reincidencias30d} atendimentos relacionados nos últimos 30 dias. Trate com PRIORIDADE e não repita às cegas o que já foi feito; registre a reincidência na OS.`);
   }
 
+  // Datas de um registro: abertura e fechamento são DISTINTAS (uma O.S. abre num
+  // dia e fecha noutro). Mostramos as duas para a Nete não tratar uma data só como
+  // "o dia do atendimento" (ex.: aberta em 03/11, fechada em 05/11).
+  const datasDoRegistro = (e: { aberturaData: string | null; fechamentoData: string | null; data: string | null }): string => {
+    if (e.aberturaData && e.fechamentoData) return `aberta em ${e.aberturaData}, fechada em ${e.fechamentoData}`;
+    if (e.fechamentoData) return `fechada em ${e.fechamentoData}`;
+    if (e.aberturaData) return `aberta em ${e.aberturaData} (em aberto)`;
+    return e.data ? `em ${e.data}` : 'sem data';
+  };
+
   // O fechamento do registro relevante INFORMA a decisão (e vai na OS); quem decide é a Nete.
   if (history.driver) {
     const d = history.driver;
-    const quando = d.data ? `em ${d.data}` : 'recente';
+    const quando = datasDoRegistro(d);
     if (history.driverKind === 'CAMPO') {
       const equipe = d.equipeTecnica ? ` Equipe técnica que fechou a OS: "${d.equipeTecnica}" — dado interno para registrar na próxima OS, não diga esse nome ao cliente.` : '';
       lines.push(`- Registro anterior relevante (${quando}): da última vez a solução foi INTERVENÇÃO DA EQUIPE em campo (troca de equipamento/cabo/sinal).${equipe} Ao cliente, resuma em linguagem simples (ex.: "da última vez foi feita a troca de um equipamento"), com a data — sem copiar o texto nem citar técnico/código. Use na decisão: pode valer o religar do equipamento antes, ou já abrir OS marcando a reincidência; você julga.`);
@@ -124,19 +134,18 @@ export function buildDiagnosis(
 
   lines.push('- REGRA DESTE DIAGNÓSTICO: afirme sobre o cliente SÓ o que está escrito aqui. O que não está — você NÃO sabe; não invente nem repita como fato do sistema o que o cliente disse. "Não tenho esse dado" é válido.');
   lines.push('- NA PRIMEIRA resposta, RELATE com naturalidade o que você verificou no sistema (online/offline; a anomalia, se houver; e o que foi feito no atendimento anterior, se for relevante ao caso de hoje) e conduza a partir disso. Relatar o que encontrou NÃO é opcional — NÃO vá direto para "reinicie o equipamento" sem antes dizer o que viu. Fale simples e interpretado, SEM dado interno (números de quedas, horários, nome de técnico, código, ID ou trecho copiado do sistema).');
-  lines.push('- PARA A ORDEM DE SERVIÇO (quando abrir — detalhe ao técnico, SINTETIZADO): escreva um resumo que o técnico entenda — o motivo do contato de hoje; a EVOLUÇÃO dos atendimentos dos últimos 30 dias (quantos houve, o que ocorreu em cada e como o último foi resolvido), resumindo o que aconteceu ENTRE eles sem transcrever fechamento (inclua atualizações/ausências do cliente quando houver); a EQUIPE TÉCNICA que fechou o último atendimento, quando informada; e, havendo anomalia, o resumo das quedas de conexão nas últimas 24h, 48h e 7 dias. É COMPREENSÃO, não recorte: nada de colar trechos entre aspas. Todo esse detalhe vai só na OS — ao cliente, o mínimo.');
+  lines.push('- PARA A ORDEM DE SERVIÇO (quando abrir — detalhe ao técnico, SINTETIZADO): escreva um resumo que o técnico entenda — o motivo do contato de hoje; a EVOLUÇÃO dos atendimentos dos últimos 30 dias (quantos houve, o que ocorreu em cada e como o último foi resolvido), resumindo o que aconteceu ENTRE eles sem transcrever fechamento (inclua atualizações/ausências do cliente quando houver); e, havendo anomalia, o resumo das quedas de conexão nas últimas 24h, 48h e 7 dias. DATAS: cada O.S./chamado tem data de ABERTURA e de FECHAMENTO, que são DIFERENTES — cite as duas quando as tiver (ex.: "aberta em 03/11, fechada em 05/11"); nunca trate uma data só como "o dia do atendimento". FORMATO: escreva em PARÁGRAFOS CURTOS, com UMA LINHA EM BRANCO entre cada bloco (motivo de hoje; histórico por data; anomalia; pedido) — nunca tudo num bloco corrido. A EQUIPE TÉCNICA do último fechamento é anexada AUTOMATICAMENTE à O.S. pelo sistema — NÃO a escreva você. É COMPREENSÃO, não recorte: nada de colar trechos entre aspas. Todo esse detalhe vai só na OS — ao cliente, o mínimo.');
 
   if (history.entries.length) {
     lines.push('- Histórico recente do cliente (você LÊ para ENTENDER e sintetizar; registros [interno] são teste/processo e NÃO contam):');
     for (const e of history.entries) {
-      const data = e.data ?? 'sem data';
       const marca = e.interno ? ' [interno — desconsidere]' : '';
       const rel = e.relato ? ` — relato: "${e.relato.slice(0, 120)}"` : '';
       const fec = e.fechamento
         ? ` — fechamento: "${e.fechamento.slice(0, 120)}"`
         : (e.encerrada ? ' — fechamento: sem texto registrado' : '');
       const equipe = e.equipeTecnica ? ` — equipe técnica: "${e.equipeTecnica}" [somente para a OS]` : '';
-      lines.push(`  - ${data} — ${e.tipo}: ${e.titulo}${marca}${rel}${fec}${equipe}`);
+      lines.push(`  - ${datasDoRegistro(e)} — ${e.tipo}: ${e.titulo}${marca}${rel}${fec}${equipe}`);
     }
   }
   return lines.join('\n');

@@ -1,4 +1,16 @@
 # Changelog
+## [v0.12.74] - 2026-12-04 — Nete: descrição de O.S. (datas de abertura/fechamento, parágrafos, sem bloco interno)
+
+### fixed
+- Datas de ABERTURA e FECHAMENTO deixam de ser tratadas como uma data só. Antes a Nete dizia "no dia 05/11" (só o fechamento) como se fosse "o dia do atendimento"; agora cada O.S./chamado carrega as duas datas e a descrição cita ambas quando existem (ex.: "aberta em 03/11, fechada em 05/11"). `connectchat-recent-history.ts` expõe `aberturaData`/`fechamentoData` por registro; `connectchat-diagnosis.ts` monta a frase com o helper `datasDoRegistro` (abertura+fechamento / só fechamento / aberta em X em aberto / sem data).
+- Descrição gerada em PARÁGRAFOS CURTOS, com uma linha em branco entre blocos (antes vinha em bloco corrido). Instrução de formato reforçada no prompt de diagnóstico.
+
+### removed
+- Bloco "[Contexto técnico automático — uso interno]" anexado à O.S. aposentado. Ficou estranho na O.S. do ERP. Agora o `technicalOsAppendix` devolve só a LINHA SIMPLES da equipe técnica responsável pelo último fechamento (sem rótulo, sem bullets) — o flapping deixou de ser anexado (a Nete já relata as quedas no corpo da descrição, guiada pelo diagnóstico). Removidos os imports e o parâmetro que só serviam ao flapping (`analyzeLinkHistory`, `projectSessaoRadacct`, param `login`). Typecheck do backend limpo.
+
+### notes
+- PENDENTE do usuário (herdado da v0.12.73): hex exatos de "Ocean Blue" e "Ruby Nocturne" para finalizar o perfil do glass (hoje info/danger PROVISÓRIOS).
+
 ## [v0.12.73] - 2026-12-04 — Liquid Glass real (perfil do usuário) + correções de regressão
 
 ### fixed

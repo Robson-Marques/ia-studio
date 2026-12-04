@@ -13,8 +13,12 @@ export type ResolutionKind = 'CAMPO' | 'FORA_DA_REDE' | 'INCONCLUSIVO';
 
 export interface RecentHistoryEntry {
   tipo: 'OS' | 'chamado';
-  /** Data mais relevante: fechamento quando existe, senão abertura. */
+  /** Data mais relevante: fechamento quando existe, senão abertura. (Ordenação.) */
   data: string | null;
+  /** Data de ABERTURA do registro (quando a fonte informa). Distinta do fechamento. */
+  aberturaData: string | null;
+  /** Data de FECHAMENTO do registro (quando a fonte informa). */
+  fechamentoData: string | null;
   titulo: string;
   /** O que foi registrado/relatado (literal da fonte). */
   relato: string | null;
@@ -117,6 +121,8 @@ export function buildRecentHistory(
     entries.push({
       tipo: 'OS',
       data: dataFechamento ?? dataAbertura,
+      aberturaData: dataAbertura,
+      fechamentoData: dataFechamento,
       titulo,
       relato,
       fechamento,
@@ -140,6 +146,8 @@ export function buildRecentHistory(
     entries.push({
       tipo: 'chamado',
       data: dataFechamento ?? dataAbertura,
+      aberturaData: dataAbertura,
+      fechamentoData: dataFechamento,
       titulo,
       relato,
       fechamento,
