@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Badge, Button, ConfirmDialog, EmptyState, useToast } from '@ui';
 import { getConnectchatAttachment, getConnectchatTyping, listConnectchatConversations, listConnectchatMessages, markConnectchatDelivered, markConnectchatRead, resetConnectchatAiContext, sendConnectchatAttachment, sendConnectchatMessage, setConnectchatTyping, unlinkConnectchatCustomer } from '../../services/connectchat';
 import { usePermissions } from '../../hooks/usePermissions';
+import AudioPlayer from '../WhatsApp/AudioPlayer';
 
 const POLL_MS = 5000;
 const TYPING_POLL_MS = 1500;
@@ -70,7 +71,7 @@ function MessageAttachment({ attachment }) {
   if (!asset) return <p style={{ margin: 'var(--su-space-2) 0 0', fontSize: 12, color: 'var(--su-text-muted)' }}>Carregando {attachmentLabel(attachment).toLowerCase()}…</p>;
   if (attachment.kind === 'IMAGE') return <img src={asset.url} alt={attachment.originalName} style={{ display: 'block', maxWidth: '100%', maxHeight: 320, marginTop: 'var(--su-space-2)', borderRadius: 'var(--su-radius-sm)' }} />;
   if (attachment.kind === 'VIDEO') return <video src={asset.url} controls playsInline preload="metadata" style={{ display: 'block', width: '100%', maxHeight: 360, marginTop: 'var(--su-space-2)', borderRadius: 'var(--su-radius-sm)', background: 'var(--su-surface-overlay)' }} />;
-  if (attachment.kind === 'AUDIO') return <audio src={asset.url} controls preload="metadata" style={{ display: 'block', width: '100%', marginTop: 'var(--su-space-2)' }} />;
+  if (attachment.kind === 'AUDIO') return <div style={{ marginTop: 'var(--su-space-2)' }}><AudioPlayer src={asset.url} /></div>;
   return <a href={asset.url} download={attachment.originalName} style={{ display: 'block', marginTop: 'var(--su-space-2)', color: 'inherit', fontSize: 13, fontWeight: 700 }}>📎 {attachment.originalName}</a>;
 }
 

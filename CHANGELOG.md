@@ -1,4 +1,13 @@
 # Changelog
+## [v0.12.89] - 2026-12-04 — Conversas: balões e áudio unificados entre os canais
+
+### changed
+- WhatsApp: balões de mensagem agora são Liquid Glass (`ap-glass` / `ap-glass-accent`), iguais aos do ConnectChat — saíram o verde/branco cravados; texto e horário ajustados para o vidro.
+- Áudio: ConnectChat passa a usar o MESMO player do WhatsApp (barra de progresso + tempo) no lugar do `<audio>` cru. O WhatsApp deixou de usar o modo "claro" do player, já que os balões agora são escuros.
+
+### notes
+- Ainda a unificar no detalhe (próximos passos da mesma frente): o CABEÇALHO/ações de atendimento numa barra visual única — WhatsApp tem Liberar/Transferir/Encerrar/Histórico, ConnectChat tem Desvincular/Limpar (ações diferentes por canal, mesma casca visual); e trazer de volta as abas de filtro (Minhas/Aguardando/IA/Todas) como filtro geral da lista unificada.
+
 ## [v0.12.88] - 2026-12-04 — Chat unificado (etapa 2a): Equipes e Filas vira área geral
 
 ### changed

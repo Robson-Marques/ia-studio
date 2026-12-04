@@ -133,7 +133,7 @@ function ChatMedia({ chatId, message }) {
   if (message.type === 'audio' || mime.startsWith('audio/')) {
     // Player próprio: resolve a duração de opus/blob da Meta, que o <audio>
     // nativo não consegue. `light` = variante para balão claro.
-    return <AudioPlayer src={data.src} light />;
+    return <AudioPlayer src={data.src} />;
   }
   if (message.type === 'video' || mime.startsWith('video/')) {
     return <VideoPlayer src={data.src} mime={mime} filename={filenameHint || 'video.mp4'} />;
@@ -179,11 +179,11 @@ function Bubble({ chatId, message, reactions }) {
   return (
     <div className={outgoing ? 'flex justify-end' : 'flex justify-start'}>
       <div
-        className="relative max-w-[80%] md:max-w-[65%] rounded-lg px-2.5 py-1.5 text-sm space-y-1"
+        className={`relative max-w-[80%] md:max-w-[65%] text-sm space-y-1 ${outgoing ? 'ap-glass-accent' : 'ap-glass'}`}
         style={{
-          backgroundColor: outgoing ? '#d9fdd3' : '#ffffff',
-          color: '#111b21',
-          boxShadow: '0 1px 0.5px rgba(11,20,26,.13)',
+          padding: 'var(--su-space-3)',
+          borderRadius: 16,
+          color: outgoing ? '#fff' : 'var(--su-text-primary)',
           marginBottom: reactions?.length ? 13 : 0,
         }}
       >
@@ -228,7 +228,7 @@ function Bubble({ chatId, message, reactions }) {
         >
           {reactions.map((emoji, index) => <span key={index}>{emoji}</span>)}
         </div>}
-        <div className="flex items-center gap-1 justify-end" style={{ fontSize: 10, color: '#667781' }}>
+        <div className="flex items-center gap-1 justify-end" style={{ fontSize: 10, color: outgoing ? 'rgba(255,255,255,.75)' : 'var(--su-text-muted)' }}>
           {message.type === 'template' && <span>(modelo)</span>}
           <span>{new Date(message.occurred_at || message.created_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span>
           {outgoing && <StatusTicks status={message.status} />}
