@@ -9,15 +9,16 @@
     "preview": "vite preview --port 5173"
   },
   "dependencies": {
+    "@liqui-design/glass": "^0.8.0",
     "@xyflow/react": "^12.3.5",
     "axios": "^1.7.7",
     "clsx": "^2.1.0",
     "lucide-react": "^1.87.0",
     "motion": "^14.14.0",
+    "pdfjs-dist": "^4.10.38",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
-    "react-router-dom": "^6.22.0",
-    "pdfjs-dist": "^4.10.38"
+    "react-router-dom": "^6.22.0"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.2.0",

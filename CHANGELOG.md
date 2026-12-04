@@ -1,4 +1,20 @@
 # Changelog
+## [v0.12.73] - 2026-12-04 — Liquid Glass real (perfil do usuário) + correções de regressão
+
+### fixed
+- Regressão das telas de LISTA (ListScreen): o scaffold portado ignorava `primaryAction`, busca, `columns`/`rows`, seleção (`bulkActions`) e os estados vazios — as listas (Conexões, Pessoas, Perfis, Fluxos, Templates, Números, Segredos, etc.) apareciam só com o cabeçalho, sem a lista nem o botão de adicionar. Reconstruída com o contrato completo (cabeçalho + ação primária + busca + tabela + seleção + emptyNew/emptyFiltered).
+- Regressão dos FORMULÁRIOS (FormScreen): não renderizava os botões Salvar/Cancelar (vêm de `onSubmit`/`onCancel`/`saving`) nem o `back`. Reconstruído.
+- `back={label,onClick}` (objeto) passa a funcionar em Screen/DetailScreen/FormScreen (antes só `onBack` função).
+
+### changed
+- Liquid Glass REAL: adotado o engine `@liqui-design/glass` — `LiquiGlass` é a superfície com refração de verdade (backdrop-filter + mapa de deslocamento em canvas, specular, bisel), `LiquiBackdrop` para o fallback Safari/Firefox. Cards passam a ser vidro real, não card translúcido com blur.
+- Perfil aprovado do usuário aplicado: superfície `#232627`, controle `#9436E9`, contorno `#3D686D`, Crystal Glass 32% (frost 0.32), Glossy Dark (finish `prism`), Merriweather Sans (títulos e texto), densidade compacta, tema escuro. Tokens `--lq-*` e `--su-*` mapeados ao perfil.
+- `vite.config.js`: plugin `liqui-glass-layer-fix` desembrulha o `@layer base` do glass.css (Tailwind v3 não aceita `@layer base` sem `@tailwind base` no mesmo passo PostCSS).
+
+### notes
+- PENDENTE do usuário: hex exatos de "Ocean Blue" e "Ruby Nocturne" — hoje entram como info/danger PROVISÓRIOS. Com os valores, finalizo numa v0.12.74.
+- Dep nova: `@liqui-design/glass`. `npm install` é necessário no deploy.
+
 ## [v0.12.72] - 2026-12-03 — Liquid Glass (redesenho visual do painel)
 > Versão em construção (faseada). Reúne o redesenho inteiro numa única versão — a ser tagueada quando a frente fechar. Entradas abaixo acumulam por estágio.
 

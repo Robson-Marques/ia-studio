@@ -1,147 +1,111 @@
 /* ─────────────────────────────────────────────────────────────────
-   LIQUID GLASS — tema global do painel (preto + azul vívido)
+   LIQUID GLASS — perfil aprovado do usuário (Nivoo / Nível Manager)
    -----------------------------------------------------------------
-   Esta folha REDEFINE os tokens `--su-*` do Studio UX e envidraça o
-   chrome do AppShell pelas classes reais do DS. Importada em main.jsx
-   DEPOIS do CSS do DS — vence por cascata e re-tematiza o painel
-   inteiro (todas as telas e componentes) sem tocar em componente nem
-   lógica.
+   Agora com o engine REAL @liqui-design/glass (LiquiGlass faz a refração
+   por superfície via backdrop-filter: url(#id) + mapa de deslocamento em
+   canvas). Esta folha só carrega:
+     1. os tokens de COR do liqui (--lq-*) a partir do perfil do usuário;
+     2. o mapeamento dos tokens --su-* (que o app inteiro usa) pro perfil;
+     3. a fonte Merriweather Sans e a densidade compacta;
+     4. o CAMPO escuro atrás do app — o que as superfícies de vidro refratam
+        (vidro sobre preenchimento liso não mostra nada: precisa de variação).
 
-   Por que por tokens e não arrancando o DS: o pacote é privado e não
-   compila no ambiente de edição; reconstruir ~45 componentes em 82
-   arquivos no escuro quebraria o painel. O DS já é dirigido por estes
-   tokens e já tem dark mode — retonar os VALORES é o caminho seguro.
-   A remoção do pacote npm (troca por kit local) é frente separada,
-   para quando houver build.
-
-   Robustez:
-   - Tokens estruturais levam `!important` para vencer até se o
-     applyTheme do DS gravar valores inline no <html>.
-   - `--su-action*` fica SEM `!important`: o accent continua
-     configurável em Personalizar (default azul vívido).
-   - Dark e light definidos. `backdrop-filter` e o filtro de refração
-     degradam com graça.
-
-   Classes do chrome vêm do components.css do DS (lidas em 03/12):
-   `.su-appshell`, `.su-appshell__content`, `.su-sidebar`, `.su-topbar`.
+   Perfil (revisão 2 — "Liquid Glass"):
+     superfície #232627 · controle #9436E9 · contorno #3D686D
+     Crystal Glass 32% (frost 0.32) · Glossy Dark (finish prism) · tema escuro
+     Merriweather Sans (títulos e texto) · densidade compacta
+   PENDENTE do usuário: hex exatos de "Ocean Blue" e "Ruby Nocturne"
+   (abaixo entram como accent/danger provisórios, marcados).
 ───────────────────────────────────────────────────────────────── */
 
-/* LIGHT — vidro claro coerente (alvo é o escuro, mas o claro não quebra) */
-:root {
-  --su-surface-base:    #eef2f8 !important;
-  --su-surface-sunken:  #e6ebf3 !important;
-  --su-surface-subtle:  rgba(255, 255, 255, 0.55) !important;
-  --su-surface-raised:  rgba(255, 255, 255, 0.72) !important;
-  --su-surface-overlay: rgba(255, 255, 255, 0.88) !important;
-  --su-surface-hover:   rgba(15, 23, 42, 0.05) !important;
+@import url('https://fonts.googleapis.com/css2?family=Merriweather+Sans:wght@400;500;600;700&display=swap');
 
-  --su-text-h1:        #0b1220 !important;
-  --su-text-primary:   #0f172a !important;
-  --su-text-body:      #1e293b !important;
-  --su-text-secondary: #475569 !important;
-  --su-text-muted:     #64748b !important;
-  --su-text-on-action: #ffffff !important;
-
-  --su-border-default: rgba(15, 23, 42, 0.12) !important;
-  --su-border-strong:  rgba(15, 23, 42, 0.2) !important;
-  --su-border-subtle:  rgba(15, 23, 42, 0.07) !important;
-  --su-border-focus:   #2f6bff !important;
-
-  --su-action:         #2f6bff;
-  --su-action-primary: #2f6bff;
-  --su-action-strong:  #1e52d8;
-  --su-action-tint:    rgba(47, 107, 255, 0.12);
-  --su-link:           #1e52d8 !important;
-
-  --su-info:    #2f6bff !important; --su-info-bg:    rgba(47, 107, 255, 0.1);  --su-info-fg:    #1e52d8;
-  --su-danger:  #dc2d2d !important; --su-danger-bg:  rgba(220, 45, 45, 0.1);   --su-danger-fg:  #a32020;
-  --su-success: #0f8a5f !important; --su-success-bg: rgba(15, 138, 95, 0.1);   --su-success-fg: #0a6244;
-  --su-warning: #b7791f !important; --su-warning-bg: rgba(183, 121, 31, 0.1);  --su-warning-fg: #8a5a12;
-
-  --su-elevation-card:    0 18px 40px -24px rgba(15, 23, 42, 0.28) !important;
-  --su-elevation-overlay: 0 30px 60px -28px rgba(15, 23, 42, 0.32) !important;
-  --su-elevation-popover: 0 16px 40px -18px rgba(15, 23, 42, 0.28) !important;
-  --su-elevation-modal:   0 40px 80px -30px rgba(15, 23, 42, 0.38) !important;
+/* ---- Tokens de cor do liqui (--lq-*), tema escuro primeiro ---- */
+:root, [data-theme='dark'], .dark {
+  --lq-text:        rgba(255, 255, 255, 0.90);
+  --lq-text-dim:    rgba(255, 255, 255, 0.55);
+  --lq-tint:        rgba(45, 49, 50, 0.55);   /* derivado de #232627 */
+  --lq-tint-deep:   rgba(26, 29, 30, 0.42);
+  --lq-rim-hi:      rgba(255, 255, 255, 0.50);
+  --lq-rim-lo:      rgba(255, 255, 255, 0.12);
+  --lq-shadow:      0 24px 60px rgba(0, 0, 5, 0.55), 0 4px 14px rgba(0, 0, 5, 0.35);
+  --lq-highlight:   rgba(255, 255, 255, 0.18);
+  --lq-control:     rgba(148, 54, 233, 0.22);  /* controle #9436E9 */
+  --lq-control-rim: rgba(61, 104, 109, 0.55);  /* contorno #3D686D */
+  --lq-accent:      #9436E9;                    /* controle do perfil */
+  --lq-danger:      #c0315a;                    /* PROVISÓRIO (Ruby Nocturne?) */
+  --lq-danger-text: #ff8fa6;
+  --lq-scrim:       rgba(0, 0, 6, 0.50);
 }
 
-/* DARK — preto + azul vívido + vidro translúcido (visual-alvo) */
-html.dark {
-  --su-surface-base:    #05060a !important;
-  --su-surface-sunken:  #080a10 !important;
-  --su-surface-subtle:  rgba(20, 26, 40, 0.42) !important;
-  --su-surface-raised:  rgba(22, 29, 45, 0.58) !important;
-  --su-surface-overlay: rgba(12, 16, 26, 0.80) !important;
-  --su-surface-hover:   rgba(255, 255, 255, 0.05) !important;
+/* ---- Mapeamento --su-* -> perfil (o app inteiro herda as cores) ---- */
+:root {
+  --su-font-sans: 'Merriweather Sans', system-ui, -apple-system, sans-serif;
+}
+html.dark, :root {
+  --su-surface-base:    #232627 !important;
+  --su-surface-sunken:  #1b1e1f !important;
+  --su-surface-subtle:  rgba(45, 49, 50, 0.22) !important;
+  --su-surface-raised:  rgba(45, 49, 50, 0.32) !important;  /* Crystal Glass 32% */
+  --su-surface-overlay: rgba(30, 33, 34, 0.62) !important;
+  --su-surface-hover:   rgba(255, 255, 255, 0.06) !important;
 
   --su-text-h1:        #ffffff !important;
-  --su-text-primary:   #eef2ff !important;
-  --su-text-body:      #dbe2f2 !important;
-  --su-text-secondary: #aeb8d4 !important;
-  --su-text-muted:     #7b86a6 !important;
+  --su-text-primary:   rgba(255, 255, 255, 0.92) !important;
+  --su-text-body:      rgba(255, 255, 255, 0.82) !important;
+  --su-text-secondary: rgba(255, 255, 255, 0.60) !important;
+  --su-text-muted:     rgba(255, 255, 255, 0.42) !important;
   --su-text-on-action: #ffffff !important;
 
-  --su-border-default: rgba(255, 255, 255, 0.09) !important;
-  --su-border-strong:  rgba(255, 255, 255, 0.17) !important;
-  --su-border-subtle:  rgba(255, 255, 255, 0.05) !important;
-  --su-border-focus:   #4f86ff !important;
+  --su-border-default: rgba(61, 104, 109, 0.42) !important;  /* contorno #3D686D */
+  --su-border-strong:  rgba(61, 104, 109, 0.62) !important;
+  --su-border-subtle:  rgba(61, 104, 109, 0.22) !important;
+  --su-border-focus:   #9436E9 !important;
 
-  --su-action:         #2f6bff;
-  --su-action-primary: #2f6bff;
-  --su-action-strong:  #1e52d8;
-  --su-action-tint:    rgba(47, 107, 255, 0.18);
-  --su-link:           #7fa8ff !important;
+  --su-action:         #9436E9;   /* controle */
+  --su-action-primary: #9436E9;
+  --su-action-strong:  #7a28c4;
+  --su-action-tint:    rgba(148, 54, 233, 0.20);
+  --su-link:           #b98cff !important;
 
-  --su-info:    #2f6bff !important; --su-info-bg:    rgba(47, 107, 255, 0.16);  --su-info-fg:    #7fa8ff;
-  --su-danger:  #ef4d4d !important; --su-danger-bg:  rgba(239, 77, 77, 0.14);   --su-danger-fg:  #ff9b9b;
+  --su-info:    #2f8fd6 !important; --su-info-bg:    rgba(47, 143, 214, 0.16);  --su-info-fg:    #7ec0f0;   /* PROVISÓRIO (Ocean Blue?) */
+  --su-danger:  #c0315a !important; --su-danger-bg:  rgba(192, 49, 90, 0.16);   --su-danger-fg:  #ff8fa6;   /* PROVISÓRIO (Ruby Nocturne?) */
   --su-success: #1d9e75 !important; --su-success-bg: rgba(29, 158, 117, 0.16);  --su-success-fg: #5dcaa5;
   --su-warning: #e0a23a !important; --su-warning-bg: rgba(224, 162, 58, 0.16);  --su-warning-fg: #f3c56f;
 
-  --su-elevation-card:    0 28px 56px -26px rgba(0, 0, 0, 0.70) !important;
-  --su-elevation-overlay: 0 36px 72px -28px rgba(0, 0, 0, 0.78) !important;
-  --su-elevation-popover: 0 20px 48px -18px rgba(0, 0, 0, 0.72) !important;
-  --su-elevation-modal:   0 44px 88px -30px rgba(0, 0, 0, 0.82) !important;
+  --su-elevation-card:    var(--lq-shadow) !important;
+  --su-elevation-overlay: 0 36px 72px -28px rgba(0, 0, 5, 0.72) !important;
+  --su-elevation-popover: 0 20px 48px -18px rgba(0, 0, 5, 0.66) !important;
+  --su-elevation-modal:   0 44px 88px -30px rgba(0, 0, 5, 0.80) !important;
 }
 
-/* ── Chrome do AppShell em vidro (dark) ─────────────────────────────
-   A casca ganha o campo escuro com refração atrás; sidebar e topbar
-   viram vidro translúcido; a área de conteúdo fica transparente para o
-   campo transparecer atrás das telas. */
-html.dark .su-appshell {
-  position: relative;
-  isolation: isolate;
-  background: #05060a !important;
+/* ---- Fonte + densidade compacta ---- */
+body { font-family: var(--su-font-sans); }
+:root {
+  --su-space-3: 10px;  /* compacto: era 12 */
+  --su-space-4: 14px;  /* compacto: era 16 */
+  --su-space-5: 18px;  /* compacto: era 20 */
 }
-html.dark .su-appshell::before {
+
+/* ---- Campo refratável: superfície #232627 + variação (o que o vidro deforma) ----
+   Sem variação atrás, a refração não aparece. Blobs discretos nas cores do perfil. */
+html.dark body, body { background-color: #232627; }
+.su-appshell { position: relative; isolation: isolate; background: #232627 !important; }
+.su-appshell::before {
   content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
+  position: absolute; inset: 0; z-index: 0; pointer-events: none;
   background:
-    radial-gradient(34% 34% at 16% 12%, rgba(47, 107, 255, 0.28), transparent 70%),
-    radial-gradient(32% 32% at 88% 20%, rgba(106, 75, 255, 0.22), transparent 72%),
-    radial-gradient(44% 44% at 74% 96%, rgba(27, 70, 190, 0.20), transparent 75%);
-  filter: url(#ap-glass-warp) saturate(1.1);
+    radial-gradient(40% 40% at 16% 14%, rgba(148, 54, 233, 0.26), transparent 70%),
+    radial-gradient(38% 38% at 86% 20%, rgba(47, 143, 214, 0.20), transparent 72%),
+    radial-gradient(46% 46% at 74% 94%, rgba(61, 104, 109, 0.22), transparent 75%);
 }
-html.dark .su-appshell > * { position: relative; z-index: 1; }
+.su-appshell > * { position: relative; z-index: 1; }
+.su-appshell__content { background: transparent !important; }
 
-html.dark .su-sidebar,
-html.dark .su-topbar {
-  background: rgba(10, 13, 20, 0.55) !important;
-  -webkit-backdrop-filter: blur(16px) saturate(1.4);
-  backdrop-filter: blur(16px) saturate(1.4);
+/* Sidebar e topbar: vidro fosco no tom do perfil (#232627). As superfícies de
+   conteúdo (cards, modais) usam o LiquiGlass real por cima deste campo. */
+.su-sidebar, .su-topbar {
+  background: var(--su-surface-overlay) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
 }
-html.dark .su-appshell__content { background: transparent !important; }
-
-/* Cards, modais e drawers do DS frostam o campo (já usam surface-raised/overlay
-   translúcidos como fundo; o blur só tem efeito por serem translúcidos). */
-html.dark .su-card,
-html.dark .su-modal,
-html.dark .su-drawer {
-  -webkit-backdrop-filter: blur(14px) saturate(1.5);
-  backdrop-filter: blur(14px) saturate(1.5);
-}
-
-/* O material reutilizável (.ap-glass / .ap-glass-soft / .ap-glass-accent /
-   .ap-glass-field) e os tokens --ap-glass-* vivem em index.css, importado
-   antes desta folha — não se repetem aqui. */

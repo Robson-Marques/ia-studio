@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
+import { LiquiGlass } from '@liqui-design/glass';
 import { DSIcon } from './icon';
 import { useToast } from './toast';
 
@@ -92,22 +93,21 @@ export function Badge({ tone = 'neutral', children, style, ...rest }) {
   );
 }
 
-/* ---------- Card ---------- */
-export function Card({ children, className = '', style, ...rest }) {
+/* ---------- Card (superfície LiquiGlass real) ---------- */
+export function Card({ children, className = '', style, radius = 16, elevated = true, refraction = 70, bezel = 26, ...rest }) {
   return (
-    <div
+    <LiquiGlass
+      elevated={elevated}
+      radius={radius}
+      refraction={refraction}
+      bezel={bezel}
       className={`su-card ${className}`}
-      style={{
-        background: 'var(--su-surface-raised)',
-        WebkitBackdropFilter: 'blur(14px) saturate(1.5)', backdropFilter: 'blur(14px) saturate(1.5)',
-        border: '1px solid var(--su-border-default)', borderRadius: 16,
-        boxShadow: 'inset 0 1px 0 rgba(255,255,255,.06), var(--su-elevation-card)',
-        padding: '18px 20px', ...style,
-      }}
+      contentClassName="su-card__content"
+      style={{ padding: '16px 18px', ...style }}
       {...rest}
     >
       {children}
-    </div>
+    </LiquiGlass>
   );
 }
 

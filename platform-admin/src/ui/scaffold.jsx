@@ -1,18 +1,23 @@
-import React from 'react';
+import React, { useState, useCallback } from 'react';
 import { DSIcon } from './icon';
-import { Button, Card, Spinner } from './primitives';
+import { Button, Card, Spinner, EmptyState } from './primitives';
+import { DataTable } from './data';
+import { Input } from './form';
 
 // Scaffolds (moldes de tela) do kit. Versões enxutas e funcionais: arranjam
 // cabeçalho + conteúdo em vidro, com a mesma API do DS. As telas passam o
 // conteúdo como children, então o layout é preservado.
 
-/* ---------- PageHeader ---------- */
-export function PageHeader({ title, subtitle, actions, onBack, backLabel = 'Voltar', style }) {
+/* ---------- PageHeader ----------
+   `back` pode ser função (onBack) ou objeto { label, onClick } (contrato do DS). */
+export function PageHeader({ title, subtitle, actions, onBack, back, backLabel = 'Voltar', style }) {
+  const backFn = (back && back.onClick) || (typeof back === 'function' ? back : onBack);
+  const backTxt = (back && back.label) || backLabel;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6, ...style }}>
-      {onBack && (
-        <button onClick={onBack} style={{ alignSelf: 'flex-start', display: 'inline-flex', alignItems: 'center', gap: 6, background: 'none', border: 0, padding: 0, color: 'var(--su-text-muted)', fontSize: 13, cursor: 'pointer' }}>
-          <DSIcon name="arrow-left" size="sm" animate={false} /> {backLabel}
+      {backFn && (
+        <button onClick={backFn} style={{ alignSelf: 'flex-start', display: 'inline-flex', alignItems: 'center', gap: 6, background: 'none', border: 0, padding: 0, color: 'var(--su-text-muted)', fontSize: 13, cursor: 'pointer' }}>
+          <DSIcon name="arrow-left" size="sm" animate={false} /> {backTxt}
         </button>
       )}
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
@@ -27,27 +32,123 @@ export function PageHeader({ title, subtitle, actions, onBack, backLabel = 'Volt
 }
 
 /* ---------- Screen (ritmo vertical, largura de leitura) ---------- */
-export function Screen({ title, subtitle, actions, onBack, backLabel, tabs, loading, wide, children, style }) {
+export function Screen({ title, subtitle, actions, primaryAction, onBack, back, backLabel, tabs, loading, wide, children, style }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20, width: '100%', maxWidth: wide ? 'none' : 1280, marginInline: 'auto', minWidth: 0, ...style }}>
-      {(title || actions || onBack) && <PageHeader title={title} subtitle={subtitle} actions={actions} onBack={onBack} backLabel={backLabel} />}
+      {(title || actions || primaryAction || onBack || back) && (
+        <PageHeader title={title} subtitle={subtitle} actions={actions || primaryAction} onBack={onBack} back={back} backLabel={backLabel} />
+      )}
       {tabs}
       {loading ? <div style={{ padding: 48, display: 'flex', justifyContent: 'center' }}><Spinner /></div> : children}
     </div>
   );
 }
 
-export const ListScreen = Screen;
 export const DetailScreen = Screen;
 export const SettingsScreen = Screen;
 
-/* ---------- FormScreen ---------- */
-export function FormScreen({ title, subtitle, actions, onBack, backLabel, onSubmit, children, footer, loading, wide, style }) {
+/* ---------- ListScreen (contrato do DS: cabeçalho + busca + tabela + seleção) ----------
+   props: title, subtitle, primaryAction, actions, tabs, onBack, backLabel,
+   search, onSearch, searchPlaceholder, loading, columns, rows, getRowId,
+   onRowClick, getRowLabel, bulkActions(ids, clear)->JSX, filterActive,
+   emptyNew {icon,title,description,action}, emptyFiltered {title,description,onClear},
+   children, wide. */
+export function ListScreen({
+  title, subtitle, primaryAction, actions, onBack, backLabel, tabs,
+  search, onSearch, searchPlaceholder = 'Buscar…',
+  loading, columns = [], rows = [], getRowId = (r, i) => (r && r.id != null ? r.id : i),
+  onRowClick, getRowLabel, bulkActions, filterActive, emptyNew, emptyFiltered,
+  children, wide, style,
+}) {
+  const [selected, setSelected] = useState([]);
+  const clear = useCallback(() => setSelected([]), []);
+  const hasBulk = typeof bulkActions === 'function';
+  const idOf = (r) => getRowId(r);
+  const toggle = (id) => setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
+
+  const cols = hasBulk
+    ? [{
+        key: '__sel', header: '',
+        render: (r) => {
+          const id = idOf(r);
+          return (
+            <input
+              type="checkbox"
+              checked={selected.includes(id)}
+              onChange={(e) => { e.stopPropagation(); toggle(id); }}
+              onClick={(e) => e.stopPropagation()}
+              aria-label="Selecionar"
+              style={{ width: 16, height: 16, accentColor: 'var(--su-action)', cursor: 'pointer' }}
+            />
+          );
+        },
+      }, ...columns]
+    : columns;
+
+  const isEmpty = !loading && rows.length === 0;
+  const emptyProps = isEmpty ? (filterActive ? emptyFiltered : emptyNew) : null;
+  const bulkBar = hasBulk && selected.length > 0 ? bulkActions(selected, clear) : null;
+
   return (
-    <Screen title={title} subtitle={subtitle} actions={actions} onBack={onBack} backLabel={backLabel} wide={wide} style={style}>
-      <form onSubmit={onSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+    <Screen title={title} subtitle={subtitle} actions={primaryAction || actions} onBack={onBack} backLabel={backLabel} wide={wide} style={style}>
+      {tabs}
+      {(onSearch || bulkBar) && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+          {onSearch && (
+            <div style={{ position: 'relative', flex: '1 1 240px', maxWidth: 420 }}>
+              <span style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--su-text-muted)', pointerEvents: 'none', lineHeight: 0 }}>
+                <DSIcon name="search" size="sm" animate={false} />
+              </span>
+              <Input value={search || ''} onChange={(e) => onSearch?.(e.target.value)} placeholder={searchPlaceholder} style={{ paddingLeft: 36 }} />
+            </div>
+          )}
+          {bulkBar && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginLeft: 'auto' }}>
+              <span style={{ fontSize: 13, color: 'var(--su-text-secondary)' }}>{selected.length} selecionada(s)</span>
+              {bulkBar}
+            </div>
+          )}
+        </div>
+      )}
+      <Card style={{ padding: 0, overflow: 'hidden' }}>
+        {loading ? (
+          <div style={{ padding: 48, display: 'flex', justifyContent: 'center' }}><Spinner /></div>
+        ) : isEmpty ? (
+          <EmptyState
+            icon={emptyProps?.icon || 'inbox'}
+            title={emptyProps?.title}
+            description={emptyProps?.description}
+            action={emptyProps?.action || (emptyProps?.onClear ? <Button variant="ghost" onClick={emptyProps.onClear}>Limpar filtro</Button> : null)}
+          />
+        ) : (
+          <DataTable columns={cols} rows={rows} getRowId={getRowId} onRowClick={onRowClick} />
+        )}
+      </Card>
+      {children}
+    </Screen>
+  );
+}
+
+/* ---------- FormScreen (contrato do DS: renderiza Salvar/Cancelar) ----------
+   props: title, subtitle, back {label,onClick}, onSubmit, onCancel, saving,
+   submitLabel, cancelLabel, loading, children, footer, bare. */
+export function FormScreen({
+  title, subtitle, actions, onBack, back, backLabel,
+  onSubmit, onCancel, saving, loading,
+  submitLabel = 'Salvar', cancelLabel = 'Cancelar',
+  children, footer, bare, wide, style,
+}) {
+  return (
+    <Screen title={title} subtitle={subtitle} actions={actions} onBack={onBack} back={back} backLabel={backLabel} wide={wide} style={style}>
+      <form onSubmit={onSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
         {loading ? <div style={{ padding: 32, display: 'flex', justifyContent: 'center' }}><Spinner /></div> : children}
-        {footer && <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>{footer}</div>}
+        {(footer || onSubmit || onCancel) && (
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 4 }}>
+            {footer}
+            {onCancel && <Button variant="ghost" type="button" onClick={onCancel}>{cancelLabel}</Button>}
+            {onSubmit && <Button variant="primary" type="submit" loading={saving}>{submitLabel}</Button>}
+          </div>
+        )}
       </form>
     </Screen>
   );

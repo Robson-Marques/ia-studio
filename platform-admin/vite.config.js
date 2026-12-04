@@ -26,8 +26,38 @@ function resolveAppVersion() {
 }
 const appVersion = resolveAppVersion();
 
+// O @liqui-design/glass importa seu glass.css com um wrapper `@layer base {…}`.
+// O Tailwind v3 (PostCSS) aborta ao ver `@layer base` sem `@tailwind base` no
+// mesmo passo. Este plugin desembrulha esse wrapper no CSS do pacote ANTES do
+// PostCSS — deployável (mora na config), diferente de editar node_modules.
+function liquiGlassLayerFix() {
+  function unwrap(code) {
+    const marker = '@layer base {';
+    const i = code.indexOf(marker);
+    if (i === -1) return code;
+    let depth = 0;
+    let k = i + marker.length - 1;
+    for (; k < code.length; k++) {
+      const c = code[k];
+      if (c === '{') depth++;
+      else if (c === '}') { depth--; if (depth === 0) break; }
+    }
+    return code.slice(0, i) + code.slice(i + marker.length, k) + code.slice(k + 1);
+  }
+  return {
+    name: 'liqui-glass-layer-fix',
+    enforce: 'pre',
+    transform(code, id) {
+      if (id.includes('@liqui-design') && id.endsWith('.css') && code.includes('@layer base {')) {
+        return { code: unwrap(code), map: null };
+      }
+      return null;
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react()],
+  plugins: [liquiGlassLayerFix(), react()],
   resolve: {
     alias: {
       // Kit de UI local (substitui o @studio-ux-ds/react). Alias evita
