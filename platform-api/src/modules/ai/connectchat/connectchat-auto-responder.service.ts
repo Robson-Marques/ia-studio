@@ -897,6 +897,7 @@ export class ConnectchatAutoResponderService {
   ): Promise<boolean> {
     const lastKey = 'ai.connectchat.last_answer.' + conversationId;
     const raw = await this.settings.getValue(lastKey);
+    const neverRepliedBefore = raw === null || raw === undefined;
     const last = raw && typeof raw === 'object' && !Array.isArray(raw)
       ? raw as Record<string, unknown> : {};
     const lastAnswer = typeof last.answer === 'string' ? last.answer : '';
@@ -912,8 +913,20 @@ export class ConnectchatAutoResponderService {
       return false;
     }
 
-    await this.settings.set(lastKey, { answer, at: now });
-    await this.inbox.sendAgentMessage(conversationId, answer, token);
+    // Regra de código (não de prompt): a PRIMEIRA mensagem da Nete numa conversa
+    // precisa identificar quem está respondendo — o modelo tem liberdade de
+    // redigir o corpo, mas a identificação não é opcional. Se faltar, o código
+    // prepende uma linha curta; se o modelo já se apresentou (menciona "Nete"),
+    // não duplicamos. "Primeiro turno" = nunca houve resposta da Nete nessa
+    // conversa (lastKey nunca foi gravado). Ver print 05/12: cliente identificado
+    // recebia só "Bom dia, Alan!" sem apresentação — vazamento de obrigação em
+    // instrução de prompt.
+    const enforced = (neverRepliedBefore && !/\bNete\b/i.test(answer))
+      ? `Eu sou a Nete, da Newnet. ${answer}`
+      : answer;
+
+    await this.settings.set(lastKey, { answer: enforced, at: now });
+    await this.inbox.sendAgentMessage(conversationId, enforced, token);
     return true;
   }
 

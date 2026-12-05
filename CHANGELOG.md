@@ -1,4 +1,12 @@
 # Changelog
+## [v0.12.99] - 2026-12-05 — Nete: identificação no primeiro turno vira REGRA DE CÓDIGO (não mais esperança em prompt)
+
+### fixed
+- A Nete às vezes respondia o primeiro turno sem se identificar — ex.: "Bom dia, Alan! Como posso ajudar?" para cliente vinculado — porque a obrigação de se apresentar vivia só na instrução do prompt e o modelo podia (e volta e meia fazia) ignorar. Agora é regra determinística no código: no ponto ÚNICO de envio (`ConnectchatAutoResponderService.sendReply`), se for a primeira resposta da Nete na conversa (nunca houve `ai.connectchat.last_answer.<id>` em settings) E o texto não mencionar "Nete", o backend prepende `Eu sou a Nete, da Newnet.` antes de enviar. Se o modelo já se apresentou, não duplica. Humanização do corpo preservada; identificação, obrigatória.
+
+### notes
+- Vale para o primeiro contato da Nete em cada conversa — não é repetida em reenvios (REOPENING, FOLLOW_UP) nem nos turnos seguintes. Alimentação do glossário (`docs/glossario-nete.md` → "Identificação da Nete (primeiro turno)") feita junto, como manda a regra da casa.
+
 ## [v0.12.98] - 2026-12-05 — Conversas: nome/telefone honestos (sem fallback), composer do ConnectChat sem linha cortando, "Limpar conversa local" de volta
 
 ### changed

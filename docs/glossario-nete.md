@@ -72,3 +72,13 @@ Infra/config quebrada (conexão inativa, setor sem processo, etc.) → encaminha
 
 *Próximas entradas a alimentar conforme programarmos: consulta de cliente/contrato,
 financeiro (2ª via/desbloqueio), múltiplos logins, offline/online, reinício de equipamento.*
+
+## Identificação da Nete (primeiro turno)
+
+**Regra:** a **primeira** mensagem da Nete numa conversa **sempre** identifica quem está respondendo. Não é sugestão ao modelo — é regra de **código**. O modelo tem liberdade total pra redigir o corpo (humano, acolhedor, variado); a identificação, não.
+
+**Como é imposto:** no ponto único de saída (`ConnectchatAutoResponderService.sendReply`), antes de enviar, verificamos se já existe uma resposta anterior da Nete nessa conversa (`ai.connectchat.last_answer.<id>` existe em settings). Se **nunca** houve resposta anterior E o texto não menciona "Nete" (case-insensitive), o código **prepende** `Eu sou a Nete, da Newnet.` ao início da resposta. Se o modelo já se apresentou, nada é duplicado.
+
+**Por que:** instrução em prompt falha — o modelo às vezes escolhe "Bom dia, Alan! Como posso ajudar?" sem se apresentar, e a regra vira esperança. Código é determinístico, não vaza.
+
+**Não aplica a:** reenvios (`REOPENING`, `FOLLOW_UP`) nem turnos subsequentes — a identificação é do primeiro contato dela com o cliente, não repetida em cada mensagem.
