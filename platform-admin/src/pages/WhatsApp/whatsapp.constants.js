@@ -66,14 +66,23 @@ export function formatPhone(phone) {
   return null; // não é telefone — devolver null para EXPOR o defeito a montante.
 }
 
-// Para exibição: ou um telefone formatado, ou o valor cru rotulado como id, para
-// o operador reconhecer que o back está entregando um identificador no lugar do
-// telefone — e não um fallback silencioso de "parece um +telefone".
+// Para exibição: o telefone formatado, ou vazio quando o back entrega um
+// identificador (LID da WAHA não resolvido) no lugar do telefone. Mostrar o ID
+// na tela não ajuda ninguém — o operador precisa do telefone; na falta dele,
+// prefira NADA a um código técnico.
 export function formatPhoneOrId(phone) {
-  const f = formatPhone(phone);
-  if (f) return f;
-  if (phone) return `ID ${phone}`;
-  return '';
+  return formatPhone(phone) || '';
+}
+
+// Pequeno helper pro cabeçalho/lista: `rotuloContato(nome, phone)` devolve o que
+// se mostra abaixo do nome — o telefone formatado quando existe, ou um fallback
+// textual "não identificado" quando não há nem nome nem telefone utilizável.
+// Nunca expõe código de chat.
+export function rotuloContato(nome, phone) {
+  const tel = formatPhone(phone);
+  if (tel) return tel;
+  if (nome && nome.trim()) return ''; // tem nome: não precisa de rótulo extra
+  return 'não identificado';
 }
 
 export function contactInitials(name, phone) {

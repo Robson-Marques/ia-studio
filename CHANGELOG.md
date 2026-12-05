@@ -1,4 +1,13 @@
 # Changelog
+## [v0.13.2] - 2026-12-05 — Conversas: nunca mais "ID xxx" na tela; histórico "Newnet Telecom" curado em leitura
+
+### changed
+- Front nunca mais exibe "ID xxx" nem "+id" no lugar do telefone. Regra: `contact_name` → telefone formatado (quando é telefone de verdade) → `"não identificado"`. Se o contato não tem nome mas tem telefone válido, o telefone passa a ser o próprio título do chat. Código de chat da WAHA (LID) fica fora da tela sob qualquer hipótese.
+- Back (defesa em leitura em `WhatsappInboxService.listChats`): quando `contact_name` do chat é igual ao `display_name` do business da connection, o back devolve `contact_name = null` na view. Cura os chats antigos que foram gravados com "Newnet Telecom" como nome do cliente antes da v0.13.1 fechar a gravação. A linha no banco segue como está; a cura é só na leitura — nenhum dado é apagado.
+
+### notes
+- Essa cura é O(connections) por página de listagem (consulta curta e cacheada em memória por request), não O(chats) — sem impacto de performance. Glossário atualizado (`docs/glossario-nete.md`).
+
 ## [v0.13.1] - 2026-12-05 — Conversas: LID da WAHA não é mais "+telefone"; sync não grava mais o nome do business como nome do cliente
 
 ### fixed

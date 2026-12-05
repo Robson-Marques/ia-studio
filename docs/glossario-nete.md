@@ -96,3 +96,9 @@ financeiro (2ª via/desbloqueio), múltiplos logins, offline/online, reinício d
 **Regra do front:** `formatPhone` só formata BR (55 + 10/11 dígitos) ou E.164 entre 10 e 13 dígitos. Fora disso devolve `null` — e o chamador mostra `ID <valor>` em vez de `+<id>` disfarçado.
 
 **Por que:** a WAHA às vezes entrega o LID do WhatsApp (14-15 dígitos) no campo `phone` quando não consegue resolver pro telefone real. 15 dígitos entra no limite legal do E.164, mas na prática nenhum telefone em uso passa de 13 — o que aparece acima disso é LID. Marcar explicitamente como `ID` expõe o defeito do sync, em vez de disfarçá-lo.
+
+## Exibição do contato: só nome ou telefone; nunca "ID"
+
+**Regra do front:** o cabeçalho e a lista mostram, nesta ordem, `contact_name` → telefone formatado → `"não identificado"`. **Nunca** `"ID <valor>"` ou `"+<id>"`. Código técnico (LID da WAHA) não aparece ao operador.
+
+**Regra do back (defesa em leitura, `WhatsappInboxService.listChats`):** se `contact_name` do chat for literalmente igual ao `display_name` do business da connection (case-insensitive), o back devolve `contact_name = null` na view. Cura o histórico antigo (chats gravados com "Newnet Telecom" como nome do cliente antes da v0.13.1 corrigir a gravação). A linha no banco segue como está; a correção é só visual, na hora de listar.

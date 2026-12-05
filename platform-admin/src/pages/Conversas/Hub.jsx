@@ -3,7 +3,7 @@ import { Avatar, Badge, EmptyState, Spinner } from '@ui';
 import { usePermissions } from '../../hooks/usePermissions';
 import { useAuth } from '../../context/AuthContext';
 import { listChats } from '../../services/whatsapp';
-import { formatPhone, formatPhoneOrId, contactInitials } from '../WhatsApp/whatsapp.constants';
+import { formatPhone, contactInitials } from '../WhatsApp/whatsapp.constants';
 import { listConnectchatConversations } from '../../services/connectchat';
 import WhatsappConversas from '../WhatsApp/Conversas';
 import ConnectchatConversas from '../ConnectChat/Conversas';
@@ -86,11 +86,10 @@ export default function ConversasHub() {
     const waItems = waRows.map((c) => ({
       channel: 'whatsapp',
       id: c.id,
-      // Sem fallback: se não tem nome, mostrar "(sem nome)" — nunca disfarçar com o
-      // telefone/id (isso escondia que o sync não trouxe o nome).
-      name: c.contact_name || '(sem nome)',
+      // Sem nome: cai pro telefone formatado; sem telefone utilizável: "não
+      // identificado". Nunca expor código de chat da WAHA como "+id" nem como "ID".
+      name: c.contact_name || formatPhone(c.phone) || 'não identificado',
       initials: contactInitials(c.contact_name, c.phone),
-      subtitle: formatPhoneOrId(c.phone), // telefone real OU "ID xxx" quando é código de chat
       preview: c.last_message || '',
       time: timeOf(c.last_message_at),
       unread: c.unread_count || 0,

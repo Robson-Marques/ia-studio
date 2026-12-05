@@ -110,10 +110,10 @@ export default function ChatList({
 
         {chats.map((chat) => {
           const st = ATTENDANCE_STATUS[chat.attendance_status] || ATTENDANCE_STATUS.OPEN;
-          // Sem fallback mascarado: se o contato não tem nome, mostrar explicitamente
-          // "(sem nome)" — nunca disfarçar com um "+id" vindo do formatPhone, que
-          // escondia que o back não entregou o nome.
-          const nome = chat.contact_name || '(sem nome)';
+          // Sem fallback mascarado — ver ChatWindow. Quando não tem nome, mostra
+          // o telefone (quando é telefone de verdade); se nem telefone utilizável,
+          // "não identificado". Nunca mostrar código de chat.
+          const nome = chat.contact_name || formatPhone(chat.phone) || 'não identificado';
           const ativo = selectedId === chat.id;
           return (
             <button

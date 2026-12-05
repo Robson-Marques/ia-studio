@@ -111,15 +111,39 @@ export class WhatsappInboxService {
       new Set(items.filter((c) => c.current_handler_type === 'USER' && c.current_handler_id).map((c) => c.current_handler_id as string)),
     );
     const names = await this.attendance.userNames(handlerIds);
-    const views: ChatView[] = items.map((c) => ({
-      ...c,
-      current_handler_name:
-        c.current_handler_type === 'USER' && c.current_handler_id
-          ? (names.get(c.current_handler_id) ?? null)
-          : c.current_handler_type === 'BOT'
-            ? 'IA'
-            : null,
-    }));
+
+    // Defesa em leitura: alguns chats antigos ficaram com `contact_name` igual
+    // ao `display_name` do próprio business (bug do sync anterior, corrigido na
+    // v0.13.1 na gravação). Aqui a gente NÃO devolve esse nome quando ele é
+    // literalmente o do business, para a lista não ostentar o nome do business
+    // como se fosse cliente. O nome real continua chegando via sync; aqui é só
+    // cura visual pro histórico.
+    const connectionIds = Array.from(new Set(items.map((c) => c.connection_id).filter((v): v is string => !!v)));
+    const businessNameByConn = new Map<string, string>();
+    for (const cid of connectionIds) {
+      const conn = await this.connectionsRepository.findById(cid).catch(() => null);
+      const displayName = typeof (conn?.config as Record<string, unknown> | null)?.['display_name'] === 'string'
+        ? ((conn?.config as Record<string, unknown>)['display_name'] as string).trim().toLowerCase()
+        : '';
+      if (displayName) businessNameByConn.set(cid, displayName);
+    }
+
+    const views: ChatView[] = items.map((c) => {
+      const biz = businessNameByConn.get(c.connection_id) ?? '';
+      const cleanedContactName = c.contact_name && biz && c.contact_name.trim().toLowerCase() === biz
+        ? null
+        : c.contact_name;
+      return {
+        ...c,
+        contact_name: cleanedContactName,
+        current_handler_name:
+          c.current_handler_type === 'USER' && c.current_handler_id
+            ? (names.get(c.current_handler_id) ?? null)
+            : c.current_handler_type === 'BOT'
+              ? 'IA'
+              : null,
+      };
+    });
     return { items: views, total };
   }
 

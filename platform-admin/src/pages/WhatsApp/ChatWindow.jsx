@@ -4,7 +4,7 @@ import { usePermissions } from '../../hooks/usePermissions';
 import {
   claimChat, releaseChat, closeChat, reopenChat, downloadChatMedia, unlinkCustomer,
 } from '../../services/whatsapp';
-import { ATTENDANCE_STATUS, contactInitials, formatPhone, formatPhoneOrId } from './whatsapp.constants';
+import { ATTENDANCE_STATUS, contactInitials, formatPhone } from './whatsapp.constants';
 import MessageComposer from './MessageComposer';
 import AudioPlayer from './AudioPlayer';
 import PdfThumbnail from './PdfThumbnail';
@@ -312,8 +312,12 @@ export default function ChatWindow({
   const st = ATTENDANCE_STATUS[chat.attendance_status] || ATTENDANCE_STATUS.OPEN;
   const isMine = chat.current_handler_type === 'USER' && chat.current_handler_id === meId;
   const closed = chat.attendance_status === 'CLOSED';
-  // Sem fallback mascarado: ver comentário em ChatList.jsx.
-  const nome = chat.contact_name || '(sem nome)';
+  // Sem fallback mascarado — ver ChatList.jsx. Quando não tem nome, o header
+  // mostra o telefone como título principal; se nem telefone válido houver,
+  // "não identificado". Nunca mostrar código de chat.
+  const telFormatado = formatPhone(chat.phone);
+  const nome = chat.contact_name || telFormatado || 'não identificado';
+  const subTel = chat.contact_name ? telFormatado : ''; // evita repetir telefone na sublinha quando já é o título
   const reactions = new Map();
   const knownMessageIds = new Set(messages.flatMap((m) => [m.remote_message_id, m.external_id].filter(Boolean)));
   for (const message of messages) {
@@ -353,8 +357,8 @@ export default function ChatWindow({
             {nome}
           </p>
           <p style={{ fontSize: 11, margin: 0, color: 'var(--su-text-muted)' }}>
-            {formatPhoneOrId(chat.phone)}
-            {chat.current_handler_name ? ` · atendido por ${chat.current_handler_name}` : ' · ninguém atendendo'}
+            {subTel ? `${subTel} · ` : ''}
+            {chat.current_handler_name ? `atendido por ${chat.current_handler_name}` : 'ninguém atendendo'}
           </p>
           {chat.linked_customer_name && (
             <p style={{ fontSize: 11, margin: 0 }} className="flex flex-wrap items-center gap-1.5">
