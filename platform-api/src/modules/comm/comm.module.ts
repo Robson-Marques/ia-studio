@@ -15,6 +15,8 @@ import { NivooSyncService } from './whatsapp/nivoo-sync.service';
 import { WhatsappWahaWebhookController } from './whatsapp/whatsapp-waha-webhook.controller';
 import { WhatsappWahaInboundService } from './whatsapp/whatsapp-waha-inbound.service';
 import { WhatsappDataNormalizerService } from './whatsapp/whatsapp-data-normalizer.service';
+import { WhatsappHistoryWipeService } from './whatsapp/whatsapp-history-wipe.service';
+import { SettingsModule } from '../core/settings/settings.module';
 import { WhatsappWahaPairingService } from './whatsapp/whatsapp-waha-pairing.service';
 import { WhatsappInboxController } from './whatsapp/whatsapp-inbox.controller';
 import { WhatsappTemplatesController } from './whatsapp/whatsapp-templates.controller';
@@ -37,7 +39,7 @@ import { AttendanceController } from './attendance/attendance.controller';
 import { AttendanceAdminController } from './attendance/attendance-admin.controller';
 
 @Module({
-  imports: [IntegrationModule],
+  imports: [IntegrationModule, SettingsModule],
   controllers: [
     WhatsappWahaWebhookController,
     WhatsappInboxController,
@@ -60,6 +62,7 @@ import { AttendanceAdminController } from './attendance/attendance-admin.control
     NivooSyncService,
     WhatsappWahaInboundService,
     WhatsappDataNormalizerService,
+    WhatsappHistoryWipeService,
     WhatsappWahaPairingService,
     WhatsappAssistantRepository,
     WhatsappAssistantService,

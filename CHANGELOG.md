@@ -1,4 +1,16 @@
 # Changelog
+## [v0.13.7] - 2026-12-05 — WhatsApp: limpeza do histórico (execução única); Modal/Drawer sem framer-motion (entrada instantânea)
+
+### added
+- `WhatsappHistoryWipeService` — na primeira subida da API da v0.13.7, apaga TUDO do histórico de WhatsApp: mensagens (`comm_whatsapp_messages`), eventos de atendimento (`comm_whatsapp_chat_events`) e os próprios chats (`comm_whatsapp_chats`). Em UMA transação (se falhar, nada é apagado). Marca a execução em `system_settings.system.wipe_whatsapp_history_v0_13_7` para não repetir em reboots seguintes. As conversas novas serão criadas do zero com o código já consertado — sem arrastar o lixo antigo (LIDs como phone, nome do business como contato, etc.). ConnectChat NÃO é tocado (as conversas vêm ao vivo do sistema externo).
+
+### changed
+- Modal e Drawer (`platform-admin/src/ui/overlay.jsx`): removido `AnimatePresence` + `motion.div` com animação spring. Entrada agora é instantânea — era a animação do framer-motion que sobrava depois dos blurs e dava a sensação de "tela aparecendo devagarzinho". `motion.span` dos Tabs/SegmentedControl (sublinhado animado) foi mantido — não é no caminho crítico.
+- Removido o log DIAG-LID pontual da v0.13.6 — não trouxe informação útil e só polui console.
+
+### notes
+- A limpeza é destrutiva por natureza, mas combinada com a marcação em settings só acontece UMA vez. Reaplicar a v0.13.7 em outra instância limpa só uma vez por instância. Backend typecheck limpo; front com build verde.
+
 ## [v0.13.6] - 2026-12-05 — WhatsApp: resolução retroativa de LID → telefone real (dado da WAHA entra no banco); endpoint de contatos corrigido; blurs cortados
 
 ### fixed

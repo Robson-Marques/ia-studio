@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { motion } from 'motion/react';
 import { DSIcon } from './icon';
 import { Button } from './primitives';
 
@@ -45,50 +45,42 @@ function Header({ title, onClose }) {
   );
 }
 
+// Modal SEM framer-motion na abertura. A animação spring + AnimatePresence estava
+// atrasando visivelmente a aparição do modal ("aparecendo devagarzinho") mesmo
+// depois de cortar os blurs. Agora entra instantâneo: div comum, sem bounce.
 export function Modal({ open, onClose, title, maxWidth = 560, children, footer, style }) {
   useEsc(open, onClose);
+  if (!open) return null;
   return (
-    <AnimatePresence>
-      {open && (
-        <motion.div style={{ ...backdrop, alignItems: 'center', justifyContent: 'center' }}
-          initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-          onMouseDown={(e) => { if (e.target === e.currentTarget) onClose?.(); }}>
-          <motion.div
-            initial={{ opacity: 0, scale: 0.96, y: 12 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.97, y: 8 }}
-            transition={{ type: 'spring', stiffness: 360, damping: 30 }}
-            style={{ ...panel, width: '100%', maxWidth, maxHeight: '90vh', ...style }}
-            role="dialog" aria-modal="true">
-            <Header title={title} onClose={onClose} />
-            <div style={{ padding: 20, overflow: 'auto', minHeight: 0 }}>{children}</div>
-            {footer && <div style={{ padding: '14px 20px', borderTop: '1px solid var(--su-border-subtle)', display: 'flex', justifyContent: 'flex-end', gap: 10 }}>{footer}</div>}
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+    <div style={{ ...backdrop, alignItems: 'center', justifyContent: 'center' }}
+      onMouseDown={(e) => { if (e.target === e.currentTarget) onClose?.(); }}>
+      <div
+        style={{ ...panel, width: '100%', maxWidth, maxHeight: '90vh', ...style }}
+        role="dialog" aria-modal="true">
+        <Header title={title} onClose={onClose} />
+        <div style={{ padding: 20, overflow: 'auto', minHeight: 0 }}>{children}</div>
+        {footer && <div style={{ padding: '14px 20px', borderTop: '1px solid var(--su-border-subtle)', display: 'flex', justifyContent: 'flex-end', gap: 10 }}>{footer}</div>}
+      </div>
+    </div>
   );
 }
 
 export function Drawer({ open, onClose, title, side = 'right', width = 420, children, footer }) {
   useEsc(open, onClose);
-  const fromX = side === 'left' ? -width : width;
   return (
-    <AnimatePresence>
-      {open && (
-        <motion.div style={{ ...backdrop, justifyContent: side === 'left' ? 'flex-start' : 'flex-end', padding: 0 }}
-          initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-          onMouseDown={(e) => { if (e.target === e.currentTarget) onClose?.(); }}>
-          <motion.div
-            initial={{ x: fromX }} animate={{ x: 0 }} exit={{ x: fromX }}
-            transition={{ type: 'spring', stiffness: 340, damping: 34 }}
-            style={{ ...panel, width: '100%', maxWidth: width, height: '100%', borderRadius: 0 }}
-            role="dialog" aria-modal="true">
-            <Header title={title} onClose={onClose} />
-            <div style={{ padding: 20, overflow: 'auto', flex: 1, minHeight: 0 }}>{children}</div>
-            {footer && <div style={{ padding: '14px 20px', borderTop: '1px solid var(--su-border-subtle)', display: 'flex', justifyContent: 'flex-end', gap: 10 }}>{footer}</div>}
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+    // Drawer SEM framer-motion, mesma razão do Modal: entrada imediata.
+    open ? (
+      <div style={{ ...backdrop, justifyContent: side === 'left' ? 'flex-start' : 'flex-end', padding: 0 }}
+        onMouseDown={(e) => { if (e.target === e.currentTarget) onClose?.(); }}>
+        <div
+          style={{ ...panel, width: '100%', maxWidth: width, height: '100%', borderRadius: 0 }}
+          role="dialog" aria-modal="true">
+          <Header title={title} onClose={onClose} />
+          <div style={{ padding: 20, overflow: 'auto', flex: 1, minHeight: 0 }}>{children}</div>
+          {footer && <div style={{ padding: '14px 20px', borderTop: '1px solid var(--su-border-subtle)', display: 'flex', justifyContent: 'flex-end', gap: 10 }}>{footer}</div>}
+        </div>
+      </div>
+    ) : null
   );
 }
 
