@@ -1,4 +1,9 @@
 # Changelog
+## [v0.13.5] - 2026-12-05 — Conversas: conserta regressão da v0.13.4 que estourava `formatPhone is not defined` no hub
+
+### fixed
+- Hub de Conversas estourava `ReferenceError: formatPhone is not defined` ao carregar a lista, deixando as abas em "Todas 0 / Minhas 0 / Aguardando 0 / IA 0". Causa: na v0.13.4 eu troquei o import de `formatPhone` por `formatPhoneOrId` mas deixei uma chamada a `formatPhone` dentro da string de busca. Chamada corrigida pra `formatPhoneOrId`. Zero mudança de comportamento além de parar de quebrar.
+
 ## [v0.13.4] - 2026-12-05 — Conversas: nome em cima, telefone embaixo SEMPRE; resolução de LID com segunda tentativa via /contacts
 
 ### changed

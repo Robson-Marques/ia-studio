@@ -96,7 +96,7 @@ export default function ConversasHub() {
       status: c.attendance_status || 'OPEN',
       handlerType: c.current_handler_type ?? null,
       handlerId: c.current_handler_id ?? null,
-      search: `${c.contact_name || ''} ${c.phone || ''} ${formatPhone(c.phone) || ''} ${c.linked_customer_name || ''}`.toLowerCase(),
+      search: `${c.contact_name || ''} ${c.phone || ''} ${formatPhoneOrId(c.phone) || ''} ${c.linked_customer_name || ''}`.toLowerCase(),
     }));
     const ccItems = ccRows.map((c) => ({
       channel: 'connectchat',
