@@ -115,19 +115,23 @@ export default function ConversasHub() {
   }), [items, filter, meId]);
 
   return (
-    <div className="flex overflow-hidden ap-glass-field" style={{ flex: 1, minHeight: 0 }}>
+    <div className="flex flex-col overflow-hidden ap-glass-field" style={{ flex: 1, minHeight: 0 }}>
+      {/* Faixa de filtros — largura TOTAL, no topo de tudo: por cima da lista e
+          por cima do nome da conversa. Combinado com o Robson. Não fica presa à
+          coluna da esquerda. */}
+      <div
+        className="shrink-0 ap-glass-soft"
+        style={{ padding: '10px var(--su-space-4)', borderBottom: '1px solid var(--ap-glass-hairline)' }}
+      >
+        <Tabs variant="pills" items={FILTERS} value={filter} onChange={setFilter} />
+      </div>
+
+      <div className="flex flex-1 min-h-0 overflow-hidden">
       {/* Lista unificada (os dois canais, com selo). No celular dá lugar ao detalhe. */}
       <aside
         className={`${sel ? 'hidden md:flex' : 'flex'} flex-col w-full md:w-80 lg:w-96 shrink-0 min-h-0 ap-glass-soft`}
         style={{ borderRight: '1px solid var(--ap-glass-hairline)' }}
       >
-        <div style={{ padding: 'var(--su-space-4)', borderBottom: '1px solid var(--su-border-default)' }}>
-          <h1 style={{ margin: 0, fontSize: 16, color: 'var(--su-text-primary)' }}>Conversas</h1>
-          <p style={{ margin: '4px 0 0', fontSize: 12, color: 'var(--su-text-muted)' }}>Todos os canais</p>
-        </div>
-        <div style={{ padding: '8px var(--su-space-3) 0' }}>
-          <Tabs variant="pills" items={FILTERS} value={filter} onChange={setFilter} />
-        </div>
         <div className="flex-1 min-h-0 overflow-y-auto">
           {loading && items.length === 0 && (
             <div className="flex justify-center py-10"><Spinner /></div>
@@ -193,6 +197,7 @@ export default function ConversasHub() {
         {sel?.channel === 'connectchat' && canConnectchat && (
           <ConnectchatConversas embedded selectedConversationId={selectedCc} />
         )}
+      </div>
       </div>
     </div>
   );

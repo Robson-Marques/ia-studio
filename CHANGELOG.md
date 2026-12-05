@@ -1,4 +1,13 @@
 # Changelog
+## [v0.12.94] - 2026-12-04 — Conversas: faixa de filtros no topo (largura total) + composer do ConnectChat igual ao WhatsApp
+
+### changed
+- Conversas: a faixa de filtros (Todas / Minhas / Aguardando / IA) voltou para o TOPO em largura total — por cima da lista E por cima do nome da conversa, como combinado. Antes ela tinha regredido para dentro da coluna da esquerda. Removido o bloco de título "Conversas / Todos os canais" (não precisa existir).
+- Composer do ConnectChat agora é idêntico ao do WhatsApp: botão "+" de anexar à esquerda, textarea que cresce com o texto e botão redondo verde de enviar (no lugar do "Anexar"/"Enviar" antigos). Mesmos handlers de envio/anexo do ConnectChat — só a casca mudou.
+
+### notes
+- O ConnectChat não tem gravação de voz (push-to-talk), então, sem texto, o botão verde fica desabilitado em vez de virar microfone como no WhatsApp; o restante da barra é igual. Build do front verde. Pendências já mapeadas para as próximas versões: vincular/desvincular cliente também no WhatsApp; remover "Limpar conversa local" do ConnectChat; erros de miniatura de PDF no console (MIME do `.mjs`); visão de IA/atendimento.
+
 ## [v0.12.93] - 2026-12-04 — Chat unificado (etapa 2b): atribuição do ConnectChat + filtros unificados
 
 ### added

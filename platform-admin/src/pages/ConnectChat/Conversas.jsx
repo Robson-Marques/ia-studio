@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Avatar, Badge, Button, ConfirmDialog, EmptyState, useToast } from '@ui';
+import { Avatar, Badge, Button, ConfirmDialog, EmptyState, IconButton, useToast } from '@ui';
 import { claimConnectchat, closeConnectchatAttendance, getConnectchatAttachment, getConnectchatTyping, listConnectchatConversations, listConnectchatMessages, markConnectchatDelivered, markConnectchatRead, releaseConnectchat, reopenConnectchatAttendance, resetConnectchatAiContext, sendConnectchatAttachment, sendConnectchatMessage, setConnectchatTyping, transferConnectchat, unlinkConnectchatCustomer } from '../../services/connectchat';
 import { usePermissions } from '../../hooks/usePermissions';
 import { useAuth } from '../../context/AuthContext';
@@ -433,11 +433,19 @@ export default function ConnectchatConversas({ embedded = false, selectedConvers
             {selected.status === 'OPEN' && can('comm.connectchat.write') ? (
               <>
               {customerActivity ? <p style={{ margin: 0, padding: 'var(--su-space-2) var(--su-space-3) 0', color: 'var(--su-text-muted)', fontSize: 12 }}>{presenceCopy(customerActivity)}</p> : null}
-              <div className="flex gap-2 ap-glass-soft" style={{ padding: 'var(--su-space-3)', borderTop: '1px solid var(--ap-glass-hairline)' }}>
+              {/* Mesma barra do WhatsApp/MessageComposer: "+" de anexar à esquerda,
+                  textarea que cresce e botão redondo verde de enviar. O ConnectChat
+                  não tem gravação de voz, então o botão fica desabilitado sem texto
+                  (em vez do microfone do WhatsApp) — o resto é idêntico. */}
+              <div className="flex items-end gap-1.5 ap-glass-soft" style={{ padding: 'var(--su-space-2) var(--su-space-3)', borderTop: '1px solid var(--ap-glass-hairline)' }}>
                 <input ref={attachmentInputRef} type="file" accept="image/*,audio/*,video/*,.pdf,.doc,.docx,.xls,.xlsx,.txt" hidden onChange={sendAttachment} />
-                <Button variant="secondary" size="sm" loading={sendingAttachment} disabled={sending || sendingAttachment} onClick={() => attachmentInputRef.current?.click()}>Anexar</Button>
-                <textarea ref={composerRef} className="su-textarea" value={text} rows={1} onChange={(event) => { const value = event.target.value; setText(value); growComposer(); if (value.trim()) scheduleTyping(); else stopTyping(selected.id); }} onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); send(); } }} placeholder="Mensagem" disabled={sending || sendingAttachment} style={{ flex: 1, minHeight: 42, maxHeight: 170, resize: 'none' }} />
-                <Button variant="primary" loading={sending} disabled={!text.trim() || sendingAttachment} onClick={send}>Enviar</Button>
+                <IconButton icon="plus" aria-label="Anexar" title="Anexar imagem, foto ou arquivo" disabled={sending || sendingAttachment} onClick={() => attachmentInputRef.current?.click()} />
+                <textarea ref={composerRef} className="su-textarea" value={text} rows={1} onChange={(event) => { const value = event.target.value; setText(value); growComposer(); if (value.trim()) scheduleTyping(); else stopTyping(selected.id); }} onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); send(); } }} placeholder="Mensagem" disabled={sending || sendingAttachment} style={{ flex: 1, resize: 'none', minHeight: 38, maxHeight: 170 }} />
+                <button type="button" onClick={send} disabled={!text.trim() || sending || sendingAttachment} title="Enviar" aria-label="Enviar mensagem" className="flex items-center justify-center shrink-0" style={{ width: 36, height: 36, borderRadius: '50%', border: 0, cursor: 'pointer', background: '#25d366', color: '#fff', opacity: (!text.trim() || sending || sendingAttachment) ? 0.5 : 1 }}>
+                  {sending ? <span className="su-spinner" aria-hidden="true" /> : (
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 4L3 11l7 3 3 7 7-17z" /><path d="M20 4l-10 10" /></svg>
+                  )}
+                </button>
               </div>
               </>
             ) : (
