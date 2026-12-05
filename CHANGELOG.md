@@ -1,4 +1,12 @@
 # Changelog
+## [v0.12.91] - 2026-12-04 — Conversas: cabeçalho do detalhe unificado entre os canais
+
+### changed
+- Mesma casca de cabeçalho nos dois canais: faixa `ap-glass-soft` com a mesma borda/padding, Avatar à esquerda + nome/subtítulo, e as ações à direita com o mesmo componente de botão. WhatsApp ganhou a faixa de vidro (antes era borda/padding diferentes); ConnectChat ganhou o Avatar. As AÇÕES seguem próprias de cada canal, de propósito: WhatsApp = Assumir/Liberar/Transferir/Encerrar/Reabrir + Histórico; ConnectChat = Desvincular cliente/Limpar conversa local — mesma casca, conteúdo conforme o canal.
+
+### notes
+- Último item da unificação do detalhe: trazer de volta as abas de filtro (Minhas/Aguardando/IA/Todas) como filtro geral da lista unificada.
+
 ## [v0.12.90] - 2026-12-04 — Fix: Conversas (hub) volta a ocupar a altura toda
 
 ### fixed

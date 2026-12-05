@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Badge, Button, ConfirmDialog, EmptyState, useToast } from '@ui';
+import { Avatar, Badge, Button, ConfirmDialog, EmptyState, useToast } from '@ui';
 import { getConnectchatAttachment, getConnectchatTyping, listConnectchatConversations, listConnectchatMessages, markConnectchatDelivered, markConnectchatRead, resetConnectchatAiContext, sendConnectchatAttachment, sendConnectchatMessage, setConnectchatTyping, unlinkConnectchatCustomer } from '../../services/connectchat';
 import { usePermissions } from '../../hooks/usePermissions';
 import AudioPlayer from '../WhatsApp/AudioPlayer';
@@ -338,14 +338,17 @@ export default function ConnectchatConversas({ embedded = false, selectedConvers
         {selected ? (
           <>
             <header className="flex items-center justify-between gap-3 ap-glass-soft" style={{ padding: 'var(--su-space-3) var(--su-space-4)', borderBottom: '1px solid var(--ap-glass-hairline)' }}>
-              <div>
-                <strong style={{ color: 'var(--su-text-primary)' }}>{labelForConversation(selected)}</strong>
-                <span style={{ display: 'block', fontSize: 11, color: 'var(--su-text-muted)' }}>
-                  {selected.businessContact?.status === 'CUSTOMER'
-                    ? `Conta ConnectChat: ${selected.businessContact?.displayName ?? 'não informada'}`
-                    : 'Cliente em identificação'}
-                </span>
-                {selected.businessContact?.status === 'CUSTOMER' ? <span style={{ display: 'block', marginTop: 2, fontSize: 11, color: 'var(--su-text-muted)' }}>Cliente vinculado</span> : null}
+              <div className="flex items-center gap-2.5 min-w-0">
+                <Avatar initials={(labelForConversation(selected).trim().slice(0, 2) || '?').toUpperCase()} size="sm" alt="" />
+                <div className="min-w-0">
+                  <strong style={{ color: 'var(--su-text-primary)' }}>{labelForConversation(selected)}</strong>
+                  <span style={{ display: 'block', fontSize: 11, color: 'var(--su-text-muted)' }}>
+                    {selected.businessContact?.status === 'CUSTOMER'
+                      ? `Conta ConnectChat: ${selected.businessContact?.displayName ?? 'não informada'}`
+                      : 'Cliente em identificação'}
+                  </span>
+                  {selected.businessContact?.status === 'CUSTOMER' ? <span style={{ display: 'block', marginTop: 2, fontSize: 11, color: 'var(--su-text-muted)' }}>Cliente vinculado</span> : null}
+                </div>
               </div>
               <div className="flex flex-wrap items-center justify-end gap-2">
                 {selected.businessContact?.status === 'CUSTOMER' && canLinkCustomer ? (

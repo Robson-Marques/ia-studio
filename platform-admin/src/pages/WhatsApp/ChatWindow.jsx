@@ -342,8 +342,8 @@ export default function ChatWindow({
   return (
     <div className="flex flex-col h-full min-h-0">
       <div
-        className="flex items-center gap-2 flex-wrap"
-        style={{ padding: 'var(--su-space-2) var(--su-space-3)', borderBottom: '1px solid var(--su-border-default)' }}
+        className="flex items-center gap-2 flex-wrap ap-glass-soft"
+        style={{ padding: 'var(--su-space-3) var(--su-space-4)', borderBottom: '1px solid var(--ap-glass-hairline)' }}
       >
         <Avatar initials={contactInitials(chat.contact_name, chat.phone)} size="sm" alt="" />
 
