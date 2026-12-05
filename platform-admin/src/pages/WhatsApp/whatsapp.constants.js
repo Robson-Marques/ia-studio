@@ -46,7 +46,9 @@ export const CHAT_TABS = [
 
 // formatPhone HONESTO: formata apenas o que cabe numa forma plausível de telefone.
 // - BR (55 + 10 ou 11 dígitos): (DDD) 9XXXX-XXXX ou (DDD) XXXX-XXXX.
-// - E.164 estrangeiro: +DDDDDDDDDDD (entre 8 e 15 dígitos).
+// - E.164 estrangeiro: entre 10 e 13 dígitos (TETO 13 — nenhum telefone real do
+//   mundo em uso normal passa de 13; a norma permite 15 mas o que aparece acima
+//   de 13 na prática é LID da WAHA, não telefone).
 // Fora dessas formas devolve null — NÃO disfarçar id de chat, código interno ou
 // lixo como se fosse telefone. Quem exibe decide como marcar que não é telefone
 // (ver formatPhoneOrId abaixo), para o defeito ficar visível, nunca escondido.
@@ -60,7 +62,7 @@ export function formatPhone(phone) {
       ? `(${ddd}) ${rest.slice(0, 5)}-${rest.slice(5)}`
       : `(${ddd}) ${rest.slice(0, 4)}-${rest.slice(4)}`;
   }
-  if (d.length >= 8 && d.length <= 15) return `+${d}`;
+  if (d.length >= 10 && d.length <= 13) return `+${d}`;
   return null; // não é telefone — devolver null para EXPOR o defeito a montante.
 }
 

@@ -82,3 +82,17 @@ financeiro (2ª via/desbloqueio), múltiplos logins, offline/online, reinício d
 **Por que:** instrução em prompt falha — o modelo às vezes escolhe "Bom dia, Alan! Como posso ajudar?" sem se apresentar, e a regra vira esperança. Código é determinístico, não vaza.
 
 **Não aplica a:** reenvios (`REOPENING`, `FOLLOW_UP`) nem turnos subsequentes — a identificação é do primeiro contato dela com o cliente, não repetida em cada mensagem.
+
+## Nome do contato: nunca gravar o nome do business como nome do cliente
+
+**Regra:** o sync do WhatsApp (webhook da WAHA) NÃO pode gravar o nome do próprio business como `contact_name` do cliente. Quando a WAHA devolve `notifyName`/`pushName` igual ao `display_name` da `connection.config` (nome do business), o campo é **descartado** (vira `null`) — o chat fica sem nome em vez de parecer um cliente chamado "Newnet Telecom".
+
+**Por que acontece:** respostas automáticas de template, primeiras saudações do business e certos reenvios fazem a WAHA mandar o `pushName` do nosso lado da conversa como `notifyName` do outro lado. Sem a defesa, dezenas de chats apareciam todos com o mesmo nome do business.
+
+**Onde:** `whatsapp-waha-inbound.service.ts`, comparação case-insensitive e com trim.
+
+## Telefone não é ID: formatPhone com teto de 13 dígitos
+
+**Regra do front:** `formatPhone` só formata BR (55 + 10/11 dígitos) ou E.164 entre 10 e 13 dígitos. Fora disso devolve `null` — e o chamador mostra `ID <valor>` em vez de `+<id>` disfarçado.
+
+**Por que:** a WAHA às vezes entrega o LID do WhatsApp (14-15 dígitos) no campo `phone` quando não consegue resolver pro telefone real. 15 dígitos entra no limite legal do E.164, mas na prática nenhum telefone em uso passa de 13 — o que aparece acima disso é LID. Marcar explicitamente como `ID` expõe o defeito do sync, em vez de disfarçá-lo.

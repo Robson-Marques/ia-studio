@@ -102,12 +102,22 @@ export class WhatsappWahaInboundService {
       : {};
     const payloadName = [payload['pushName'], payload['notifyName'], rawData['notifyName'], rawData['pushName']]
       .find((value) => typeof value === 'string' && value.trim());
-    const notifyName = typeof payloadName === 'string'
+    const rawNotifyName = typeof payloadName === 'string'
       ? payloadName.trim().slice(0, 255)
       : await getWahaContactName(refs, chatAddress).catch((error) => {
           this.logger.warn(`Não foi possível carregar o nome de ${chatAddress}: ${(error as Error).message}`);
           return null;
         });
+    // Defesa contra o sync gravar o nome do PRÓPRIO BUSINESS como nome do cliente
+    // (acontece em respostas automáticas de template, quando a WAHA devolve o
+    // pushName do nosso lado da conversa como notifyName do outro lado). Sem isso,
+    // várias conversas apareciam com "Newnet Telecom" como nome do contato.
+    const businessDisplayName = typeof (connection.config as Record<string, unknown> | null)?.['display_name'] === 'string'
+      ? ((connection.config as Record<string, unknown>)['display_name'] as string).trim().toLowerCase()
+      : '';
+    const notifyName = rawNotifyName && rawNotifyName.trim().toLowerCase() === businessDisplayName
+      ? null
+      : rawNotifyName;
     const remoteHistory = {
       waha_chat_id: chatAddress,
       ...(chatAddress.endsWith('@lid') ? { whatsapp_lid: chatAddress } : {}),

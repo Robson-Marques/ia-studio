@@ -1,4 +1,13 @@
 # Changelog
+## [v0.13.1] - 2026-12-05 — Conversas: LID da WAHA não é mais "+telefone"; sync não grava mais o nome do business como nome do cliente
+
+### fixed
+- `formatPhone` (front): só formata BR (55 + 10/11 dígitos) ou E.164 entre 10 e 13 dígitos. O teto de 15 anterior deixava passar o LID da WAHA (14-15 dígitos) como se fosse `+telefone`. Agora cai no `formatPhoneOrId` e aparece como `ID <valor>` — defeito visível, não disfarçado.
+- Sync WhatsApp/WAHA (back): quando o `notifyName`/`pushName` que o webhook entrega é IGUAL ao `display_name` do próprio business (`connection.config.display_name`), o nome é descartado (grava `null` em `contact_name`). Isso é o que fazia dezenas de conversas aparecerem com "Newnet Telecom" como nome do cliente — era a WAHA devolvendo o nome do nosso lado como nome do outro lado em respostas automáticas de template. Com a defesa, essas conversas passam a cair no "(sem nome)" explícito do front, em vez de ostentar o nome do business como se fosse cliente.
+
+### notes
+- Conversas antigas que já foram gravadas com `contact_name = "Newnet Telecom"` continuam com esse valor no banco (a correção é na gravação, não varre o histórico). Novas mensagens recebidas depois dessa versão corrigem o chat quando o `notifyName` chegar diferente do business. Varredura limpando o histórico pode ser feita depois, sob comando. Glossário atualizado (`docs/glossario-nete.md`).
+
 ## [v0.12.99] - 2026-12-05 — Nete: identificação no primeiro turno vira REGRA DE CÓDIGO (não mais esperança em prompt)
 
 ### fixed
