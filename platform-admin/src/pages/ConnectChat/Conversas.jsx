@@ -5,6 +5,7 @@ import { usePermissions } from '../../hooks/usePermissions';
 import { useAuth } from '../../context/AuthContext';
 import AudioPlayer from '../WhatsApp/AudioPlayer';
 import TransferModal from '../WhatsApp/TransferModal';
+import TimelineModal from './TimelineModal';
 
 const POLL_MS = 5000;
 const TYPING_POLL_MS = 1500;
@@ -102,6 +103,7 @@ export default function ConnectchatConversas({ embedded = false, selectedConvers
   const [acting, setActing] = useState(false);
   const [transferOpen, setTransferOpen] = useState(false);
   const [confirmCloseAtt, setConfirmCloseAtt] = useState(false);
+  const [timelineOpen, setTimelineOpen] = useState(false);
   const selectedRef = useRef(null);
   const messagesRef = useRef([]);
   const typingTimerRef = useRef(null);
@@ -386,11 +388,12 @@ export default function ConnectchatConversas({ embedded = false, selectedConvers
                       <Badge tone={closedAtt ? 'neutral' : (mineAtt ? 'success' : 'info')}>
                         {closedAtt ? 'Encerrada' : (mineAtt ? 'Em andamento' : (otherHuman ? 'Com outro atendente' : 'Aguardando'))}
                       </Badge>
-                      {canWriteChat && !closedAtt && !mineAtt && <Button variant="secondary" size="sm" disabled={acting} onClick={() => runAttendance(claimConnectchat, 'Conversa assumida.')}>Assumir</Button>}
-                      {canWriteChat && !closedAtt && mineAtt && <Button variant="secondary" size="sm" disabled={acting} onClick={() => runAttendance(releaseConnectchat, 'Conversa devolvida para o grupo.')}>Liberar</Button>}
-                      {canWriteChat && !closedAtt && <Button variant="secondary" size="sm" disabled={acting} onClick={() => setTransferOpen(true)}>Transferir</Button>}
-                      {canWriteChat && !closedAtt && <Button variant="secondary" size="sm" disabled={acting} onClick={() => setConfirmCloseAtt(true)}>Encerrar</Button>}
-                      {canWriteChat && closedAtt && <Button variant="secondary" size="sm" disabled={acting} onClick={() => runAttendance(reopenConnectchatAttendance, 'Conversa reaberta.')}>Reabrir</Button>}
+                      {canWriteChat && !closedAtt && !mineAtt && <Button variant="secondary" size="sm" icon="user-plus" disabled={acting} title="A conversa passa a ser sua — as respostas saem no seu nome" onClick={() => runAttendance(claimConnectchat, 'Conversa assumida.')}>Assumir</Button>}
+                      {canWriteChat && !closedAtt && mineAtt && <Button variant="secondary" size="sm" icon="logout" disabled={acting} title="Devolve a conversa para quem estiver disponível (mantém equipe e fila)" onClick={() => runAttendance(releaseConnectchat, 'Conversa devolvida para o grupo.')}>Liberar</Button>}
+                      {canWriteChat && !closedAtt && <Button variant="secondary" size="sm" icon="arrow-right" disabled={acting} title="Passar para outra pessoa, fila ou equipe" onClick={() => setTransferOpen(true)}>Transferir</Button>}
+                      {canWriteChat && !closedAtt && <Button variant="secondary" size="sm" icon="check" disabled={acting} title="Encerra o atendimento. Se o cliente escrever de novo, a conversa reabre sozinha." onClick={() => setConfirmCloseAtt(true)}>Encerrar</Button>}
+                      {canWriteChat && closedAtt && <Button variant="secondary" size="sm" icon="refresh" disabled={acting} title="Voltar a atender esta conversa" onClick={() => runAttendance(reopenConnectchatAttendance, 'Conversa reaberta.')}>Reabrir</Button>}
+                      <IconButton icon="history" aria-label="Ver o histórico de atendimento" title="Quem assumiu, transferiu e encerrou esta conversa" onClick={() => setTimelineOpen(true)} />
                     </>
                   );
                 })()}
@@ -405,13 +408,9 @@ export default function ConnectchatConversas({ embedded = false, selectedConvers
                     Desvincular cliente
                   </Button>
                 ) : null}
-                {canResetNete ? <Button variant="secondary" size="sm" loading={resettingNete} onClick={resetNete}>Limpar conversa local</Button> : null}
                 <div className="md:hidden"><Button variant="ghost" size="sm" onClick={() => setSelected(null)}>Voltar</Button></div>
               </div>
             </header>
-            <div style={{ padding: '6px 14px', fontSize: 12, borderBottom: '1px solid var(--ap-glass-hairline)', color: 'var(--su-text-secondary)', background: 'var(--ap-glass-rail)' }}>
-              IA Newnet integrada ao ConnectChat · As mensagens recebem resposta automaticamente quando a opção está ligada em Configurações da IA.
-            </div>
             <div className="flex-1 min-h-0 overflow-y-auto space-y-2" style={{ padding: 'var(--su-space-4)', background: 'transparent' }}>
               {messages.length === 0 ? <EmptyState icon="message" title="Sem mensagens" description="Ainda não há mensagens para mostrar nesta conversa." /> : messages.map((message) => {
                 const outgoing = message.senderKind === 'BUSINESS';
@@ -480,6 +479,7 @@ export default function ConnectchatConversas({ embedded = false, selectedConvers
         onDone={async () => { setTransferOpen(false); await loadConversations(true); }}
         onTransfer={(target) => transferConnectchat(selectedRef.current.id, { type: target.type, id: target.id })}
       />
+      <TimelineModal open={timelineOpen} conversation={selected} onClose={() => setTimelineOpen(false)} />
     </div>
   );
 }

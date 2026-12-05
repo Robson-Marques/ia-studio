@@ -150,3 +150,11 @@ export async function reopenConnectchatAttendance(conversationId) {
   const { data } = await api.post(`/comm/connectchat/conversations/${conversationId}/reopen`);
   return data;
 }
+
+// Histórico de atendimento da conversa (assumir/transferir/encerrar/reabrir).
+export async function getConnectchatTimeline(conversationId) {
+  try {
+    const { data } = await api.get(`/comm/connectchat/conversations/${conversationId}/timeline`);
+    return Array.isArray(data) ? data : [];
+  } catch { return []; }
+}

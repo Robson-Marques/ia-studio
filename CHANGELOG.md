@@ -1,4 +1,23 @@
 # Changelog
+## [v0.12.95] - 2026-12-04 — Conversas: cabeçalhos idênticos (ícones + histórico), filtros legíveis e miniatura de PDF sem erro de console
+
+### changed
+- Faixa de filtros das Conversas: agora é COMPACTA (uma linha fina), a aba ativa é preenchida com a cor de ação (legível de longe, antes só um sublinhado fraco) e voltaram os BADGES de contagem em cada aba (Todas / Minhas / Aguardando / IA).
+- Cabeçalho do ConnectChat ficou IDÊNTICO ao do WhatsApp: os botões ganharam os mesmos ícones (Assumir = pessoa+, Liberar = sair, Transferir = seta, Encerrar = check, Reabrir = recarregar) e ganhou o botão de HISTÓRICO de atendimento (ícone de relógio) no canto.
+- WhatsApp: "Desvincular cliente" virou botão no cabeçalho (quando há cliente vinculado), no lugar do link sublinhado embutido — mesma opção que o ConnectChat.
+
+### added
+- Histórico de atendimento do ConnectChat: tabela ADITIVA `comm_connectchat_attendance_events` + gravação de evento em cada ação (assumir/liberar/transferir/encerrar/reabrir, com snapshot before/after) + endpoint `GET comm/connectchat/conversations/:id/timeline` + modal, espelhando o histórico do WhatsApp. Best-effort (falha de trilha nunca quebra a ação).
+
+### removed
+- ConnectChat: botão "Limpar conversa local" (sai de cena — será removido de vez depois) e a faixa informativa "IA Newnet integrada ao ConnectChat…" (desnecessária).
+
+### fixed
+- Miniatura de PDF: o worker do PDF.js agora é empacotado pelo Vite como worker de módulo (`.js`), em vez de um `.mjs` solto que o servidor estático entregava com MIME errado ("application/octet-stream"). Some a enxurrada de erros no console e a miniatura volta a gerar.
+
+### notes
+- O `comm_connectchat_attendance_events` é criado pelo `prisma db push` do upgrade (aditivo, sem perda). Backend com typecheck limpo; front com build verde. Ainda pendentes (próximas versões): VINCULAR cliente manual (busca de cadastro — feature nova, vale para os dois canais) e a VISÃO de IA/atendimento.
+
 ## [v0.12.94] - 2026-12-04 — Conversas: faixa de filtros no topo (largura total) + composer do ConnectChat igual ao WhatsApp
 
 ### changed

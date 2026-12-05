@@ -29,4 +29,22 @@ export class ConnectchatAttendanceRepository {
       update: data,
     });
   }
+
+  // Trilha de atendimento (comm_connectchat_attendance_events). Best-effort: uma
+  // falha de gravação de histórico nunca derruba a ação de atendimento.
+  async recordEvent(data: Prisma.ConnectchatAttendanceEventUncheckedCreateInput): Promise<void> {
+    try {
+      await this.prisma.connectchatAttendanceEvent.create({ data });
+    } catch {
+      // trilha é best-effort
+    }
+  }
+
+  timeline(conversationId: string, take = 100) {
+    return this.prisma.connectchatAttendanceEvent.findMany({
+      where: { conversation_id: conversationId },
+      orderBy: { created_at: 'desc' },
+      take,
+    });
+  }
 }

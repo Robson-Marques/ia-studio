@@ -429,6 +429,29 @@ model ConnectchatAttendance {
   @@map("comm_connectchat_attendance")
 }
 
+// Trilha de atendimento das conversas do ConnectChat — espelha
+// comm_whatsapp_chat_events. Toda transição (claim/release/transfer/close/reopen)
+// grava um snapshot before/after. Keyada pelo id EXTERNO da conversa (a conversa em
+// si vive no sistema externo). ADITIVA; gravação é best-effort (falha de trilha
+// nunca quebra a operação de atendimento).
+model ConnectchatAttendanceEvent {
+  id              String   @id @default(uuid())
+  conversation_id String
+  // CLAIMED | RELEASED | TRANSFERRED | CLOSED | REOPENED
+  event_type      String
+  // USER | SYSTEM | BOT
+  actor_type      String   @default("USER")
+  actor_user_id   String?
+  reason          String?
+  before          Json?
+  after           Json?
+  metadata        Json?
+  created_at      DateTime @default(now())
+
+  @@index([conversation_id, created_at])
+  @@map("comm_connectchat_attendance_events")
+}
+
 // Vínculo assistente↔número (frente "assistente conduz sem fluxo"): diz qual
 // assistente de IA atende sozinho um canal (conexão WhatsApp). Um por conexão
 // (connection_id @unique). Genérico — o domínio comm aponta pro AiAgent por id

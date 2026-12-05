@@ -4,8 +4,10 @@
 // owner nunca é humano; humano é sempre current_handler; assumir da IA é normal (só
 // bloqueia se OUTRO humano já pegou); operação em CLOSED (exceto reabrir) → 409.
 // Atendimento ≠ envio: aqui NÃO se envia mensagem.
+// Toda transição grava um evento na trilha (comm_connectchat_attendance_events),
+// espelhando o histórico do WhatsApp — best-effort, não quebra a operação.
 import { ConflictException, Injectable } from '@nestjs/common';
-import { CommChatStatus, CommHandlerType, ConnectchatAttendance } from '@prisma/client';
+import { CommChatStatus, CommHandlerType, ConnectchatAttendance, Prisma } from '@prisma/client';
 import { ConnectchatAttendanceRepository } from './connectchat-attendance.repository';
 
 export type ConnectchatTransferTarget =
@@ -46,6 +48,31 @@ function toState(row: ConnectchatAttendance | null): ConnectchatAttendanceState 
 export class ConnectchatAttendanceService {
   constructor(private readonly repository: ConnectchatAttendanceRepository) {}
 
+  /** Grava um evento na trilha de atendimento (best-effort). */
+  private async track(
+    conversationId: string,
+    eventType: 'CLAIMED' | 'RELEASED' | 'TRANSFERRED' | 'CLOSED' | 'REOPENED',
+    actorUserId: string | null,
+    before: ConnectchatAttendanceState,
+    after: ConnectchatAttendanceState,
+    metadata?: Record<string, unknown>,
+  ): Promise<void> {
+    await this.repository.recordEvent({
+      conversation_id: conversationId,
+      event_type: eventType,
+      actor_type: 'USER',
+      actor_user_id: actorUserId ?? null,
+      before: before as unknown as Prisma.InputJsonValue,
+      after: after as unknown as Prisma.InputJsonValue,
+      metadata: (metadata ?? undefined) as Prisma.InputJsonValue | undefined,
+    });
+  }
+
+  /** Histórico de atendimento da conversa (quem assumiu/transferiu/encerrou). */
+  timeline(conversationId: string) {
+    return this.repository.timeline(conversationId);
+  }
+
   /** Estados de todas as conversas pedidas, para o inbox anexar na listagem. */
   async statesByConversationIds(ids: string[]): Promise<Map<string, ConnectchatAttendanceState>> {
     const rows = await this.repository.findManyByConversationIds(ids);
@@ -76,10 +103,12 @@ export class ConnectchatAttendanceService {
       assigned_by_user_id: userId,
       last_assignment_at: now,
     });
-    return toState(row);
+    const after = toState(row);
+    await this.track(conversationId, 'CLAIMED', userId, current, after);
+    return after;
   }
 
-  async release(conversationId: string): Promise<ConnectchatAttendanceState> {
+  async release(conversationId: string, actorUserId: string | null = null): Promise<ConnectchatAttendanceState> {
     const current = toState(await this.repository.findByConversationId(conversationId));
     if (current.attendance_status === CommChatStatus.CLOSED) {
       throw new ConflictException('Conversa encerrada. Reabra primeiro.');
@@ -93,7 +122,9 @@ export class ConnectchatAttendanceService {
       current_handler_id: null,
       assigned_at: null,
     });
-    return toState(row);
+    const after = toState(row);
+    await this.track(conversationId, 'RELEASED', actorUserId, current, after);
+    return after;
   }
 
   async transfer(conversationId: string, target: ConnectchatTransferTarget, byUserId: string): Promise<ConnectchatAttendanceState> {
@@ -123,23 +154,31 @@ export class ConnectchatAttendanceService {
       base.current_handler_type = null;
       base.current_handler_id = null;
     }
-    return toState(await this.repository.upsert(conversationId, base));
+    const after = toState(await this.repository.upsert(conversationId, base));
+    await this.track(conversationId, 'TRANSFERRED', byUserId, current, after, { target });
+    return after;
   }
 
-  async close(conversationId: string): Promise<ConnectchatAttendanceState> {
+  async close(conversationId: string, actorUserId: string | null = null): Promise<ConnectchatAttendanceState> {
+    const current = toState(await this.repository.findByConversationId(conversationId));
     const row = await this.repository.upsert(conversationId, {
       attendance_status: CommChatStatus.CLOSED,
       closed_at: new Date(),
     });
-    return toState(row);
+    const after = toState(row);
+    await this.track(conversationId, 'CLOSED', actorUserId, current, after);
+    return after;
   }
 
-  async reopen(conversationId: string): Promise<ConnectchatAttendanceState> {
+  async reopen(conversationId: string, actorUserId: string | null = null): Promise<ConnectchatAttendanceState> {
     // Reabrir sempre volta a OPEN preservando o atendente/equipe/fila.
+    const current = toState(await this.repository.findByConversationId(conversationId));
     const row = await this.repository.upsert(conversationId, {
       attendance_status: CommChatStatus.OPEN,
       closed_at: null,
     });
-    return toState(row);
+    const after = toState(row);
+    await this.track(conversationId, 'REOPENED', actorUserId, current, after);
+    return after;
   }
 }

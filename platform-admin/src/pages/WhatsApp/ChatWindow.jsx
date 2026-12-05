@@ -361,17 +361,6 @@ export default function ChatWindow({
                 Cliente: {chat.linked_customer_name}
                 {chat.linked_customer_document ? ` (${chat.linked_customer_document})` : ''}
               </span>
-              {can('comm.whatsapp.claim') && (
-                <button
-                  type="button"
-                  title="Desfazer o vínculo deste WhatsApp com o cadastro do cliente"
-                  disabled={acting}
-                  onClick={() => run(() => unlinkCustomer(chat.id), 'Vínculo desfeito.')}
-                  style={{ background: 'none', border: 0, padding: 0, font: 'inherit', fontSize: 11, color: 'var(--su-text-muted)', textDecoration: 'underline', cursor: 'pointer' }}
-                >
-                  desvincular
-                </button>
-              )}
             </p>
           )}
         </div>
@@ -422,6 +411,15 @@ export default function ChatWindow({
               onClick={() => run(() => reopenChat(chat.id), 'Conversa reaberta.')}
             >
               Reabrir
+            </Button>
+          )}
+          {chat.linked_customer_name && can('comm.whatsapp.claim') && (
+            <Button
+              variant="secondary" size="sm" disabled={acting}
+              title="Desfazer o vínculo deste WhatsApp com o cadastro do cliente"
+              onClick={() => run(() => unlinkCustomer(chat.id), 'Vínculo desfeito.')}
+            >
+              Desvincular cliente
             </Button>
           )}
           <IconButton

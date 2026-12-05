@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Avatar, Badge, EmptyState, Spinner, Tabs } from '@ui';
+import { Avatar, Badge, EmptyState, Spinner } from '@ui';
 import { usePermissions } from '../../hooks/usePermissions';
 import { useAuth } from '../../context/AuthContext';
 import { listChats } from '../../services/whatsapp';
@@ -49,6 +49,15 @@ const FILTERS = [
   { id: 'aguardando', label: 'Aguardando' },
   { id: 'ia', label: 'IA' },
 ];
+
+// Um lugar só para a regra de cada filtro — serve tanto para filtrar a lista
+// quanto para contar quantas conversas caem em cada aba (o badge).
+function matchFilter(it, filter, meId) {
+  if (filter === 'minhas') return it.handlerType === 'USER' && it.handlerId === meId;
+  if (filter === 'aguardando') return it.status !== 'CLOSED' && it.handlerType == null;
+  if (filter === 'ia') return it.handlerType === 'BOT' || (it.channel === 'connectchat' && it.handlerType == null && it.status !== 'CLOSED');
+  return true; // todas
+}
 
 export default function ConversasHub() {
   const { can } = usePermissions();
@@ -107,12 +116,16 @@ export default function ConversasHub() {
   const selectedWa = sel?.channel === 'whatsapp' ? sel.id : null;
   const selectedCc = sel?.channel === 'connectchat' ? sel.id : null;
 
-  const filteredItems = useMemo(() => items.filter((it) => {
-    if (filter === 'minhas') return it.handlerType === 'USER' && it.handlerId === meId;
-    if (filter === 'aguardando') return it.status !== 'CLOSED' && it.handlerType == null;
-    if (filter === 'ia') return it.handlerType === 'BOT' || (it.channel === 'connectchat' && it.handlerType == null && it.status !== 'CLOSED');
-    return true; // todas
-  }), [items, filter, meId]);
+  const filteredItems = useMemo(
+    () => items.filter((it) => matchFilter(it, filter, meId)),
+    [items, filter, meId],
+  );
+
+  const counts = useMemo(() => {
+    const out = {};
+    for (const f of FILTERS) out[f.id] = items.filter((it) => matchFilter(it, f.id, meId)).length;
+    return out;
+  }, [items, meId]);
 
   return (
     <div className="flex flex-col overflow-hidden ap-glass-field" style={{ flex: 1, minHeight: 0 }}>
@@ -120,10 +133,40 @@ export default function ConversasHub() {
           por cima do nome da conversa. Combinado com o Robson. Não fica presa à
           coluna da esquerda. */}
       <div
-        className="shrink-0 ap-glass-soft"
-        style={{ padding: '10px var(--su-space-4)', borderBottom: '1px solid var(--ap-glass-hairline)' }}
+        className="shrink-0 ap-glass-soft su-noscrollbar"
+        style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px var(--su-space-3)', borderBottom: '1px solid var(--ap-glass-hairline)', overflowX: 'auto' }}
       >
-        <Tabs variant="pills" items={FILTERS} value={filter} onChange={setFilter} />
+        {FILTERS.map((f) => {
+          const active = filter === f.id;
+          const n = counts[f.id] || 0;
+          return (
+            <button
+              key={f.id}
+              type="button"
+              onClick={() => setFilter(f.id)}
+              aria-pressed={active}
+              className="flex items-center gap-1.5 shrink-0"
+              style={{
+                border: 0, cursor: 'pointer', borderRadius: 999, lineHeight: 1,
+                padding: '5px 12px', fontSize: 13, fontWeight: 600,
+                background: active ? 'var(--su-action)' : 'transparent',
+                color: active ? '#fff' : 'var(--su-text-secondary)',
+              }}
+            >
+              <span>{f.label}</span>
+              <span
+                style={{
+                  minWidth: 18, textAlign: 'center', borderRadius: 999, padding: '1px 6px',
+                  fontSize: 11, fontWeight: 700,
+                  background: active ? 'rgba(255,255,255,.22)' : 'var(--su-surface-subtle)',
+                  color: active ? '#fff' : 'var(--su-text-muted)',
+                }}
+              >
+                {n}
+              </span>
+            </button>
+          );
+        })}
       </div>
 
       <div className="flex flex-1 min-h-0 overflow-hidden">

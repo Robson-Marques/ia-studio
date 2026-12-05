@@ -44,9 +44,16 @@ export class ConnectchatInboxController {
 
   @Post('conversations/:conversationId/release')
   @RequirePermissions(PERMISSIONS.COMM_CONNECTCHAT_WRITE)
-  @Auditable({ action: 'comm.connectchat.attendance.release', entityType: 'ConnectchatConversation', extractEntityId: (args) => args[0] as string })
-  release(@Param('conversationId') conversationId: string) {
-    return this.attendance.release(conversationId);
+  @Auditable({ action: 'comm.connectchat.attendance.release', entityType: 'ConnectchatConversation', extractEntityId: (args) => args[1] as string })
+  release(@CurrentUser() user: AuthenticatedUser, @Param('conversationId') conversationId: string) {
+    return this.attendance.release(conversationId, user.sub);
+  }
+
+  @Get('conversations/:conversationId/timeline')
+  @RequirePermissions(PERMISSIONS.COMM_CONNECTCHAT_READ)
+  @ApiOperation({ summary: 'Histórico de atendimento da conversa (assumir/transferir/encerrar)' })
+  timeline(@Param('conversationId') conversationId: string) {
+    return this.attendance.timeline(conversationId);
   }
 
   @Post('conversations/:conversationId/transfer')
@@ -62,16 +69,16 @@ export class ConnectchatInboxController {
 
   @Post('conversations/:conversationId/close')
   @RequirePermissions(PERMISSIONS.COMM_CONNECTCHAT_WRITE)
-  @Auditable({ action: 'comm.connectchat.attendance.close', entityType: 'ConnectchatConversation', extractEntityId: (args) => args[0] as string })
-  close(@Param('conversationId') conversationId: string) {
-    return this.attendance.close(conversationId);
+  @Auditable({ action: 'comm.connectchat.attendance.close', entityType: 'ConnectchatConversation', extractEntityId: (args) => args[1] as string })
+  close(@CurrentUser() user: AuthenticatedUser, @Param('conversationId') conversationId: string) {
+    return this.attendance.close(conversationId, user.sub);
   }
 
   @Post('conversations/:conversationId/reopen')
   @RequirePermissions(PERMISSIONS.COMM_CONNECTCHAT_WRITE)
-  @Auditable({ action: 'comm.connectchat.attendance.reopen', entityType: 'ConnectchatConversation', extractEntityId: (args) => args[0] as string })
-  reopen(@Param('conversationId') conversationId: string) {
-    return this.attendance.reopen(conversationId);
+  @Auditable({ action: 'comm.connectchat.attendance.reopen', entityType: 'ConnectchatConversation', extractEntityId: (args) => args[1] as string })
+  reopen(@CurrentUser() user: AuthenticatedUser, @Param('conversationId') conversationId: string) {
+    return this.attendance.reopen(conversationId, user.sub);
   }
 
   @Post('conversations/:conversationId/customer-link-requests')

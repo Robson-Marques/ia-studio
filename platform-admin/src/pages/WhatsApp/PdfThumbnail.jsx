@@ -1,5 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import pdfWorkerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url';
+// `?worker` faz o Vite empacotar e instanciar o worker de módulo ele mesmo, em vez
+// de servir um `.mjs` solto (que o servidor estático entrega com MIME errado —
+// "application/octet-stream" — e derruba a miniatura, poluindo o console).
+import PdfWorker from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?worker';
 
 // Uma miniatura real da primeira página, nunca o visualizador embutido do
 // navegador (que no Firefox mostra barra de ferramentas e várias páginas).
@@ -23,7 +26,7 @@ export default function PdfThumbnail({ file, onPageCount }) {
         }
         const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
         if (cancelled) return;
-        pdfjs.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
+        pdfjs.GlobalWorkerOptions.workerPort = new PdfWorker();
 
         const data = new Uint8Array(await file.arrayBuffer());
         if (cancelled) return;
