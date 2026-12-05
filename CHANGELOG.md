@@ -1,4 +1,9 @@
 # Changelog
+## [v0.12.97] - 2026-12-05 — Conversas: lista unificada agora traz TODAS as conversas que o escopo permite ver
+
+### fixed
+- Lista unificada de Conversas voltava poucas conversas (só as "minhas"): o endpoint do WhatsApp assume `tab='mine'` por default, e o hub chamava sem esse parâmetro. Agora o hub pede `tab='all'` (traz tudo o que o escopo do usuário permite ver) e o recorte Todas/Minhas/Aguardando/IA fica por conta dos filtros do próprio hub, no front. O escopo real continua respeitado pelo back.
+
 ## [v0.12.96] - 2026-12-05 — Conversas: busca por nome/telefone, mídia por endereço público no ConnectChat e visão da IA
 
 ### added

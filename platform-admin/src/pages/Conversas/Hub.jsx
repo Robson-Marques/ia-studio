@@ -75,7 +75,10 @@ export default function ConversasHub() {
   const load = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
     const [wa, cc] = await Promise.all([
-      canWhatsapp ? listChats().catch(() => []) : Promise.resolve([]),
+      // tab:'all' — no backend o default é 'mine', que cortava a lista para só as do
+      // próprio usuário. No hub a gente quer TUDO que o escopo deixa ver; o recorte
+      // (Todas/Minhas/Aguardando/IA) é do próprio hub, no front, com meId.
+      canWhatsapp ? listChats({ tab: 'all', take: 200 }).catch(() => []) : Promise.resolve([]),
       canConnectchat ? listConnectchatConversations().catch(() => []) : Promise.resolve([]),
     ]);
     const waRows = Array.isArray(wa) ? wa : (wa?.items ?? []);
