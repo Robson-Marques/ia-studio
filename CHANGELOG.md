@@ -1,4 +1,13 @@
 # Changelog
+## [v0.12.92] - 2026-12-04 — Chat unificado (etapa 2b, fatia 1/3): base de atendimento do ConnectChat
+
+### added
+- Nova tabela `comm_connectchat_attendance` (modelo `ConnectchatAttendance`), ADITIVA, keyada pelo id externo da conversa do ConnectChat — guarda status/dono/equipe/fila/atendente, espelhando o atendimento do WhatsApp. As conversas do ConnectChat vêm AO VIVO do sistema externo (não ficam no nosso banco), então o estado de atendimento precisa morar aqui para o inbox unificado filtrar e agir igual nos dois canais. Migração aditiva (sem perda de dados); schema validado e Prisma Client gerado.
+
+### notes
+- Fatia 2/3 (backend, em construção): serviço de atribuição do ConnectChat (assumir/liberar/transferir/encerrar/reabrir) espelhando `comm/attendance/chat-assignment.service`, com repositório, controller, DTOs, ACL (perms `comm.connectchat.*` nos 5 passos) e join no inbox.
+- Fatia 3/3 (frontend): ações no cabeçalho do ConnectChat + abas de filtro (Minhas/Aguardando/IA/Todas) gerais na lista unificada.
+
 ## [v0.12.91] - 2026-12-04 — Conversas: cabeçalho do detalhe unificado entre os canais
 
 ### changed

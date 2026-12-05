@@ -400,6 +400,35 @@ model WhatsappChat {
   @@map("comm_whatsapp_chats")
 }
 
+/// Atendimento/atribuição das conversas do ConnectChat. As conversas em si vêm AO
+/// VIVO do sistema externo (conector `listConversations`) e não ficam no nosso banco,
+/// então o estado de atendimento (status, dono, equipe, fila, atendente) mora aqui,
+/// keyado pelo id externo da conversa. Aditivo: não altera nenhum modelo existente;
+/// espelha os campos de atendimento do WhatsappChat para o inbox unificado filtrar e
+/// agir igual nos dois canais.
+model ConnectchatAttendance {
+  id                   String           @id @default(uuid())
+  conversation_id      String           @unique
+  attendance_status    CommChatStatus   @default(OPEN)
+  owner_type           CommOwnerType?
+  owner_id             String?
+  team_id              String?
+  queue_id             String?
+  current_handler_type CommHandlerType?
+  current_handler_id   String?
+  assigned_at          DateTime?
+  assigned_by_user_id  String?
+  last_assignment_at   DateTime?
+  first_response_at    DateTime?
+  closed_at            DateTime?
+  created_at           DateTime         @default(now())
+  updated_at           DateTime         @updatedAt
+
+  @@index([attendance_status])
+  @@index([current_handler_id])
+  @@map("comm_connectchat_attendance")
+}
+
 // Vínculo assistente↔número (frente "assistente conduz sem fluxo"): diz qual
 // assistente de IA atende sozinho um canal (conexão WhatsApp). Um por conexão
 // (connection_id @unique). Genérico — o domínio comm aponta pro AiAgent por id
