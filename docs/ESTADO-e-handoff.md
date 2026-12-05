@@ -3,10 +3,51 @@
 > Este arquivo existe porque a memória do assistente é compactada em sessões
 > longas e ele perde o fio (principalmente rastreando versão). **A fonte da
 > verdade é o git + este doc, NUNCA a memória.** Toda sessão nova começa lendo:
-> (1) `git log --oneline -3` e `git tag`, (2) este arquivo, (3) `CLAUDE.md`,
-> (4) a spec da frente atual. Ao terminar uma frente, ATUALIZAR este arquivo.
+> (1) `git log --oneline -3` e `git tag --sort=-creatordate | head -20`,
+> (2) este arquivo, (3) `CLAUDE.md`, (4) `COMO-INTERAGIR-COM-ROBSON.md`,
+> (5) `CHANGELOG.md` (já cobre cada tag), (6) `docs/glossario-nete.md`.
+> Ao terminar uma frente, ATUALIZAR este arquivo.
 >
-> Última atualização: 2026-11-22 (candidata `v0.12.39`; a `v0.12.38` corrigiu a transição, mas a validação visual pediu linguagem de conexão e parágrafos reais).
+> Última atualização: 2026-12-05 — v0.13.7 (chat unificado + Liquid Glass + Visão de IA + resolução de LID + limpeza do histórico WhatsApp + performance).
+
+## Frente em curso — Conversas unificadas, Liquid Glass, Visão de IA, resolução de LID (dezembro/2026)
+
+**Resumo:** da `v0.12.74` à `v0.13.7` a frente de Conversas foi reconstruída:
+menu único **Conversas** (WhatsApp + ConnectChat), atendimento igual nos dois canais,
+Visão da IA por conversa, tema Liquid Glass, performance e várias correções de UI.
+Detalhe por tag está no `CHANGELOG.md`. Este bloco resume o ESTADO atual pro próximo
+assistente re-ancorar.
+
+**O que está no ar (código, sem depender da WAHA):**
+- **Hub unificado de Conversas** (`platform-admin/src/pages/Conversas/Hub.jsx`): lista interleaved de WhatsApp + ConnectChat, filtros Todas/Minhas/Aguardando/IA com badges de contagem no topo em largura total, busca por nome ou telefone. Abre o detalhe de cada canal embutido (`<WhatsappConversas embedded selectedChatId>` e `<ConnectchatConversas embedded selectedConversationId>`) — as telas standalone de cada canal continuam intactas.
+- **Equipes e Filas** virou menu geral (fora do grupo WhatsApp). Templates e Números continuam em WhatsApp. Configuração do ConnectChat vai pra Integrações.
+- **Atendimento no ConnectChat** com as MESMAS ações do WhatsApp (assumir/liberar/transferir/encerrar/reabrir), usando a tabela aditiva `comm_connectchat_attendance` + `ConnectchatAttendanceService` (regras espelhadas do `ChatAssignmentService`). Permissão `comm.connectchat.write` + `@Auditable`. O inbox anexa o estado de atendimento a cada conversa (as conversas do ConnectChat vêm AO VIVO do sistema externo — nossa tabela só guarda estado de atendimento).
+- **Histórico de atendimento do ConnectChat**: tabela aditiva `comm_connectchat_attendance_events` + gravação best-effort em cada transição + `GET /comm/connectchat/conversations/:id/timeline` + modal igual ao do WhatsApp.
+- **Visão de IA** ("O que a Nete fez nesta conversa"): botão no cabeçalho dos DOIS canais, modal read-only com resumo + status + hipóteses + ações + evidência do `AiTechnicalCase`. Endpoints: `GET /ai/conversations/{connectchat|whatsapp}/:id` (`AiConversationViewController`, usa as mesmas permissões de leitura de cada canal; sem permissão nova).
+- **Tema Liquid Glass**: fundo `platform-admin/src/assets/liquid-bg.jpg` aplicado em `.su-appshell` com véu leve; balões de mensagem usam `ap-glass`/`ap-glass-accent`; cabeçalhos usam `ap-glass-soft`. Spinner em lime (`--su-loading`). Active sidebar item com `boxShadow: inset 3px 0 0 var(--su-action)`.
+- **Mídia por endereço público no ConnectChat** (igual ao WhatsApp): o NOSSO back baixa a URL e envia pelo mesmo caminho do anexo (`POST /comm/connectchat/conversations/:id/media-url` + `sendMediaByUrl`).
+- **Nete — identificação no primeiro turno** vira regra de código em `ConnectchatAutoResponderService.sendReply`: se é a primeira resposta da Nete na conversa e o texto não menciona "Nete", o backend prepende `Eu sou a Nete, da Newnet.` Humanização do corpo preservada; identificação, obrigatória.
+
+**Performance:**
+- Removido/cortado `backdrop-filter: blur()` em sidebar, topbar, modal backdrop, panels, toasts, inputs, botões, menu do usuário. `ap-glass-soft`: blur(10) → blur(4). `--ap-glass-blur`: 14 → 6. `::after` com `mix-blend-mode: screen` dos balões removido.
+- **Modal e Drawer SEM framer-motion** (v0.13.7): tirado `AnimatePresence` + `motion.div` com animação spring. Entrada instantânea. `motion.span` dos Tabs/SegmentedControl (sublinhado animado) continua — não é no caminho crítico.
+
+**Exibição do contato (regra honesta, sem fallback):**
+- `formatPhone` só formata BR (55 + 10/11 dígitos) ou E.164 entre 10 e 13 dígitos. Fora disso devolve `null`.
+- `formatPhoneOrId` = `formatPhone(phone) || ''`. Nunca mostra "ID xxx" ou "+id".
+- Nome em cabeçalho e lista: `contact_name || formatPhone(phone) || 'não identificado'`.
+- Defesa de sync na gravação (`whatsapp-waha-inbound.service`): se o `notifyName`/`pushName` do webhook é igual ao `display_name` do business, descarta (grava `null` em `contact_name`). Impede o bug clássico da WAHA devolver nosso pushName como notifyName do outro lado.
+- **Varredura retroativa** `WhatsappDataNormalizerService` no `onModuleInit` (via `setImmediate`): (1) apaga `contact_name` igual ao `display_name` do business no banco; (2) chama `GET /api/{session}/lids?limit=&offset=` (listWahaLidMappings) e atualiza `phone` dos chats cujo valor atual é um LID para o telefone real resolvido pela WAHA. Idempotente. **CRÍTICO:** no NOWEB, só funciona se `config.noweb.store.enabled=true` na sessão WAHA — detectado por `isWahaStoreEnabled` e logado com destaque quando está desligado.
+
+**Limpeza de histórico (v0.13.7, execução única):** `WhatsappHistoryWipeService` no boot apaga TUDO de WhatsApp (chats, mensagens, eventos) em uma transação e marca `system.wipe_whatsapp_history_v0_13_7` em settings pra não repetir. Conversas novas são criadas do zero com o código já consertado. ConnectChat não é tocado.
+
+## Problema aberto — telefone real dos LIDs
+
+**Diagnóstico (confirmado por doc oficial da WAHA):** o engine NOWEB da WAHA passa a usar `@lid` como identificador principal em DMs. O payload do webhook NÃO entrega o telefone real escondido — não existe `number`, `pn`, `author`, `participantPn`. A ÚNICA forma de resolver `@lid` → `@c.us` é a API de Lids/Contacts, e **ela só responde com `config.noweb.store.enabled=true`**.
+
+**Status na Newnet (dez/2026):** chats novos chegam com phone = LID (sem telefone resolvido). O código tem todos os endpoints certos (`/api/{session}/lids/{lid}`, `/api/contacts?contactId=&session=` — cuidado, session na QUERY, não no PATH como o `getWahaContactName` fazia antes da v0.13.6), mas enquanto o Store não for habilitado na sessão WAHA (com re-scan de QR, 1x), nenhum LID resolve.
+
+**Próximo passo proposto (não feito):** telemetria no painel mostrando por connection: engine, `store_enabled`, qtd de mapeamentos LID→telefone. Com "Store DESLIGADO" visível, botão "habilitar Store" que faz o POST com `config.noweb.store.enabled=true` + aviso que precisa re-escanear QR. Robson não autorizou ainda — pediu primeiro alinhar a documentação.
 
 ## Frente em validação: Nete como suporte técnico N2
 
@@ -846,21 +887,27 @@ login white-label. **Nada muda em produção até cadastrar endereço** (registr
 ## 🔗 Mapa da documentação (o que ler e para quê)
 
 Regras e estado:
-- `CLAUDE.md` (raiz) — regra máxima (auto-carregada toda sessão). Inclui doc/código-vivos-sem-lixo e porte-não-reinvente-Aquapark.
+- `CLAUDE.md` (raiz) — regra máxima (auto-carregada toda sessão). Inclui doc/código-vivos-sem-lixo, porte-não-reinvente-Aquapark e a regra do catálogo HSM nativo.
+- `COMO-INTERAGIR-COM-ROBSON.md` (raiz) — idioma, re-ancorar pós-compactação, docs vivos, deploy, governança de mudanças, tom de resposta.
 - `docs/ESTADO-e-handoff.md` (este) — índice do estado vigente para re-ancorar.
 - `CHANGELOG.md` — histórico por versão (a verdade do "o que roda", por tag).
 
 Arquitetura viva:
-- `docs/diretrizes-arquiteturais.md` — 58 diretrizes que governam o desenho.
+- `docs/diretrizes-arquiteturais.md` — diretrizes que governam o desenho.
 - `docs/deploy-e-versionamento.md` — runbook de deploy/release/backup.
 - `platform-api/src/modules/isp/README.md` — contrato vivo da integração IXC e das tools ISP.
 - `docs/base-doc-e-portes-aquapark.md` — backlog do que ainda falta portar do Aquapark.
+- `docs/base-replicavel.md` — fronteira entre a referência Newnet e novas vertentes.
+
+Nete (RAG + comportamento):
+- `docs/glossario-nete.md` — **base viva de RAG** que a Nete consulta para agir com liberdade sem alucinar. REGRA: toda vez que mexe em código da Nete/ISP, alimenta o glossário na mesma mudança (Definição de Pronto). Cobre hoje: abertura de O.S., identificação da Nete no primeiro turno (regra de código), nunca gravar nome do business como contato, formatPhone com teto 13 dígitos, resolução LID → telefone, correção de dados em vez de fallback em leitura, exibição do contato (nome + telefone sempre), resolução retroativa de LID.
+- `docs/nete-base-comportamento.md` — base de comportamento da Nete (identidade, tom).
+- `docs/spec-assistente-isp-atendimento.md` — comportamento do assistente ISP (frentes 1–6; 1–5 feitas, falta a 6 = incidentes).
 
 Estado por módulo ("o que existe e como funciona hoje"):
-- READMEs em `platform-api/src/modules/*/README.md` (ai, isp, automation, comm, integration, system).
+- READMEs em `platform-api/src/modules/*/README.md` (ai, isp, automation, comm, integration, system, dashboards, core, developer, devtools).
 
 Frente em andamento (andaimes — somem quando a frente conclui + é documentada no README/CLAUDE.md):
-- `docs/spec-assistente-isp-atendimento.md` — comportamento do assistente ISP (frentes 1–6; 1–5 feitas, falta a 6 = incidentes).
 - `docs/spec-painel-assistente-humanizado.md` — UI do editor do assistente (backlog de casca).
 
 Referência externa (porte-não-reinvente): `../aquapark/`.

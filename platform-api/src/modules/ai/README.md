@@ -37,5 +37,10 @@ Sem ela, o RAG cai automaticamente para similaridade cosseno em aplicação
 `ai/knowledge/bases` (+ `/:id/documents`, `/:id/query`),
 `ai/memory/profiles` (+ `/:id/entries`),
 `ai/tools`, `ai/approvals` (+ `/policies`, `/:id/decide`),
-`ai/collaboration`, `ai/mcp` (+ `/:id/sync`, `/:id/tools`).
+`ai/collaboration`, `ai/mcp` (+ `/:id/sync`, `/:id/tools`),
+`ai/conversations/{connectchat|whatsapp}/:id` — **Visão da IA por conversa** (read-only): o que a Nete juntou e decidiu em UMA conversa — caso técnico ativo (ou o último) com hipóteses, ações tomadas e evidência coletada. Reusa as mesmas permissões de leitura de cada canal (sem permissão nova). Projeção segura: NÃO expõe tool-ids, configurações nem segredos.
 O nó `AGENT` aparece automaticamente em `automation/workflows/nodes/catalog`.
+
+## Nete — identificação no primeiro turno (regra de código)
+
+`ConnectchatAutoResponderService.sendReply` prepende `Eu sou a Nete, da Newnet.` quando for a PRIMEIRA resposta da Nete na conversa (sinal: `ai.connectchat.last_answer.<id>` ainda não existe em settings) e o texto gerado pelo modelo não menciona "Nete" (case-insensitive). Evita o vazamento clássico em que o modelo escolhia só "Bom dia, <nome>! Como posso ajudar?" e não se apresentava. Humanização do corpo preservada; identificação não depende do modelo obedecer prompt.

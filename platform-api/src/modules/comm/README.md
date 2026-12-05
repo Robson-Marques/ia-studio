@@ -61,7 +61,38 @@ resolvido e a mensagem final foi enviada. O ConnectChat preserva o histórico,
 publica `conversation.closed` e bloqueia novas mensagens naquela conversa. A
 ação **Desvincular cliente** é diferente: mantém a conversa aberta, remove o
 cadastro comercial e limpa contrato, acesso, caso e experimento locais para que
-o próximo atendimento não herde o escopo anterior.
+o próximo atendimento não herde o escopo anterior. Essa ação também existe no
+WhatsApp (header do chat selecionado, só aparece quando há `linked_customer_name`).
+
+### Atendimento do ConnectChat (espelha o WhatsApp)
+
+As conversas do ConnectChat vêm AO VIVO do sistema externo — a nossa base NÃO
+guarda mensagens/chats. O ESTADO DE ATENDIMENTO fica em tabelas aditivas,
+keyadas pelo id externo da conversa:
+
+- `comm_connectchat_attendance` — status, equipe, fila, atendente humano, timestamps.
+  Regras espelhadas do `ChatAssignmentService` (humano é sempre `current_handler`;
+  assumir da IA é normal; só bloqueia se OUTRO humano já pegou; operação em
+  CLOSED, exceto reabrir, retorna 409).
+- `comm_connectchat_attendance_events` — trilha best-effort de cada transição
+  (CLAIMED / RELEASED / TRANSFERRED / CLOSED / REOPENED) com snapshot before/after.
+
+Services: `ConnectchatAttendanceService` (claim/release/transfer/close/reopen +
+`timeline(conversationId)`) e `ConnectchatAttendanceRepository` (porta única ao
+banco). O `ConnectchatInboxService.listConversations` anexa `attendance` em cada
+conversa para o inbox/hub filtrar sem round-trips.
+
+Equipes e Filas são GERAIS (não exclusivas de WhatsApp): o `TransferModal` do
+WhatsApp foi parametrizado com uma prop `onTransfer` opcional e é reusado aqui.
+
+### Mídia por endereço público no ConnectChat
+
+Igual ao modal do WhatsApp — a diferença de baixo pano fica no README para quem
+for ler o código: no WhatsApp quem busca a URL é a Central (Meta); no ConnectChat
+o NOSSO backend baixa a URL e envia pelo mesmo caminho de anexo (o ConnectChat
+só aceita texto e arquivo nativo). Rota: `POST /comm/connectchat/conversations/:id/media-url`
+(`ConnectchatInboxService.sendMediaByUrl`); valida protocolo http(s), tamanho ≤ 100 MB,
+e qualquer falha do download retorna erro claro — nunca botão morto.
 
 ## Endpoints principais
 
@@ -74,10 +105,45 @@ o próximo atendimento não herde o escopo anterior.
 - `POST /api/webhooks/whatsapp/waha` — webhook público WAHA com HMAC SHA-512.
 - `GET/POST/PATCH /comm/attendance/{teams,queues}` e membros.
 - `GET /comm/connectchat/{health,conversations}` e `GET /comm/connectchat/conversations/:id/messages?after_sequence=`
-- `POST /comm/connectchat/conversations/:id/messages|receipts/{read,delivered}` e `PATCH /comm/connectchat/messages/:id`.
+- `POST /comm/connectchat/conversations/:id/messages|receipts/{read,delivered}` e `PATCH /comm/connectchat/messages/:id`.
+- `POST /comm/connectchat/conversations/:id/{claim,release,transfer,close,reopen}` — atendimento, permissão `comm.connectchat.write` + `@Auditable`.
+- `GET /comm/connectchat/conversations/:id/timeline` — histórico de atendimento.
+- `POST /comm/connectchat/conversations/:id/media-url` — enviar mídia por endereço público.
 
 ## Motor WAHA: NOWEB (Baileys)
 
 O WAHA roda no motor **NOWEB (Baileys)**; o WEBJS foi aposentado e não é mais inicializado. `scripts/waha-container.js` recria o mesmo container (mesmo nome e mesmo volume `${appId}-waha-sessions` em `/app/.sessions`) com `WAHA_ENGINE=NOWEB`, `WHATSAPP_DEFAULT_ENGINE=NOWEB`, `WAHA_NOWEB_WA_VERSION=auto-web`, `WHATSAPP_RESTART_ALL_SESSIONS=True`, `WAHA_AUTO_START_DELAY_SECONDS=5`, `WAHA_WORKER_RESTART_SESSIONS=True`, `--restart unless-stopped` e rotação de log (50m x3). A troca de motor muda o namespace de sessão: os arquivos WEBJS antigos permanecem no volume (não são apagados) mas o NOWEB não os carrega — é necessário **refazer o pareamento por QR uma vez por número**.
 
 Recuperação e diagnóstico (`whatsapp-waha-inbound.service.ts` + `waha-session-diagnostics.ts`): em `FAILED`/`STOPPED`, a sessão é reiniciada automaticamente por `POST /api/sessions/{session}/restart` **sem logout** (preserva a autenticação), no máximo 1x por sessão a cada 5 min, com trava anti-loop. O diagnóstico da queda (`reason`, `event`, mensagem, código e os 3 estados anteriores) é preservado no `config` da conexão, publicado como alerta operacional no Event Bus (`whatsapp.waha.session.alert`) e descrito no `status_detail` por causa — sem reduzir a um "offline" genérico. Causas: `ConnectFailure` (rede/socket, reconecta), `StreamReplaced` (checar 2ª instância), `ClientOutdated` (atualizar imagem; não reinicia), `LoggedOut` (exige QR; não reinicia), `TemporaryBan` (sem logout nem QR; não reinicia).
+
+## Resolução de LID → telefone real (NOWEB)
+
+A doc oficial da WAHA (`how-to/receive-messages` e `how-to/contacts`) confirma: no engine NOWEB o WhatsApp usa `@lid` como identificador principal em DMs, e o webhook NÃO entrega o telefone real escondido no payload. A ÚNICA forma de resolver `@lid` → `@c.us` é a API de Lids/Contacts:
+
+- `GET /api/{session}/lids/{lid}` — mapeamento direto, devolve `{lid, pn}` (pn pode ser null).
+- `GET /api/{session}/lids?limit=&offset=` — **lote**, lista todos os mapeamentos conhecidos pela sessão.
+- `GET /api/contacts?contactId=&session=` — contato completo com `number`. **CUIDADO:** `session` vai como QUERY, não no path. O `getWahaContactName` antigo usava `/api/{session}/contacts/{chatId}` (path) e caía em 404 — corrigido na v0.13.6.
+
+**Dependência CRÍTICA:** no NOWEB a WAHA só responde os endpoints de Lids/Contacts quando `config.noweb.store.enabled=true` na sessão. `isWahaStoreEnabled(session)` detecta. Habilitar o Store exige recriar a sessão com a nova config e re-escanear o QR (uma vez por número).
+
+## Rotinas de manutenção de dados (WhatsApp)
+
+**`WhatsappDataNormalizerService`** — `onModuleInit` (via `setImmediate`, não bloqueia boot). Duas rotinas aditivas, idempotentes:
+
+1. `normalizeContactNames` — `UPDATE comm_whatsapp_chats SET contact_name = NULL WHERE lower(trim(contact_name)) = lower(trim(display_name))`. Cura o histórico gravado antes da v0.13.1, quando o sync ocasionalmente usava o `pushName` do próprio business como `notifyName` do outro lado.
+2. `resolveLidPhones` — para cada connection WAHA: verifica Store (se desligado, loga aviso explícito e pula), chama `listWahaLidMappings(refs)` (puxa o mapa inteiro de LID→pn em lote) e atualiza `phone` dos chats cujo valor atual bate com algum LID do mapa. Dado REAL vindo da WAHA entra no banco. Sem fallback: se a WAHA não devolveu `pn` pro LID, o chat fica como está (log).
+
+**`WhatsappHistoryWipeService`** — execução **única** no boot da v0.13.7, apaga tudo de WhatsApp (chats, mensagens, eventos de atendimento) numa transação e marca `system.wipe_whatsapp_history_v0_13_7` em settings para não repetir. Conversas novas são criadas do zero com o código já consertado. ConnectChat não é tocado.
+
+## Exibição de contato no front (sem fallback)
+
+- `platform-admin/src/pages/WhatsApp/whatsapp.constants.js`:
+  - `formatPhone(phone)` — formata BR (55 + 10/11 dígitos) ou E.164 entre 10 e 13 dígitos; fora disso devolve `null`.
+  - `formatPhoneOrId(phone)` — `formatPhone(phone) || ''`. Nunca mostra "ID" ou "+id" cru.
+- Regra de nome (ChatList, ChatWindow, Hub): `contact_name || formatPhone(phone) || 'não identificado'`. Nome em cima, telefone embaixo — como o próprio WhatsApp mostra. Quando o LID é resolvido pela varredura, o telefone real aparece sozinho.
+
+## Hub unificado de Conversas (front)
+
+`platform-admin/src/pages/Conversas/Hub.jsx` — lista interleaved WhatsApp + ConnectChat em um só menu **Conversas** (fora dos grupos de cada canal, no topo do Layout; `FULL_BLEED_PATHS` inclui `/conversas`). Filtros no topo em largura total (Todas/Minhas/Aguardando/IA) com badges de contagem, busca por nome/telefone. Clicar abre o detalhe do canal em modo embutido (`embedded` + `selectedChatId`/`selectedConversationId`) — as telas standalone de cada canal seguem intactas e acessíveis.
+
+Chamada pra WhatsApp pede `tab: 'all', take: 200` — o default do backend era `tab: 'mine'` e cortava a lista.

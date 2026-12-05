@@ -1,4 +1,15 @@
 # Changelog
+## [v0.13.8] - 2026-12-05 — Documentação alinhada à frente de Conversas (handoff para outra IA)
+
+### docs
+- `docs/ESTADO-e-handoff.md`: nova seção "Frente em curso — Conversas unificadas, Liquid Glass, Visão de IA, resolução de LID" (resumo do estado do código entre v0.12.74 e v0.13.7), bloco "Problema aberto — telefone real dos LIDs" (diagnóstico com citação da doc oficial da WAHA, limitação do Store NOWEB e próximo passo sugerido não feito), mapa de documentação atualizado com `COMO-INTERAGIR-COM-ROBSON.md`, `docs/glossario-nete.md` (com a lista do que ele cobre hoje) e `docs/base-replicavel.md`.
+- `platform-api/src/modules/comm/README.md`: seções novas sobre atendimento do ConnectChat (tabelas aditivas `comm_connectchat_attendance` e `comm_connectchat_attendance_events`, `ConnectchatAttendanceService`), envio de mídia por endereço público no ConnectChat (diferença de baixo pano para o WhatsApp), endpoints novos, "Desvincular cliente" também no WhatsApp, resolução de LID → telefone (endpoints oficiais + limitação do Store NOWEB), rotinas de manutenção de dados (`WhatsappDataNormalizerService` e `WhatsappHistoryWipeService`), exibição de contato no front sem fallback, hub unificado de Conversas.
+- `platform-api/src/modules/ai/README.md`: nova rota `ai/conversations/{connectchat|whatsapp}/:id` (Visão da IA por conversa) e regra de código da identificação da Nete no primeiro turno.
+- `platform-admin/README.md`: seções sobre o hub unificado de Conversas, Liquid Glass (com nota de performance), exibição de contato sem fallback, Visão de IA por conversa.
+
+### notes
+- Mudança apenas de documentação (`.md`). Nenhum código tocado — aplicação opcional por tag; a v0.13.7 continua sendo a última com efeito executável. Feito para o Robson passar bastão para outra IA sem o próximo assistente ter que reconstruir o contexto da frente de Conversas.
+
 ## [v0.13.7] - 2026-12-05 — WhatsApp: limpeza do histórico (execução única); Modal/Drawer sem framer-motion (entrada instantânea)
 
 ### added

@@ -35,3 +35,47 @@ ações atingem somente a instância local.
 - Erros são informados por toast; ações destrutivas usam `ConfirmDialog`.
 - Componentes visuais vêm do Studio UX e valores visuais usam tokens.
 - Uma rota nova deve entrar no menu, breadcrumb e autorização correspondente.
+
+## Conversas — menu unificado (dez/2026)
+
+`src/pages/Conversas/Hub.jsx` concentra WhatsApp + ConnectChat em um só menu
+**Conversas** (fora dos grupos de cada canal, no topo do `Layout.jsx`;
+`FULL_BLEED_PATHS` inclui `/conversas`). Mostra uma lista interleaved dos dois
+canais com selo de canal, filtros no topo em largura total (Todas / Minhas /
+Aguardando / IA) com badges de contagem, e busca por nome ou telefone. Ao
+selecionar, o detalhe do canal é renderizado em modo embutido: `<WhatsappConversas
+embedded selectedChatId>` e `<ConnectchatConversas embedded selectedConversationId>`.
+As telas standalone de cada canal continuam intactas e acessíveis.
+
+Equipes e Filas é menu geral (fora do WhatsApp). Templates e Números continuam
+no WhatsApp. A configuração do ConnectChat (actor, URL, key) fica em
+Integrações → Conexões → ConnectChat.
+
+## Liquid Glass
+
+Tema visual aplicado em `src/theme/liquid-glass.css` + classes `ap-glass`,
+`ap-glass-soft`, `ap-glass-accent`, `ap-glass-field` em `src/index.css`. Fundo
+(`src/assets/liquid-bg.jpg`) aplicado à `.su-appshell` com véu leve. Spinner
+usa `--su-loading` (lime). Active sidebar item com `boxShadow: inset 3px 0 0
+var(--su-action)`. **Performance:** `backdrop-filter: blur()` só nas superfícies
+onde o efeito compensa (balões, modal panel foi retirado na v0.13.7 porque a
+soma das camadas estava pesada). Sidebar/topbar são opacos (não precisam de
+blur — não deixam passar nada por trás). Modal e Drawer SEM framer-motion: a
+animação spring de abertura foi removida na v0.13.7 (entrada instantânea).
+
+## Exibição de contato (sem fallback)
+
+`src/pages/WhatsApp/whatsapp.constants.js` define `formatPhone` (BR ou E.164
+10-13 dígitos; `null` fora disso) e `formatPhoneOrId` (`formatPhone(phone)
+|| ''`). ChatList, ChatWindow e Hub seguem o padrão: `contact_name ||
+formatPhone(phone) || 'não identificado'` — nome em cima, telefone embaixo,
+como o próprio WhatsApp mostra. Nunca "ID xxx" nem "+id" cru.
+
+## Visão de IA por conversa
+
+`src/pages/Conversas/AiViewModal.jsx` é reusado nos cabeçalhos dos dois canais
+(botão com ícone `bot` em ChatWindow do WhatsApp e no header do ConnectChat).
+Lê `/ai/conversations/{connectchat|whatsapp}/:id` e renderiza um modal
+read-only com resumo + status + hipóteses (possível/provável/confirmada/
+descartada) + ações tomadas + evidência coletada do `AiTechnicalCase`. Vazio
+quando a Nete ainda não interagiu na conversa — não é erro, é estado válido.
