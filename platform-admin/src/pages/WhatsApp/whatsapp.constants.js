@@ -44,8 +44,15 @@ export const CHAT_TABS = [
   { id: 'all',        label: 'Todas',           perm: 'comm.whatsapp.view.all' },
 ];
 
+// formatPhone HONESTO: formata apenas o que cabe numa forma plausível de telefone.
+// - BR (55 + 10 ou 11 dígitos): (DDD) 9XXXX-XXXX ou (DDD) XXXX-XXXX.
+// - E.164 estrangeiro: +DDDDDDDDDDD (entre 8 e 15 dígitos).
+// Fora dessas formas devolve null — NÃO disfarçar id de chat, código interno ou
+// lixo como se fosse telefone. Quem exibe decide como marcar que não é telefone
+// (ver formatPhoneOrId abaixo), para o defeito ficar visível, nunca escondido.
 export function formatPhone(phone) {
   const d = String(phone || '').replace(/\D/g, '');
+  if (!d) return null;
   if (d.startsWith('55') && (d.length === 12 || d.length === 13)) {
     const ddd = d.slice(2, 4);
     const rest = d.slice(4);
@@ -53,7 +60,18 @@ export function formatPhone(phone) {
       ? `(${ddd}) ${rest.slice(0, 5)}-${rest.slice(5)}`
       : `(${ddd}) ${rest.slice(0, 4)}-${rest.slice(4)}`;
   }
-  return phone ? `+${d}` : '';
+  if (d.length >= 8 && d.length <= 15) return `+${d}`;
+  return null; // não é telefone — devolver null para EXPOR o defeito a montante.
+}
+
+// Para exibição: ou um telefone formatado, ou o valor cru rotulado como id, para
+// o operador reconhecer que o back está entregando um identificador no lugar do
+// telefone — e não um fallback silencioso de "parece um +telefone".
+export function formatPhoneOrId(phone) {
+  const f = formatPhone(phone);
+  if (f) return f;
+  if (phone) return `ID ${phone}`;
+  return '';
 }
 
 export function contactInitials(name, phone) {

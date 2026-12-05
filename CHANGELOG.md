@@ -1,4 +1,18 @@
 # Changelog
+## [v0.12.98] - 2026-12-05 — Conversas: nome/telefone honestos (sem fallback), composer do ConnectChat sem linha cortando, "Limpar conversa local" de volta
+
+### changed
+- `formatPhone` (WhatsApp) agora é HONESTO: só formata o que cabe em telefone BR ou E.164 plausível; fora disso devolve `null`. Antes, qualquer valor cru virava `+${dígitos}` — um id de chat da WAHA (`204836301725712`, etc.) era exibido como se fosse um "+telefone". Fallback que ocultava defeito foi removido.
+- Novo `formatPhoneOrId`: quando o back entrega um identificador no lugar do telefone, a interface mostra `ID <valor>` em vez de um "+id" disfarçado. Usado na linha de contexto do cabeçalho do WhatsApp e no subtítulo da lista unificada.
+- Nome do contato: `contact_name || formatPhone(phone)` virou `contact_name || '(sem nome)'` (ChatList, ChatWindow, Hub). O telefone/ID segue na linha abaixo, separado. Se o `contact_name` vier com o nome do business (ex.: "Newnet Telecom") em vez do cliente, agora é claro no front que é defeito de sync — o painel não disfarça mais.
+- Composer do ConnectChat: UM container só, com `borderTop: 1px var(--su-border-default)` e `background: var(--su-surface-overlay)` — igual ao WhatsApp. Antes usava `ap-glass-soft` + hairline, que desenhava uma segunda linha em cima da borderTop e cortava a barra ("linha cortando" o composer). Agora é liso igual ao WhatsApp.
+
+### added
+- Botão "Limpar conversa local" voltou ao cabeçalho do ConnectChat (removido por engano na v0.12.95). A remoção, quando acontecer, vai ser pelo CÓDIGO inteiro — nunca só ocultar na tela.
+
+### notes
+- Esses nomes "Newnet Telecom" e os "+<id>" nos clientes são DADO vindo do sync (WAHA/Nivoo) — o front parou de mascarar, o endereçamento da raiz (o que o sync grava em `contact_name` e `phone`) vai numa próxima versão separada, com log do que estava chegando. Backend não mudou.
+
 ## [v0.12.97] - 2026-12-05 — Conversas: lista unificada agora traz TODAS as conversas que o escopo permite ver
 
 ### fixed
