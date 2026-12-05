@@ -1,6 +1,6 @@
 import React from 'react';
 import { Tabs, Input, Select, Badge, EmptyState, Avatar, DSIcon, Spinner } from '@ui';
-import { ATTENDANCE_STATUS, CHAT_TABS, contactInitials, formatPhone } from './whatsapp.constants';
+import { ATTENDANCE_STATUS, CHAT_TABS, contactInitials, formatPhoneOrId } from './whatsapp.constants';
 import { statusToTone } from '../../lib/tone';
 
 // WhatsApp/ChatList — a coluna de conversas. Migrada pro DS na v0.10.9.
@@ -110,10 +110,9 @@ export default function ChatList({
 
         {chats.map((chat) => {
           const st = ATTENDANCE_STATUS[chat.attendance_status] || ATTENDANCE_STATUS.OPEN;
-          // Sem fallback mascarado — ver ChatWindow. Quando não tem nome, mostra
-          // o telefone (quando é telefone de verdade); se nem telefone utilizável,
-          // "não identificado". Nunca mostrar código de chat.
-          const nome = chat.contact_name || formatPhone(chat.phone) || 'não identificado';
+          // Nome quando existe; sem nome, o telefone (formatado se cabe BR/E.164,
+          // cru se for LID da WAHA) vira o rótulo. Último recurso: "não identificado".
+          const nome = chat.contact_name || formatPhoneOrId(chat.phone) || 'não identificado';
           const ativo = selectedId === chat.id;
           return (
             <button

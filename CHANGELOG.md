@@ -1,4 +1,13 @@
 # Changelog
+## [v0.13.4] - 2026-12-05 — Conversas: nome em cima, telefone embaixo SEMPRE; resolução de LID com segunda tentativa via /contacts
+
+### changed
+- Front: o campo `phone` nunca é mais ocultado. Nome em cima, telefone embaixo — como o próprio WhatsApp mostra. Se cabe num telefone BR/E.164, é formatado; se for LID da WAHA, aparece cru como `+<dígitos>` pro operador ter como retornar o contato por outro canal (não é "ID xxx", não é "não identificado" — é o valor que está no campo). Se não há nem nome nem phone no banco, cai pra "não identificado".
+- Back: `getWahaPhoneByLid` ganhou segunda tentativa via `GET /api/{session}/contacts/{address}`, lendo `number` ou `id.user` do payload (a WAHA entrega o telefone nesses campos quando o `/lids/{address}` não casa). É uma consulta diferente à WAHA, não camuflagem — quando resolve, o telefone REAL fica gravado em `phone`.
+
+### notes
+- Combinado com a varredura idempotente de nome da v0.13.3, mais chats vão sair do "nome do business" e mais chats com LID vão passar a ter telefone real resolvido ao chegar a próxima mensagem. Backend typecheck limpo; front com build verde. Glossário atualizado (`docs/glossario-nete.md`).
+
 ## [v0.13.3] - 2026-12-05 — WhatsApp: varredura de dados apaga "Newnet Telecom" do banco (correção da raiz, não fallback em leitura)
 
 ### changed

@@ -4,7 +4,7 @@ import { usePermissions } from '../../hooks/usePermissions';
 import {
   claimChat, releaseChat, closeChat, reopenChat, downloadChatMedia, unlinkCustomer,
 } from '../../services/whatsapp';
-import { ATTENDANCE_STATUS, contactInitials, formatPhone } from './whatsapp.constants';
+import { ATTENDANCE_STATUS, contactInitials, formatPhoneOrId } from './whatsapp.constants';
 import MessageComposer from './MessageComposer';
 import AudioPlayer from './AudioPlayer';
 import PdfThumbnail from './PdfThumbnail';
@@ -312,12 +312,13 @@ export default function ChatWindow({
   const st = ATTENDANCE_STATUS[chat.attendance_status] || ATTENDANCE_STATUS.OPEN;
   const isMine = chat.current_handler_type === 'USER' && chat.current_handler_id === meId;
   const closed = chat.attendance_status === 'CLOSED';
-  // Sem fallback mascarado — ver ChatList.jsx. Quando não tem nome, o header
-  // mostra o telefone como título principal; se nem telefone válido houver,
-  // "não identificado". Nunca mostrar código de chat.
-  const telFormatado = formatPhone(chat.phone);
-  const nome = chat.contact_name || telFormatado || 'não identificado';
-  const subTel = chat.contact_name ? telFormatado : ''; // evita repetir telefone na sublinha quando já é o título
+  // Nome em cima, telefone embaixo — como o próprio WhatsApp mostra. Se não tem
+  // nome, o telefone sobe para título e a linha de contexto fica só com quem
+  // está atendendo. Nunca esconder o telefone: o operador precisa dele para
+  // retornar o contato por outro canal.
+  const telExibido = formatPhoneOrId(chat.phone);
+  const nome = chat.contact_name || telExibido || 'não identificado';
+  const subTel = chat.contact_name ? telExibido : ''; // sem duplicar quando o telefone já virou título
   const reactions = new Map();
   const knownMessageIds = new Set(messages.flatMap((m) => [m.remote_message_id, m.external_id].filter(Boolean)));
   for (const message of messages) {

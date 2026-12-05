@@ -190,17 +190,36 @@ export function wahaChatIdFromMessageId(messageId: string): string | null {
 export async function getWahaPhoneByLid(refs: WahaRefs, lid: string): Promise<string | null> {
   const address = normalizeWahaChatId(lid);
   if (!address.endsWith('@lid')) return address.replace(/\D/g, '') || null;
+  // 1) resolução direta via /lids/{address} (endpoint dedicado do WAHA).
   try {
     const result = await request<{ pn?: unknown }>(
       refs,
       `/api/${encodeURIComponent(refs.session)}/lids/${encodeURIComponent(address)}`,
     );
     const pn = typeof result?.pn === 'string' ? normalizeWahaChatId(result.pn) : '';
-    return pn.endsWith('@c.us') ? pn.replace(/\D/g, '') : null;
+    if (pn.endsWith('@c.us')) return pn.replace(/\D/g, '');
   } catch (error) {
-    if (error instanceof WahaApiError && error.status === 404) return null;
-    throw error;
+    if (!(error instanceof WahaApiError) || error.status !== 404) throw error;
   }
+  // 2) segunda tentativa via /contacts/{address}: o payload da WAHA traz o número
+  //    do contato nos campos `number` ou `id.user`, mesmo quando o /lids/ não
+  //    casou. É uma consulta diferente, não camuflagem — se o endpoint devolver
+  //    o telefone, a gente grava o telefone real; se não devolver, segue null.
+  try {
+    const contact = await request<{ number?: unknown; id?: unknown }>(
+      refs,
+      `/api/${encodeURIComponent(refs.session)}/contacts/${encodeURIComponent(address)}`,
+    );
+    const direct = typeof contact?.number === 'string' ? contact.number.replace(/\D/g, '') : '';
+    if (direct && direct.length >= 10 && direct.length <= 15) return direct;
+    const idUser = contact?.id && typeof contact.id === 'object'
+      ? String((contact.id as Record<string, unknown>)['user'] ?? '').replace(/\D/g, '')
+      : '';
+    if (idUser && idUser.length >= 10 && idUser.length <= 15) return idUser;
+  } catch (error) {
+    if (!(error instanceof WahaApiError) || error.status !== 404) throw error;
+  }
+  return null;
 }
 
 export async function getWahaContactName(refs: WahaRefs, chatId: string): Promise<string | null> {

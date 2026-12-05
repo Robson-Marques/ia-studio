@@ -108,3 +108,16 @@ financeiro (2ª via/desbloqueio), múltiplos logins, offline/online, reinício d
 **Regra da casa:** quando um bug sujou o banco, a correção é **apagar a sujeira no banco**, não camuflar na hora de ler. Fallback de leitura esconde o defeito: no dia em que a varredura falha ou o cliente abre o banco direto, o defeito continua lá. Pior: a cada bug novo, a camada de leitura cresce com desvios que ninguém sabe dizer se ainda valem.
 
 **No caso "Newnet Telecom" como nome de cliente** (gravado pelo sync antigo, antes da v0.13.1 fechar a gravação): a varredura é o `WhatsappDataNormalizerService` — roda no `onModuleInit` da API (via `setImmediate`, não bloqueia o boot), lê as connections, e para cada uma executa `UPDATE comm_whatsapp_chats SET contact_name = NULL WHERE connection_id = ? AND lower(trim(contact_name)) = lower(trim(?))`. É idempotente (rodar de novo com o banco já limpo apaga zero linhas) e só toca no que foi defeito claro. A listagem volta a mostrar o banco cru, sem desvio.
+
+## Nome em cima, telefone embaixo — sempre
+
+**Regra de exibição (front):** no cabeçalho e na lista de conversas, o padrão é NOME em cima + TELEFONE embaixo, exatamente como o WhatsApp faz. Se não tem nome, o telefone sobe para título. O `phone` nunca é ocultado: se cabe num telefone BR/E.164, é formatado; se for LID da WAHA (14-15 dígitos), é mostrado cru como `+<dígitos>` para o operador ter como retornar o contato por outro canal. Só "não identificado" quando NÃO há nem nome nem phone no banco.
+
+## Resolução de LID → telefone (back)
+
+**Como é feita (`getWahaPhoneByLid`, `waha.client.ts`):** duas tentativas, nessa ordem:
+
+1. `GET /api/{session}/lids/{address}` — endpoint dedicado da WAHA para mapear LID em telefone. Se devolver `pn` terminando em `@c.us`, pega esse.
+2. `GET /api/{session}/contacts/{address}` — mesmo endpoint usado para buscar o nome. Se o payload trouxer `number` ou `id.user` com 10-15 dígitos, pega esse.
+
+Se nenhuma das duas resolver, devolve `null` e a Chamada decide o que fazer (o inbound atual grava o LID normalizado em `phone`; uma refatoração futura vai gravar `phone = null` + guardar o LID em campo próprio, para o front parar de ter que distinguir LID de telefone). Não é fallback: cada uma é uma consulta REAL, diferente, à WAHA.
