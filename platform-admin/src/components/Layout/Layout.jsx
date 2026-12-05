@@ -213,7 +213,7 @@ function resolveCrumb(pathname) {
 // casca, e a exceção precisa de motivo — rolagem interna própria em mais de uma
 // coluna. Hoje só a conversa do WhatsApp; o canvas de fluxo é candidato, mas ele
 // já resolve a altura por conta e entra em outra frente.
-const FULL_BLEED_PATHS = ['/whatsapp/conversas', '/connectchat/conversas'];
+const FULL_BLEED_PATHS = ['/conversas', '/whatsapp/conversas', '/connectchat/conversas'];
 
 function buildBreadcrumb(pathname) {
   const labels = resolveCrumb(pathname).split(' / ');

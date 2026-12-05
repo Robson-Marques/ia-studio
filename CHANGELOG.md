@@ -1,4 +1,9 @@
 # Changelog
+## [v0.12.90] - 2026-12-04 — Fix: Conversas (hub) volta a ocupar a altura toda
+
+### fixed
+- O detalhe da conversa no hub unificado ficava "travado" na altura do conteúdo (encolhia quando não havia mensagem, com área vazia embaixo). Causa: a rota `/conversas` não estava na lista de rotas full-bleed, então o `<main>` do shell entrava em modo `overflow:auto` com padding em vez de coluna flex de altura cheia. Adicionada `/conversas` a `FULL_BLEED_PATHS` — a tela volta a preencher toda a área (menos a barra superior), com e sem mensagens.
+
 ## [v0.12.89] - 2026-12-04 — Conversas: balões e áudio unificados entre os canais
 
 ### changed
