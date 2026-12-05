@@ -6,6 +6,8 @@ import { RequirePermissions } from '../../../shared/auth/permissions.decorator';
 import { Auditable } from '../../../shared/audit/auditable.decorator';
 import { PERMISSIONS } from '../../../shared/permissions.constants';
 import { ConnectchatInboxService } from './connectchat-inbox.service';
+import { ConnectchatAttendanceService } from './connectchat-attendance.service';
+import { TransferConnectchatDto } from './dto/transfer-connectchat.dto';
 import { AckConnectchatReceiptDto } from './dto/ack-connectchat-receipt.dto';
 import { EditConnectchatMessageDto } from './dto/edit-connectchat-message.dto';
 import { SendConnectchatMessageDto } from './dto/send-connectchat-message.dto';
@@ -18,7 +20,10 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 @ApiBearerAuth()
 @Controller('comm/connectchat')
 export class ConnectchatInboxController {
-  constructor(private readonly inbox: ConnectchatInboxService) {}
+  constructor(
+    private readonly inbox: ConnectchatInboxService,
+    private readonly attendance: ConnectchatAttendanceService,
+  ) {}
 
   @Get('health')
   @RequirePermissions(PERMISSIONS.COMM_CONNECTCHAT_READ)
@@ -28,6 +33,46 @@ export class ConnectchatInboxController {
   @Get('conversations')
   @RequirePermissions(PERMISSIONS.COMM_CONNECTCHAT_READ)
   listConversations() { return this.inbox.listConversations(); }
+
+  // ─── Atendimento (atribuição) — espelha as ações do WhatsApp ─────────────
+  @Post('conversations/:conversationId/claim')
+  @RequirePermissions(PERMISSIONS.COMM_CONNECTCHAT_WRITE)
+  @Auditable({ action: 'comm.connectchat.attendance.claim', entityType: 'ConnectchatConversation', extractEntityId: (args) => args[1] as string })
+  claim(@CurrentUser() user: AuthenticatedUser, @Param('conversationId') conversationId: string) {
+    return this.attendance.claim(conversationId, user.sub);
+  }
+
+  @Post('conversations/:conversationId/release')
+  @RequirePermissions(PERMISSIONS.COMM_CONNECTCHAT_WRITE)
+  @Auditable({ action: 'comm.connectchat.attendance.release', entityType: 'ConnectchatConversation', extractEntityId: (args) => args[0] as string })
+  release(@Param('conversationId') conversationId: string) {
+    return this.attendance.release(conversationId);
+  }
+
+  @Post('conversations/:conversationId/transfer')
+  @RequirePermissions(PERMISSIONS.COMM_CONNECTCHAT_WRITE)
+  @Auditable({ action: 'comm.connectchat.attendance.transfer', entityType: 'ConnectchatConversation', extractEntityId: (args) => args[0] as string })
+  transfer(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('conversationId') conversationId: string,
+    @Body() dto: TransferConnectchatDto,
+  ) {
+    return this.attendance.transfer(conversationId, { type: dto.type, id: dto.id }, user.sub);
+  }
+
+  @Post('conversations/:conversationId/close')
+  @RequirePermissions(PERMISSIONS.COMM_CONNECTCHAT_WRITE)
+  @Auditable({ action: 'comm.connectchat.attendance.close', entityType: 'ConnectchatConversation', extractEntityId: (args) => args[0] as string })
+  close(@Param('conversationId') conversationId: string) {
+    return this.attendance.close(conversationId);
+  }
+
+  @Post('conversations/:conversationId/reopen')
+  @RequirePermissions(PERMISSIONS.COMM_CONNECTCHAT_WRITE)
+  @Auditable({ action: 'comm.connectchat.attendance.reopen', entityType: 'ConnectchatConversation', extractEntityId: (args) => args[0] as string })
+  reopen(@Param('conversationId') conversationId: string) {
+    return this.attendance.reopen(conversationId);
+  }
 
   @Post('conversations/:conversationId/customer-link-requests')
   @RequirePermissions(PERMISSIONS.COMM_CONNECTCHAT_LINK_CUSTOMER)

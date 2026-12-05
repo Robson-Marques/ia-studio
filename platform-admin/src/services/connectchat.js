@@ -124,3 +124,29 @@ export async function resetConnectchatAiContext(conversationId) {
     throw new Error(extractErrorMessage(err, 'Não foi possível reiniciar o contexto da Nete'));
   }
 }
+
+// Atendimento (atribuição) das conversas do ConnectChat — espelha o WhatsApp.
+export async function claimConnectchat(conversationId) {
+  const { data } = await api.post(`/comm/connectchat/conversations/${conversationId}/claim`);
+  return data;
+}
+
+export async function releaseConnectchat(conversationId) {
+  const { data } = await api.post(`/comm/connectchat/conversations/${conversationId}/release`);
+  return data;
+}
+
+export async function transferConnectchat(conversationId, target) {
+  const { data } = await api.post(`/comm/connectchat/conversations/${conversationId}/transfer`, target);
+  return data;
+}
+
+export async function closeConnectchatAttendance(conversationId) {
+  const { data } = await api.post(`/comm/connectchat/conversations/${conversationId}/close`);
+  return data;
+}
+
+export async function reopenConnectchatAttendance(conversationId) {
+  const { data } = await api.post(`/comm/connectchat/conversations/${conversationId}/reopen`);
+  return data;
+}

@@ -22,6 +22,8 @@ import { WhatsappAssistantRepository } from './whatsapp/whatsapp-assistant.repos
 import { WhatsappAssistantService } from './whatsapp/whatsapp-assistant.service';
 import { ConnectchatInboxService } from './connectchat/connectchat-inbox.service';
 import { ConnectchatInboxController } from './connectchat/connectchat-inbox.controller';
+import { ConnectchatAttendanceRepository } from './connectchat/connectchat-attendance.repository';
+import { ConnectchatAttendanceService } from './connectchat/connectchat-attendance.service';
 import { NivooConnectionsService } from './whatsapp/nivoo-connections.service';
 
 import { AttendanceRepository } from './attendance/attendance.repository';
@@ -60,6 +62,8 @@ import { AttendanceAdminController } from './attendance/attendance-admin.control
     WhatsappAssistantRepository,
     WhatsappAssistantService,
     ConnectchatInboxService,
+    ConnectchatAttendanceRepository,
+    ConnectchatAttendanceService,
     NivooConnectionsService,
     // Atendimento
     AttendanceRepository,

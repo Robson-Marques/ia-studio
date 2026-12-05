@@ -1,4 +1,14 @@
 # Changelog
+## [v0.12.93] - 2026-12-04 — Chat unificado (etapa 2b): atribuição do ConnectChat + filtros unificados
+
+### added
+- ConnectChat ganhou ATENDIMENTO como o WhatsApp: assumir, liberar, transferir (pessoa/fila/equipe), encerrar e reabrir. Backend: repositório + serviço `ConnectchatAttendance` (regras espelhadas do WhatsApp — humano é sempre o atendente; assumir da IA é normal; conversa encerrada exige reabrir), endpoints em `comm/connectchat/conversations/:id/{claim,release,transfer,close,reopen}` com `comm.connectchat.write` + auditoria. O inbox anexa o estado de atendimento a cada conversa.
+- Cabeçalho do ConnectChat agora tem os botões de atendimento + selo de status (Em andamento / Aguardando / Com outro atendente / Encerrada), com o mesmo visual do WhatsApp. A transferência reaproveita o modal do WhatsApp (pessoas/filas/equipes são gerais).
+- Lista unificada ganhou os FILTROS gerais (Todas / Minhas / Aguardando / IA), valendo para os dois canais pelo estado de atendimento.
+
+### notes
+- Usa a tabela aditiva `comm_connectchat_attendance` (introduzida na v0.12.92). "IA" = conduzida pela IA (handler BOT no WhatsApp; conversa aberta sem atendente humano no ConnectChat). Ordenação por recência do ConnectChat segue aproximada (a listagem externa não traz timestamp de última mensagem). Backend com typecheck limpo; frontend com build verde — valide em produção que o atendimento do WhatsApp seguiu intacto.
+
 ## [v0.12.92] - 2026-12-04 — Chat unificado (etapa 2b, fatia 1/3): base de atendimento do ConnectChat
 
 ### added

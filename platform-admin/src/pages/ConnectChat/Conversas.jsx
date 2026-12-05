@@ -1,8 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Avatar, Badge, Button, ConfirmDialog, EmptyState, useToast } from '@ui';
-import { getConnectchatAttachment, getConnectchatTyping, listConnectchatConversations, listConnectchatMessages, markConnectchatDelivered, markConnectchatRead, resetConnectchatAiContext, sendConnectchatAttachment, sendConnectchatMessage, setConnectchatTyping, unlinkConnectchatCustomer } from '../../services/connectchat';
+import { claimConnectchat, closeConnectchatAttendance, getConnectchatAttachment, getConnectchatTyping, listConnectchatConversations, listConnectchatMessages, markConnectchatDelivered, markConnectchatRead, releaseConnectchat, reopenConnectchatAttendance, resetConnectchatAiContext, sendConnectchatAttachment, sendConnectchatMessage, setConnectchatTyping, transferConnectchat, unlinkConnectchatCustomer } from '../../services/connectchat';
 import { usePermissions } from '../../hooks/usePermissions';
+import { useAuth } from '../../context/AuthContext';
 import AudioPlayer from '../WhatsApp/AudioPlayer';
+import TransferModal from '../WhatsApp/TransferModal';
 
 const POLL_MS = 5000;
 const TYPING_POLL_MS = 1500;
@@ -84,6 +86,8 @@ export default function ConnectchatConversas({ embedded = false, selectedConvers
   const canLinkCustomer = can('comm.connectchat.link.customer');
   const canWriteChat = can('comm.connectchat.write');
   const canResetNete = can('ai.agents.write');
+  const { user, me } = useAuth();
+  const meId = me?.user?.id || user?.id || user?.sub || null;
   const [conversations, setConversations] = useState([]);
   const [selected, setSelected] = useState(null);
   const [messages, setMessages] = useState([]);
@@ -95,6 +99,9 @@ export default function ConnectchatConversas({ embedded = false, selectedConvers
   const [unlinkingCustomer, setUnlinkingCustomer] = useState(false);
   const [confirmUnlinkCustomer, setConfirmUnlinkCustomer] = useState(false);
   const [customerActivity, setCustomerActivity] = useState(null);
+  const [acting, setActing] = useState(false);
+  const [transferOpen, setTransferOpen] = useState(false);
+  const [confirmCloseAtt, setConfirmCloseAtt] = useState(false);
   const selectedRef = useRef(null);
   const messagesRef = useRef([]);
   const typingTimerRef = useRef(null);
@@ -229,6 +236,24 @@ export default function ConnectchatConversas({ embedded = false, selectedConvers
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [embedded, selectedConversationId, conversations]);
 
+  // Ações de atendimento (assumir/liberar/transferir/encerrar/reabrir). Cada endpoint
+  // devolve o novo estado; atualizamos a conversa aberta e recarregamos a lista.
+  async function runAttendance(action, okMsg) {
+    const current = selectedRef.current;
+    if (!current) return;
+    setActing(true);
+    try {
+      const state = await action(current.id);
+      setSelected((s) => (s && s.id === current.id ? { ...s, attendance: state } : s));
+      toast.success(okMsg);
+      await loadConversations(true);
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setActing(false);
+    }
+  }
+
   async function resetNete() {
     if (!selected || resettingNete) return;
     if (!window.confirm('Limpar esta conversa no IA Studio e reiniciar a Nete? A conversa aparecerá vazia aqui e a próxima mensagem iniciará uma nova interação. O histórico original do ConnectChat não será alterado.')) return;
@@ -351,6 +376,24 @@ export default function ConnectchatConversas({ embedded = false, selectedConvers
                 </div>
               </div>
               <div className="flex flex-wrap items-center justify-end gap-2">
+                {(() => {
+                  const att = selected.attendance || {};
+                  const closedAtt = att.attendance_status === 'CLOSED';
+                  const mineAtt = att.current_handler_type === 'USER' && att.current_handler_id === meId;
+                  const otherHuman = att.current_handler_type === 'USER' && !mineAtt;
+                  return (
+                    <>
+                      <Badge tone={closedAtt ? 'neutral' : (mineAtt ? 'success' : 'info')}>
+                        {closedAtt ? 'Encerrada' : (mineAtt ? 'Em andamento' : (otherHuman ? 'Com outro atendente' : 'Aguardando'))}
+                      </Badge>
+                      {canWriteChat && !closedAtt && !mineAtt && <Button variant="secondary" size="sm" disabled={acting} onClick={() => runAttendance(claimConnectchat, 'Conversa assumida.')}>Assumir</Button>}
+                      {canWriteChat && !closedAtt && mineAtt && <Button variant="secondary" size="sm" disabled={acting} onClick={() => runAttendance(releaseConnectchat, 'Conversa devolvida para o grupo.')}>Liberar</Button>}
+                      {canWriteChat && !closedAtt && <Button variant="secondary" size="sm" disabled={acting} onClick={() => setTransferOpen(true)}>Transferir</Button>}
+                      {canWriteChat && !closedAtt && <Button variant="secondary" size="sm" disabled={acting} onClick={() => setConfirmCloseAtt(true)}>Encerrar</Button>}
+                      {canWriteChat && closedAtt && <Button variant="secondary" size="sm" disabled={acting} onClick={() => runAttendance(reopenConnectchatAttendance, 'Conversa reaberta.')}>Reabrir</Button>}
+                    </>
+                  );
+                })()}
                 {selected.businessContact?.status === 'CUSTOMER' && canLinkCustomer ? (
                   <Button
                     variant="secondary"
@@ -413,6 +456,21 @@ export default function ConnectchatConversas({ embedded = false, selectedConvers
         confirmLabel="Desvincular"
         onClose={() => { if (!unlinkingCustomer) setConfirmUnlinkCustomer(false); }}
         onConfirm={unlinkCustomer}
+      />
+      <ConfirmDialog
+        open={confirmCloseAtt}
+        loading={acting}
+        title="Encerrar atendimento"
+        message="Encerra o atendimento desta conversa. Ela sai das listas ativas; se o cliente escrever de novo, você pode reabrir."
+        confirmLabel="Encerrar"
+        onClose={() => { if (!acting) setConfirmCloseAtt(false); }}
+        onConfirm={async () => { await runAttendance(closeConnectchatAttendance, 'Atendimento encerrado.'); setConfirmCloseAtt(false); }}
+      />
+      <TransferModal
+        open={transferOpen}
+        onClose={() => setTransferOpen(false)}
+        onDone={async () => { setTransferOpen(false); await loadConversations(true); }}
+        onTransfer={(target) => transferConnectchat(selectedRef.current.id, { type: target.type, id: target.id })}
       />
     </div>
   );

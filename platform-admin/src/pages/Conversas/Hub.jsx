@@ -1,6 +1,7 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { Avatar, Badge, EmptyState, Spinner } from '@ui';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Avatar, Badge, EmptyState, Spinner, Tabs } from '@ui';
 import { usePermissions } from '../../hooks/usePermissions';
+import { useAuth } from '../../context/AuthContext';
 import { listChats } from '../../services/whatsapp';
 import { formatPhone, contactInitials } from '../WhatsApp/whatsapp.constants';
 import { listConnectchatConversations } from '../../services/connectchat';
@@ -39,13 +40,26 @@ function timeLabel(ms) {
     : d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
 }
 
+// Filtros gerais da lista unificada (valem para os dois canais, pelo estado de
+// atendimento que o backend anexa a cada conversa). "IA" = conduzida pela IA
+// (handler BOT no WhatsApp; no ConnectChat, conversa aberta sem atendente humano).
+const FILTERS = [
+  { id: 'todas', label: 'Todas' },
+  { id: 'minhas', label: 'Minhas' },
+  { id: 'aguardando', label: 'Aguardando' },
+  { id: 'ia', label: 'IA' },
+];
+
 export default function ConversasHub() {
   const { can } = usePermissions();
+  const { user, me } = useAuth();
+  const meId = me?.user?.id || user?.id || user?.sub || null;
   const canWhatsapp = WHATSAPP_VIEW_PERMS.some((p) => can(p));
   const canConnectchat = can('comm.connectchat.read');
 
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [filter, setFilter] = useState('todas');
   const [sel, setSel] = useState(null); // { channel, id }
 
   const load = useCallback(async (silent = false) => {
@@ -64,6 +78,9 @@ export default function ConversasHub() {
       preview: c.last_message || '',
       time: timeOf(c.last_message_at),
       unread: c.unread_count || 0,
+      status: c.attendance_status || 'OPEN',
+      handlerType: c.current_handler_type ?? null,
+      handlerId: c.current_handler_id ?? null,
     }));
     const ccItems = ccRows.map((c) => ({
       channel: 'connectchat',
@@ -73,6 +90,9 @@ export default function ConversasHub() {
       preview: c.status === 'OPEN' ? 'Conversa aberta' : 'Conversa encerrada',
       time: timeOf(c.lastMessageAt ?? c.updatedAt ?? c.lastActivityAt),
       unread: 0,
+      status: c.attendance?.attendance_status ?? 'OPEN',
+      handlerType: c.attendance?.current_handler_type ?? null,
+      handlerId: c.attendance?.current_handler_id ?? null,
     }));
     setItems([...waItems, ...ccItems].sort((a, b) => b.time - a.time));
     if (!silent) setLoading(false);
@@ -87,6 +107,13 @@ export default function ConversasHub() {
   const selectedWa = sel?.channel === 'whatsapp' ? sel.id : null;
   const selectedCc = sel?.channel === 'connectchat' ? sel.id : null;
 
+  const filteredItems = useMemo(() => items.filter((it) => {
+    if (filter === 'minhas') return it.handlerType === 'USER' && it.handlerId === meId;
+    if (filter === 'aguardando') return it.status !== 'CLOSED' && it.handlerType == null;
+    if (filter === 'ia') return it.handlerType === 'BOT' || (it.channel === 'connectchat' && it.handlerType == null && it.status !== 'CLOSED');
+    return true; // todas
+  }), [items, filter, meId]);
+
   return (
     <div className="flex overflow-hidden ap-glass-field" style={{ flex: 1, minHeight: 0 }}>
       {/* Lista unificada (os dois canais, com selo). No celular dá lugar ao detalhe. */}
@@ -97,6 +124,9 @@ export default function ConversasHub() {
         <div style={{ padding: 'var(--su-space-4)', borderBottom: '1px solid var(--su-border-default)' }}>
           <h1 style={{ margin: 0, fontSize: 16, color: 'var(--su-text-primary)' }}>Conversas</h1>
           <p style={{ margin: '4px 0 0', fontSize: 12, color: 'var(--su-text-muted)' }}>Todos os canais</p>
+        </div>
+        <div style={{ padding: '8px var(--su-space-3) 0' }}>
+          <Tabs variant="pills" items={FILTERS} value={filter} onChange={setFilter} />
         </div>
         <div className="flex-1 min-h-0 overflow-y-auto">
           {loading && items.length === 0 && (
@@ -109,7 +139,10 @@ export default function ConversasHub() {
               description="As conversas de WhatsApp e ConnectChat aparecem aqui."
             />
           )}
-          {items.map((it) => {
+          {!loading && items.length > 0 && filteredItems.length === 0 && (
+            <EmptyState icon="message" title="Nada neste filtro" description="Nenhuma conversa se encaixa no filtro selecionado." />
+          )}
+          {filteredItems.map((it) => {
             const active = sel?.channel === it.channel && sel?.id === it.id;
             return (
               <button

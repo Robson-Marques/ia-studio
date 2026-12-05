@@ -14,7 +14,10 @@ const TARGET_TABS = [
 
 const LABEL = { user: 'Quem vai atender', queue: 'Para qual fila', team: 'Para qual equipe' };
 
-export default function TransferModal({ open, chat, onClose, onDone }) {
+// `onTransfer(target)` opcional: quando passado (ex.: ConnectChat), é ele que executa
+// a transferência, em vez do `transferChat` do WhatsApp. As listas (pessoas/filas/
+// equipes) são gerais (atendimento), então servem os dois canais.
+export default function TransferModal({ open, chat, onClose, onDone, onTransfer }) {
   const toast = useToast();
   const [tab, setTab] = useState('user');
   const [users, setUsers] = useState([]);
@@ -39,7 +42,9 @@ export default function TransferModal({ open, chat, onClose, onDone }) {
     if (!targetId) { toast.error('Escolha para quem vai a conversa.'); return; }
     setSaving(true);
     try {
-      await transferChat(chat.id, { type: tab, id: targetId, reason: reason || undefined });
+      const target = { type: tab, id: targetId, reason: reason || undefined };
+      if (onTransfer) await onTransfer(target);
+      else await transferChat(chat.id, target);
       toast.success('Conversa transferida.');
       onDone();
     } catch (err) {

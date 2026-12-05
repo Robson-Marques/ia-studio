@@ -5,6 +5,7 @@ import { ConnectchatConversation, ConnectchatMention, ConnectchatMessage } from 
 import { ConnectionsRepository } from '../../integration/connections/connections.repository';
 import { ConnectionsService } from '../../integration/connections/connections.service';
 import { PrismaService } from '../../../shared/prisma/prisma.service';
+import { ConnectchatAttendanceService } from './connectchat-attendance.service';
 
 @Injectable()
 export class ConnectchatInboxService {
@@ -12,6 +13,7 @@ export class ConnectchatInboxService {
     private readonly connectionsRepository: ConnectionsRepository,
     private readonly connections: ConnectionsService,
     private readonly prisma: PrismaService,
+    private readonly attendance: ConnectchatAttendanceService,
   ) {}
 
   private async connectionId(): Promise<string> {
@@ -73,7 +75,21 @@ export class ConnectchatInboxService {
 
   async listConversations() {
     const conversations = await this.execute('listConversations') as ConnectchatConversation[];
-    return Promise.all(conversations.map((conversation) => this.presentConversation(conversation)));
+    const presented = await Promise.all(conversations.map((conversation) => this.presentConversation(conversation)));
+    // Anexa o estado de atendimento (status/equipe/fila/atendente) de cada conversa,
+    // lido da nossa tabela. Sem linha → padrão (aberta, conduzida pela IA). É o que
+    // o inbox unificado usa para filtrar (Minhas/Aguardando/IA/Todas) e agir.
+    const states = await this.attendance.statesByConversationIds(presented.map((c) => c.id));
+    return presented.map((conversation) => ({
+      ...conversation,
+      attendance: states.get(conversation.id) ?? {
+        attendance_status: 'OPEN',
+        team_id: null,
+        queue_id: null,
+        current_handler_type: null,
+        current_handler_id: null,
+      },
+    }));
   }
 
   private async presentConversation(conversation: ConnectchatConversation) {
