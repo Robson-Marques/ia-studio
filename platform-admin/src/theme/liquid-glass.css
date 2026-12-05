@@ -113,16 +113,13 @@ html.dark body, body { background-color: #232627; }
 .su-appshell > * { position: relative; z-index: 1; }
 .su-appshell__content { background: transparent !important; }
 
-/* Sidebar e topbar: vidro fosco no tom do perfil (#232627). As superfícies de
-   conteúdo (cards, modais) usam o LiquiGlass real por cima deste campo. */
+/* Sidebar e topbar: FUNDO OPACO (sem backdrop-filter). Estes dois estão sempre
+   em cima e o que passa por trás não aparece — fazer blur aqui é só custo de GPU.
+   Cortar o backdrop-filter destes dois (que são onipresentes) já dá uma economia
+   bruta de recomposição em toda interação do app. O z-index continua elevando o
+   chrome para que popovers que descem dele apareçam por cima do conteúdo. */
 .su-sidebar, .su-topbar {
   background: var(--su-surface-overlay) !important;
-  -webkit-backdrop-filter: blur(18px) saturate(1.4);
-  backdrop-filter: blur(18px) saturate(1.4);
-  /* O backdrop-filter cria um stacking context. Sem posição/z-index própria, os
-     popovers que descem do topbar (menu do usuário, notificações) ficavam PRESOS
-     abaixo dos cards do conteúdo. Elevando o chrome acima do conteúdo, o que
-     desce dele passa a renderizar por cima. */
   position: relative;
   z-index: 20;
 }

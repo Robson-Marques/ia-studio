@@ -121,3 +121,15 @@ financeiro (2ª via/desbloqueio), múltiplos logins, offline/online, reinício d
 2. `GET /api/{session}/contacts/{address}` — mesmo endpoint usado para buscar o nome. Se o payload trouxer `number` ou `id.user` com 10-15 dígitos, pega esse.
 
 Se nenhuma das duas resolver, devolve `null` e a Chamada decide o que fazer (o inbound atual grava o LID normalizado em `phone`; uma refatoração futura vai gravar `phone = null` + guardar o LID em campo próprio, para o front parar de ter que distinguir LID de telefone). Não é fallback: cada uma é uma consulta REAL, diferente, à WAHA.
+
+## Resolução de LID → telefone real: endpoints oficiais + varredura retroativa
+
+**O webhook da WAHA NÃO entrega o telefone real** quando o remetente é `@lid` (`how-to/receive-messages`). O payload só traz o LID; não existe campo escondido com o número. A ÚNICA forma documentada de resolver `@lid` → `@c.us` é consultar a API de **Lids/Contacts** (`how-to/contacts`):
+
+- `GET /api/{session}/lids/{lid}` — mapeamento direto, devolve `{lid, pn}` (pn pode ser null)
+- `GET /api/{session}/lids?limit=&offset=` — **lista TODOS os mapeamentos** em lote, paginado
+- `GET /api/contacts?contactId=&session=` — contato completo com `number` (NOTA: `session` vai como QUERY, não no path — foi esse detalhe errado no `getWahaContactName` antigo que fazia a segunda tentativa de resolução cair em 404 e nunca pegar nome/telefone)
+
+**Dependência crítica — Store do NOWEB:** no engine NOWEB a WAHA só responde os endpoints de Lids/Contacts quando `config.noweb.store.enabled = true` na sessão. Com Store desligado, nenhuma resolução acontece. `isWahaStoreEnabled(session)` detecta isso.
+
+**Varredura retroativa (`WhatsappDataNormalizerService.resolveLidPhones`):** no boot da API, para cada connection WAHA, verifica se o Store está ON (se não, loga aviso explícito e pula), chama `listWahaLidMappings` para puxar o mapa inteiro de uma vez, monta índice por dígitos do LID, e para cada chat da connection cujo `phone` atual bate com algum LID do mapa, roda `UPDATE comm_whatsapp_chats SET phone = <pn real>`. Dado real da WAHA entra no banco. Zero camuflagem: se a WAHA não devolveu `pn` pro LID, o chat fica como está.

@@ -35,7 +35,9 @@ function ToastViewport({ items, onClose }) {
               display: 'flex', alignItems: 'flex-start', gap: 10,
               padding: '12px 14px', borderRadius: 14,
               background: 'var(--su-surface-overlay)',
-              WebkitBackdropFilter: 'blur(14px) saturate(1.5)', backdropFilter: 'blur(14px) saturate(1.5)',
+              /* sem backdrop-filter: toasts aparecem e somem; cada entrada estava
+                 pagando o custo do blur sobre a imagem de fundo pra um elemento
+                 pequeno e passageiro. Fundo opaco dá a mesma leitura. */
               border: '1px solid var(--su-border-default)',
               boxShadow: 'var(--su-elevation-overlay)',
               color: 'var(--su-text-primary)', fontSize: 13.5, lineHeight: 1.45,

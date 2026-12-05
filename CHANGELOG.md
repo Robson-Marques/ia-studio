@@ -1,4 +1,24 @@
 # Changelog
+## [v0.13.6] - 2026-12-05 — WhatsApp: resolução retroativa de LID → telefone real (dado da WAHA entra no banco); endpoint de contatos corrigido; blurs cortados
+
+### fixed
+- `getWahaContactName` chamava `/api/{session}/contacts/{chatId}` (session no PATH) — endpoint que NÃO é o documentado pela WAHA. O correto, segundo `how-to/contacts`, é `GET /api/contacts?contactId=&session=` (session na QUERY). Por isso dava 404 e nunca pegava nome. Corrigido.
+- Segunda tentativa do `getWahaPhoneByLid` (introduzida na v0.13.4) usava o mesmo path errado — nunca ajudou. Agora usa o endpoint certo e lê `number` do payload.
+
+### added
+- Nova função `listWahaLidMappings(refs)` em `waha.client.ts`: paginação em lote de `GET /api/{session}/lids` (endpoint oficial) devolvendo todos os mapeamentos LID→telefone de uma sessão de uma vez.
+- Nova função `isWahaStoreEnabled(session)`: detecta se o Store do NOWEB está habilitado (`config.noweb.store.enabled=true`). Sem Store, a WAHA não responde Lids/Contacts e o telefone real dos LIDs é inatingível pela API.
+- `WhatsappDataNormalizerService.resolveLidPhones` — varredura RETROATIVA no boot: para cada connection, verifica Store (se desligado, loga aviso explícito pedindo para habilitar), puxa o mapa inteiro LID→pn pela WAHA e roda UPDATEs no banco atualizando `phone` dos chats que ainda estão com LID para o telefone real. Dado da WAHA entra no banco — nada de camuflagem. Idempotente.
+
+### performance
+- Cortados os blurs de `backdrop-filter` que empilhavam 10+ camadas e causavam a sensação de "tela aparecendo devagarzinho": sidebar/topbar sem blur (ficam opacos, o que passa atrás não aparece mesmo); modal backdrop sem blur (opacidade aumentada compensa); modal panel, toast, form inputs, botões, menu de usuário — todos sem backdrop-filter ou com blur bem menor. `ap-glass-soft` baixou de blur(10) → blur(4); `--ap-glass-blur` baixou de 14 → 6. Removido também o `::after` com `mix-blend-mode: screen` dos `ap-glass` (forçava camada extra por elemento). Efeito visual de vidro mantido onde importa; custo de GPU cai muito.
+
+### changed
+- Front voltou ao `contact_name || formatPhone(phone) || 'não identificado'`. Quando a WAHA ainda não resolveu o LID, o chat mostra "não identificado" em vez de "+<id>" mentindo que é telefone. Quando o `resolveLidPhones` conseguir pegar o telefone real, o chat passa a mostrar o telefone — como o Luismar.
+
+### notes
+- Backend typecheck limpo; front com build verde. Glossário atualizado (`docs/glossario-nete.md` → "Resolução de LID → telefone real: endpoints oficiais + varredura retroativa"). Se o log da subida reclamar que o Store do NOWEB está desligado, é preciso habilitar na sessão WAHA antes de ter telefone real para os LIDs.
+
 ## [v0.13.5] - 2026-12-05 — Conversas: conserta regressão da v0.13.4 que estourava `formatPhone is not defined` no hub
 
 ### fixed

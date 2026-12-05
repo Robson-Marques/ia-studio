@@ -60,7 +60,8 @@
   background: var(--su-surface-subtle); color: var(--su-text-primary);
   border: 1px solid var(--su-border-default);
   font-family: inherit; font-size: 14px; line-height: 1.5; outline: none;
-  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  /* sem backdrop-filter: cada textarea compondo backdrop custa muito e o fundo
+     subtle já dá a leitura; o vidro fica nas superfícies grandes só. */
 }
 .su-textarea::placeholder { color: var(--su-text-muted); opacity: 1; }
 .su-textarea:focus { border-color: var(--su-action); }

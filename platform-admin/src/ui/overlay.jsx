@@ -15,14 +15,17 @@ function useEsc(open, onClose) {
   }, [open, onClose]);
 }
 
+// Backdrop e painel SEM backdrop-filter pesado. O backdrop ganhou opacidade
+// maior pra compensar a falta do blur (continua escurecendo o fundo), e o painel
+// usa fundo opaco — ele é a camada mais importante do modal e o "aparecendo
+// devagarzinho" vinha principalmente do blur(18) animado em cima da imagem de
+// fundo. Agora a entrada é instantânea.
 const backdrop = {
-  position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(3,5,10,.6)',
-  WebkitBackdropFilter: 'blur(4px)', backdropFilter: 'blur(4px)',
+  position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(3,5,10,.72)',
   display: 'flex', padding: 16,
 };
 const panel = {
   background: 'var(--su-surface-overlay)',
-  WebkitBackdropFilter: 'blur(18px) saturate(1.5)', backdropFilter: 'blur(18px) saturate(1.5)',
   border: '1px solid var(--su-border-default)', borderRadius: 18,
   boxShadow: 'var(--su-elevation-modal)', color: 'var(--su-text-primary)',
   display: 'flex', flexDirection: 'column', minHeight: 0,

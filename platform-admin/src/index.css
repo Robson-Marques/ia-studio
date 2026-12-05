@@ -245,7 +245,11 @@ html.dark {
 ───────────────────────────────────────────────────────────────── */
 :root {
   --ap-glass-radius:     20px;
-  --ap-glass-blur:       14px;
+  /* Blur do vidro: reduzido de 14 para 6 — na prática o efeito visual é quase
+     idêntico e o custo de GPU cai drasticamente (blur é operação O(raio²)).
+     Era a principal causa da sensação de "tela aparecendo devagarzinho" em modais
+     e cabeçalhos. */
+  --ap-glass-blur:       6px;
   --ap-glass-tint:       rgba(255, 255, 255, 0.55);
   --ap-glass-rail:       rgba(255, 255, 255, 0.6);
   --ap-glass-rim:        rgba(255, 255, 255, 0.75);
@@ -276,22 +280,18 @@ html.dark {
     border-radius: var(--ap-glass-radius);
     box-shadow: inset 0 1px 0 var(--ap-glass-rim), var(--ap-glass-shadow);
   }
-  /* Reflexo diagonal do vidro — sutil, não interativo. */
-  .ap-glass::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    pointer-events: none;
-    background: linear-gradient(135deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0) 34%);
-    mix-blend-mode: screen;
-  }
+  /* O antigo reflexo diagonal (::after com mix-blend-mode: screen) foi removido:
+     mix-blend-mode força uma camada de composição por elemento e, em listas
+     densas de balões/cards, somava muito custo pro visual que entregava. O
+     contorno (border + box-shadow inset) e o blur já dão a leitura de vidro. */
 
-  /* Variante mais calma e legível — para áreas densas (rail de conversas). */
+  /* Variante mais calma e legível — para áreas densas (rail de conversas).
+     Blur reduzido de 10 para 4: áreas densas repintam a cada hover/foco e o
+     custo somado ficava alto. */
   .ap-glass-soft {
     background: var(--ap-glass-rail);
-    -webkit-backdrop-filter: blur(10px) saturate(1.25);
-    backdrop-filter: blur(10px) saturate(1.25);
+    -webkit-backdrop-filter: blur(4px) saturate(1.1);
+    backdrop-filter: blur(4px) saturate(1.1);
     border: 1px solid var(--ap-glass-hairline);
   }
 

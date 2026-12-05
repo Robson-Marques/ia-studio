@@ -24,7 +24,7 @@ function btnVariant(variant) {
       return { color: 'var(--su-text-primary)', background: 'transparent', border: '1px solid transparent' };
     case 'secondary':
     default:
-      return { color: 'var(--su-text-primary)', background: 'var(--su-surface-raised)', border: '1px solid var(--su-border-default)', WebkitBackdropFilter: 'blur(10px)', backdropFilter: 'blur(10px)' };
+      return { color: 'var(--su-text-primary)', background: 'var(--su-surface-raised)', border: '1px solid var(--su-border-default)' };
   }
 }
 export function Button({ variant = 'secondary', size = 'md', loading = false, block = false, icon, iconRight, disabled, children, style, type = 'button', ...rest }) {

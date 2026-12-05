@@ -66,16 +66,13 @@ export function formatPhone(phone) {
   return null; // não é telefone — devolver null para EXPOR o defeito a montante.
 }
 
-// Para exibição: SEMPRE mostra o conteúdo do campo `phone`. Se cabe num telefone
-// (BR ou E.164 10-13), formata; se não cabe (LID da WAHA, código interno), mostra
-// o valor cru com `+` na frente — porque esconder o número não ajuda o operador
-// a retornar o contato de outro jeito. Sem rótulo "ID" e sem camuflagem: o que
-// está no campo é o que aparece.
+// Para exibição: o telefone formatado quando é telefone de verdade; string vazia
+// quando não é (LID da WAHA, código interno). Mostrar o LID cru como "+dígitos"
+// é mentira — o operador não consegue ligar nem retornar por outro canal com um
+// LID, então o honesto é tratar como ausente. Quem chama decide o rótulo visível
+// ("não identificado", etc).
 export function formatPhoneOrId(phone) {
-  const f = formatPhone(phone);
-  if (f) return f;
-  const d = String(phone || '').replace(/\D/g, '');
-  return d ? `+${d}` : '';
+  return formatPhone(phone) || '';
 }
 
 export function contactInitials(name, phone) {

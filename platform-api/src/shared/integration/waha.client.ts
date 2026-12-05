@@ -187,10 +187,16 @@ export function wahaChatIdFromMessageId(messageId: string): string | null {
   return match ? normalizeWahaChatId(match[1]) : null;
 }
 
+// Resolve um @lid em telefone real (@c.us). Endpoints oficiais da WAHA (doc
+// how-to/contacts): primeiro o dedicado `/api/{session}/lids/{lid}` que mapeia
+// LID→pn direto; se falhar, tenta `/api/contacts?contactId=&session=` que é o
+// endpoint oficial de "obter contato" (NOTA: `session` vai como QUERY, não como
+// path — a versão antiga usava `/api/{session}/contacts/{chatId}`, que não é a
+// forma documentada e por isso dava 404 e nunca resolvia).
 export async function getWahaPhoneByLid(refs: WahaRefs, lid: string): Promise<string | null> {
   const address = normalizeWahaChatId(lid);
   if (!address.endsWith('@lid')) return address.replace(/\D/g, '') || null;
-  // 1) resolução direta via /lids/{address} (endpoint dedicado do WAHA).
+  // 1) /lids/{address} dedicado.
   try {
     const result = await request<{ pn?: unknown }>(
       refs,
@@ -201,21 +207,14 @@ export async function getWahaPhoneByLid(refs: WahaRefs, lid: string): Promise<st
   } catch (error) {
     if (!(error instanceof WahaApiError) || error.status !== 404) throw error;
   }
-  // 2) segunda tentativa via /contacts/{address}: o payload da WAHA traz o número
-  //    do contato nos campos `number` ou `id.user`, mesmo quando o /lids/ não
-  //    casou. É uma consulta diferente, não camuflagem — se o endpoint devolver
-  //    o telefone, a gente grava o telefone real; se não devolver, segue null.
+  // 2) /api/contacts?contactId=&session= — o payload do contato traz `number`.
   try {
     const contact = await request<{ number?: unknown; id?: unknown }>(
       refs,
-      `/api/${encodeURIComponent(refs.session)}/contacts/${encodeURIComponent(address)}`,
+      `/api/contacts?contactId=${encodeURIComponent(address)}&session=${encodeURIComponent(refs.session)}`,
     );
     const direct = typeof contact?.number === 'string' ? contact.number.replace(/\D/g, '') : '';
     if (direct && direct.length >= 10 && direct.length <= 15) return direct;
-    const idUser = contact?.id && typeof contact.id === 'object'
-      ? String((contact.id as Record<string, unknown>)['user'] ?? '').replace(/\D/g, '')
-      : '';
-    if (idUser && idUser.length >= 10 && idUser.length <= 15) return idUser;
   } catch (error) {
     if (!(error instanceof WahaApiError) || error.status !== 404) throw error;
   }
@@ -223,10 +222,11 @@ export async function getWahaPhoneByLid(refs: WahaRefs, lid: string): Promise<st
 }
 
 export async function getWahaContactName(refs: WahaRefs, chatId: string): Promise<string | null> {
+  const contactId = normalizeWahaChatId(chatId);
   try {
     const contact = await request<{ name?: unknown; pushname?: unknown; shortName?: unknown }>(
       refs,
-      `/api/${encodeURIComponent(refs.session)}/contacts/${encodeURIComponent(normalizeWahaChatId(chatId))}`,
+      `/api/contacts?contactId=${encodeURIComponent(contactId)}&session=${encodeURIComponent(refs.session)}`,
     );
     for (const value of [contact?.name, contact?.pushname, contact?.shortName]) {
       if (typeof value === 'string' && value.trim()) return value.trim().slice(0, 255);
@@ -236,6 +236,46 @@ export async function getWahaContactName(refs: WahaRefs, chatId: string): Promis
     if (error instanceof WahaApiError && error.status === 404) return null;
     throw error;
   }
+}
+
+// Lista TODOS os mapeamentos LID→pn da sessão, em lote, paginado. Documentado
+// em how-to/contacts: `GET /api/{session}/lids?limit=&offset=`. Muito mais eficiente
+// que uma chamada por chat quando a gente precisa curar o histórico. Devolve os
+// mapeamentos onde `pn` foi resolvido pela WAHA.
+export async function listWahaLidMappings(refs: WahaRefs): Promise<Array<{ lid: string; pn: string }>> {
+  const PAGE = 500;
+  const out: Array<{ lid: string; pn: string }> = [];
+  let offset = 0;
+  // guarda contra loop infinito em caso de a WAHA responder sempre a mesma página
+  for (let safety = 0; safety < 1000; safety++) {
+    const page = await request<Array<{ lid?: unknown; pn?: unknown }>>(
+      refs,
+      `/api/${encodeURIComponent(refs.session)}/lids?limit=${PAGE}&offset=${offset}`,
+    );
+    if (!Array.isArray(page) || page.length === 0) break;
+    for (const row of page) {
+      const lid = typeof row?.lid === 'string' ? normalizeWahaChatId(row.lid) : '';
+      const pn = typeof row?.pn === 'string' ? normalizeWahaChatId(row.pn) : '';
+      if (lid.endsWith('@lid') && pn.endsWith('@c.us')) {
+        out.push({ lid, pn });
+      }
+    }
+    if (page.length < PAGE) break;
+    offset += PAGE;
+  }
+  return out;
+}
+
+// Diz se o Store do NOWEB está habilitado numa sessão. Sem Store, os endpoints
+// de Lids e de Contacts não funcionam — a resolução LID→telefone é inatingível.
+// Documentado em engines/noweb/.
+export function isWahaStoreEnabled(session: WahaSession | null): boolean {
+  if (!session) return false;
+  const config = (session as unknown as Record<string, unknown>).config;
+  const noweb = config && typeof config === 'object' ? (config as Record<string, unknown>).noweb : null;
+  const store = noweb && typeof noweb === 'object' ? (noweb as Record<string, unknown>).store : null;
+  const enabled = store && typeof store === 'object' ? (store as Record<string, unknown>).enabled : null;
+  return enabled === true;
 }
 
 function responseMessageId(response: Record<string, unknown>): string | null {

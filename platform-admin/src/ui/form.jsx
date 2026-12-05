@@ -9,7 +9,8 @@ const fieldBase = {
   width: '100%', height: 40, padding: '0 12px', borderRadius: 10,
   background: 'var(--su-surface-subtle)', color: 'var(--su-text-primary)',
   border: '1px solid var(--su-border-default)', fontSize: 14, outline: 'none',
-  WebkitBackdropFilter: 'blur(8px)', backdropFilter: 'blur(8px)',
+  /* sem backdrop-filter: cada Input numa tela com N campos pagava o custo
+     do blur e o efeito visual é imperceptível no tamanho de um input. */
 };
 
 /* ---------- Field (rótulo + controle + dica/erro) ---------- */
