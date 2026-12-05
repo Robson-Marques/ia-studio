@@ -1,4 +1,15 @@
 # Changelog
+## [v0.13.3] - 2026-12-05 — WhatsApp: varredura de dados apaga "Newnet Telecom" do banco (correção da raiz, não fallback em leitura)
+
+### changed
+- **Revertida** a cura em leitura introduzida na v0.13.2 (parte back) — era fallback puro: mascarava o banco em vez de consertar. A listagem volta a mostrar o banco cru.
+
+### added
+- Novo `WhatsappDataNormalizerService`: roda no `onModuleInit` da API (via `setImmediate`, sem bloquear o boot). Para cada connection, apaga no banco todas as ocorrências onde `contact_name` é LITERALMENTE igual ao `display_name` do business (`UPDATE comm_whatsapp_chats SET contact_name = NULL WHERE connection_id = ? AND lower(trim(contact_name)) = lower(trim(?))`). Idempotente (zero linhas quando já está limpo) e só toca no que foi defeito claro. Depois dessa varredura, o histórico "Newnet Telecom" como nome de cliente desaparece do banco — não da tela.
+
+### notes
+- Backend typecheck limpo. A varredura logs quantos chats foram corrigidos na primeira subida; nas próximas, silêncio (idempotência). Glossário atualizado — "Correção de dados, não fallback em leitura" vira regra documentada.
+
 ## [v0.13.2] - 2026-12-05 — Conversas: nunca mais "ID xxx" na tela; histórico "Newnet Telecom" curado em leitura
 
 ### changed

@@ -102,3 +102,9 @@ financeiro (2ª via/desbloqueio), múltiplos logins, offline/online, reinício d
 **Regra do front:** o cabeçalho e a lista mostram, nesta ordem, `contact_name` → telefone formatado → `"não identificado"`. **Nunca** `"ID <valor>"` ou `"+<id>"`. Código técnico (LID da WAHA) não aparece ao operador.
 
 **Regra do back (defesa em leitura, `WhatsappInboxService.listChats`):** se `contact_name` do chat for literalmente igual ao `display_name` do business da connection (case-insensitive), o back devolve `contact_name = null` na view. Cura o histórico antigo (chats gravados com "Newnet Telecom" como nome do cliente antes da v0.13.1 corrigir a gravação). A linha no banco segue como está; a correção é só visual, na hora de listar.
+
+## Correção de dados, não fallback em leitura
+
+**Regra da casa:** quando um bug sujou o banco, a correção é **apagar a sujeira no banco**, não camuflar na hora de ler. Fallback de leitura esconde o defeito: no dia em que a varredura falha ou o cliente abre o banco direto, o defeito continua lá. Pior: a cada bug novo, a camada de leitura cresce com desvios que ninguém sabe dizer se ainda valem.
+
+**No caso "Newnet Telecom" como nome de cliente** (gravado pelo sync antigo, antes da v0.13.1 fechar a gravação): a varredura é o `WhatsappDataNormalizerService` — roda no `onModuleInit` da API (via `setImmediate`, não bloqueia o boot), lê as connections, e para cada uma executa `UPDATE comm_whatsapp_chats SET contact_name = NULL WHERE connection_id = ? AND lower(trim(contact_name)) = lower(trim(?))`. É idempotente (rodar de novo com o banco já limpo apaga zero linhas) e só toca no que foi defeito claro. A listagem volta a mostrar o banco cru, sem desvio.

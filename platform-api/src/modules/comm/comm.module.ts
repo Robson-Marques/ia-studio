@@ -14,6 +14,7 @@ import { WhatsappTemplatesService } from './whatsapp/whatsapp-templates.service'
 import { NivooSyncService } from './whatsapp/nivoo-sync.service';
 import { WhatsappWahaWebhookController } from './whatsapp/whatsapp-waha-webhook.controller';
 import { WhatsappWahaInboundService } from './whatsapp/whatsapp-waha-inbound.service';
+import { WhatsappDataNormalizerService } from './whatsapp/whatsapp-data-normalizer.service';
 import { WhatsappWahaPairingService } from './whatsapp/whatsapp-waha-pairing.service';
 import { WhatsappInboxController } from './whatsapp/whatsapp-inbox.controller';
 import { WhatsappTemplatesController } from './whatsapp/whatsapp-templates.controller';
@@ -58,6 +59,7 @@ import { AttendanceAdminController } from './attendance/attendance-admin.control
     WhatsappTemplatesService,
     NivooSyncService,
     WhatsappWahaInboundService,
+    WhatsappDataNormalizerService,
     WhatsappWahaPairingService,
     WhatsappAssistantRepository,
     WhatsappAssistantService,
