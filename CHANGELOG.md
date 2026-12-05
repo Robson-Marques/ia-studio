@@ -1,4 +1,14 @@
 # Changelog
+## [v0.12.96] - 2026-12-05 — Conversas: busca por nome/telefone, mídia por endereço público no ConnectChat e visão da IA
+
+### added
+- BUSCA no cabeçalho da lista unificada: filtra por nome do contato ou telefone (puxa nome, telefone formatado, cliente vinculado no WhatsApp; nome e contato no ConnectChat). Combina com os filtros (Todas/Minhas/Aguardando/IA).
+- ConnectChat: "Enviar mídia por endereço público" voltou ao composer, igual ao WhatsApp. Mesma UX, mesmo link. Diferença honesta de baixo pano: no WhatsApp quem busca a URL é a Central (Meta); no ConnectChat o NOSSO servidor baixa a URL e envia pelo mesmo caminho do anexo (novo endpoint `POST comm/connectchat/conversations/:id/media-url`). Erros do download/validação vêm como mensagem clara, nunca botão morto.
+- Visão da IA — "O que a Nete fez nesta conversa": novo botão (ícone de IA) no cabeçalho dos DOIS canais. Abre um modal read-only mostrando o caso técnico ativo (ou o último): resumo + status + próximo passo, hipóteses (possível/provável/confirmada/descartada), ações tomadas e evidência coletada. Sem expor tool-ids nem configurações. Vazio quando a Nete ainda não interagiu — não é erro. Backend: `GET /ai/conversations/{connectchat|whatsapp}/:id`, com as mesmas permissões de leitura de cada canal (sem permissão nova).
+
+### notes
+- Backend typecheck limpo; front com build verde. Nenhuma mudança destrutiva de schema. A visão da IA começa vazia nas conversas sem caso técnico ainda — vai preenchendo à medida que a Nete investiga. Pendência próxima: VINCULAR cliente manual (busca de cadastro — feature nova, vale para os dois canais).
+
 ## [v0.12.95] - 2026-12-04 — Conversas: cabeçalhos idênticos (ícones + histórico), filtros legíveis e miniatura de PDF sem erro de console
 
 ### changed

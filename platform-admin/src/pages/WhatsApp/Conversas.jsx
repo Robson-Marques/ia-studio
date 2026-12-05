@@ -9,6 +9,7 @@ import ChatList, { ChatTabs } from './ChatList';
 import ChatWindow from './ChatWindow';
 import TransferModal from './TransferModal';
 import TimelineModal from './TimelineModal';
+import AiViewModal from '../Conversas/AiViewModal';
 
 const POLL_MS = 5000; // realtime desta fase = polling 5s (sem WebSocket — ver README do módulo comm)
 
@@ -38,6 +39,7 @@ export default function Conversas({ embedded = false, selectedChatId = null }) {
 
   const [transferOpen, setTransferOpen] = useState(false);
   const [timelineOpen, setTimelineOpen] = useState(false);
+  const [aiViewOpen, setAiViewOpen] = useState(false);
 
   const selectedRef = useRef(null);
   selectedRef.current = selected;
@@ -182,6 +184,7 @@ export default function Conversas({ embedded = false, selectedChatId = null }) {
               onRefresh={refreshAll}
               onOpenTransfer={() => setTransferOpen(true)}
               onOpenTimeline={() => setTimelineOpen(true)}
+              onOpenAiView={() => setAiViewOpen(true)}
               onSent={refreshAll}
             />
           </>
@@ -206,7 +209,10 @@ export default function Conversas({ embedded = false, selectedChatId = null }) {
         />
       )}
       {selected && (
-        <TimelineModal open={timelineOpen} chat={selected} onClose={() => setTimelineOpen(false)} />
+        <>
+          <TimelineModal open={timelineOpen} chat={selected} onClose={() => setTimelineOpen(false)} />
+          <AiViewModal open={aiViewOpen} channel="whatsapp" conversationId={selected?.id} onClose={() => setAiViewOpen(false)} />
+        </>
       )}
     </div>
   );

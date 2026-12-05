@@ -39,6 +39,21 @@ export class TechnicalCaseRepository {
     });
   }
 
+  // Visão rica do caso pro operador — tudo o que a Nete juntou/decidiu em uma
+  // conversa (hipóteses, ações tomadas, evidência). Read-only, ordenada.
+  findLatestCaseWithDetails(conversationId: string) {
+    return this.prisma.aiTechnicalCase.findFirst({
+      where: { conversation_id: conversationId },
+      orderBy: { updated_at: 'desc' },
+      include: {
+        hypotheses: { orderBy: { updated_at: 'desc' } },
+        actions: { orderBy: { created_at: 'desc' }, take: 50 },
+        evidence: { orderBy: { observed_at: 'desc' }, take: 30 },
+        experiments: { orderBy: { updated_at: 'desc' }, take: 10 },
+      },
+    });
+  }
+
   createCase(data: Prisma.AiTechnicalCaseUncheckedCreateInput) {
     return this.prisma.aiTechnicalCase.create({ data });
   }

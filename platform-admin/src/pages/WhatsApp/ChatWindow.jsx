@@ -243,7 +243,7 @@ function Bubble({ chatId, message, reactions }) {
 
 export default function ChatWindow({
   chat, messages, windowInfo, templates, scope, meId,
-  onRefresh, onOpenTransfer, onOpenTimeline, onSent,
+  onRefresh, onOpenTransfer, onOpenTimeline, onOpenAiView, onSent,
 }) {
   const toast = useToast();
   const { can } = usePermissions();
@@ -421,6 +421,14 @@ export default function ChatWindow({
             >
               Desvincular cliente
             </Button>
+          )}
+          {onOpenAiView && (
+            <IconButton
+              icon="bot"
+              aria-label="Ver o que a Nete fez nesta conversa"
+              title="O que a Nete fez nesta conversa (visão da IA)"
+              onClick={onOpenAiView}
+            />
           )}
           <IconButton
             icon="history"

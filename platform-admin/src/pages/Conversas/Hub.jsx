@@ -69,6 +69,7 @@ export default function ConversasHub() {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('todas');
+  const [query, setQuery] = useState('');
   const [sel, setSel] = useState(null); // { channel, id }
 
   const load = useCallback(async (silent = false) => {
@@ -90,6 +91,7 @@ export default function ConversasHub() {
       status: c.attendance_status || 'OPEN',
       handlerType: c.current_handler_type ?? null,
       handlerId: c.current_handler_id ?? null,
+      search: `${c.contact_name || ''} ${c.phone || ''} ${formatPhone(c.phone) || ''} ${c.linked_customer_name || ''}`.toLowerCase(),
     }));
     const ccItems = ccRows.map((c) => ({
       channel: 'connectchat',
@@ -102,6 +104,7 @@ export default function ConversasHub() {
       status: c.attendance?.attendance_status ?? 'OPEN',
       handlerType: c.attendance?.current_handler_type ?? null,
       handlerId: c.attendance?.current_handler_id ?? null,
+      search: `${ccLabel(c)} ${c.businessContact?.displayName || ''} ${c.businessContact?.phone || ''}`.toLowerCase(),
     }));
     setItems([...waItems, ...ccItems].sort((a, b) => b.time - a.time));
     if (!silent) setLoading(false);
@@ -116,9 +119,10 @@ export default function ConversasHub() {
   const selectedWa = sel?.channel === 'whatsapp' ? sel.id : null;
   const selectedCc = sel?.channel === 'connectchat' ? sel.id : null;
 
+  const q = query.trim().toLowerCase();
   const filteredItems = useMemo(
-    () => items.filter((it) => matchFilter(it, filter, meId)),
-    [items, filter, meId],
+    () => items.filter((it) => matchFilter(it, filter, meId) && (!q || it.search.includes(q))),
+    [items, filter, meId, q],
   );
 
   const counts = useMemo(() => {
@@ -175,6 +179,22 @@ export default function ConversasHub() {
         className={`${sel ? 'hidden md:flex' : 'flex'} flex-col w-full md:w-80 lg:w-96 shrink-0 min-h-0 ap-glass-soft`}
         style={{ borderRight: '1px solid var(--ap-glass-hairline)' }}
       >
+        <div style={{ padding: '8px var(--su-space-3)', borderBottom: '1px solid var(--ap-glass-hairline)' }}>
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Buscar por nome ou telefone"
+            aria-label="Buscar conversas por nome ou telefone"
+            style={{
+              width: '100%', boxSizing: 'border-box', height: 36,
+              padding: '0 12px', borderRadius: 10, fontSize: 13,
+              background: 'var(--su-surface-overlay)',
+              border: '1px solid var(--su-border-default)',
+              color: 'var(--su-text-primary)', outline: 'none',
+            }}
+          />
+        </div>
         <div className="flex-1 min-h-0 overflow-y-auto">
           {loading && items.length === 0 && (
             <div className="flex justify-center py-10"><Spinner /></div>

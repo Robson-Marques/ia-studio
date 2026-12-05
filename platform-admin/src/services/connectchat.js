@@ -62,6 +62,14 @@ export async function sendConnectchatMessage(conversationId, body, clientMessage
   } catch (err) { throw new Error(extractErrorMessage(err, 'Não foi possível enviar a mensagem')); }
 }
 
+// Enviar mídia por endereço público — o servidor baixa a URL e manda pela Central.
+export async function sendConnectchatMediaUrl(conversationId, { kind, url, caption }) {
+  try {
+    const { data } = await api.post(`/comm/connectchat/conversations/${conversationId}/media-url`, { kind, url, caption: caption || undefined });
+    return data;
+  } catch (err) { throw new Error(extractErrorMessage(err, 'Não foi possível enviar a mídia por endereço público')); }
+}
+
 export async function sendConnectchatAttachment(conversationId, file, attachmentKind, clientMessageId) {
   try {
     const form = new FormData();

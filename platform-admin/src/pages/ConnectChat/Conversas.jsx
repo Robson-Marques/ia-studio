@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Avatar, Badge, Button, ConfirmDialog, EmptyState, IconButton, useToast } from '@ui';
-import { claimConnectchat, closeConnectchatAttendance, getConnectchatAttachment, getConnectchatTyping, listConnectchatConversations, listConnectchatMessages, markConnectchatDelivered, markConnectchatRead, releaseConnectchat, reopenConnectchatAttendance, resetConnectchatAiContext, sendConnectchatAttachment, sendConnectchatMessage, setConnectchatTyping, transferConnectchat, unlinkConnectchatCustomer } from '../../services/connectchat';
+import { Avatar, Badge, Button, ConfirmDialog, EmptyState, Field, IconButton, Input, Modal, Select, useToast } from '@ui';
+import { claimConnectchat, closeConnectchatAttendance, getConnectchatAttachment, getConnectchatTyping, listConnectchatConversations, listConnectchatMessages, markConnectchatDelivered, markConnectchatRead, releaseConnectchat, reopenConnectchatAttendance, resetConnectchatAiContext, sendConnectchatAttachment, sendConnectchatMediaUrl, sendConnectchatMessage, setConnectchatTyping, transferConnectchat, unlinkConnectchatCustomer } from '../../services/connectchat';
 import { usePermissions } from '../../hooks/usePermissions';
 import { useAuth } from '../../context/AuthContext';
 import AudioPlayer from '../WhatsApp/AudioPlayer';
 import TransferModal from '../WhatsApp/TransferModal';
 import TimelineModal from './TimelineModal';
+import AiViewModal from '../Conversas/AiViewModal';
 
 const POLL_MS = 5000;
 const TYPING_POLL_MS = 1500;
@@ -104,6 +105,10 @@ export default function ConnectchatConversas({ embedded = false, selectedConvers
   const [transferOpen, setTransferOpen] = useState(false);
   const [confirmCloseAtt, setConfirmCloseAtt] = useState(false);
   const [timelineOpen, setTimelineOpen] = useState(false);
+  const [aiViewOpen, setAiViewOpen] = useState(false);
+  const [mediaOpen, setMediaOpen] = useState(false);
+  const [media, setMedia] = useState({ kind: 'IMAGE', url: '', caption: '' });
+  const [sendingMedia, setSendingMedia] = useState(false);
   const selectedRef = useRef(null);
   const messagesRef = useRef([]);
   const typingTimerRef = useRef(null);
@@ -393,6 +398,7 @@ export default function ConnectchatConversas({ embedded = false, selectedConvers
                       {canWriteChat && !closedAtt && <Button variant="secondary" size="sm" icon="arrow-right" disabled={acting} title="Passar para outra pessoa, fila ou equipe" onClick={() => setTransferOpen(true)}>Transferir</Button>}
                       {canWriteChat && !closedAtt && <Button variant="secondary" size="sm" icon="check" disabled={acting} title="Encerra o atendimento. Se o cliente escrever de novo, a conversa reabre sozinha." onClick={() => setConfirmCloseAtt(true)}>Encerrar</Button>}
                       {canWriteChat && closedAtt && <Button variant="secondary" size="sm" icon="refresh" disabled={acting} title="Voltar a atender esta conversa" onClick={() => runAttendance(reopenConnectchatAttendance, 'Conversa reaberta.')}>Reabrir</Button>}
+                      <IconButton icon="bot" aria-label="Ver o que a Nete fez nesta conversa" title="O que a Nete fez nesta conversa (visão da IA)" onClick={() => setAiViewOpen(true)} />
                       <IconButton icon="history" aria-label="Ver o histórico de atendimento" title="Quem assumiu, transferiu e encerrou esta conversa" onClick={() => setTimelineOpen(true)} />
                     </>
                   );
@@ -446,6 +452,11 @@ export default function ConnectchatConversas({ embedded = false, selectedConvers
                   )}
                 </button>
               </div>
+              <div style={{ padding: '0 var(--su-space-3) var(--su-space-2)' }}>
+                <Button variant="ghost" size="sm" icon="external-link" disabled={sending || sendingAttachment} onClick={() => setMediaOpen(true)}>
+                  Enviar mídia por endereço público
+                </Button>
+              </div>
               </>
             ) : (
               <p style={{ margin: 0, padding: 'var(--su-space-3)', textAlign: 'center', color: 'var(--su-text-muted)', borderTop: '1px solid var(--su-border-default)' }}>{selected.status === 'CLOSED' ? 'Esta conversa foi encerrada no ConnectChat.' : 'Você não tem permissão para responder.'}</p>
@@ -480,6 +491,45 @@ export default function ConnectchatConversas({ embedded = false, selectedConvers
         onTransfer={(target) => transferConnectchat(selectedRef.current.id, { type: target.type, id: target.id })}
       />
       <TimelineModal open={timelineOpen} conversation={selected} onClose={() => setTimelineOpen(false)} />
+      <AiViewModal open={aiViewOpen} channel="connectchat" conversationId={selected?.id} onClose={() => setAiViewOpen(false)} />
+      <Modal
+        open={mediaOpen}
+        onClose={sendingMedia ? undefined : () => setMediaOpen(false)}
+        title="Enviar mídia por endereço público"
+        maxWidth={520}
+        footer={<>
+          <Button variant="secondary" disabled={sendingMedia} onClick={() => setMediaOpen(false)}>Cancelar</Button>
+          <Button variant="primary" loading={sendingMedia} onClick={async () => {
+            if (!media.url.trim()) { toast.error('Informe o endereço público da mídia.'); return; }
+            if (!selectedRef.current) return;
+            setSendingMedia(true);
+            try {
+              await sendConnectchatMediaUrl(selectedRef.current.id, { kind: media.kind, url: media.url.trim(), caption: media.caption || undefined });
+              setMedia({ kind: 'IMAGE', url: '', caption: '' });
+              setMediaOpen(false);
+              toast.success('Mídia enviada.');
+            } catch (e) { toast.error(e.message || 'Não deu para enviar.'); }
+            finally { setSendingMedia(false); }
+          }}>Enviar</Button>
+        </>}
+      >
+        <div className="space-y-3">
+          <Field label="Tipo" required>
+            <Select value={media.kind} onChange={(e) => setMedia((m) => ({ ...m, kind: e.target.value }))}>
+              <option value="IMAGE">Imagem</option>
+              <option value="AUDIO">Áudio</option>
+              <option value="VIDEO">Vídeo</option>
+              <option value="DOCUMENT">Arquivo</option>
+            </Select>
+          </Field>
+          <Field label="Endereço da mídia" required hint="O servidor baixa a mídia desse endereço e envia pelo ConnectChat.">
+            <Input value={media.url} onChange={(e) => setMedia((m) => ({ ...m, url: e.target.value }))} placeholder="https://…" />
+          </Field>
+          <Field label="Legenda">
+            <Input value={media.caption} onChange={(e) => setMedia((m) => ({ ...m, caption: e.target.value }))} />
+          </Field>
+        </div>
+      </Modal>
     </div>
   );
 }

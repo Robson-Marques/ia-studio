@@ -11,6 +11,7 @@ import { CommModule } from '../comm/comm.module';
 import { AutomationModule } from '../automation/automation.module';
 import { SettingsModule } from '../core/settings/settings.module';
 import { ConnectchatAgentController } from './connectchat/connectchat-agent.controller';
+import { AiConversationViewController } from './connectchat/ai-conversation-view.controller';
 import { ConnectchatAutoResponderService } from './connectchat/connectchat-auto-responder.service';
 import { ConnectchatSupportContextService } from './connectchat/connectchat-support-context.service';
 import { TechnicalCaseRepository } from './connectchat/technical-case.repository';
@@ -100,6 +101,7 @@ import { AiProvidersSeedService } from './seed/ai-providers-seed.service';
     McpController,
     AgentsController,
     ConnectchatAgentController,
+    AiConversationViewController,
     AttendanceAnalysisController,
     ContentReviewController,
   ],

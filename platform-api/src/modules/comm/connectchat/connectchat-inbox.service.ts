@@ -233,6 +233,49 @@ export class ConnectchatInboxService {
     return this.execute('sendAttachment', { ...input, actorRef: this.actor(user) });
   }
 
+  // Enviar mídia por endereço público — o servidor baixa a URL e reaproveita o
+  // caminho do anexo (igual ao modal do WhatsApp, mas aqui quem busca é o nosso
+  // backend, pois o ConnectChat só aceita texto e arquivo). Degradação graciosa:
+  // qualquer falha vira erro claro, nunca um botão morto.
+  async sendMediaByUrl(user: AuthenticatedUser, input: {
+    conversationId: string;
+    kind: 'IMAGE' | 'DOCUMENT' | 'AUDIO' | 'VIDEO';
+    url: string;
+    caption?: string;
+  }) {
+    let parsed: URL;
+    try { parsed = new URL(input.url); } catch { throw new BadRequestException('O endereço da mídia é inválido.'); }
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      throw new BadRequestException('Use um endereço http(s) público.');
+    }
+    let response: Response;
+    try {
+      response = await fetch(parsed.toString(), { redirect: 'follow' });
+    } catch {
+      throw new BadRequestException('Não foi possível baixar a mídia desse endereço.');
+    }
+    if (!response.ok) throw new BadRequestException(`O endereço respondeu ${response.status}. Confira o link.`);
+    const data = Buffer.from(await response.arrayBuffer());
+    if (!data.length) throw new BadRequestException('O endereço não retornou nenhum arquivo.');
+    if (data.length > 100 * 1024 * 1024) throw new BadRequestException('O arquivo pode ter no máximo 100 MB.');
+    const mimeType = (response.headers.get('content-type') || 'application/octet-stream').split(';')[0].trim() || 'application/octet-stream';
+    const rawName = decodeURIComponent((parsed.pathname.split('/').pop() || '').trim());
+    const filename = rawName || 'arquivo';
+    const result = await this.sendAttachment(user, {
+      conversationId: input.conversationId,
+      clientMessageId: `url-${randomUUID()}`,
+      attachmentKind: input.kind,
+      data,
+      filename,
+      mimeType,
+    });
+    const caption = input.caption?.trim();
+    if (caption) {
+      await this.send(user, { conversationId: input.conversationId, body: caption, clientMessageId: `cap-${randomUUID()}` });
+    }
+    return result;
+  }
+
   getAttachment(attachmentId: string) {
     return this.execute('downloadAttachment', { attachmentId });
   }

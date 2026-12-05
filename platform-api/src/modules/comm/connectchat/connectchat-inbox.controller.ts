@@ -11,6 +11,7 @@ import { TransferConnectchatDto } from './dto/transfer-connectchat.dto';
 import { AckConnectchatReceiptDto } from './dto/ack-connectchat-receipt.dto';
 import { EditConnectchatMessageDto } from './dto/edit-connectchat-message.dto';
 import { SendConnectchatMessageDto } from './dto/send-connectchat-message.dto';
+import { SendConnectchatMediaUrlDto } from './dto/send-connectchat-media-url.dto';
 import { RequestConnectchatCustomerLinkDto } from './dto/request-connectchat-customer-link.dto';
 import { CompleteConnectchatCustomerLinkDto } from './dto/complete-connectchat-customer-link.dto';
 import { SetConnectchatTypingDto } from './dto/set-connectchat-typing.dto';
@@ -131,6 +132,18 @@ export class ConnectchatInboxController {
     @Body() dto: SendConnectchatMessageDto,
   ) {
     return this.inbox.send(user, { conversationId, ...dto });
+  }
+
+  @Post('conversations/:conversationId/media-url')
+  @RequirePermissions(PERMISSIONS.COMM_CONNECTCHAT_WRITE)
+  @Auditable({ action: 'comm.connectchat.media_url.create', entityType: 'ConnectchatConversation', extractEntityId: (args) => args[1] as string })
+  @ApiOperation({ summary: 'Envia mídia por endereço público (o servidor baixa a URL e manda pela Central)' })
+  sendMediaUrl(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('conversationId', new ParseUUIDPipe()) conversationId: string,
+    @Body() dto: SendConnectchatMediaUrlDto,
+  ) {
+    return this.inbox.sendMediaByUrl(user, { conversationId, kind: dto.kind, url: dto.url, caption: dto.caption });
   }
 
   @Post('conversations/:conversationId/attachments')
