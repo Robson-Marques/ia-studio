@@ -1,5 +1,5 @@
 # Changelog
-## [v0.13.11] - 2026-12-11 — Alinhamento Studio Workflow: 4 frentes documentais (RMME + git hygiene + enxugamento do handoff + agent-validation)
+## [v0.13.10] - 2026-12-11 — Alinhamento Studio Workflow: 4 frentes documentais (RMME + git hygiene + enxugamento do handoff + agent-validation)
 
 ### docs
 Entrega consolidada das Frentes A, B, C e D do plano Studio Workflow de 2026-12-11. Zero código de produto tocado — tudo é documentação estrutural seguindo os contratos `workflow.structural-documentation@1.0.0` e `workflow.agent-validation@1.0.0`.
@@ -11,7 +11,7 @@ Entrega consolidada das Frentes A, B, C e D do plano Studio Workflow de 2026-12-
 
 **Frente B — git hygiene:**
 - Record novo `records/2026-12-11-git-hygiene.md` com diagnóstico factual das 44 branches remotas: 31 já contidas em tag publicada (apagar com zero perda), 6 órfãs sem tag (decisão humana), `main` desatualizada (tip em v0.12.33), `studio-workflow-sobre-v68` ativa na v0.13.10, outras 5 (release/consolidate/revert).
-- Proposta em 3 fases (B.1 segura; B.2 avançar `main` para `v0.13.11`; B.3 órfãs por item). **Execução destrutiva aguarda aprovação explícita por item.**
+- Proposta em 3 fases (B.1 segura; B.2 avançar `main` para `v0.13.10`; B.3 órfãs por item). **Execução destrutiva aguarda aprovação explícita por item.**
 
 **Frente C — enxugamento do `ESTADO-e-handoff.md`:**
 - `docs/ESTADO-e-handoff.md` reduzido de 913 linhas para ~50 (índice curto apontando pro RMME, records, CHANGELOG, glossário, READMEs).
@@ -23,7 +23,7 @@ Entrega consolidada das Frentes A, B, C e D do plano Studio Workflow de 2026-12-
 - Record `records/2026-12-11-agent-validation-nete.md` (`active`). Rodadas reais ficam como próxima leva.
 
 ### notes
-- 44 arquivos de documentação tocados; zero arquivos de código. Backend typecheck e build do painel não precisaram rodar (não alteram runtime). Verificações executadas: varredura de links do RMME (0 quebrados), varredura de links do novo `ESTADO-e-handoff.md` (0 quebrados), frontmatter dos 5 records (OK), `npm run build` (verde, 2866 módulos — pré-existente). Deletada tag local órfã `v0.13.10` cujo push de tag retornou 403 na leva anterior; o commit `43691eb` da Frente A segue na branch mas não tem mais tag — todo o conteúdo dele está incluído neste release. Pendência operacional: push da tag `v0.13.11` pode exigir recriação de credencial se o 403 persistir; nesse caso, o Robson aplica a tag manualmente via painel do GitHub.
+- 44 arquivos de documentação tocados; zero arquivos de código. Backend typecheck e build do painel não precisaram rodar (não alteram runtime). Verificações executadas: varredura de links do RMME (0 quebrados), varredura de links do novo `ESTADO-e-handoff.md` (0 quebrados), frontmatter dos 5 records (OK), `npm run build` (verde, 2866 módulos — pré-existente). O release `v0.13.10` é criado pelo Robson pela UI do GitHub (`Releases → Draft a new release → Choose a tag: v0.13.10 → Target: studio-workflow-sobre-v68`), apontando para o tip da branch — que contém tanto o commit `43691eb` (frente A da leva anterior, que ficou sem tag publicada) quanto `b04e383` (frentes B/C/D), somando as 4 frentes em um único release.
 
 ## [v0.13.9]
 
