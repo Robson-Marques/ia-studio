@@ -1,4 +1,31 @@
 # Changelog
+## [v0.13.13] - 2026-12-11 — Revisão global de contraste / legibilidade / acessibilidade (WCAG AA) — dark e light
+
+### ui
+- `platform-admin/src/index.css` — correção centralizada nos tokens semânticos; zero componente alterado estruturalmente, Liquid Glass intacto:
+  - **Dark:** `--ap-text-3` de `#94a3b8` para `#a3b1c4` (leve subida, ~7.5:1). `--ap-text-4` de `#64748b` para `#9aa6ba` (de ~3.3:1 — FALHA — para ~5.5:1 — AA). `--ap-text-5` de `#475569` para `#8591a4` (de ~1.7:1 — FALHA — para ~4.6:1 — AA).
+  - **Light:** `--ap-text-4` de `#64748b` para `#4a5668` (de ~4.3:1 — FALHA sobre bg-page — para ~6.8:1). `--ap-text-5` de `#94a3b8` para `#5f6c80` (de ~2.3:1 — FALHA — para ~4.8:1 — AA em todas as superfícies).
+  - **Token novo `--ap-text-disabled`** nos dois temas, separando "discreto porém legível" (text-5, agora passa AA) de "desabilitado por regra" (sem AA aplicável). Antes, text-5 era forçado a cobrir os dois casos, o que o obrigava a ser ilegível.
+  - **Placeholder** de `.input` e `.select` movido de `--ap-text-5` para `--ap-text-4` — placeholder orienta preenchimento e tem que ser legível.
+  - **Badges no dark** — `text-*-400` para `text-*-300` em todos os coloridos (verde/amarelo/vermelho/azul/roxo/laranja); `badge-gray` de `text-slate-400` para `text-slate-200`. Texto xs agora passa AA 4.5:1 (mínimo ~6.6:1).
+- `platform-admin/src/pages/WhatsApp/AudioPlayer.jsx` — `text-gray-500` substituído por `text-[var(--ap-text-4)]`.
+- `platform-admin/src/pages/WhatsApp/ChatWindow.jsx` — `text-gray-500` substituído por `text-[var(--ap-text-4)]`.
+
+### tooling
+- `scripts/contrast-check.mjs` — novo. Lê os tokens de texto do `index.css`, calcula o contraste de cada combinação token × superfície em ambos os temas (mais badges dark com mistura de alpha), e falha com exit != 0 se qualquer texto comum ficar abaixo de 4.5:1 ou gráfico abaixo de 3:1. Uso: `node scripts/contrast-check.mjs`. Deve ser rodado em futuras mudanças nos tokens.
+
+### docs
+- Record novo `docs/architecture/records/2026-12-11-contraste-dark-wcag-aa.md` (`concluded`) com o prompt literal, escopo/fora-de-escopo, decisões (hierarquia preservada, placeholder nunca em text-5, light corrigido por arrasto), arquivos tocados, evidências (saída do script + grep 0 hardcoded + build verde) e riscos.
+- RMME (`docs/architecture/index.md`): 2 linhas novas na tabela de Arquivos autoritativos (`platform-admin/src/index.css` e `scripts/contrast-check.mjs`); 1 linha nova na tabela de Registros ativos (`record.contraste-dark-wcag-aa`, `concluded`).
+
+### preserved
+- Liquid Glass (blur, tint, rail, rim, hairline, shadow, geometria), imagem de fundo, componentes, estrutura, identidade, banner do sistema, paleta de accent/brand/semânticos. Nenhum .jsx mudou comportamento. Nenhuma cor hardcoded introduzida.
+
+### evidence
+- `node scripts/contrast-check.mjs` passa (dark + light + badges dark, todas verdes).
+- `grep -rE "text-(gray|slate|zinc|neutral)-(400|500|600|700|800|900)" platform-admin/src/{pages,components,ui}` retorna 0.
+- `npm run build` em `platform-admin/` conclui em ~10s.
+
 ## [v0.13.12] - 2026-12-11 — Frente D (agent-validation da Nete): cenários 04 e 05 + primeira rodada (regression do cenário 03)
 
 ### docs

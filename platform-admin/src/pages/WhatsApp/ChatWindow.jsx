@@ -147,7 +147,7 @@ function ChatMedia({ chatId, message }) {
         <DSIcon name="file-text" size="sm" />
         <div className="min-w-0 flex-1">
           <div className="truncate text-xs font-medium" title={filename}>{filename}</div>
-          <div className="text-[10px] text-gray-500">
+          <div className="text-[10px] text-[var(--ap-text-4)]">
             {[
               pageCount ? `${pageCount} ${pageCount === 1 ? 'página' : 'páginas'}` : null,
               isPdf ? 'PDF' : (mime.split('/')[1] || 'arquivo').toUpperCase(),

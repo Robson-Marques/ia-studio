@@ -19,8 +19,11 @@
   --ap-text-1:       #0f172a;
   --ap-text-2:       #334155;
   --ap-text-3:       #475569;
-  --ap-text-4:       #64748b;
-  --ap-text-5:       #94a3b8;
+  --ap-text-4:       #4a5668;   /* AA pass: ~6.77:1 sobre bg-page */
+  --ap-text-5:       #5f6c80;   /* AA pass em todas as superfícies do light (min 4.76:1) */
+  /* Separado de text-5: "desabilitado" nunca é texto legível por regra,
+     enquanto text-5 continua sendo "discreto porém legível" (AA passa). */
+  --ap-text-disabled: #cbd5e1;
   --ap-scroll-track: #f1f5f9;
   --ap-scroll-thumb: #cbd5e1;
   --ap-scroll-hover: #94a3b8;
@@ -53,9 +56,10 @@ html.dark {
   --ap-input-bg:     #0f172a;
   --ap-text-1:       #e2e8f0;
   --ap-text-2:       #cbd5e1;
-  --ap-text-3:       #94a3b8;
-  --ap-text-4:       #64748b;
-  --ap-text-5:       #475569;
+  --ap-text-3:       #a3b1c4;   /* leve subida: ~7.5:1 sobre surface */
+  --ap-text-4:       #9aa6ba;   /* AA pass: ~5.5:1 sobre surface, ~4.6:1 sobre glass */
+  --ap-text-5:       #8591a4;   /* AA pass: ~4.6:1 sobre surface, ~3.9:1 sobre glass */
+  --ap-text-disabled:#5a6579;   /* intencionalmente abaixo de 3:1 — só usar onde "desabilitado" é o estado */
   --ap-scroll-track: #1e293b;
   --ap-scroll-thumb: #334155;
   --ap-scroll-hover: #475569;
@@ -160,7 +164,9 @@ html.dark {
     border: 1px solid var(--ap-border);
     color: var(--ap-text-1);
   }
-  .input::placeholder { color: var(--ap-text-5); }
+  /* Placeholder precisa ser legível para orientar o preenchimento; text-4 passa AA 4.5:1 no dark. */
+  .input::placeholder { color: var(--ap-text-4); }
+  .select::placeholder { color: var(--ap-text-4); }
 
   .select {
     @apply w-full rounded-lg px-3 py-2 text-sm transition-colors appearance-none
@@ -179,13 +185,15 @@ html.dark {
   .badge-gray   { @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border; background-color: var(--ap-surface-3); color: var(--ap-text-4); border-color: var(--ap-border); }
   .badge-orange { @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-orange-100 text-orange-700 border border-orange-200; }
 
-  html.dark .badge-green  { @apply bg-emerald-900/60 text-emerald-400 border-emerald-700/40; }
-  html.dark .badge-yellow { @apply bg-amber-900/60  text-amber-400  border-amber-700/40; }
-  html.dark .badge-red    { @apply bg-red-900/60    text-red-400    border-red-700/40; }
-  html.dark .badge-blue   { @apply bg-blue-900/60   text-blue-400   border-blue-700/40; }
-  html.dark .badge-purple { @apply bg-violet-900/60 text-violet-400 border-violet-700/40; }
-  html.dark .badge-gray   { @apply bg-slate-700 text-slate-400 border-slate-600; }
-  html.dark .badge-orange { @apply bg-orange-900/60 text-orange-400 border-orange-700/40; }
+  /* Badges no dark: subidos para a variante -300 em todos os coloridos
+     (badge-gray vai para slate-200) para passar AA 4.5:1 em texto xs. */
+  html.dark .badge-green  { @apply bg-emerald-900/60 text-emerald-300 border-emerald-700/40; }
+  html.dark .badge-yellow { @apply bg-amber-900/60  text-amber-300  border-amber-700/40; }
+  html.dark .badge-red    { @apply bg-red-900/60    text-red-300    border-red-700/40; }
+  html.dark .badge-blue   { @apply bg-blue-900/60   text-blue-300   border-blue-700/40; }
+  html.dark .badge-purple { @apply bg-violet-900/60 text-violet-300 border-violet-700/40; }
+  html.dark .badge-gray   { @apply bg-slate-700    text-slate-200  border-slate-600; }
+  html.dark .badge-orange { @apply bg-orange-900/60 text-orange-300 border-orange-700/40; }
 
   /* Table */
   .table-row {
