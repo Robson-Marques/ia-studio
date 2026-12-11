@@ -1,4 +1,17 @@
 # Changelog
+## [v0.13.9] - 2026-12-11 — Faxina: remove 5 telas órfãs de Agentes + 1 .bak; corrige README de automation
+
+### removed
+- `platform-admin/src/pages/IA/Agentes.jsx`, `AgenteEditor.jsx`, `AgenteImportar.jsx` — telas antigas de gestão de assistentes. Desde a v0.9.x as rotas `/ia/agentes*` foram redirecionadas pra `ConfiguracoesIA` (`<Navigate to="/ia/agentes" replace />`) e nenhum código mais importava esses arquivos.
+- `platform-admin/src/pages/IA/editor/AgentVersionsModal.jsx` e `ContentReviewTab.jsx` — dependências exclusivas do `AgenteEditor` (ilha órfã junto com ele). A pasta `pages/IA/editor/` foi removida inteira por ficar vazia.
+- `platform-api/src/modules/ai/connectchat/connectchat-auto-responder.service.ts.bak` — backup esquecido do refactor da Nete.
+
+### fixed
+- `platform-api/src/modules/automation/README.md`: última linha ainda mencionava `executions_month` (limite de plano SaaS). Substituído por nota explícita de que o engine NÃO checa limite/metering — resíduo da conversão SaaS→dedicada aposentada.
+
+### notes
+- Build front verde (2866 módulos — mesmo número de antes, confirmando que as 5 telas apagadas já não entravam no bundle). Backend typecheck limpo. Zero regressão funcional: só saiu código morto. Próximas faxinas (listadas pro próximo assistente): auditoria de permissões não usadas (meu grep de `@RequirePermissions` por string literal deu falso positivo — usar `PERMISSIONS.XXX` como constante antes de concluir qualquer coisa), varredura de modelos Prisma sem uso, revisão do `docs/divida-tecnica.md`, `docs/architecture/`, `docs/capabilities/` e `docs/migrations/`.
+
 ## [v0.13.8] - 2026-12-05 — Documentação alinhada à frente de Conversas (handoff para outra IA)
 
 ### docs

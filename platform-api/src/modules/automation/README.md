@@ -77,5 +77,6 @@ modules/automation/
 - **Preferência de canal do destinatário** no Notification Center: reservado
   (sem cadastro na Fase 4) — resolução usa canal explícito > fallback.
 - Horários do scheduler no fuso do servidor.
-- `executions_month` (limite do plano) é conferido contra o consumo medido
-  `executions` do período corrente.
+- **Sem limite de plano / metering comercial** — a conversão SaaS→dedicada
+  aposentou Billing/Licensing/LimitsService/UsageService. O engine não checa
+  `executions_month` nem qualquer limite de consumo — a instalação é do cliente.
