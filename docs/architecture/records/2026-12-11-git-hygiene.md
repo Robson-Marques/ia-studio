@@ -3,8 +3,9 @@
 ```yaml
 record_id: record.git-hygiene-2026-12
 type: change-record
-status: active
+status: concluded
 created_at: 2026-12-11
+concluded_at: 2026-12-11
 policy_refs:
   - workflow.doctrine.documentation
 rmme: docs/architecture/index.md
@@ -111,8 +112,45 @@ Antes de executar qualquer ação destrutiva no git:
 - `git tag --contains <sha>`: usado em cada branch para classificar.
 - Nenhum arquivo alterado neste record (só documento).
 
+## Execução (concluída em 2026-12-11)
+
+Aprovado pelo Robson item a item e executado no terminal dele (`C:\Users\Flowspec\Documents\delivery-system\IA STUDIO`).
+
+### B.1 — 39 branches contidas em tag apagadas
+
+Todas da Categoria 2 deletadas com `git push origin --delete <branch>` no CMD. Zero código perdido — cada branch está nas tags que a continham. Confirmado pelo Robson ("B1 todo já foi").
+
+### B.2 — `main` avançada para `v0.13.10`
+
+Working copy local do Robson não tinha a branch local `studio-workflow-sobre-v68`, só a ref de rastreamento. Comando corrigido:
+
+```
+git fetch origin
+git branch -f studio-workflow-sobre-v68 origin/studio-workflow-sobre-v68
+git push origin studio-workflow-sobre-v68:main --force-with-lease
+```
+
+Resultado: `bd026a0..476f4f4 studio-workflow-sobre-v68 -> main` — `main` saltou de `v0.12.33` (SHA `bd026a0`) para o tip da `studio-workflow-sobre-v68` que já continha a `v0.13.10` (SHA `476f4f4`). Força-com-lease validou que o estado remoto era o esperado antes de sobrescrever.
+
+### B.3 — 6 órfãs sem tag apagadas
+
+Todas as 6 da Categoria 3 deletadas via `git push origin --delete <branch>`, output confirmado:
+
+- `codex/isp-dedicated-foundation` (34b6139)
+- `feat/isp-auto-agent-connectchat-lab` (f5e3f18) — era base do PR #24 fechado
+- `feat/isp-auto-tools-connectchat-agent-pilot` (287ccad) — era base do PR #25 fechado
+- `fix/chat-pdf-date-scroll-v01214` (a1999c8)
+- `release/whatsapp-media-from-v0.12.8-20261118` (c6ef013)
+- `revert-27-feat/newnet-native-agent` (b6dbd85)
+
+## Estado final da remote
+
+- `main` → `476f4f4` (igual a `v0.13.10`)
+- `studio-workflow-sobre-v68` → `476f4f4` (mesmo commit; branch de trabalho vigente)
+- Nenhuma outra branch. 44 → 2.
+
 ## Riscos, lacunas, rollback, próxima ação
 
-- **Risco:** zero em B.1 (código está nas tags). Baixo em B.2 (force-with-lease com commit da tag; rollback = repush `main` apontando para o SHA antigo). Médio em B.3 (uma vez apagada branch órfã, só o tip-SHA no git local — se houver — recupera).
-- **Rollback:** antes da Fase B.2, `git rev-parse origin/main` para registrar o SHA atual (`bd026a0`); em caso de rollback, `git push origin bd026a0:main --force-with-lease`.
-- **Próxima ação:** aguardar aprovação para executar as fases propostas.
+- **Risco pós-execução:** zero. Código das 39 branches de Categoria 2 está integralmente preservado nas tags originais. Órfãs da Categoria 3 estavam sem tag; se algum dia precisar recuperar o conteúdo, os SHAs ficam registrados neste documento e podem ser reconstituídos via `git fetch origin <sha>` enquanto o GitHub mantiver o objeto (prazo típico 90 dias; depois disso, só backup).
+- **Rollback de B.2:** antes do force-with-lease, `main` apontava para `bd026a0` (v0.12.33); se precisar reverter `git push origin bd026a0:main --force-with-lease`.
+- **Próxima ação:** nenhuma — frente concluída.

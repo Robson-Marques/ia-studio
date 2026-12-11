@@ -1,4 +1,13 @@
 # Changelog
+## [v0.13.11] - 2026-12-11 — Frente B (git hygiene) concluída na remote; record marcado concluded
+
+### docs
+- Record `docs/architecture/records/2026-12-11-git-hygiene.md` marcado como `concluded` (era `active`). Adicionada seção "Execução (concluída em 2026-12-11)" com evidência de cada fase: 39 branches apagadas (B.1), `main` avançada de `bd026a0`/v0.12.33 para `476f4f4`/v0.13.10 (B.2), 6 órfãs apagadas (B.3). Estado final da remote documentado: 44 branches → 2 (`main` e `studio-workflow-sobre-v68`, apontando pro mesmo commit).
+- RMME: na tabela de Registros ativos, `record.git-hygiene-2026-12` muda `active` → `concluded` com resumo da execução. Lacuna "Git hygiene — aprovações abertas" removida (foi fechada pela execução).
+
+### notes
+- Zero código tocado. Pura atualização de estado dos documentos canônicos para refletir a execução que você fez no terminal. Próxima frente aberta: rodadas reais de agent-validation da Nete (base montada em `docs/agent-validation/` desde a v0.13.10).
+
 ## [v0.13.10] - 2026-12-11 — Alinhamento Studio Workflow: 4 frentes documentais (RMME + git hygiene + enxugamento do handoff + agent-validation)
 
 ### docs
