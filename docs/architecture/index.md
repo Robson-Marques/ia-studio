@@ -119,21 +119,23 @@ aplicação dedicada (`App.jsx`, `pages/`, `components/`, `context/`, `hooks/`,
 | Record ID | Status | Escopo | Fonte autoritativa |
 |---|---|---|---|
 | `record.frente-conversas-unificadas` | `active` | Frente de Conversas (chat unificado, Visão da IA, atendimento ConnectChat, resolução de LID, limpeza do histórico WhatsApp) — v0.12.74 a v0.13.9 | [`records/2026-12-11-frente-conversas-unificadas.md`](records/2026-12-11-frente-conversas-unificadas.md) |
-| `record.adocao-studio-workflow` | `concluded` | Adoção do Studio Workflow (RMME + contrato operacional + READMEs de módulo; frentes 1, 2 e 3 concluídas) — frente 4 (`agent-validation`) migrada para plano próprio | [`records/2026-12-03-adocao-rmme.md`](records/2026-12-03-adocao-rmme.md) |
+| `record.git-hygiene-2026-12` | `active` | Diagnóstico de 44 branches remotas + proposta de limpeza (aguarda aprovação por item) | [`records/2026-12-11-git-hygiene.md`](records/2026-12-11-git-hygiene.md) |
+| `record.enxugamento-handoff` | `concluded` | `ESTADO-e-handoff.md` virou índice curto; narrativa pré-RMME preservada em `historico/2026-pre-rmme.md` | [`records/2026-12-11-enxugamento-handoff.md`](records/2026-12-11-enxugamento-handoff.md) |
+| `record.agent-validation-nete` | `active` | Base de `workflow.agent-validation@1.0.0` para a Nete: scorecard + 3 cenários iniciais; próxima leva = rodadas reais | [`records/2026-12-11-agent-validation-nete.md`](records/2026-12-11-agent-validation-nete.md) |
+| `record.adocao-studio-workflow` | `concluded` | Adoção do Studio Workflow (RMME + contrato operacional + READMEs de módulo; frentes 1, 2 e 3 concluídas) — frente 4 (`agent-validation`) migrada para plano próprio e iniciada no record acima | [`records/2026-12-03-adocao-rmme.md`](records/2026-12-03-adocao-rmme.md) |
 | Capability `saas-to-dedicated-installation` | `accepted` | Conversão SaaS→instalação dedicada | [`docs/capabilities/saas-to-dedicated-installation.md`](../capabilities/saas-to-dedicated-installation.md) |
 | Capability `nete-autonomous-technical-support` | `in-progress` | Nete como suporte técnico N2 | [`docs/capabilities/nete-autonomous-technical-support.md`](../capabilities/nete-autonomous-technical-support.md) |
 | Capability `ixc-ticket-analysis` | `in-progress` | Análise delimitada de chamados IXC | [`docs/capabilities/ixc-ticket-analysis.md`](../capabilities/ixc-ticket-analysis.md) |
 | Frente WhatsApp (Central Nivoo + WAHA) | validação em host | Canal WhatsApp | [`platform-api/src/modules/comm/README.md`](../../platform-api/src/modules/comm/README.md) |
 
-Handoff histórico detalhado (diário longo, pré-RMME): [`docs/ESTADO-e-handoff.md`](../ESTADO-e-handoff.md) — consultável como histórico; **não** é o estado canônico. Registro concluído não é estado atual sem confirmação aqui e nas fontes.
+Índice curto: [`docs/ESTADO-e-handoff.md`](../ESTADO-e-handoff.md) — aponta pro RMME, pros records, pro CHANGELOG e pro histórico; não é estado. A narrativa pré-RMME (2026-07 → 2026-12-05) foi preservada em [`docs/architecture/historico/2026-pre-rmme.md`](historico/2026-pre-rmme.md) — read-only, consultável.
 
 ## Lacunas e decisões abertas
 
 - **Store do NOWEB (WAHA) desligado na sessão da Newnet** — enquanto `config.noweb.store.enabled=true` não for aplicado na sessão (exige recriar + re-escanear QR, uma vez por número), os endpoints de Lids/Contacts não respondem e o telefone real dos LIDs é inatingível pela API. Limitação documentada em `how-to/engines/noweb`. Código já pronto para reaproveitar quando habilitar. Decisão operacional do Robson pendente.
 - **Telemetria do Store no painel** — não existe hoje; operador não vê por connection: `engine`, `store_enabled`, qtd de mapeamentos LID→telefone. Propor em plano próprio quando for o momento.
-- **Git hygiene** — 21 branches de feature/fix abertas na remote, `main` ausente (`default_branch`=`main` aponta para branch inexistente), `studio-workflow-sobre-v68` ausente da remote (as tags `v0.12.94`–`v0.13.9` continuam íntegras, mesmo SHA local/remoto). Frente B do plano 2026-12-11; precisa decisão humana por branch antes de apagar.
+- **Git hygiene — aprovações abertas** (ver `records/2026-12-11-git-hygiene.md`): avançar `main` de `v0.12.33` para `v0.13.10`? Apagar as 31 branches já contidas em tag? Decidir sobre as 6 órfãs sem tag? Fase B.1 é segura (código nas tags), B.2 e B.3 esperam sinal por item.
+- **Rodadas de agent-validation da Nete** — base criada em `docs/agent-validation/` (scorecard + 3 cenários), zero `runs/` executados. Próxima leva: rodar cenário 03 em modo `regression` contra v0.13.10+; adicionar cenários 04 (encaminhamento) e 05 (não-prometer-sem-tool); criar cenário 03b (identificação no primeiro turno do WhatsApp) quando houver regra determinística equivalente no envio WhatsApp.
 - **Registros de módulo canônicos** (`docs/architecture/modules/<slug>.md`) não existem; hoje o README de cada módulo faz esse papel. Todos os 10 módulos têm README. Promoção futura, em plano próprio.
 - **Architecture Blueprint** não adotado (`architecture-blueprint` é material do workflow, não instanciado no projeto).
 - **Node não pinado** (`engines.node`/`.nvmrc` ausentes) — runtime do servidor não verificável pelo repo; registrado em [`docs/operations/index.md`](../operations/index.md).
-- **`workflow.agent-validation@1.0.0`** (validação comportamental da Nete) não formalizado; comportamento documentado em `docs/nete-base-comportamento.md` (frente 4 proposta).
-- **`ESTADO-e-handoff.md`** mistura histórico e estado; enxugá-lo/migrar o que for estado para cá e o resto para `CHANGELOG`/`records` é trabalho futuro (Frente C do plano 2026-12-11).

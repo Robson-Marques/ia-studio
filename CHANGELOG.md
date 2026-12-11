@@ -1,13 +1,31 @@
 # Changelog
-## [v0.13.10] - 2026-12-11 — RMME atualizado + record canônico da frente de Conversas (Frente A do plano Studio Workflow 2026-12-11)
+## [v0.13.11] - 2026-12-11 — Alinhamento Studio Workflow: 4 frentes documentais (RMME + git hygiene + enxugamento do handoff + agent-validation)
 
 ### docs
-- `docs/architecture/index.md` (RMME): adicionados 6 arquivos autoritativos novos à tabela de Arquivos-fonte autoritativos (`platform-admin/src/pages/Conversas/Hub.jsx`, `platform-admin/src/pages/Conversas/AiViewModal.jsx`, `platform-api/src/modules/ai/connectchat/ai-conversation-view.controller.ts`, `platform-api/src/modules/comm/connectchat/connectchat-attendance.service.ts`, `platform-api/src/modules/comm/whatsapp/whatsapp-data-normalizer.service.ts`, `platform-api/src/modules/comm/whatsapp/whatsapp-history-wipe.service.ts`); `updated_at` do RMME para 2026-12-11; Lacunas revisadas (adicionadas: Store do NOWEB desligado na sessão, telemetria do Store ausente, git hygiene das 21 branches + `main` ausente da remote + `studio-workflow-sobre-v68` ausente da remote).
-- Record 2026-12-03 (`adocao-rmme`) marcado como `concluded` na tabela de Registros ativos; frente 4 (`agent-validation`) explicitamente migrada para plano próprio.
-- Record novo `docs/architecture/records/2026-12-11-frente-conversas-unificadas.md` em formato canônico: pedido, progresso por frente, escopo concluído, fora de escopo, arquivos criados/alterados/removidos, decisões, evidências, riscos/lacunas/rollback/próxima ação. Cobre a série v0.12.74 a v0.13.9.
+Entrega consolidada das Frentes A, B, C e D do plano Studio Workflow de 2026-12-11. Zero código de produto tocado — tudo é documentação estrutural seguindo os contratos `workflow.structural-documentation@1.0.0` e `workflow.agent-validation@1.0.0`.
+
+**Frente A — RMME + record da frente de Conversas:**
+- `docs/architecture/index.md` (RMME): `updated_at` para 2026-12-11; 6 novas linhas na tabela de Arquivos-fonte autoritativos (Hub de Conversas, AiViewModal, ai-conversation-view.controller, connectchat-attendance.service, whatsapp-data-normalizer.service, whatsapp-history-wipe.service).
+- Record novo `records/2026-12-11-frente-conversas-unificadas.md` em formato canônico cobrindo v0.12.74 a v0.13.9 (hub, Visão da IA, atendimento ConnectChat, resolução de LID, performance, limpeza do histórico, faxina de código morto).
+- Record `records/2026-12-03-adocao-rmme.md` marcado como `concluded`.
+
+**Frente B — git hygiene:**
+- Record novo `records/2026-12-11-git-hygiene.md` com diagnóstico factual das 44 branches remotas: 31 já contidas em tag publicada (apagar com zero perda), 6 órfãs sem tag (decisão humana), `main` desatualizada (tip em v0.12.33), `studio-workflow-sobre-v68` ativa na v0.13.10, outras 5 (release/consolidate/revert).
+- Proposta em 3 fases (B.1 segura; B.2 avançar `main` para `v0.13.11`; B.3 órfãs por item). **Execução destrutiva aguarda aprovação explícita por item.**
+
+**Frente C — enxugamento do `ESTADO-e-handoff.md`:**
+- `docs/ESTADO-e-handoff.md` reduzido de 913 linhas para ~50 (índice curto apontando pro RMME, records, CHANGELOG, glossário, READMEs).
+- Narrativa pré-RMME preservada íntegra em `docs/architecture/historico/2026-pre-rmme.md`.
+- Record `records/2026-12-11-enxugamento-handoff.md` (`concluded`).
+
+**Frente D — agent-validation da Nete (base inicial):**
+- Nova pasta `docs/agent-validation/` instanciando `workflow.agent-validation@1.0.0`: README local, scorecard adaptado à Nete (13 critérios com pesos e falhas críticas específicas: invenção de dado, promessa sem tool, confirmação de vínculo sem `cliente.dados`, não se identificar no primeiro turno, vazamento técnico ao cliente), 3 cenários iniciais (01 identificação por CPF, 02 diagnóstico sem alucinação, 03 identificação da Nete no primeiro turno — regression da regra do `sendReply` desde v0.12.99).
+- Record `records/2026-12-11-agent-validation-nete.md` (`active`). Rodadas reais ficam como próxima leva.
 
 ### notes
-- Pura documentação (`.md`). Zero código tocado. Comandos de verificação declarados no plano executados: `git grep -l "docs/architecture" docs/` (ancoragem OK em 8 arquivos), `find docs/architecture/records -name "*.md" -exec head -3 {} \;` (frontmatter dos 2 records OK), varredura de links do RMME (zero quebrados), `npm run build` do painel (verde, 2866 módulos). Próxima frente proposta do plano 2026-12-11: **B — git hygiene** (21 branches + `main` ausente + `studio-workflow-sobre-v68` ausente); plano próprio quando o Robson aprovar.
+- 44 arquivos de documentação tocados; zero arquivos de código. Backend typecheck e build do painel não precisaram rodar (não alteram runtime). Verificações executadas: varredura de links do RMME (0 quebrados), varredura de links do novo `ESTADO-e-handoff.md` (0 quebrados), frontmatter dos 5 records (OK), `npm run build` (verde, 2866 módulos — pré-existente). Deletada tag local órfã `v0.13.10` cujo push de tag retornou 403 na leva anterior; o commit `43691eb` da Frente A segue na branch mas não tem mais tag — todo o conteúdo dele está incluído neste release. Pendência operacional: push da tag `v0.13.11` pode exigir recriação de credencial se o 403 persistir; nesse caso, o Robson aplica a tag manualmente via painel do GitHub.
+
+## [v0.13.9]
 
 ## [v0.13.9] - 2026-12-11 — Faxina: remove 5 telas órfãs de Agentes + 1 .bak; corrige README de automation
 
