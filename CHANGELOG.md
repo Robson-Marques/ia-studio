@@ -1,4 +1,14 @@
 # Changelog
+## [v0.13.10] - 2026-12-11 — RMME atualizado + record canônico da frente de Conversas (Frente A do plano Studio Workflow 2026-12-11)
+
+### docs
+- `docs/architecture/index.md` (RMME): adicionados 6 arquivos autoritativos novos à tabela de Arquivos-fonte autoritativos (`platform-admin/src/pages/Conversas/Hub.jsx`, `platform-admin/src/pages/Conversas/AiViewModal.jsx`, `platform-api/src/modules/ai/connectchat/ai-conversation-view.controller.ts`, `platform-api/src/modules/comm/connectchat/connectchat-attendance.service.ts`, `platform-api/src/modules/comm/whatsapp/whatsapp-data-normalizer.service.ts`, `platform-api/src/modules/comm/whatsapp/whatsapp-history-wipe.service.ts`); `updated_at` do RMME para 2026-12-11; Lacunas revisadas (adicionadas: Store do NOWEB desligado na sessão, telemetria do Store ausente, git hygiene das 21 branches + `main` ausente da remote + `studio-workflow-sobre-v68` ausente da remote).
+- Record 2026-12-03 (`adocao-rmme`) marcado como `concluded` na tabela de Registros ativos; frente 4 (`agent-validation`) explicitamente migrada para plano próprio.
+- Record novo `docs/architecture/records/2026-12-11-frente-conversas-unificadas.md` em formato canônico: pedido, progresso por frente, escopo concluído, fora de escopo, arquivos criados/alterados/removidos, decisões, evidências, riscos/lacunas/rollback/próxima ação. Cobre a série v0.12.74 a v0.13.9.
+
+### notes
+- Pura documentação (`.md`). Zero código tocado. Comandos de verificação declarados no plano executados: `git grep -l "docs/architecture" docs/` (ancoragem OK em 8 arquivos), `find docs/architecture/records -name "*.md" -exec head -3 {} \;` (frontmatter dos 2 records OK), varredura de links do RMME (zero quebrados), `npm run build` do painel (verde, 2866 módulos). Próxima frente proposta do plano 2026-12-11: **B — git hygiene** (21 branches + `main` ausente + `studio-workflow-sobre-v68` ausente); plano próprio quando o Robson aprovar.
+
 ## [v0.13.9] - 2026-12-11 — Faxina: remove 5 telas órfãs de Agentes + 1 .bak; corrige README de automation
 
 ### removed

@@ -4,7 +4,7 @@
 id: ia-studio.system-memory
 type: system-memory
 status: active
-updated_at: 2026-12-03
+updated_at: 2026-12-11
 policy_refs:
   - workflow.structural-documentation@1.0.0
   - project.source-of-truth
@@ -91,6 +91,12 @@ aplicação dedicada (`App.jsx`, `pages/`, `components/`, `context/`, `hooks/`,
 | `platform-api/src/modules/ai/connectchat/connectchat-link-history.ts` | Análise de flapping/instabilidade do login a partir das sessões `radacct` (janelas 24h/48h/7d) | Detecção de quedas/flapping registrada na OS (v0.12.68) |
 | `platform-api/src/modules/integration/registry/providers/ixc.provider.ts` | Provider IXC (listar/executar operações) | Contrato real com o IXC (OS, conexão, radacct) |
 | `platform-api/src/modules/isp/isp-tools.ts` / `isp-projections.ts` | Tools ISP e projeções dos registros IXC | Campos expostos ao modelo; degradação graciosa |
+| `platform-admin/src/pages/Conversas/Hub.jsx` | Hub unificado de Conversas (WhatsApp + ConnectChat) | Menu único `Conversas`; reusa as telas standalone de cada canal em modo embutido |
+| `platform-admin/src/pages/Conversas/AiViewModal.jsx` | Modal "O que a Nete fez nesta conversa" | Visão da IA reusada nos dois canais (botão no cabeçalho) |
+| `platform-api/src/modules/ai/connectchat/ai-conversation-view.controller.ts` | `GET /ai/conversations/{connectchat|whatsapp}/:id` | Projeção read-only do `AiTechnicalCase` por conversa (sem permissão nova — reusa a leitura de cada canal) |
+| `platform-api/src/modules/comm/connectchat/connectchat-attendance.service.ts` | Atendimento do ConnectChat espelhando o WhatsApp | Regras de assumir/liberar/transferir/encerrar/reabrir sobre `comm_connectchat_attendance` e `comm_connectchat_attendance_events` (tabelas aditivas) |
+| `platform-api/src/modules/comm/whatsapp/whatsapp-data-normalizer.service.ts` | Normalização de dados no boot (correção da raiz, não fallback em leitura) | Apaga `contact_name` igual ao `display_name` do business; resolve LID→telefone retroativamente via `listWahaLidMappings` |
+| `platform-api/src/modules/comm/whatsapp/whatsapp-history-wipe.service.ts` | Limpeza do histórico WhatsApp (execução única) | Flag `system.wipe_whatsapp_history_v0_13_7` em settings garante idempotência |
 
 ## Contratos, invariantes e disciplinas
 
@@ -112,7 +118,8 @@ aplicação dedicada (`App.jsx`, `pages/`, `components/`, `context/`, `hooks/`,
 
 | Record ID | Status | Escopo | Fonte autoritativa |
 |---|---|---|---|
-| `record.adocao-studio-workflow` | `active` | Adoção do Studio Workflow (RMME + contrato operacional; frentes 1 e 3 concluídas, 2 e 4 pendentes) | [`records/2026-12-03-adocao-rmme.md`](records/2026-12-03-adocao-rmme.md) |
+| `record.frente-conversas-unificadas` | `active` | Frente de Conversas (chat unificado, Visão da IA, atendimento ConnectChat, resolução de LID, limpeza do histórico WhatsApp) — v0.12.74 a v0.13.9 | [`records/2026-12-11-frente-conversas-unificadas.md`](records/2026-12-11-frente-conversas-unificadas.md) |
+| `record.adocao-studio-workflow` | `concluded` | Adoção do Studio Workflow (RMME + contrato operacional + READMEs de módulo; frentes 1, 2 e 3 concluídas) — frente 4 (`agent-validation`) migrada para plano próprio | [`records/2026-12-03-adocao-rmme.md`](records/2026-12-03-adocao-rmme.md) |
 | Capability `saas-to-dedicated-installation` | `accepted` | Conversão SaaS→instalação dedicada | [`docs/capabilities/saas-to-dedicated-installation.md`](../capabilities/saas-to-dedicated-installation.md) |
 | Capability `nete-autonomous-technical-support` | `in-progress` | Nete como suporte técnico N2 | [`docs/capabilities/nete-autonomous-technical-support.md`](../capabilities/nete-autonomous-technical-support.md) |
 | Capability `ixc-ticket-analysis` | `in-progress` | Análise delimitada de chamados IXC | [`docs/capabilities/ixc-ticket-analysis.md`](../capabilities/ixc-ticket-analysis.md) |
@@ -122,8 +129,11 @@ Handoff histórico detalhado (diário longo, pré-RMME): [`docs/ESTADO-e-handoff
 
 ## Lacunas e decisões abertas
 
+- **Store do NOWEB (WAHA) desligado na sessão da Newnet** — enquanto `config.noweb.store.enabled=true` não for aplicado na sessão (exige recriar + re-escanear QR, uma vez por número), os endpoints de Lids/Contacts não respondem e o telefone real dos LIDs é inatingível pela API. Limitação documentada em `how-to/engines/noweb`. Código já pronto para reaproveitar quando habilitar. Decisão operacional do Robson pendente.
+- **Telemetria do Store no painel** — não existe hoje; operador não vê por connection: `engine`, `store_enabled`, qtd de mapeamentos LID→telefone. Propor em plano próprio quando for o momento.
+- **Git hygiene** — 21 branches de feature/fix abertas na remote, `main` ausente (`default_branch`=`main` aponta para branch inexistente), `studio-workflow-sobre-v68` ausente da remote (as tags `v0.12.94`–`v0.13.9` continuam íntegras, mesmo SHA local/remoto). Frente B do plano 2026-12-11; precisa decisão humana por branch antes de apagar.
 - **Registros de módulo canônicos** (`docs/architecture/modules/<slug>.md`) não existem; hoje o README de cada módulo faz esse papel. Todos os 10 módulos têm README. Promoção futura, em plano próprio.
 - **Architecture Blueprint** não adotado (`architecture-blueprint` é material do workflow, não instanciado no projeto).
 - **Node não pinado** (`engines.node`/`.nvmrc` ausentes) — runtime do servidor não verificável pelo repo; registrado em [`docs/operations/index.md`](../operations/index.md).
 - **`workflow.agent-validation@1.0.0`** (validação comportamental da Nete) não formalizado; comportamento documentado em `docs/nete-base-comportamento.md` (frente 4 proposta).
-- **`ESTADO-e-handoff.md`** mistura histórico e estado; enxugá-lo/migrar o que for estado para cá e o resto para `CHANGELOG`/`records` é trabalho futuro.
+- **`ESTADO-e-handoff.md`** mistura histórico e estado; enxugá-lo/migrar o que for estado para cá e o resto para `CHANGELOG`/`records` é trabalho futuro (Frente C do plano 2026-12-11).
