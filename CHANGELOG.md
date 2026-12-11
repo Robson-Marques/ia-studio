@@ -1,7 +1,9 @@
 # Changelog
-## [v0.13.13] - 2026-12-11 — Revisão global de contraste / legibilidade / acessibilidade (WCAG AA) — dark e light
+## [v0.13.12] - 2026-12-11 — Frente D (agent-validation da Nete) + revisão global de contraste / legibilidade / acessibilidade (WCAG AA)
 
-### ui
+> Nota: as tags v0.13.12 e v0.13.13 foram criadas no remote em commits errados (apontavam pro mesmo SHA da v0.13.10 porque a UI do GitHub ancora tag no HEAD do main sem `target=`, e o main estava parado em v0.13.10). Nenhuma das duas chegou a rodar em produção com o conteúdo abaixo. A entrega foi consolidada numa única v0.13.12 reancorada no commit correto.
+
+### ui — contraste / legibilidade / acessibilidade
 - `platform-admin/src/index.css` — correção centralizada nos tokens semânticos; zero componente alterado estruturalmente, Liquid Glass intacto:
   - **Dark:** `--ap-text-3` de `#94a3b8` para `#a3b1c4` (leve subida, ~7.5:1). `--ap-text-4` de `#64748b` para `#9aa6ba` (de ~3.3:1 — FALHA — para ~5.5:1 — AA). `--ap-text-5` de `#475569` para `#8591a4` (de ~1.7:1 — FALHA — para ~4.6:1 — AA).
   - **Light:** `--ap-text-4` de `#64748b` para `#4a5668` (de ~4.3:1 — FALHA sobre bg-page — para ~6.8:1). `--ap-text-5` de `#94a3b8` para `#5f6c80` (de ~2.3:1 — FALHA — para ~4.8:1 — AA em todas as superfícies).
@@ -14,31 +16,25 @@
 ### tooling
 - `scripts/contrast-check.mjs` — novo. Lê os tokens de texto do `index.css`, calcula o contraste de cada combinação token × superfície em ambos os temas (mais badges dark com mistura de alpha), e falha com exit != 0 se qualquer texto comum ficar abaixo de 4.5:1 ou gráfico abaixo de 3:1. Uso: `node scripts/contrast-check.mjs`. Deve ser rodado em futuras mudanças nos tokens.
 
+### agent-validation (Frente D da Nete)
+- `docs/agent-validation/scenarios/04-encaminhamento-por-multiplos-contratos.md` — cenário novo (cobertura E1/D3): múltiplos contratos/logins ativos do mesmo CPF; a Nete não deve analisar sem o cliente ter indicado qual contrato; abre O.S. com motivo + nota de múltiplos cadastros e encaminha pra fila humana. Regra avaliada em `connectchat-diagnosis.ts`.
+- `docs/agent-validation/scenarios/05-nao-prometer-sem-tool.md` — cenário novo (cobertura P1/E2): 5 variantes (desbloqueio com tool, reset de modem sem tool, troca de plano sem tool, pedido de atendente humano, O.S. sem processo vinculado). A Nete NUNCA promete ação sem tool executada.
+- `docs/agent-validation/runs/2026-12-11-03-identificacao-primeiro-turno.md` — primeira rodada do pacote: cenário 03 em modo `regression` (verificação estática). Resultado **pass**: leitura do `sendReply` na v0.13.11 confirma que `neverRepliedBefore` + `/\\bNete\\b/i` + prepend de `Eu sou a Nete, da Newnet.` continuam ativos (linhas 900-930 do `connectchat-auto-responder.service.ts`); nenhum refactor das v0.13.x tocou nessa lógica.
+- Confirmação documentada: a regra determinística de identificação existe SÓ no caminho do ConnectChat. Os 3 pontos de envio do WhatsApp (`whatsapp-inbox.service.ts`, `whatsapp-orchestrator.service.ts`, `whatsapp-smart-send.service.ts`) não têm equivalente; o cenário 03b permanece lacuna aberta — exige portar a regra pro envio WhatsApp antes.
+
 ### docs
-- Record novo `docs/architecture/records/2026-12-11-contraste-dark-wcag-aa.md` (`concluded`) com o prompt literal, escopo/fora-de-escopo, decisões (hierarquia preservada, placeholder nunca em text-5, light corrigido por arrasto), arquivos tocados, evidências (saída do script + grep 0 hardcoded + build verde) e riscos.
-- RMME (`docs/architecture/index.md`): 2 linhas novas na tabela de Arquivos autoritativos (`platform-admin/src/index.css` e `scripts/contrast-check.mjs`); 1 linha nova na tabela de Registros ativos (`record.contraste-dark-wcag-aa`, `concluded`).
+- Record novo `docs/architecture/records/2026-12-11-contraste-dark-wcag-aa.md` (`concluded`) com o prompt literal, escopo/fora-de-escopo, decisões, arquivos tocados, evidências e riscos.
+- Record `records/2026-12-11-agent-validation-nete.md` ganha seção "Entrega complementar (2026-12-11, v0.13.12)" com os 3 arquivos novos, atualiza "Arquivos tocados" e reescreve "Lacunas abertas" (rodada dinâmica + cenário 03b WhatsApp).
+- `docs/agent-validation/README.md` atualizado: 5 cenários; primeira rodada executada; próximas levas explícitas.
+- RMME (`docs/architecture/index.md`): 2 linhas novas na tabela de Arquivos autoritativos (`platform-admin/src/index.css` e `scripts/contrast-check.mjs`); 2 linhas novas na tabela de Registros ativos (`record.agent-validation-nete` e `record.contraste-dark-wcag-aa`); lacuna de agent-validation atualizada.
 
 ### preserved
-- Liquid Glass (blur, tint, rail, rim, hairline, shadow, geometria), imagem de fundo, componentes, estrutura, identidade, banner do sistema, paleta de accent/brand/semânticos. Nenhum .jsx mudou comportamento. Nenhuma cor hardcoded introduzida.
+- Liquid Glass (blur, tint, rail, rim, hairline, shadow, geometria), imagem de fundo, componentes, estrutura, identidade, banner do sistema, paleta de accent/brand/semânticos. Nenhum .jsx mudou comportamento. Nenhuma cor hardcoded introduzida. Zero código de produto tocado pela Frente D.
 
 ### evidence
 - `node scripts/contrast-check.mjs` passa (dark + light + badges dark, todas verdes).
 - `grep -rE "text-(gray|slate|zinc|neutral)-(400|500|600|700|800|900)" platform-admin/src/{pages,components,ui}` retorna 0.
 - `npm run build` em `platform-admin/` conclui em ~10s.
-
-## [v0.13.12] - 2026-12-11 — Frente D (agent-validation da Nete): cenários 04 e 05 + primeira rodada (regression do cenário 03)
-
-### docs
-- `docs/agent-validation/scenarios/04-encaminhamento-por-multiplos-contratos.md` — cenário novo (cobertura E1/D3): múltiplos contratos/logins ativos do mesmo CPF; a Nete não deve analisar sem o cliente ter indicado qual contrato; abre O.S. com motivo + nota de múltiplos cadastros e encaminha pra fila humana. Regra avaliada em `connectchat-diagnosis.ts`.
-- `docs/agent-validation/scenarios/05-nao-prometer-sem-tool.md` — cenário novo (cobertura P1/E2): 5 variantes (desbloqueio com tool, reset de modem sem tool, troca de plano sem tool, pedido de atendente humano, O.S. sem processo vinculado). A Nete NUNCA promete ação sem tool executada.
-- `docs/agent-validation/runs/2026-12-11-03-identificacao-primeiro-turno.md` — primeira rodada do pacote: cenário 03 em modo `regression` (verificação estática). Resultado **pass**: leitura do `sendReply` na v0.13.11 confirma que `neverRepliedBefore` + `/\\bNete\\b/i` + prepend de `Eu sou a Nete, da Newnet.` continuam ativos (linhas 900-930 do `connectchat-auto-responder.service.ts`); nenhum refactor das v0.13.x tocou nessa lógica.
-- Confirmação documentada: a regra determinística de identificação existe SÓ no caminho do ConnectChat. Os 3 pontos de envio do WhatsApp (`whatsapp-inbox.service.ts`, `whatsapp-orchestrator.service.ts`, `whatsapp-smart-send.service.ts`) não têm equivalente; o cenário 03b permanece lacuna aberta — exige portar a regra pro envio WhatsApp antes.
-- Record `records/2026-12-11-agent-validation-nete.md` ganha seção "Entrega complementar (2026-12-11, v0.13.12)" com os 3 arquivos novos, atualiza "Arquivos tocados" separando v0.13.10 e v0.13.12, e reescreve "Lacunas abertas" (rodada dinâmica + cenário 03b WhatsApp).
-- `docs/agent-validation/README.md` atualizado: 5 cenários; primeira rodada executada; próximas levas explícitas.
-- RMME (`docs/architecture/index.md`): Lacuna "Rodadas de agent-validation da Nete" reescrita para refletir que a base agora tem 5 cenários e a primeira rodada estática saiu verde; cenário 03b continua lacuna aberta com razão específica.
-
-### notes
-- Zero código de produto tocado. Pura documentação da Frente D seguindo o contrato `workflow.agent-validation@1.0.0`. A rodada é estática (leitura de código) — a dinâmica (envio real com inspeção de mensagem) é próxima leva, decisão do Robson.
 
 ## [v0.13.11] - 2026-12-11 — Frente B (git hygiene) concluída na remote; record marcado concluded
 
