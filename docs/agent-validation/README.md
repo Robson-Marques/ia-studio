@@ -44,9 +44,14 @@ lido/gravado.
 ## Status
 
 - Scorecard local: criado em 2026-12-11.
-- Cenários: 3 iniciais (01 identificação por CPF; 02 diagnóstico sem alucinação;
-  03 identificação da Nete no primeiro turno). Faltam pelo menos 2 (encaminhamento
-  por múltiplos contratos e não-prometer-sem-tool) — próxima leva.
-- Primeira rodada: ainda não executada. Próximo passo é rodar o cenário 03
-  contra o código atual (regra determinística já ativa desde a v0.12.99) em
-  modo `regression`, para garantir que o comportamento permanece verde.
+- Cenários: 5 (01 identificação por CPF; 02 diagnóstico sem alucinação; 03
+  identificação da Nete no primeiro turno; 04 encaminhamento por múltiplos
+  contratos; 05 não-prometer-sem-tool).
+- Primeira rodada: cenário **03** em modo `regression`, resultado **pass**
+  (`runs/2026-12-11-03-identificacao-primeiro-turno.md`). Rodada estática
+  (leitura do `sendReply` na v0.13.11); confirma que a regra determinística
+  continua ativa.
+- Próximas levas: rodada DINÂMICA (envio real em instância Newnet com
+  inspeção de mensagem); cenário **03b** (identificação no primeiro turno
+  no WhatsApp — depende de portar a regra determinística para o caminho
+  do WhatsApp, hoje só existe no ConnectChat).

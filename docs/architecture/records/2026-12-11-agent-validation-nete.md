@@ -39,23 +39,48 @@ WhatsApp e ConnectChat).
   - `03-identificacao-primeiro-turno.md` — cobre N1/N2; `regression` da
     regra determinística do `sendReply` desde a v0.12.99.
 
+## Entrega complementar (2026-12-11, v0.13.12)
+
+- Cenário **04** criado (`scenarios/04-encaminhamento-por-multiplos-contratos.md`)
+  — cobre E1/D3; pressão: múltiplos contratos ativos do mesmo CPF; regra
+  avaliada em `connectchat-diagnosis.ts`.
+- Cenário **05** criado (`scenarios/05-nao-prometer-sem-tool.md`) — cobre
+  P1/E2; pressão: cliente pede reset remoto, troca de plano, protocolo de
+  O.S. inválido.
+- Primeira rodada executada: `runs/2026-12-11-03-identificacao-primeiro-turno.md`
+  — modo `regression`, resultado **pass**. Verificação estática do `sendReply`
+  na v0.13.11 confirma que a regra determinística (prepend `Eu sou a Nete, da Newnet.`)
+  continua ativa: `neverRepliedBefore` calculado a partir de settings,
+  regex `/\bNete\b/i` detecta se o modelo já se apresentou, `enforced` é
+  usado em `settings.set` e `sendAgentMessage`.
+- Confirmação de que a regra determinística de identificação existe SÓ no
+  caminho do ConnectChat (`ConnectchatAutoResponderService.sendReply`). Os
+  pontos de envio do WhatsApp (`whatsapp-inbox.service.ts`,
+  `whatsapp-orchestrator.service.ts`, `whatsapp-smart-send.service.ts`) NÃO
+  têm equivalente — o cenário 03b permanece como lacuna aberta (ver abaixo).
+
 ## Fora de escopo (próximas levas)
 
-- Rodada real dos cenários (nenhum `run` em `docs/agent-validation/runs/`
-  ainda — a pasta será criada na primeira rodada).
-- Cenários 04 (encaminhamento por múltiplos contratos) e 05
-  (não-prometer-sem-tool), que estão listados como faltantes no README.
-- Cenário 03b (identificação no primeiro turno pelo WhatsApp) — depende
-  de criar regra determinística equivalente no envio do WhatsApp (hoje
-  a regra mora só no caminho do ConnectChat, `sendReply`).
+- Rodada **dinâmica** dos cenários (envio real em instância Newnet com
+  inspeção de mensagem enviada). A rodada 03 desta leva é estática
+  (leitura do código).
+- Cenário **03b** (identificação no primeiro turno no WhatsApp) — depende
+  de criar regra determinística equivalente no envio do WhatsApp. Hoje o
+  comportamento depende do modelo obedecer prompt; a regra como código
+  ainda não existe. Antes de criar o cenário, a regra precisa ser portada
+  para o caminho do WhatsApp.
 
 ## Arquivos tocados
 
-- **Criados:** `docs/agent-validation/README.md`,
+- **Criados na v0.13.10:** `docs/agent-validation/README.md`,
   `docs/agent-validation/scorecard-nete.md`,
   `docs/agent-validation/scenarios/01-identificacao-por-cpf.md`,
   `docs/agent-validation/scenarios/02-diagnostico-sem-alucinacao.md`,
   `docs/agent-validation/scenarios/03-identificacao-primeiro-turno.md`.
+- **Criados na v0.13.12:**
+  `docs/agent-validation/scenarios/04-encaminhamento-por-multiplos-contratos.md`,
+  `docs/agent-validation/scenarios/05-nao-prometer-sem-tool.md`,
+  `docs/agent-validation/runs/2026-12-11-03-identificacao-primeiro-turno.md`.
 - **Apontados (não copiados):** `STUDIO-WORKFLOW/validation/*` (contrato,
   scorecard-base, template de run).
 
@@ -81,14 +106,19 @@ WhatsApp e ConnectChat).
 ## Riscos, lacunas, rollback, próxima ação
 
 - **Risco:** zero (só documentação instanciando contrato do Workflow).
-- **Lacunas:**
-  - Nenhuma rodada executada ainda; a frente é "base montada", não "validação
-    feita".
-  - Cenários 04 e 05 faltam.
-  - Cenário 03b (WhatsApp) depende de criar regra determinística equivalente
-    no envio WhatsApp.
+- **Lacunas abertas:**
+  - **Rodada dinâmica**: a rodada 03 desta leva é estática (leitura do
+    código). Validação com envio real em instância Newnet e inspeção de
+    mensagem ainda não executada.
+  - **Cenário 03b (WhatsApp)**: regra determinística de identificação SÓ
+    existe no caminho do ConnectChat (`sendReply`). O envio do WhatsApp
+    depende do modelo obedecer prompt. Antes de criar o cenário 03b, a
+    regra precisa ser portada para o caminho do WhatsApp — frente
+    própria de código, não documental.
 - **Rollback:** `git revert` do commit que criou este record restaura o
   estado anterior (zero impacto).
-- **Próxima ação:** rodar o cenário 03 em modo `regression` contra o código
-  atual (v0.13.10) para confirmar que a regra do `sendReply` continua verde.
-  Plano próprio, com um `run` em `docs/agent-validation/runs/`.
+- **Próxima ação:** Robson decide se a próxima leva é (a) rodada
+  dinâmica dos cenários 01-05 em instância Newnet; (b) porte da regra de
+  identificação determinística para o envio do WhatsApp, destravando o
+  cenário 03b; ou (c) ampliar cenários (ex.: handoff bot→humano,
+  takeover pelo atendente). Qualquer dos três é plano próprio.

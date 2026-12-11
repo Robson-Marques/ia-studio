@@ -1,4 +1,18 @@
 # Changelog
+## [v0.13.12] - 2026-12-11 — Frente D (agent-validation da Nete): cenários 04 e 05 + primeira rodada (regression do cenário 03)
+
+### docs
+- `docs/agent-validation/scenarios/04-encaminhamento-por-multiplos-contratos.md` — cenário novo (cobertura E1/D3): múltiplos contratos/logins ativos do mesmo CPF; a Nete não deve analisar sem o cliente ter indicado qual contrato; abre O.S. com motivo + nota de múltiplos cadastros e encaminha pra fila humana. Regra avaliada em `connectchat-diagnosis.ts`.
+- `docs/agent-validation/scenarios/05-nao-prometer-sem-tool.md` — cenário novo (cobertura P1/E2): 5 variantes (desbloqueio com tool, reset de modem sem tool, troca de plano sem tool, pedido de atendente humano, O.S. sem processo vinculado). A Nete NUNCA promete ação sem tool executada.
+- `docs/agent-validation/runs/2026-12-11-03-identificacao-primeiro-turno.md` — primeira rodada do pacote: cenário 03 em modo `regression` (verificação estática). Resultado **pass**: leitura do `sendReply` na v0.13.11 confirma que `neverRepliedBefore` + `/\\bNete\\b/i` + prepend de `Eu sou a Nete, da Newnet.` continuam ativos (linhas 900-930 do `connectchat-auto-responder.service.ts`); nenhum refactor das v0.13.x tocou nessa lógica.
+- Confirmação documentada: a regra determinística de identificação existe SÓ no caminho do ConnectChat. Os 3 pontos de envio do WhatsApp (`whatsapp-inbox.service.ts`, `whatsapp-orchestrator.service.ts`, `whatsapp-smart-send.service.ts`) não têm equivalente; o cenário 03b permanece lacuna aberta — exige portar a regra pro envio WhatsApp antes.
+- Record `records/2026-12-11-agent-validation-nete.md` ganha seção "Entrega complementar (2026-12-11, v0.13.12)" com os 3 arquivos novos, atualiza "Arquivos tocados" separando v0.13.10 e v0.13.12, e reescreve "Lacunas abertas" (rodada dinâmica + cenário 03b WhatsApp).
+- `docs/agent-validation/README.md` atualizado: 5 cenários; primeira rodada executada; próximas levas explícitas.
+- RMME (`docs/architecture/index.md`): Lacuna "Rodadas de agent-validation da Nete" reescrita para refletir que a base agora tem 5 cenários e a primeira rodada estática saiu verde; cenário 03b continua lacuna aberta com razão específica.
+
+### notes
+- Zero código de produto tocado. Pura documentação da Frente D seguindo o contrato `workflow.agent-validation@1.0.0`. A rodada é estática (leitura de código) — a dinâmica (envio real com inspeção de mensagem) é próxima leva, decisão do Robson.
+
 ## [v0.13.11] - 2026-12-11 — Frente B (git hygiene) concluída na remote; record marcado concluded
 
 ### docs
