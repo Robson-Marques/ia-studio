@@ -16,5 +16,8 @@
     "ui": "src/components/ui",
     "lib": "src/lib",
     "hooks": "src/hooks"
+  },
+  "registries": {
+    "@animate-ui": "https://animate-ui.com/r/{name}.json"
   }
 }

@@ -1,4 +1,37 @@
 # Changelog
+## [v0.13.22] - 2026-12-12 — Ícones animados do animate-ui no DSIcon (61 nomes com animação no hover; fallback lucide nos 21 ausentes)
+
+### contexto
+- Depois da v0.13.21 (React 19 + animate-ui reativado), os primitives shadcn já animam. Mas os ÍCONES do painel (menu, bell, play, settings, etc.) ainda eram lucide-react estático. Esta release liga o sistema de ícones animados do animate-ui no `DSIcon`.
+
+### como foi feito
+- `jsconfig.json` criado na raiz do `platform-admin` — exigência do `shadcn CLI` pra resolver paths `@/*`.
+- Rodado `npx shadcn@latest add @animate-ui/icons-lucide-<nome> --yes` para cada um dos 82 nomes do DSIcon map. **61 ícones** foram criados em `src/components/animate-ui/icons/*.jsx` (cada um é um arquivo próprio no repo, como manda o registro animate-ui). **21 nomes** não têm versão animada no registro (alert-circle, home, shield, filter, plug, network, etc.) — caem no fallback lucide puro.
+- `src/ui/icon.jsx` reescrito:
+  - Importa estaticamente os 61 componentes animate-ui (code-splitting fica a cargo do Vite — lazy aqui causaria Suspense fallback em cada ícone).
+  - Mapa `ANIMATED` kebab-case → componente; aliases legados preservados (`close`/`x`, `edit`/`pencil`, `dashboard`/`layout-dashboard`, `message`/`message-square`, `trash`/`trash2`/`trash-2`, etc.).
+  - Mapa `LUCIDE_FALLBACK` cobre os 21 ausentes — lucide-react estático como antes.
+  - `DSIcon({ name, size, animate, strokeWidth, ... })`: quando o nome tem versão animate-ui E `animate=true` (default), passa `animateOnHover`. Quando `animate=false`, renderiza SEM animação (hover inerte). Nome totalmente desconhecido: Lucide.Circle como último fallback.
+
+### o que o Robson vai ver
+- Sidebar: ícones (bell, menu, settings, log-out, etc.) animam ao hover.
+- Dashboard: ícones dos 4 cards (play, message-square, mail, plug — `plug` continua estático por não ter versão animate-ui; os 3 outros animam) + CountingNumber dos valores.
+- Modais, botões, breadcrumbs, forms: micro-animações onde há ícone.
+
+### API preservada
+- `<DSIcon name="X" size="sm" animate={true|false} strokeWidth={1.9} />` idêntica à v0.13.21. Os ~80 arquivos consumidores NÃO mudam.
+
+### evidências
+- `ls src/components/animate-ui/icons/ | wc -l` → 61.
+- `npm run build` verde em ~10s.
+- Grep por nomes ausentes retorna só o import do lucide-react puro — fallback nunca é null.
+
+### débitos (seguem os mesmos)
+Renomear `src/ui/` → `src/components/ui/`; migrar Select pra Radix Select; remover `@liqui-design/glass`; remover `src/theme/liquid-glass.css`; Form pattern react-hook-form.
+
+### aviso
+- Primeira aplicação: hover nos ícones mostra animação. Se algum ícone específico estiver com animação "errada" (ex.: giro quando você queria pulso), me manda qual que eu troco a variante (algumas têm 2-3 animações pré-definidas).
+
 ## [v0.13.21] - 2026-12-12 — Migração React 18 → 19 + reativação de @animate-ui/react (dashboards animam, primitives com Motion)
 
 ### contexto
