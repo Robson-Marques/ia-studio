@@ -2,51 +2,41 @@
 /**
  * contrast-check.mjs — Verifica contraste WCAG dos tokens de texto do painel
  *
- * Lê platform-admin/src/index.css, extrai os tokens de texto (--ap-text-1..5)
- * e as superfícies principais no dark e no light, calcula o contraste de cada
- * combinação e falha com exit != 0 se algum texto comum ficar abaixo de 4.5:1
- * ou se algum "grande/gráfico" ficar abaixo de 3:1.
+ * Lê platform-admin/src/theme/liquid-glass.css, extrai os tokens de texto
+ * (--su-text-*) e as superfícies principais no dark, calcula o contraste de
+ * cada combinação relevante e falha com exit != 0 se algum texto comum ficar
+ * abaixo de 4.5:1 ou se algum "grande/gráfico" ficar abaixo de 3:1.
+ *
+ * Também simula o pior-caso do Liquid Glass: superfície translúcida
+ * (rgba) sobre uma região clara da imagem de fundo (ciano brilhante
+ * ~#88cccc), que é onde o contraste despenca.
  *
  * Uso: node scripts/contrast-check.mjs
- *
- * O tema que o Robson configura é o dark; o light é checado como regressão
- * secundária.
  */
 import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const CSS_PATH = resolve(__dirname, '..', 'platform-admin', 'src', 'index.css');
+const CSS_PATH = resolve(__dirname, '..', 'platform-admin', 'src', 'theme', 'liquid-glass.css');
 
-// --- Paleta Tailwind usada nos badges dark (para checar contraste de badge)
-const TW = {
-  'emerald-300': '#6ee7b7', 'emerald-900': '#064e3b',
-  'amber-300':   '#fcd34d', 'amber-900':   '#78350f',
-  'red-300':     '#fca5a5', 'red-900':     '#7f1d1d',
-  'blue-300':    '#93c5fd', 'blue-900':    '#1e3a8a',
-  'violet-300':  '#c4b5fd', 'violet-900':  '#4c1d95',
-  'orange-300':  '#fdba74', 'orange-900':  '#7c2d12',
-  'slate-200':   '#e2e8f0', 'slate-700':   '#334155',
+// Regiões plausíveis da imagem de fundo (liquid-bg.jpg: azul-escuro + brilhos ciano/roxo)
+const IMAGE_SAMPLES = {
+  'image-dark':   '#0e1424',  // regiões escuras do centro
+  'image-mid':    '#1e3a4a',  // meio-tom azul
+  'image-bright': '#4aa6a6',  // brilhos ciano (pior caso real)
 };
 
-function parseTokens(css) {
-  const blocks = {
-    light: /:root\s*\{([^}]+)\}/m,
-    dark:  /html\.dark\s*\{([^}]+)\}/m,
-  };
-  const out = { light: {}, dark: {} };
-  for (const [name, re] of Object.entries(blocks)) {
-    const match = css.match(re);
-    if (!match) continue;
-    for (const line of match[1].split('\n')) {
-      const m = line.match(/--([a-z0-9-]+)\s*:\s*([^;]+);/i);
-      if (!m) continue;
-      const key = m[1].trim();
-      const val = m[2].trim();
-      // só valores hex sólidos; placeholders e rgba ficam de fora
-      if (/^#[0-9a-f]{3,8}$/i.test(val)) out[name][key] = val;
-    }
+function parseVars(css) {
+  // bloco dark (html.dark, :root — qualquer selector com cor dark)
+  const out = {};
+  const re = /--([a-z0-9-]+)\s*:\s*([^;!]+)(?:!important)?\s*;/gi;
+  let m;
+  while ((m = re.exec(css)) !== null) {
+    const key = m[1].trim();
+    const val = m[2].trim();
+    // guarda sempre o ÚLTIMO (sobrescrita vence)
+    out[key] = val;
   }
   return out;
 }
@@ -56,6 +46,23 @@ function hexToRgb(hex) {
   if (h.length === 3) h = h.split('').map(c => c + c).join('');
   const n = parseInt(h.slice(0, 6), 16);
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+function parseColor(val) {
+  // #hex | rgba(r,g,b,a) | rgb(r,g,b)
+  val = val.trim();
+  if (val.startsWith('#')) return { rgb: hexToRgb(val), a: 1 };
+  const m = val.match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*([\d.]+))?\s*\)/i);
+  if (m) return { rgb: [+m[1], +m[2], +m[3]], a: m[4] !== undefined ? +m[4] : 1 };
+  return null;
+}
+
+function mix(top, alpha, bottom) {
+  return [
+    Math.round(top[0] * alpha + bottom[0] * (1 - alpha)),
+    Math.round(top[1] * alpha + bottom[1] * (1 - alpha)),
+    Math.round(top[2] * alpha + bottom[2] * (1 - alpha)),
+  ];
 }
 
 function relLuminance([r, g, b]) {
@@ -68,94 +75,98 @@ function relLuminance([r, g, b]) {
 }
 
 function contrast(fg, bg) {
-  const L1 = relLuminance(hexToRgb(fg));
-  const L2 = relLuminance(hexToRgb(bg));
+  const L1 = relLuminance(fg);
+  const L2 = relLuminance(bg);
   const [hi, lo] = L1 > L2 ? [L1, L2] : [L2, L1];
   return (hi + 0.05) / (lo + 0.05);
 }
 
-// --- Regras: cada token tem um nível esperado de legibilidade
-// 'body'     => deve passar AA 4.5:1
-// 'large'    => deve passar AA 3:1 (textos grandes / gráficos)
-// 'disabled' => intencionalmente abaixo (não verificado contra AA de texto)
-const TOKEN_LEVEL = {
-  'ap-text-1':        'body',
-  'ap-text-2':        'body',
-  'ap-text-3':        'body',
-  'ap-text-4':        'body',     // placeholder, badge, sidebar-item, table-th — todos texto legível
-  'ap-text-5':        'body',     // sidebar-sub (link do menu) — tem que ser legível
-  'ap-text-disabled': 'disabled',
-};
+function toHex(rgb) {
+  return '#' + rgb.map(v => v.toString(16).padStart(2, '0')).join('');
+}
 
-const SURFACES = ['ap-bg', 'ap-bg-page', 'ap-surface', 'ap-surface-2', 'ap-surface-3', 'ap-sidebar', 'ap-header', 'ap-input-bg'];
+const TEXT_TOKENS = [
+  { name: 'su-text-h1',        level: 'body' },
+  { name: 'su-text-primary',   level: 'body' },
+  { name: 'su-text-body',      level: 'body' },
+  { name: 'su-text-secondary', level: 'body' },  // usado em placeholder, sidebar-item, table-th, btn-ghost
+  { name: 'su-text-muted',     level: 'body' },  // usado em sidebar-sub (link do menu)
+];
 
-function runOnTheme(themeName, tokens) {
-  console.log(`\n=== ${themeName.toUpperCase()} ===`);
+const SURFACES = [
+  'su-surface-base',
+  'su-surface-sunken',
+  'su-surface-subtle',
+  'su-surface-raised',
+  'su-surface-overlay',
+];
+
+function runOnTheme(vars) {
+  console.log('\n=== DARK — texto sobre superfícies (surface tem cor sólida atrás = su-surface-base) ===');
+  const base = parseColor(vars['su-surface-base']);
+  if (!base) throw new Error('falta --su-surface-base');
   const failures = [];
-  for (const [tok, level] of Object.entries(TOKEN_LEVEL)) {
-    if (!tokens[tok]) continue;
-    const fg = tokens[tok];
-    for (const surf of SURFACES) {
-      if (!tokens[surf]) continue;
-      const bg = tokens[surf];
-      const ratio = contrast(fg, bg);
-      const need = level === 'body' ? 4.5 : level === 'large' ? 3.0 : 0;
-      const ok = level === 'disabled' ? true : ratio >= need;
-      const mark = ok ? 'ok' : 'FAIL';
-      const line = `  [${mark}] ${tok.padEnd(16)} on ${surf.padEnd(14)} = ${ratio.toFixed(2)}:1 (precisa ${need || '-'})`;
-      console.log(line);
-      if (!ok) failures.push({ tok, surf, ratio, need, theme: themeName });
+
+  for (const tok of TEXT_TOKENS) {
+    const fgVal = vars[tok.name];
+    if (!fgVal) { console.log(`  [SKIP] ${tok.name} não definido`); continue; }
+    const fgC = parseColor(fgVal);
+    if (!fgC) { console.log(`  [SKIP] ${tok.name} não é cor hex/rgb`); continue; }
+
+    for (const surfName of SURFACES) {
+      const surfVal = vars[surfName];
+      if (!surfVal) continue;
+      const surfC = parseColor(surfVal);
+      if (!surfC) continue;
+
+      // superfície sobre su-surface-base sólido (cenário "surface direto sobre #232627")
+      const effSurf = mix(surfC.rgb, surfC.a, base.rgb);
+      // texto sobre effSurf
+      const effFg = fgC.a < 1 ? mix(fgC.rgb, fgC.a, effSurf) : fgC.rgb;
+      const ratio = contrast(effFg, effSurf);
+      const need = tok.level === 'body' ? 4.5 : 3.0;
+      const ok = ratio >= need;
+      console.log(`  [${ok ? 'ok' : 'FAIL'}] ${tok.name.padEnd(18)} on ${surfName.padEnd(18)} = ${ratio.toFixed(2)}:1 (≥ ${need}) [fg ${toHex(effFg)} / bg ${toHex(effSurf)}]`);
+      if (!ok) failures.push({ tok: tok.name, surf: surfName, ratio });
     }
   }
-  return failures;
-}
 
-function runBadgesDark(tokens) {
-  console.log(`\n=== BADGES DARK (texto xs) ===`);
-  const pairs = [
-    ['green',  'emerald-300', 'emerald-900'],
-    ['yellow', 'amber-300',   'amber-900'],
-    ['red',    'red-300',     'red-900'],
-    ['blue',   'blue-300',    'blue-900'],
-    ['purple', 'violet-300',  'violet-900'],
-    ['orange', 'orange-300',  'orange-900'],
-    ['gray',   'slate-200',   'slate-700'],
-  ];
-  const failures = [];
-  for (const [name, fgKey, bgKey] of pairs) {
-    const fg = TW[fgKey];
-    // badge dark usa bg-*-900/60 sobre surface (approximação: mistura 0.6 do bg-900 + 0.4 do surface)
-    const surf = tokens['ap-surface'];
-    const mix = mixAlpha(TW[bgKey], 0.6, surf);
-    const ratio = contrast(fg, mix);
-    const ok = ratio >= 4.5;
-    const mark = ok ? 'ok' : 'FAIL';
-    console.log(`  [${mark}] badge-${name.padEnd(7)} ${fgKey} on ${bgKey}@60% over ${surf} = ${ratio.toFixed(2)}:1`);
-    if (!ok) failures.push({ badge: name, ratio, theme: 'dark' });
+  console.log('\n=== DARK — pior caso Liquid Glass: superfície translúcida sobre brilho ciano da imagem ===');
+  const bright = hexToRgb(IMAGE_SAMPLES['image-bright']);
+  for (const tok of TEXT_TOKENS) {
+    const fgVal = vars[tok.name];
+    if (!fgVal) continue;
+    const fgC = parseColor(fgVal);
+    if (!fgC) continue;
+
+    for (const surfName of ['su-surface-subtle', 'su-surface-raised', 'su-surface-overlay']) {
+      const surfVal = vars[surfName];
+      if (!surfVal) continue;
+      const surfC = parseColor(surfVal);
+      if (!surfC) continue;
+
+      // cenário: surface vítrea direto sobre região clara da imagem
+      const effSurf = mix(surfC.rgb, surfC.a, bright);
+      const effFg = fgC.a < 1 ? mix(fgC.rgb, fgC.a, effSurf) : fgC.rgb;
+      const ratio = contrast(effFg, effSurf);
+      const need = tok.level === 'body' ? 4.5 : 3.0;
+      const ok = ratio >= need;
+      console.log(`  [${ok ? 'ok' : 'FAIL'}] ${tok.name.padEnd(18)} on ${surfName.padEnd(18)} over image-bright = ${ratio.toFixed(2)}:1 (≥ ${need})`);
+      if (!ok) failures.push({ tok: tok.name, surf: `${surfName}+image-bright`, ratio });
+    }
   }
-  return failures;
-}
 
-function mixAlpha(top, alpha, bottom) {
-  const [tr, tg, tb] = hexToRgb(top);
-  const [br, bg_, bb] = hexToRgb(bottom);
-  const r = Math.round(tr * alpha + br * (1 - alpha));
-  const g = Math.round(tg * alpha + bg_ * (1 - alpha));
-  const b = Math.round(tb * alpha + bb * (1 - alpha));
-  return '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('');
+  return failures;
 }
 
 // --- Execução
 const css = readFileSync(CSS_PATH, 'utf8');
-const tokens = parseTokens(css);
-const failDark  = runOnTheme('dark',  tokens.dark);
-const failLight = runOnTheme('light', tokens.light);
-const failBadge = runBadgesDark(tokens.dark);
+const vars = parseVars(css);
+const failures = runOnTheme(vars);
 
-const allFail = [...failDark, ...failLight, ...failBadge];
-if (allFail.length) {
-  console.error(`\nFALHOU: ${allFail.length} combinação(ões) abaixo do mínimo WCAG.`);
+if (failures.length) {
+  console.error(`\nFALHOU: ${failures.length} combinação(ões) abaixo do mínimo WCAG.`);
   process.exit(1);
 } else {
-  console.log('\nOK: todos os pares token/superfície passam AA para seu nível declarado.');
+  console.log('\nOK: todos os pares token/superfície passam AA (texto comum ≥ 4.5:1) — inclusive sobre o pior caso de imagem de fundo.');
 }

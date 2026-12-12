@@ -154,7 +154,7 @@ export default function AudioPlayer({ src, light = false }) {
     ? 'h-full bg-[#00a884] rounded-full'
     : 'h-full bg-white rounded-full';
   const timeCls = light
-    ? 'text-[10px] text-[var(--ap-text-4)] shrink-0 w-8 text-right tabular-nums'
+    ? 'text-[10px] text-[var(--su-text-secondary)] shrink-0 w-8 text-right tabular-nums'
     : 'text-[10px] text-white/70 shrink-0 w-8 text-right tabular-nums';
 
   const displayDuration = duration || realDurationRef.current;

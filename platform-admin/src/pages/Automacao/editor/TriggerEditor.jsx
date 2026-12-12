@@ -8,7 +8,7 @@ import { SCHEDULE_KINDS, WEEKDAYS, formatDateTime } from '../automation.constant
 // Automação/editor/TriggerEditor — o que dispara o fluxo (v0.10.2).
 //
 // Os 4 tipos eram `<button>` com borda e fundo cravados no estilo inline
-// (`var(--ap-accent, #6366f1)`), imitando um controle de escolha única. Agora são
+// (`var(--su-action, #9436E9)`), imitando um controle de escolha única. Agora são
 // `Radio variant="card"` do DS: círculo (cabe UM), a explicação de cada tipo saiu
 // do `title` — que só aparece no hover — e foi pro `meta`, na tela. Ganhou também
 // foco visível e navegação por seta, que o `<button>` não dava.

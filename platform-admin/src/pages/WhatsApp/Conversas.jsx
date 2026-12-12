@@ -134,7 +134,7 @@ export default function Conversas({ embedded = false, selectedChatId = null }) {
       {!embedded && (
         <div
           className={`${selected ? 'hidden md:block' : 'block'} shrink-0`}
-          style={{ padding: 'var(--su-space-3) var(--su-space-3) 0', borderBottom: '1px solid var(--ap-glass-hairline)' }}
+          style={{ padding: 'var(--su-space-3) var(--su-space-3) 0', borderBottom: '1px solid var(--su-border-subtle)' }}
         >
           <ChatTabs scope={scope} tab={tab} onTab={setTab} counts={counts} />
         </div>
@@ -146,7 +146,7 @@ export default function Conversas({ embedded = false, selectedChatId = null }) {
         {!embedded && (
         <div
           className={`${selected ? 'hidden md:flex' : 'flex'} flex-col w-full md:w-80 lg:w-96 shrink-0 min-h-0 ap-glass-soft`}
-          style={{ borderRight: '1px solid var(--ap-glass-hairline)' }}
+          style={{ borderRight: '1px solid var(--su-border-subtle)' }}
         >
         <ChatList
           scope={scope}

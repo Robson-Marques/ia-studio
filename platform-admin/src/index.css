@@ -3,69 +3,23 @@
 @tailwind utilities;
 
 /* ─────────────────────────────────────────────────────────────────
-   CSS VARIABLES — Light theme (default)
-───────────────────────────────────────────────────────────────── */
-:root {
-  --ap-bg:           #f1f5f9;
-  --ap-bg-page:      #e8edf4;
-  --ap-surface:      #ffffff;
-  --ap-surface-2:    #f8fafc;
-  --ap-surface-3:    #f1f5f9;
-  --ap-border:       #e2e8f0;
-  --ap-border-sub:   rgba(226, 232, 240, 0.6);
-  --ap-sidebar:      #ffffff;
-  --ap-header:       #ffffff;
-  --ap-input-bg:     #f8fafc;
-  --ap-text-1:       #0f172a;
-  --ap-text-2:       #334155;
-  --ap-text-3:       #475569;
-  --ap-text-4:       #4a5668;   /* AA pass: ~6.77:1 sobre bg-page */
-  --ap-text-5:       #5f6c80;   /* AA pass em todas as superfícies do light (min 4.76:1) */
-  /* Separado de text-5: "desabilitado" nunca é texto legível por regra,
-     enquanto text-5 continua sendo "discreto porém legível" (AA passa). */
-  --ap-text-disabled: #cbd5e1;
-  --ap-scroll-track: #f1f5f9;
-  --ap-scroll-thumb: #cbd5e1;
-  --ap-scroll-hover: #94a3b8;
-  --ap-table-head:   rgba(241, 245, 249, 0.8);
-  --ap-hover:        rgba(241, 245, 249, 0.9);
-  /* Accent do padrão ANTIGO: passou a herdar o accent do Studio UX.
-     Era `#6366f1` (índigo) cravado, enquanto o accent escolhido no DS já era
-     outro — resultado: tela migrada com o botão principal na cor do sistema e
-     tela ainda-legada com o botão azul, lado a lado (o canvas de fluxo era o
-     caso mais visível: o mesmo "Salvar versão", duas cores).
-     Uma linha resolve as ~40 telas que ainda não migraram, sem tocar em
-     nenhuma: quem manda na cor de ação passa a ser o DS, em todo o painel.
-     O fallback índigo fica só para o caso de o CSS do DS não ter carregado. */
-  --ap-accent:       var(--su-action, #6366f1);
-}
+   DESIGN SYSTEM — ÚNICO (Studio UX / Liquid Glass)
+   -----------------------------------------------------------------
+   Os tokens de cor, superfície, borda e tipografia vivem em:
+     src/ui/ui.css          (estrutura: espaço, raio, tipo, z-index)
+     src/theme/liquid-glass.css  (cores dark + Liquid Glass + imagem)
 
-/* ─────────────────────────────────────────────────────────────────
-   CSS VARIABLES — Dark theme
+   Este arquivo NÃO declara tokens próprios — o sistema é um só, `--su-*`.
+   As classes semânticas abaixo (.card, .btn-*, .input, .select, .sidebar-*,
+   .table-*, .badge-*, .ap-glass*) permanecem porque são consumidas por
+   ~7 páginas; cada uma apenas consome `--su-*` — nenhuma cor cravada.
+
+   HISTÓRICO: existia um segundo sistema paralelo (`--ap-*`, Aquapark) que
+   as classes aqui consumiam. Ele foi removido na v0.13.14 porque era lixo —
+   o app renderiza pelo Studio UI (inline style com `--su-*` e `!important`),
+   e a correção de contraste da v0.13.12 foi "mudança no vazio" por mexer
+   em tokens que os componentes não consumiam.
 ───────────────────────────────────────────────────────────────── */
-html.dark {
-  --ap-bg:           #111827;
-  --ap-bg-page:      #0a0f1a;
-  --ap-surface:      #1e293b;
-  --ap-surface-2:    #0f172a;
-  --ap-surface-3:    #0d1117;
-  --ap-border:       rgba(51, 65, 85, 0.6);
-  --ap-border-sub:   rgba(51, 65, 85, 0.3);
-  --ap-sidebar:      #0f172a;
-  --ap-header:       #0f172a;
-  --ap-input-bg:     #0f172a;
-  --ap-text-1:       #e2e8f0;
-  --ap-text-2:       #cbd5e1;
-  --ap-text-3:       #a3b1c4;   /* leve subida: ~7.5:1 sobre surface */
-  --ap-text-4:       #9aa6ba;   /* AA pass: ~5.5:1 sobre surface, ~4.6:1 sobre glass */
-  --ap-text-5:       #8591a4;   /* AA pass: ~4.6:1 sobre surface, ~3.9:1 sobre glass */
-  --ap-text-disabled:#5a6579;   /* intencionalmente abaixo de 3:1 — só usar onde "desabilitado" é o estado */
-  --ap-scroll-track: #1e293b;
-  --ap-scroll-thumb: #334155;
-  --ap-scroll-hover: #475569;
-  --ap-table-head:   rgba(30, 41, 59, 0.4);
-  --ap-hover:        rgba(51, 65, 85, 0.3);
-}
 
 /* ─────────────────────────────────────────────────────────────────
    BASE
@@ -74,11 +28,9 @@ html.dark {
   * { box-sizing: border-box; }
 
   body {
-    font-family: 'Inter', system-ui, sans-serif;
-    /* --ap-bg-page (mesmo tom do <main>) evita "degrau" de cor na safe-area
-       do iPhone em PWA standalone. */
-    background-color: var(--ap-bg-page);
-    color: var(--ap-text-1);
+    font-family: var(--su-font-sans, 'Inter', system-ui, sans-serif);
+    background-color: var(--su-surface-base);
+    color: var(--su-text-primary);
     -webkit-font-smoothing: antialiased;
     transition: background-color 0.2s ease, color 0.2s ease;
     overscroll-behavior: none;
@@ -86,7 +38,7 @@ html.dark {
 
   html {
     overscroll-behavior: none;
-    background-color: var(--ap-bg-page);
+    background-color: var(--su-surface-base);
   }
 
   .overflow-y-auto, .overflow-auto, .overflow-y-scroll {
@@ -95,9 +47,9 @@ html.dark {
   }
 
   ::-webkit-scrollbar { width: 6px; height: 6px; }
-  ::-webkit-scrollbar-track { background: var(--ap-scroll-track); }
-  ::-webkit-scrollbar-thumb { background: var(--ap-scroll-thumb); border-radius: 3px; }
-  ::-webkit-scrollbar-thumb:hover { background: var(--ap-scroll-hover); }
+  ::-webkit-scrollbar-track { background: var(--su-surface-sunken); }
+  ::-webkit-scrollbar-thumb { background: var(--su-border-strong); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--su-border-focus); }
 
   /* iOS Safari auto-zoom em inputs com font-size < 16px. */
   @media (max-width: 768px) {
@@ -124,214 +76,173 @@ html.dark {
 }
 
 /* ─────────────────────────────────────────────────────────────────
-   COMPONENT CLASSES
+   COMPONENT CLASSES — todas consomem --su-*; zero cor cravada
 ───────────────────────────────────────────────────────────────── */
 @layer components {
 
   /* Card */
   .card {
-    background-color: var(--ap-surface);
-    border: 1px solid var(--ap-border);
+    background-color: var(--su-surface-raised);
+    border: 1px solid var(--su-border-default);
+    color: var(--su-text-primary);
     @apply rounded-xl transition-colors;
   }
 
   /* Buttons */
   .btn-primary {
-    @apply inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-brand text-white
-           font-medium text-sm hover:bg-brand-dark transition-colors;
+    @apply inline-flex items-center gap-2 px-4 py-2 rounded-lg font-medium text-sm transition-colors;
+    background-color: var(--su-action);
+    color: var(--su-text-on-action);
   }
+  .btn-primary:hover { background-color: var(--su-action-strong); }
+
   .btn-secondary {
     @apply inline-flex items-center gap-2 px-4 py-2 rounded-lg font-medium text-sm transition-colors;
-    background-color: var(--ap-surface-3);
-    color: var(--ap-text-2);
+    background-color: var(--su-surface-raised);
+    border: 1px solid var(--su-border-default);
+    color: var(--su-text-body);
   }
-  .btn-secondary:hover { background-color: var(--ap-border); }
+  .btn-secondary:hover {
+    background-color: var(--su-surface-overlay);
+    color: var(--su-text-primary);
+  }
 
   .btn-ghost {
     @apply inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm transition-colors;
-    color: var(--ap-text-4);
+    color: var(--su-text-secondary);
   }
   .btn-ghost:hover {
-    background-color: var(--ap-surface-3);
-    color: var(--ap-text-2);
+    background-color: var(--su-surface-hover);
+    color: var(--su-text-primary);
   }
 
   /* Inputs */
   .input {
     @apply w-full rounded-lg px-3 py-2 text-sm transition-colors
-           focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand/30;
-    background-color: var(--ap-input-bg);
-    border: 1px solid var(--ap-border);
-    color: var(--ap-text-1);
+           focus:outline-none;
+    background-color: var(--su-surface-subtle);
+    border: 1px solid var(--su-border-default);
+    color: var(--su-text-primary);
   }
-  /* Placeholder precisa ser legível para orientar o preenchimento; text-4 passa AA 4.5:1 no dark. */
-  .input::placeholder { color: var(--ap-text-4); }
-  .select::placeholder { color: var(--ap-text-4); }
+  .input:focus { border-color: var(--su-border-focus); box-shadow: 0 0 0 3px rgba(148, 54, 233, 0.22); }
 
   .select {
     @apply w-full rounded-lg px-3 py-2 text-sm transition-colors appearance-none
-           focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand/30;
-    background-color: var(--ap-input-bg);
-    border: 1px solid var(--ap-border);
-    color: var(--ap-text-1);
+           focus:outline-none;
+    background-color: var(--su-surface-subtle);
+    border: 1px solid var(--su-border-default);
+    color: var(--su-text-primary);
   }
+  .select:focus { border-color: var(--su-border-focus); box-shadow: 0 0 0 3px rgba(148, 54, 233, 0.22); }
 
-  /* Badges */
-  .badge-green  { @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-700 border border-emerald-200; }
-  .badge-yellow { @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100  text-amber-700  border border-amber-200; }
-  .badge-red    { @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100    text-red-700    border border-red-200; }
-  .badge-blue   { @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100   text-blue-700   border border-blue-200; }
-  .badge-purple { @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-violet-100 text-violet-700 border border-violet-200; }
-  .badge-gray   { @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border; background-color: var(--ap-surface-3); color: var(--ap-text-4); border-color: var(--ap-border); }
-  .badge-orange { @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-orange-100 text-orange-700 border border-orange-200; }
+  /* Placeholder precisa ser legível. --su-text-secondary passa AA. */
+  .input::placeholder,
+  .select::placeholder,
+  textarea::placeholder { color: var(--su-text-secondary); opacity: 1; }
 
-  /* Badges no dark: subidos para a variante -300 em todos os coloridos
-     (badge-gray vai para slate-200) para passar AA 4.5:1 em texto xs. */
-  html.dark .badge-green  { @apply bg-emerald-900/60 text-emerald-300 border-emerald-700/40; }
-  html.dark .badge-yellow { @apply bg-amber-900/60  text-amber-300  border-amber-700/40; }
-  html.dark .badge-red    { @apply bg-red-900/60    text-red-300    border-red-700/40; }
-  html.dark .badge-blue   { @apply bg-blue-900/60   text-blue-300   border-blue-700/40; }
-  html.dark .badge-purple { @apply bg-violet-900/60 text-violet-300 border-violet-700/40; }
-  html.dark .badge-gray   { @apply bg-slate-700    text-slate-200  border-slate-600; }
-  html.dark .badge-orange { @apply bg-orange-900/60 text-orange-300 border-orange-700/40; }
+  /* Badges — base */
+  .badge-base {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border;
+  }
+  .badge-green  { @apply badge-base bg-emerald-900/60 text-emerald-300 border-emerald-700/40; }
+  .badge-yellow { @apply badge-base bg-amber-900/60  text-amber-300  border-amber-700/40; }
+  .badge-red    { @apply badge-base bg-red-900/60    text-red-300    border-red-700/40; }
+  .badge-blue   { @apply badge-base bg-blue-900/60   text-blue-300   border-blue-700/40; }
+  .badge-purple { @apply badge-base bg-violet-900/60 text-violet-300 border-violet-700/40; }
+  .badge-orange { @apply badge-base bg-orange-900/60 text-orange-300 border-orange-700/40; }
+  .badge-gray   {
+    @apply badge-base;
+    background-color: var(--su-surface-raised);
+    color: var(--su-text-body);
+    border-color: var(--su-border-default);
+  }
 
   /* Table */
   .table-row {
     @apply transition-colors;
-    border-bottom: 1px solid var(--ap-border-sub);
+    border-bottom: 1px solid var(--su-border-subtle);
   }
-  .table-row:hover { background-color: var(--ap-hover); }
+  .table-row:hover { background-color: var(--su-surface-hover); }
 
   .table-th {
     @apply px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider;
-    color: var(--ap-text-4);
+    color: var(--su-text-secondary);
   }
   .table-td {
     @apply px-4 py-3 text-sm;
-    color: var(--ap-text-2);
+    color: var(--su-text-body);
   }
 
   /* Sidebar items */
   .sidebar-item {
     @apply flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all cursor-pointer text-sm font-medium;
-    color: var(--ap-text-4);
+    color: var(--su-text-secondary);
   }
   .sidebar-item:hover {
-    background-color: var(--ap-surface-3);
-    color: var(--ap-text-1);
+    background-color: var(--su-surface-hover);
+    color: var(--su-text-primary);
   }
   .sidebar-item.active {
-    @apply bg-brand/15 text-brand border border-brand/20;
+    background-color: var(--su-action-tint);
+    color: var(--su-text-primary);
+    border: 1px solid var(--su-border-focus);
   }
 
   .sidebar-sub {
     @apply flex items-center gap-3 pl-9 pr-3 py-2 rounded-lg transition-all cursor-pointer text-sm;
-    color: var(--ap-text-5);
+    color: var(--su-text-muted);
   }
   .sidebar-sub:hover {
-    background-color: var(--ap-surface-3);
-    color: var(--ap-text-3);
+    background-color: var(--su-surface-hover);
+    color: var(--su-text-body);
   }
-  .sidebar-sub.active { @apply text-brand bg-brand/10; }
+  .sidebar-sub.active {
+    color: var(--su-text-primary);
+    background-color: var(--su-action-tint);
+  }
 }
 
 /* ─────────────────────────────────────────────────────────────────
-   LIQUID GLASS — camada visual nova (preto + azul vívido)
+   LIQUID GLASS — superfícies vítreas (classes .ap-glass*)
    -----------------------------------------------------------------
-   Bloco ADITIVO: não altera nenhum token nem classe acima, então não
-   mexe em nenhuma tela existente. É a base reutilizável do redesenho
-   (adotada primeiro no ConnectChat; as demais telas e o chrome do DS
-   entram quando o Studio UX for substituído).
-
-   Regras respeitadas:
-   - Cor de ação vem do accent configurável (`--su-action`), com azul
-     vívido só como FALLBACK — nada de cor de marca cravada.
-   - Dark e light definidos; o alvo é o escuro, mas o claro renderiza
-     como vidro fosco coerente.
-   - `backdrop-filter` e `filter: url(#ap-glass-warp)` degradam com
-     graça: sem suporte, fica o tom translúcido / o degradê sem deformar.
+   Nomes `.ap-glass*` preservados porque 7 páginas (Hub, Conversas,
+   TriggerEditor, ChatWindow, AudioPlayer) os aplicam como className.
+   Toda cor consome `--su-*` / `--lq-*` do liquid-glass.css — não há mais
+   tokens próprios. Preservado: blur, scrim, rim, shadow.
 ───────────────────────────────────────────────────────────────── */
-:root {
-  --ap-glass-radius:     20px;
-  /* Blur do vidro: reduzido de 14 para 6 — na prática o efeito visual é quase
-     idêntico e o custo de GPU cai drasticamente (blur é operação O(raio²)).
-     Era a principal causa da sensação de "tela aparecendo devagarzinho" em modais
-     e cabeçalhos. */
-  --ap-glass-blur:       6px;
-  --ap-glass-tint:       rgba(255, 255, 255, 0.55);
-  --ap-glass-rail:       rgba(255, 255, 255, 0.6);
-  --ap-glass-rim:        rgba(255, 255, 255, 0.75);
-  --ap-glass-hairline:   rgba(148, 163, 184, 0.28);
-  --ap-glass-shadow:     0 24px 48px -24px rgba(15, 23, 42, 0.35);
-  --ap-glass-field:      #e8edf4;
-  /* azul vívido como padrão do vidro; o accent do tema sobrepõe */
-  --ap-glass-accent:     var(--su-action, #2f6bff);
-  --ap-glass-accent-2:   var(--su-action-strong, #6a4bff);
-}
-html.dark {
-  --ap-glass-tint:       rgba(18, 24, 38, 0.46);
-  --ap-glass-rail:       rgba(8, 11, 18, 0.55);
-  --ap-glass-rim:        rgba(255, 255, 255, 0.5);
-  --ap-glass-hairline:   rgba(255, 255, 255, 0.08);
-  --ap-glass-shadow:     0 30px 60px -24px rgba(0, 0, 0, 0.7);
-  --ap-glass-field:      #05060a;
-}
-
 @layer components {
-  /* Superfície de vidro padrão (frosted) — cards, bolhas recebidas, painéis. */
   .ap-glass {
     position: relative;
-    background: var(--ap-glass-tint);
-    -webkit-backdrop-filter: blur(var(--ap-glass-blur)) saturate(1.6);
-    backdrop-filter: blur(var(--ap-glass-blur)) saturate(1.6);
-    border: 1px solid var(--ap-glass-hairline);
-    border-radius: var(--ap-glass-radius);
-    box-shadow: inset 0 1px 0 var(--ap-glass-rim), var(--ap-glass-shadow);
+    background: var(--su-surface-raised);
+    -webkit-backdrop-filter: blur(6px) saturate(1.6);
+    backdrop-filter: blur(6px) saturate(1.6);
+    border: 1px solid var(--su-border-default);
+    border-radius: var(--su-radius-lg, 14px);
+    box-shadow: inset 0 1px 0 var(--lq-rim-hi, rgba(255,255,255,0.5)), var(--lq-shadow);
+    color: var(--su-text-primary);
   }
-  /* O antigo reflexo diagonal (::after com mix-blend-mode: screen) foi removido:
-     mix-blend-mode força uma camada de composição por elemento e, em listas
-     densas de balões/cards, somava muito custo pro visual que entregava. O
-     contorno (border + box-shadow inset) e o blur já dão a leitura de vidro. */
 
-  /* Variante mais calma e legível — para áreas densas (rail de conversas).
-     Blur reduzido de 10 para 4: áreas densas repintam a cada hover/foco e o
-     custo somado ficava alto. */
   .ap-glass-soft {
-    background: var(--ap-glass-rail);
+    background: var(--su-surface-subtle);
     -webkit-backdrop-filter: blur(4px) saturate(1.1);
     backdrop-filter: blur(4px) saturate(1.1);
-    border: 1px solid var(--ap-glass-hairline);
+    border: 1px solid var(--su-border-subtle);
+    color: var(--su-text-primary);
   }
 
-  /* Vidro de AÇÃO (azul vívido) — bolha de resposta, botão primário. */
   .ap-glass-accent {
     position: relative;
-    background: linear-gradient(135deg, var(--ap-glass-accent), var(--ap-glass-accent-2));
+    background: linear-gradient(135deg, var(--su-action), var(--su-action-strong));
     border: 1px solid rgba(255, 255, 255, 0.18);
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 0.35),
-      0 16px 32px -16px color-mix(in srgb, var(--ap-glass-accent) 75%, transparent);
-    color: #fff;
+      0 16px 32px -16px color-mix(in srgb, var(--su-action) 75%, transparent);
+    color: var(--su-text-on-action);
   }
 
-  /* Campo de fundo escuro com a camada refratada por trás (os blobs azul/roxo
-     deformados). O conteúdo em vidro fica por cima e deixa o campo transparecer
-     no blur. */
   .ap-glass-field {
     position: relative;
-    background: var(--ap-glass-field);
+    background: transparent;
     isolation: isolate;
-  }
-  .ap-glass-field::before {
-    content: "";
-    position: absolute;
-    inset: -12%;
-    z-index: -1;
-    pointer-events: none;
-    background:
-      radial-gradient(42% 42% at 22% 18%, color-mix(in srgb, var(--ap-glass-accent) 55%, transparent), transparent 70%),
-      radial-gradient(40% 40% at 82% 26%, color-mix(in srgb, var(--ap-glass-accent-2) 45%, transparent), transparent 72%),
-      radial-gradient(55% 55% at 68% 90%, color-mix(in srgb, var(--ap-glass-accent) 36%, transparent), transparent 75%);
-    filter: url(#ap-glass-warp) saturate(1.1);
   }
 }

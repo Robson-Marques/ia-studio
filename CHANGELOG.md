@@ -1,4 +1,41 @@
 # Changelog
+## [v0.13.14] - 2026-12-11 — Limpeza do Design System: remoção do Aquapark (--ap-*) + correção efetiva de contraste
+
+### causa raiz (o que a v0.13.12/v0.13.13 errou)
+- O painel tinha **dois design systems paralelos**: `--su-*` (Studio UI / Liquid Glass, consumido via inline style com `!important` em `src/ui/*.jsx`) e `--ap-*` (Aquapark, consumido por classes do `src/index.css`). A revisão de contraste anterior tocou nos `--ap-*`, mas a interface é renderizada pelo `--su-*` com especificidade máxima (inline style). Resultado: mudança invisível.
+- Além disso, os `--su-text-*` usavam `rgba(white, alpha)` sobre superfícies translúcidas 22–32% opacas. A imagem de fundo (`liquid-bg.jpg`) tem brilhos ciano/roxo; sobre essas regiões, `rgba(white, 0.42)` chegava a ~1.8:1 — invisível.
+
+### design system único
+- `src/theme/liquid-glass.css` (dark + Liquid Glass) — cores sólidas AA e scrim adequado:
+  - **Texto SÓLIDO** (não mais `rgba`): `--su-text-primary` `#f1f1f1`, `--su-text-body` `#dcdcdc`, `--su-text-secondary` `#b8b8b8`, `--su-text-muted` `#9fa3a6`. Contraste independente do fundo.
+  - **Scrim das surfaces vítreas subido** pra cobrir os brilhos da imagem sem perder o vidro: `--su-surface-subtle` 0.22 → 0.88, `--su-surface-raised` 0.32 → 0.86, `--su-surface-overlay` 0.62 → 0.92. Blur continua ativo; o vidro continua lendo como vidro. Trade-off deliberado de refração por legibilidade.
+- `src/index.css` — **reescrito**. Removidos: 2 blocos `:root`/`html.dark` de tokens `--ap-*`, bloco inteiro "Liquid Glass Aquapark" (`--ap-glass-*`). Preservado: `@tailwind` directives, `@layer base` (scrollbar, iOS fix), classes semânticas (`.btn-*`, `.input`, `.select`, `.sidebar-*`, `.table-*`, `.badge-*`, `.ap-glass*`) — todas reescritas consumindo apenas `--su-*`. Nomes das classes preservados pra não refatorar os ~7 arquivos consumidores.
+
+### refatoração de páginas
+- 6 arquivos que consumiam `var(--ap-*)` direto migrados pra `var(--su-*)` equivalente:
+  - `pages/Conversas/Hub.jsx`, `pages/WhatsApp/Conversas.jsx`, `pages/WhatsApp/AudioPlayer.jsx`, `pages/WhatsApp/ChatWindow.jsx`, `pages/ConnectChat/Conversas.jsx`, `pages/Automacao/editor/TriggerEditor.jsx`.
+  - Substituições: `--ap-glass-hairline` → `--su-border-subtle`; `--ap-text-4` → `--su-text-secondary`; `--ap-accent` → `--su-action`.
+
+### tooling
+- `scripts/contrast-check.mjs` **reescrito** pra validar `--su-text-*` contra as surfaces do Studio UI em dois cenários:
+  1. Surface opaca sobre `--su-surface-base` sólido (`#232627`).
+  2. Pior caso Liquid Glass: surface translúcida sobre brilho ciano da imagem (`#4aa6a6`, amostra real da `liquid-bg.jpg`).
+  Falha com exit != 0 em qualquer texto comum < 4.5:1. Resultado atual: todos passam, min 4.68:1 no pior caso.
+
+### evidências
+- `grep -rn "var(--ap-" platform-admin/src` retorna **0** ocorrências.
+- `grep -rnE "^\s*--ap-" platform-admin/src` retorna **0** (tokens Aquapark apagados).
+- `node scripts/contrast-check.mjs` passa (todos ≥ 4.5:1 em todos os cenários).
+- `npm run build` em `platform-admin/` conclui em ~11.6s.
+
+### docs
+- Record novo `docs/architecture/records/2026-12-11-limpeza-aquapark-design-system.md` (`concluded`) — causa raiz detalhada, escopo, decisões (sistema único vs realias, scrim subido, classes preservadas por nome), arquivos tocados, evidências, riscos.
+- Record `record.contraste-dark-wcag-aa` marcado como `superseded` no RMME.
+- RMME atualizado: tabelas de Arquivos autoritativos e Registros ativos refletindo o sistema único.
+
+### preserved
+- Liquid Glass (blur, geometria, border radius, rim, shadow), imagem de fundo (`liquid-bg.jpg`), componentes, estrutura, identidade visual, banner do sistema, paleta de accent/semânticos. Tema claro não foi tocado (não é tema alvo).
+
 ## [v0.13.13] - 2026-12-11 — Re-tag da v0.13.12 (conteúdo idêntico; o painel havia instalado v0.13.12 quando a tag ainda apontava pro commit errado)
 
 ### notes

@@ -147,7 +147,7 @@ function ChatMedia({ chatId, message }) {
         <DSIcon name="file-text" size="sm" />
         <div className="min-w-0 flex-1">
           <div className="truncate text-xs font-medium" title={filename}>{filename}</div>
-          <div className="text-[10px] text-[var(--ap-text-4)]">
+          <div className="text-[10px] text-[var(--su-text-secondary)]">
             {[
               pageCount ? `${pageCount} ${pageCount === 1 ? 'página' : 'páginas'}` : null,
               isPdf ? 'PDF' : (mime.split('/')[1] || 'arquivo').toUpperCase(),
@@ -349,7 +349,7 @@ export default function ChatWindow({
     <div className="flex flex-col h-full min-h-0">
       <div
         className="flex items-center gap-2 flex-wrap ap-glass-soft"
-        style={{ padding: 'var(--su-space-3) var(--su-space-4)', borderBottom: '1px solid var(--ap-glass-hairline)' }}
+        style={{ padding: 'var(--su-space-3) var(--su-space-4)', borderBottom: '1px solid var(--su-border-subtle)' }}
       >
         <Avatar initials={contactInitials(chat.contact_name, chat.phone)} size="sm" alt="" />
 

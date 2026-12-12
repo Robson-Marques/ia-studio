@@ -143,7 +143,7 @@ export default function ConversasHub() {
           coluna da esquerda. */}
       <div
         className="shrink-0 ap-glass-soft su-noscrollbar"
-        style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px var(--su-space-3)', borderBottom: '1px solid var(--ap-glass-hairline)', overflowX: 'auto' }}
+        style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px var(--su-space-3)', borderBottom: '1px solid var(--su-border-subtle)', overflowX: 'auto' }}
       >
         {FILTERS.map((f) => {
           const active = filter === f.id;
@@ -182,9 +182,9 @@ export default function ConversasHub() {
       {/* Lista unificada (os dois canais, com selo). No celular dá lugar ao detalhe. */}
       <aside
         className={`${sel ? 'hidden md:flex' : 'flex'} flex-col w-full md:w-80 lg:w-96 shrink-0 min-h-0 ap-glass-soft`}
-        style={{ borderRight: '1px solid var(--ap-glass-hairline)' }}
+        style={{ borderRight: '1px solid var(--su-border-subtle)' }}
       >
-        <div style={{ padding: '8px var(--su-space-3)', borderBottom: '1px solid var(--ap-glass-hairline)' }}>
+        <div style={{ padding: '8px var(--su-space-3)', borderBottom: '1px solid var(--su-border-subtle)' }}>
           <input
             type="search"
             value={query}

@@ -338,7 +338,7 @@ export default function ConnectchatConversas({ embedded = false, selectedConvers
   return (
     <div className="flex overflow-hidden ap-glass-field" style={{ flex: 1, minHeight: 0 }}>
       {!embedded && (
-      <aside className={`${selected ? 'hidden md:flex' : 'flex'} flex-col w-full md:w-96 shrink-0 min-h-0 ap-glass-soft`} style={{ borderRight: '1px solid var(--ap-glass-hairline)' }}>
+      <aside className={`${selected ? 'hidden md:flex' : 'flex'} flex-col w-full md:w-96 shrink-0 min-h-0 ap-glass-soft`} style={{ borderRight: '1px solid var(--su-border-subtle)' }}>
         <div style={{ padding: 'var(--su-space-4)', borderBottom: '1px solid var(--su-border-default)' }}>
           <h1 style={{ margin: 0, fontSize: 16, color: 'var(--su-text-primary)' }}>Conversas internas</h1>
           <p style={{ margin: '4px 0 0', fontSize: 12, color: 'var(--su-text-muted)' }}>ConnectChat</p>
@@ -369,7 +369,7 @@ export default function ConnectchatConversas({ embedded = false, selectedConvers
       <main className={`${selected ? 'flex' : 'hidden md:flex'} flex-col flex-1 min-w-0 min-h-0`}>
         {selected ? (
           <>
-            <header className="flex items-center justify-between gap-3 ap-glass-soft" style={{ padding: 'var(--su-space-3) var(--su-space-4)', borderBottom: '1px solid var(--ap-glass-hairline)' }}>
+            <header className="flex items-center justify-between gap-3 ap-glass-soft" style={{ padding: 'var(--su-space-3) var(--su-space-4)', borderBottom: '1px solid var(--su-border-subtle)' }}>
               <div className="flex items-center gap-2.5 min-w-0">
                 <Avatar initials={(labelForConversation(selected).trim().slice(0, 2) || '?').toUpperCase()} size="sm" alt="" />
                 <div className="min-w-0">

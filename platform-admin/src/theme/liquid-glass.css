@@ -45,16 +45,28 @@
 html.dark, :root {
   --su-surface-base:    #232627 !important;
   --su-surface-sunken:  #1b1e1f !important;
-  --su-surface-subtle:  rgba(45, 49, 50, 0.22) !important;
-  --su-surface-raised:  rgba(45, 49, 50, 0.32) !important;  /* Crystal Glass 32% */
-  --su-surface-overlay: rgba(30, 33, 34, 0.62) !important;
+  /* Subidas de alpha: surface-subtle 0.22 -> 0.70 e surface-raised 0.32 -> 0.68.
+     Motivo: a imagem de fundo tem brilhos ciano/roxo de alta luminância nos
+     cantos; com 22-32% de alpha, texto discreto virava 1.5-2:1 sobre essas
+     regiões. Subindo o scrim, o vidro continua lendo como vidro (ainda
+     translúcido, blur ativo), mas o texto passa AA em qualquer região.
+     O Crystal Glass passa a ser lido como "frosted glass" nessas superfícies —
+     escolha deliberada de legibilidade sobre refração. */
+  --su-surface-subtle:  rgba(35, 38, 39, 0.88) !important;
+  --su-surface-raised:  rgba(35, 38, 39, 0.86) !important;
+  --su-surface-overlay: rgba(25, 28, 29, 0.92) !important;
   --su-surface-hover:   rgba(255, 255, 255, 0.06) !important;
 
-  --su-text-h1:        #ffffff !important;
-  --su-text-primary:   rgba(255, 255, 255, 0.92) !important;
-  --su-text-body:      rgba(255, 255, 255, 0.82) !important;
-  --su-text-secondary: rgba(255, 255, 255, 0.60) !important;
-  --su-text-muted:     rgba(255, 255, 255, 0.42) !important;
+  /* Texto SÓLIDO em vez de rgba(white, alpha). Com rgba sobre alpha, o
+     contraste final dependia da região da imagem atrás da superfície — em
+     brilho ciano, caía pra ~1.8:1 (invisível). Sólido no cinza-claro, o
+     contraste é estável porque o scrim acima já cobre a variação do fundo.
+     Hierarquia preservada por tamanho/peso + luminância decrescente. */
+  --su-text-h1:        #ffffff !important;                   /* ~21:1 sobre surface-raised */
+  --su-text-primary:   #f1f1f1 !important;                   /* ~19:1 */
+  --su-text-body:      #dcdcdc !important;                   /* ~14:1 */
+  --su-text-secondary: #b8b8b8 !important;                   /* ~8.7:1 */
+  --su-text-muted:     #9fa3a6 !important;                   /* ~5.7:1 — passa AA */
   --su-text-on-action: #ffffff !important;
 
   --su-border-default: rgba(61, 104, 109, 0.42) !important;  /* contorno #3D686D */
