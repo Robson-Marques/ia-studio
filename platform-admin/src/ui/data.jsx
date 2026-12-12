@@ -1,77 +1,119 @@
+// ─────────────────────────────────────────────────────────────────
+// IMPLEMENTAÇÃO SHADCN SOB ALIAS LEGADO (@ui) — ver primitives.jsx.
+// DÉBITO: mover pra src/components/ui/ e trocar alias.
+// ─────────────────────────────────────────────────────────────────
 import React from 'react';
 import { DSIcon } from './icon';
 import { EmptyState, Spinner } from './primitives';
-
-// Dados: DataTable, Timeline, Pagination. API compatível com o DS.
+import { Button } from './primitives';
+import {
+  Table as STable, TableHeader, TableBody, TableRow, TableHead, TableCell,
+} from '@/components/ui/table';
+import { cn } from '@/lib/utils';
 
 /* ---------- DataTable ----------
    columns: [{ key, header, render?(row), align?, width? }]
-   rows, getRowId, onRowClick?, renderDetail?(row), loading?, empty? */
-export function DataTable({ columns = [], rows = [], getRowId = (_, i) => i, onRowClick, renderDetail, loading, empty, expandedId, style }) {
-  if (loading) return <div style={{ padding: 40, display: 'flex', justifyContent: 'center' }}><Spinner /></div>;
-  if (!rows.length) return empty || <EmptyState icon="list" title="Nada por aqui" description="Nenhum registro para mostrar." />;
+   rows, getRowId, onRowClick?, renderDetail?(row), loading?, empty?, expandedId */
+export function DataTable({
+  columns = [], rows = [], getRowId = (_, i) => i,
+  onRowClick, renderDetail, loading, empty, expandedId, className, style,
+}) {
+  if (loading) {
+    return <div className="py-10 flex justify-center"><Spinner /></div>;
+  }
+  if (!rows.length) {
+    return empty || <EmptyState icon="list" title="Nada por aqui" description="Nenhum registro para mostrar." />;
+  }
   return (
-    <div style={{ overflowX: 'auto', ...style }}>
-      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13.5 }}>
-        <thead>
-          <tr>
+    <div className={cn('overflow-x-auto', className)} style={style}>
+      <STable>
+        <TableHeader>
+          <TableRow className="hover:bg-transparent">
             {columns.map((c, i) => (
-              <th key={c.key ?? i} style={{ textAlign: c.align || 'left', padding: '10px 12px', color: 'var(--su-text-muted)', fontWeight: 600, fontSize: 12, borderBottom: '1px solid var(--su-border-default)', whiteSpace: 'nowrap' }}>
+              <TableHead
+                key={c.key ?? i}
+                className={cn('text-xs font-semibold uppercase', c.align === 'right' && 'text-right', c.align === 'center' && 'text-center')}
+                style={c.width ? { width: c.width } : undefined}
+              >
                 {c.header}
-              </th>
+              </TableHead>
             ))}
-          </tr>
-        </thead>
-        <tbody>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {rows.map((row, ri) => {
             const id = getRowId(row, ri);
             return (
               <React.Fragment key={id}>
-                <tr onClick={onRowClick ? () => onRowClick(row) : undefined}
-                  style={{ cursor: onRowClick ? 'pointer' : 'default', transition: 'background .1s' }}
-                  onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--su-surface-hover)'; }}
-                  onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}>
+                <TableRow
+                  onClick={onRowClick ? () => onRowClick(row) : undefined}
+                  className={cn(onRowClick && 'cursor-pointer')}
+                >
                   {columns.map((c, ci) => (
-                    <td key={c.key ?? ci} style={{ textAlign: c.align || 'left', padding: '11px 12px', color: 'var(--su-text-primary)', borderBottom: '1px solid var(--su-border-subtle)', verticalAlign: 'middle' }}>
+                    <TableCell
+                      key={c.key ?? ci}
+                      className={cn(
+                        'text-foreground py-3',
+                        c.align === 'right' && 'text-right',
+                        c.align === 'center' && 'text-center'
+                      )}
+                    >
                       {c.render ? c.render(row) : row[c.key]}
-                    </td>
+                    </TableCell>
                   ))}
-                </tr>
+                </TableRow>
                 {renderDetail && expandedId === id && (
-                  <tr>
-                    <td colSpan={columns.length} style={{ padding: 0, background: 'var(--su-surface-sunken)', borderLeft: '2px solid var(--su-action)' }}>
-                      <div style={{ padding: 16 }}>{renderDetail(row)}</div>
-                    </td>
-                  </tr>
+                  <TableRow className="hover:bg-transparent">
+                    <TableCell
+                      colSpan={columns.length}
+                      className="p-0 bg-popover border-l-2 border-l-primary"
+                    >
+                      <div className="p-4">{renderDetail(row)}</div>
+                    </TableCell>
+                  </TableRow>
                 )}
               </React.Fragment>
             );
           })}
-        </tbody>
-      </table>
+        </TableBody>
+      </STable>
     </div>
   );
 }
 
 /* ---------- Timeline ----------
    items: [{ title, description?, time?, icon?, tone? }] | children */
-const DOT = { info: 'var(--su-action)', success: 'var(--su-success-fg)', warning: 'var(--su-warning-fg)', danger: 'var(--su-danger-fg)', neutral: 'var(--su-text-muted)' };
-export function Timeline({ items = [], children, style }) {
-  if (children) return <div style={{ ...style }}>{children}</div>;
+const DOT_CLASS = {
+  info:    'bg-primary',
+  success: 'bg-success',
+  warning: 'bg-warning',
+  danger:  'bg-destructive',
+  neutral: 'bg-muted-foreground',
+};
+
+export function Timeline({ items = [], children, className, style }) {
+  if (children) return <div className={className} style={style}>{children}</div>;
   return (
-    <ol style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', ...style }}>
+    <ol className={cn('list-none m-0 p-0 flex flex-col', className)} style={style}>
       {items.map((it, i) => (
-        <li key={i} style={{ display: 'flex', gap: 12, paddingBottom: i === items.length - 1 ? 0 : 16, position: 'relative' }}>
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-            <span style={{ width: 12, height: 12, borderRadius: '50%', background: DOT[it.tone] || DOT.neutral, border: '2px solid var(--su-surface-base)', flex: '0 0 auto', marginTop: 2 }} />
-            {i !== items.length - 1 && <span style={{ width: 1, flex: 1, background: 'var(--su-border-default)', marginTop: 2 }} />}
+        <li
+          key={i}
+          className={cn('flex gap-3 relative', i === items.length - 1 ? 'pb-0' : 'pb-4')}
+        >
+          <div className="flex flex-col items-center">
+            <span className={cn('h-3 w-3 rounded-full border-2 border-background shrink-0 mt-0.5', DOT_CLASS[it.tone] || DOT_CLASS.neutral)} />
+            {i !== items.length - 1 && (
+              <span className="w-px flex-1 bg-border mt-0.5" />
+            )}
           </div>
-          <div style={{ flex: 1, minWidth: 0, paddingBottom: 2 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
-              <span style={{ fontSize: 14, fontWeight: 500, color: 'var(--su-text-primary)' }}>{it.title}</span>
-              {it.time && <span style={{ fontSize: 12, color: 'var(--su-text-muted)', whiteSpace: 'nowrap' }}>{it.time}</span>}
+          <div className="flex-1 min-w-0 pb-0.5">
+            <div className="flex justify-between gap-2.5">
+              <span className="text-sm font-medium text-foreground">{it.title}</span>
+              {it.time && <span className="text-xs text-muted-foreground whitespace-nowrap">{it.time}</span>}
             </div>
-            {it.description && <div style={{ fontSize: 13, color: 'var(--su-text-secondary)', marginTop: 2 }}>{it.description}</div>}
+            {it.description && (
+              <div className="text-xs text-muted-foreground mt-0.5">{it.description}</div>
+            )}
           </div>
         </li>
       ))}
@@ -80,20 +122,32 @@ export function Timeline({ items = [], children, style }) {
 }
 
 /* ---------- Pagination ---------- */
-export function Pagination({ page = 1, pageCount = 1, onPage, style }) {
+export function Pagination({ page = 1, pageCount = 1, onPage, className, style }) {
   if (pageCount <= 1) return null;
   const go = (p) => onPage?.(Math.min(Math.max(1, p), pageCount));
   return (
-    <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, ...style }}>
-      <button onClick={() => go(page - 1)} disabled={page <= 1} aria-label="Anterior"
-        style={{ background: 'none', border: '1px solid var(--su-border-default)', borderRadius: 8, padding: 6, color: 'var(--su-text-secondary)', cursor: page <= 1 ? 'not-allowed' : 'pointer', opacity: page <= 1 ? 0.5 : 1, lineHeight: 0 }}>
-        <DSIcon name="chevron-left" size="sm" animate={false} />
-      </button>
-      <span style={{ fontSize: 13, color: 'var(--su-text-secondary)' }}>{page} / {pageCount}</span>
-      <button onClick={() => go(page + 1)} disabled={page >= pageCount} aria-label="Próxima"
-        style={{ background: 'none', border: '1px solid var(--su-border-default)', borderRadius: 8, padding: 6, color: 'var(--su-text-secondary)', cursor: page >= pageCount ? 'not-allowed' : 'pointer', opacity: page >= pageCount ? 0.5 : 1, lineHeight: 0 }}>
-        <DSIcon name="chevron-right" size="sm" animate={false} />
-      </button>
+    <div className={cn('inline-flex items-center gap-2', className)} style={style}>
+      <Button
+        variant="secondary"
+        size="sm"
+        icon="chevron-left"
+        onClick={() => go(page - 1)}
+        disabled={page <= 1}
+        aria-label="Anterior"
+        className="p-1.5 h-8 w-8"
+      />
+      <span className="text-xs text-muted-foreground">
+        {page} / {pageCount}
+      </span>
+      <Button
+        variant="secondary"
+        size="sm"
+        icon="chevron-right"
+        onClick={() => go(page + 1)}
+        disabled={page >= pageCount}
+        aria-label="Próxima"
+        className="p-1.5 h-8 w-8"
+      />
     </div>
   );
 }

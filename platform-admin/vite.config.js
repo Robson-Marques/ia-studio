@@ -60,8 +60,13 @@ export default defineConfig({
   plugins: [liquiGlassLayerFix(), react()],
   resolve: {
     alias: {
-      // Kit de UI local (substitui o @studio-ux-ds/react). Alias evita
-      // calcular profundidade relativa em cada um dos arquivos migrados.
+      // Alias shadcn padrão: `@` resolve pra src/. Toda primitive shadcn importa
+      // por "@/lib/utils", "@/components/ui/button", etc. (convenção da CLI).
+      '@': here + 'src',
+      // Kit UI legado — hoje `src/ui/` é implementação shadcn sob path legado
+      // (débito futuro: mover pra src/components/ui/ e trocar este alias).
+      // Enquanto o débito não é pago, @ui continua apontando aqui e os ~77
+      // arquivos consumidores ficam intocados.
       '@ui': here + 'src/ui',
     },
   },

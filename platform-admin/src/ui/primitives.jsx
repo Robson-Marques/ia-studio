@@ -1,168 +1,189 @@
+// ─────────────────────────────────────────────────────────────────
+// IMPLEMENTAÇÃO SHADCN SOB ALIAS LEGADO (@ui)
+// -----------------------------------------------------------------
+// Este arquivo vive em `src/ui/` porque o alias `@ui` ainda aponta aqui.
+// Sob o capô, 100% das peças deste arquivo são wrappers em cima de shadcn
+// primitives (@/components/ui/*) + Radix + CVA + Tailwind. Nada aqui usa
+// mais o Studio UX descontinuado nem o LiquiGlass engine externo.
+//
+// DÉBITO FUTURO: mover este arquivo (e demais `src/ui/*.jsx`) pra
+// `src/components/ui/` seguindo a convenção shadcn, trocar o alias no
+// vite.config e refatorar os ~77 arquivos consumidores. Até lá, API
+// pública IDÊNTICA à do Studio UI original foi preservada aqui para
+// que nenhuma página precise mudar.
+// ─────────────────────────────────────────────────────────────────
 import React, { useState } from 'react';
-import { motion } from 'motion/react';
-import { LiquiGlass } from '@liqui-design/glass';
 import { DSIcon } from './icon';
-import { useToast } from './toast';
+import { Button as SButton, buttonVariants } from '@/components/ui/button';
+import { Card as SCard, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Avatar as SAvatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
+import { Badge as SBadge } from '@/components/ui/badge';
+import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
+import { cn } from '@/lib/utils';
+import { toast as sonnerToast } from 'sonner';
+import { Loader2 } from 'lucide-react';
 
-// Átomos do kit (substituem Button/Badge/Spinner/Card/EmptyState/IconButton/
-// CopyButton/Avatar/Banner/DescriptionList do Studio UX). API compatível;
-// estilo Liquid Glass por tokens --su-*.
-
-/* ---------- Button ---------- */
-const BTN_SIZE = {
-  sm: { height: 32, padding: '0 12px', fontSize: 13 },
-  md: { height: 38, padding: '0 16px', fontSize: 14 },
-  lg: { height: 44, padding: '0 20px', fontSize: 15 },
+/* ---------- Button ----------
+   API legado: variant='primary'|'secondary'|'ghost'|'danger', size='sm'|'md'|'lg',
+   loading, block, icon (string DSIcon), iconRight (string). */
+const MAP_VARIANT = {
+  primary: 'default',
+  secondary: 'outline',
+  ghost: 'ghost',
+  danger: 'destructive',
 };
-function btnVariant(variant) {
-  switch (variant) {
-    case 'primary':
-      return { color: '#fff', background: 'linear-gradient(135deg, var(--su-action), var(--su-action-strong, var(--su-action)))', border: '1px solid rgba(255,255,255,.18)', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.35), 0 14px 28px -16px color-mix(in srgb, var(--su-action) 75%, transparent)' };
-    case 'danger':
-      return { color: '#fff', background: 'var(--su-danger)', border: '1px solid transparent' };
-    case 'ghost':
-      return { color: 'var(--su-text-primary)', background: 'transparent', border: '1px solid transparent' };
-    case 'secondary':
-    default:
-      return { color: 'var(--su-text-primary)', background: 'var(--su-surface-raised)', border: '1px solid var(--su-border-default)' };
-  }
-}
-export function Button({ variant = 'secondary', size = 'md', loading = false, block = false, icon, iconRight, disabled, children, style, type = 'button', ...rest }) {
-  const sz = BTN_SIZE[size] || BTN_SIZE.md;
+const MAP_SIZE = { sm: 'sm', md: 'default', lg: 'lg' };
+
+export function Button({
+  variant = 'secondary', size = 'md', loading = false, block = false,
+  icon, iconRight, disabled, children, className, style, type = 'button', ...rest
+}) {
+  const shadcnVariant = MAP_VARIANT[variant] || 'default';
+  const shadcnSize = MAP_SIZE[size] || 'default';
   return (
-    <motion.button
+    <SButton
       type={type}
+      variant={shadcnVariant}
+      size={shadcnSize}
       disabled={disabled || loading}
-      whileTap={disabled || loading ? undefined : { scale: 0.97 }}
-      style={{
-        display: block ? 'flex' : 'inline-flex', width: block ? '100%' : undefined,
-        alignItems: 'center', justifyContent: 'center', gap: 8,
-        borderRadius: 12, fontWeight: 600, cursor: disabled || loading ? 'not-allowed' : 'pointer',
-        opacity: disabled ? 0.55 : 1, whiteSpace: 'nowrap',
-        ...sz, ...btnVariant(variant), ...style,
-      }}
+      className={cn(block && 'w-full', 'rounded-xl font-semibold whitespace-nowrap', className)}
+      style={style}
       {...rest}
     >
-      {loading ? <Spinner size="sm" inline /> : (icon && <DSIcon name={icon} size="sm" animate={false} />)}
+      {loading ? <Loader2 className="h-4 w-4 animate-spin" />
+               : (icon && <DSIcon name={icon} size="sm" animate={false} />)}
       {children}
       {iconRight && <DSIcon name={iconRight} size="sm" animate={false} />}
-    </motion.button>
+    </SButton>
   );
 }
 
-export function IconButton({ icon, size = 'md', variant = 'ghost', label, style, ...rest }) {
-  const d = size === 'sm' ? 32 : size === 'lg' ? 44 : 38;
+export function IconButton({ icon, size = 'md', variant = 'ghost', label, className, style, ...rest }) {
+  const d = size === 'sm' ? 'h-8 w-8' : size === 'lg' ? 'h-11 w-11' : 'h-10 w-10';
+  const shadcnVariant = MAP_VARIANT[variant] || 'ghost';
   return (
-    <Button variant={variant} aria-label={label} style={{ width: d, height: d, padding: 0, ...style }} {...rest}>
+    <SButton
+      aria-label={label}
+      variant={shadcnVariant}
+      size="icon"
+      className={cn(d, 'p-0 rounded-xl', className)}
+      style={style}
+      {...rest}
+    >
       <DSIcon name={icon} size={size === 'sm' ? 'sm' : 'md'} animate={false} />
-    </Button>
+    </SButton>
   );
 }
 
 /* ---------- Spinner ---------- */
-export function Spinner({ size = 'md', inline = false }) {
-  const d = size === 'sm' ? 16 : size === 'lg' ? 28 : 20;
+export function Spinner({ size = 'md', inline = false, className }) {
+  const d = size === 'sm' ? 'h-4 w-4' : size === 'lg' ? 'h-7 w-7' : 'h-5 w-5';
   return (
-    <motion.span
+    <Loader2
       aria-label="Carregando"
-      animate={{ rotate: 360 }}
-      transition={{ repeat: Infinity, ease: 'linear', duration: 0.8 }}
-      style={{
-        display: inline ? 'inline-block' : 'block', width: d, height: d,
-        border: '2px solid rgba(255, 255, 255, 0.18)', borderTopColor: 'var(--su-loading, var(--su-action))',
-        borderRadius: '50%',
-      }}
+      className={cn(d, 'animate-spin text-primary', inline ? 'inline-block' : 'block', className)}
     />
   );
 }
 
 /* ---------- Badge ---------- */
-const TONE = {
-  neutral: { bg: 'var(--su-surface-raised)', fg: 'var(--su-text-secondary)', bd: 'var(--su-border-default)' },
-  info: { bg: 'var(--su-info-bg)', fg: 'var(--su-info-fg)', bd: 'transparent' },
-  success: { bg: 'var(--su-success-bg)', fg: 'var(--su-success-fg)', bd: 'transparent' },
-  warning: { bg: 'var(--su-warning-bg)', fg: 'var(--su-warning-fg)', bd: 'transparent' },
-  danger: { bg: 'var(--su-danger-bg)', fg: 'var(--su-danger-fg)', bd: 'transparent' },
+const MAP_TONE = {
+  neutral: 'secondary',
+  info:    'info',
+  success: 'success',
+  warning: 'warning',
+  danger:  'destructive',
 };
-export function Badge({ tone = 'neutral', children, style, ...rest }) {
-  const t = TONE[tone] || TONE.neutral;
+export function Badge({ tone = 'neutral', children, className, style, ...rest }) {
+  const v = MAP_TONE[tone] || 'secondary';
   return (
-    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '3px 10px', borderRadius: 999, fontSize: 11.5, fontWeight: 600, background: t.bg, color: t.fg, border: `1px solid ${t.bd}`, ...style }} {...rest}>
+    <SBadge variant={v} className={cn('rounded-full', className)} style={style} {...rest}>
       {children}
-    </span>
+    </SBadge>
   );
 }
 
-/* ---------- Card (superfície LiquiGlass real) ---------- */
-export function Card({ children, className = '', style, radius = 16, elevated = true, refraction = 70, bezel = 26, ...rest }) {
+/* ---------- Card ----------
+   Preserva a sensação de vidro via classe `.ap-glass` (definida em index.css)
+   em vez do LiquiGlass engine externo (que foi abandonado). API aceita
+   props legados (radius, elevated, refraction, bezel) mas apenas `radius`
+   e className/style têm efeito visual no novo wrapper. */
+export function Card({ children, className = '', style, radius = 16, elevated = true, refraction, bezel, ...rest }) {
+  const r = typeof radius === 'number' ? `${radius}px` : radius;
   return (
-    <LiquiGlass
-      elevated={elevated}
-      radius={radius}
-      refraction={refraction}
-      bezel={bezel}
-      className={`su-card ${className}`}
-      contentClassName="su-card__content"
-      style={{ padding: '16px 18px', ...style }}
-      {...rest}
-    >
+    <div className={cn('ap-glass', className)} style={{ borderRadius: r, padding: '16px 18px', ...style }} {...rest}>
       {children}
-    </LiquiGlass>
+    </div>
   );
 }
 
 /* ---------- EmptyState ---------- */
-export function EmptyState({ icon = 'inbox', title, description, action, style }) {
+export function EmptyState({ icon = 'inbox', title, description, action, className, style }) {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 10, padding: '40px 16px', color: 'var(--su-text-muted)', ...style }}>
-      <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 52, height: 52, borderRadius: 16, background: 'var(--su-surface-raised)', border: '1px solid var(--su-border-default)', color: 'var(--su-text-secondary)' }}>
+    <div className={cn('flex flex-col items-center text-center gap-2.5 p-10 text-muted-foreground', className)} style={style}>
+      <span className="inline-flex items-center justify-center w-13 h-13 rounded-2xl bg-card border border-border text-secondary-foreground p-3">
         <DSIcon name={icon} size="lg" animate={false} />
       </span>
-      {title && <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--su-text-primary)' }}>{title}</div>}
-      {description && <div style={{ fontSize: 13, maxWidth: 420 }}>{description}</div>}
-      {action && <div style={{ marginTop: 6 }}>{action}</div>}
+      {title && <div className="text-base font-semibold text-foreground">{title}</div>}
+      {description && <div className="text-sm max-w-md">{description}</div>}
+      {action && <div className="mt-1.5">{action}</div>}
     </div>
   );
 }
 
 /* ---------- Banner ---------- */
-export function Banner({ tone = 'info', title, children, icon, style }) {
-  const t = TONE[tone] || TONE.info;
+const MAP_BANNER = {
+  info:    { variant: 'info',        icon: 'bell' },
+  success: { variant: 'success',     icon: 'check-circle' },
+  warning: { variant: 'warning',     icon: 'alert-triangle' },
+  danger:  { variant: 'destructive', icon: 'alert-circle' },
+  neutral: { variant: 'default',     icon: 'bell' },
+};
+export function Banner({ tone = 'info', title, children, icon, className, style }) {
+  const cfg = MAP_BANNER[tone] || MAP_BANNER.info;
   return (
-    <div style={{ display: 'flex', gap: 10, padding: '12px 14px', borderRadius: 12, background: t.bg, color: t.fg, border: `1px solid ${t.bd === 'transparent' ? 'var(--su-border-subtle)' : t.bd}`, fontSize: 13.5, ...style }}>
-      <span style={{ marginTop: 1 }}><DSIcon name={icon || (tone === 'danger' ? 'alert-circle' : tone === 'warning' ? 'alert-triangle' : 'bell')} size="sm" animate={false} /></span>
-      <div style={{ flex: 1, minWidth: 0 }}>
-        {title && <div style={{ fontWeight: 600, marginBottom: children ? 2 : 0 }}>{title}</div>}
-        {children}
-      </div>
-    </div>
+    <Alert variant={cfg.variant} className={className} style={style}>
+      <DSIcon name={icon || cfg.icon} size="sm" animate={false} />
+      {title && <AlertTitle>{title}</AlertTitle>}
+      {children && <AlertDescription>{children}</AlertDescription>}
+    </Alert>
   );
 }
 
 /* ---------- Avatar ---------- */
 const AVATAR_SIZES = { sm: 28, md: 36, lg: 48 };
-export function Avatar({ name = '', initials: initialsProp, src, size = 36, style }) {
-  // Tolerante: size pode vir número, token ("sm"/"md"/"lg"), string ("40"/"40px")
-  // ou algo inválido — coage pra número com fallback para não gerar NaN (warning do React).
+export function Avatar({ name = '', initials: initialsProp, src, size = 36, className, style }) {
   const px = typeof size === 'number' && Number.isFinite(size) ? size : (AVATAR_SIZES[size] || parseFloat(size) || 36);
-  // Aceita `initials` direto (callers de WhatsApp passam) ou deriva do `name`.
-  const initials = initialsProp || name.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join('');
+  const initials = initialsProp
+    || name.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join('');
   return (
-    <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: px, height: px, borderRadius: '50%', overflow: 'hidden', background: 'linear-gradient(145deg, var(--su-action), var(--su-action-strong, var(--su-action)))', color: '#fff', fontSize: px * 0.4, fontWeight: 600, boxShadow: 'inset 0 1px 0 rgba(255,255,255,.4)', ...style }}>
-      {src ? <img src={src} alt={name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : (initials || '?')}
-    </span>
+    <SAvatar
+      className={cn('shrink-0', className)}
+      style={{ width: px, height: px, ...style }}
+    >
+      {src && <AvatarImage src={src} alt={name} />}
+      <AvatarFallback
+        className="bg-gradient-to-br from-primary to-primary/70 text-primary-foreground font-semibold"
+        style={{ fontSize: px * 0.4 }}
+      >
+        {initials || '?'}
+      </AvatarFallback>
+    </SAvatar>
   );
 }
 
 /* ---------- CopyButton ---------- */
 export function CopyButton({ value, label = 'Copiar', size = 'sm', variant = 'ghost', ...rest }) {
-  const toast = useToast();
   const [done, setDone] = useState(false);
   async function copy() {
     try {
       await navigator.clipboard.writeText(String(value ?? ''));
-      setDone(true); toast.success('Copiado.'); setTimeout(() => setDone(false), 1500);
-    } catch { toast.error('Não consegui copiar.'); }
+      setDone(true);
+      sonnerToast.success('Copiado.');
+      setTimeout(() => setDone(false), 1500);
+    } catch {
+      sonnerToast.error('Não consegui copiar.');
+    }
   }
   return (
     <Button variant={variant} size={size} icon={done ? 'check' : 'copy'} onClick={copy} {...rest}>
@@ -172,28 +193,34 @@ export function CopyButton({ value, label = 'Copiar', size = 'sm', variant = 'gh
 }
 
 /* ---------- StatCard ---------- */
-export function StatCard({ label, value, sub, icon, hue, loading, style }) {
+export function StatCard({ label, value, sub, icon, hue, loading, className, style }) {
   return (
-    <Card style={{ display: 'flex', flexDirection: 'column', gap: 6, ...style }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <span style={{ fontSize: 12.5, color: 'var(--su-text-muted)' }}>{label}</span>
-        {icon && <span style={{ color: 'var(--su-icon-default)' }}>{typeof icon === 'string' ? <DSIcon name={icon} size="sm" animate={false} /> : icon}</span>}
+    <Card className={cn('flex flex-col gap-1.5', className)} style={style}>
+      <div className="flex items-center justify-between">
+        <span className="text-xs text-muted-foreground">{label}</span>
+        {icon && (
+          <span className="text-muted-foreground">
+            {typeof icon === 'string' ? <DSIcon name={icon} size="sm" animate={false} /> : icon}
+          </span>
+        )}
       </div>
-      <div style={{ fontSize: 26, fontWeight: 600, color: 'var(--su-text-primary)' }}>{loading ? '—' : value}</div>
-      {sub && <div style={{ fontSize: 12, color: 'var(--su-text-muted)' }}>{sub}</div>}
+      <div className="text-2xl font-semibold text-foreground">
+        {loading ? '—' : value}
+      </div>
+      {sub && <div className="text-xs text-muted-foreground">{sub}</div>}
     </Card>
   );
 }
 
 /* ---------- DescriptionList ---------- */
-export function DescriptionList({ items = [], children, style }) {
-  if (children) return <dl style={{ display: 'grid', gap: 10, ...style }}>{children}</dl>;
+export function DescriptionList({ items = [], children, className, style }) {
+  if (children) return <dl className={cn('grid gap-2.5', className)} style={style}>{children}</dl>;
   return (
-    <dl style={{ display: 'grid', gap: 10, ...style }}>
+    <dl className={cn('grid gap-2.5', className)} style={style}>
       {items.map((it, i) => (
-        <div key={i} style={{ display: 'flex', justifyContent: 'space-between', gap: 16, fontSize: 13.5, borderBottom: '1px solid var(--su-border-subtle)', paddingBottom: 8 }}>
-          <dt style={{ color: 'var(--su-text-muted)' }}>{it.label}</dt>
-          <dd style={{ color: 'var(--su-text-primary)', textAlign: 'right', margin: 0 }}>{it.value}</dd>
+        <div key={i} className="flex justify-between gap-4 text-sm border-b border-border pb-2">
+          <dt className="text-muted-foreground">{it.label}</dt>
+          <dd className="text-foreground text-right m-0">{it.value}</dd>
         </div>
       ))}
     </dl>

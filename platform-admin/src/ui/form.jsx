@@ -1,153 +1,195 @@
+// ─────────────────────────────────────────────────────────────────
+// IMPLEMENTAÇÃO SHADCN SOB ALIAS LEGADO (@ui) — ver primitives.jsx.
+// DÉBITO: mover pra src/components/ui/ e trocar alias.
+// ─────────────────────────────────────────────────────────────────
 import React, { forwardRef } from 'react';
 import { DSIcon } from './icon';
-
-// Controles de formulário do kit (substituem Field/Input/Select/TextArea/
-// Checkbox/Radio/Switch/NumericInput/PhoneInput/CheckGroup/FormGrid/FormRow do
-// DS). API compatível; estilo Liquid Glass por tokens.
-
-const fieldBase = {
-  width: '100%', height: 40, padding: '0 12px', borderRadius: 10,
-  background: 'var(--su-surface-subtle)', color: 'var(--su-text-primary)',
-  border: '1px solid var(--su-border-default)', fontSize: 14, outline: 'none',
-  /* sem backdrop-filter: cada Input numa tela com N campos pagava o custo
-     do blur e o efeito visual é imperceptível no tamanho de um input. */
-};
+import { Input as SInput } from '@/components/ui/input';
+import { Textarea as STextarea } from '@/components/ui/textarea';
+import { Label as SLabel } from '@/components/ui/label';
+import { Checkbox as SCheckbox } from '@/components/ui/checkbox';
+import { Switch as SSwitch } from '@/components/ui/switch';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { cn } from '@/lib/utils';
 
 /* ---------- Field (rótulo + controle + dica/erro) ---------- */
-export function Field({ label, hint, error, required, children, htmlFor, style }) {
+export function Field({ label, hint, error, required, children, htmlFor, className, style }) {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0, ...style }}>
+    <div className={cn('flex flex-col gap-1.5 min-w-0', className)} style={style}>
       {label && (
-        <label htmlFor={htmlFor} style={{ fontSize: 13, fontWeight: 500, color: 'var(--su-text-secondary)' }}>
-          {label}{required && <span style={{ color: 'var(--su-danger)' }}> *</span>}
-        </label>
+        <SLabel htmlFor={htmlFor} className="text-xs font-medium text-muted-foreground">
+          {label}
+          {required && <span className="text-destructive"> *</span>}
+        </SLabel>
       )}
       {children}
       {error ? (
-        <span style={{ fontSize: 12, color: 'var(--su-danger-fg, var(--su-danger))' }}>{error}</span>
+        <span className="text-xs text-destructive">{error}</span>
       ) : hint ? (
-        <span style={{ fontSize: 12, color: 'var(--su-text-muted)' }}>{hint}</span>
+        <span className="text-xs text-muted-foreground">{hint}</span>
       ) : null}
     </div>
   );
 }
 
 /* ---------- Input ---------- */
-export const Input = forwardRef(function Input({ style, invalid, ...rest }, ref) {
+export const Input = forwardRef(function Input({ className, style, invalid, ...rest }, ref) {
   return (
-    <input
+    <SInput
       ref={ref}
-      style={{ ...fieldBase, borderColor: invalid ? 'var(--su-danger)' : fieldBase.border, ...style }}
+      className={cn('rounded-lg', invalid && 'border-destructive focus-visible:ring-destructive', className)}
+      style={style}
       {...rest}
     />
   );
 });
 
 /* ---------- TextArea ---------- */
-export const TextArea = forwardRef(function TextArea({ rows = 4, style, ...rest }, ref) {
+export const TextArea = forwardRef(function TextArea({ rows = 4, className, style, ...rest }, ref) {
   return (
-    <textarea
+    <STextarea
       ref={ref}
       rows={rows}
-      style={{ ...fieldBase, height: 'auto', padding: '10px 12px', resize: 'vertical', lineHeight: 1.5, ...style }}
+      className={cn('rounded-lg', className)}
+      style={style}
       {...rest}
     />
   );
 });
 
-/* ---------- Select ---------- */
-export const Select = forwardRef(function Select({ children, style, ...rest }, ref) {
+/* ---------- Select ----------
+   Mantido como `<select>` HTML nativo em vez do Radix Select, porque o Studio
+   UI consumia `<option>` como filhos e os ~24 arquivos consumidores passam
+   children assim. Mudar pra Radix exigiria refatorar cada consumidor
+   (SelectTrigger + SelectValue + SelectContent + SelectItem). Essa troca
+   fica no débito futuro junto com a renomeação da pasta. */
+export const Select = forwardRef(function Select({ children, className, style, ...rest }, ref) {
   return (
-    <div style={{ position: 'relative' }}>
+    <div className="relative">
       <select
         ref={ref}
-        style={{ ...fieldBase, appearance: 'none', paddingRight: 34, cursor: 'pointer', ...style }}
+        className={cn(
+          'flex h-10 w-full rounded-lg border border-input bg-background px-3 pr-9 py-2 text-sm',
+          'appearance-none cursor-pointer ring-offset-background',
+          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
+          'disabled:cursor-not-allowed disabled:opacity-50',
+          className
+        )}
+        style={style}
         {...rest}
       >
         {children}
       </select>
-      <span style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none', color: 'var(--su-text-muted)' }}>
+      <span className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground">
         <DSIcon name="chevron-down" size="sm" animate={false} />
       </span>
     </div>
   );
 });
 
-/* ---------- Checkbox / Radio ---------- */
-export function Checkbox({ label, style, ...rest }) {
+/* ---------- Checkbox / Radio ----------
+   API legado: <Checkbox label="..." checked={} onChange={e=>...} />.
+   Usamos <SCheckbox> (Radix) por baixo mas emulamos a interface onChange(e). */
+export function Checkbox({ label, checked, onChange, disabled, className, style, id, ...rest }) {
+  const cid = id || React.useId();
   return (
-    <label style={{ display: 'inline-flex', alignItems: 'center', gap: 9, fontSize: 14, color: 'var(--su-text-primary)', cursor: 'pointer', ...style }}>
-      <input type="checkbox" style={{ width: 17, height: 17, accentColor: 'var(--su-action)', cursor: 'pointer' }} {...rest} />
+    <label htmlFor={cid} className={cn('inline-flex items-center gap-2.5 text-sm text-foreground cursor-pointer', disabled && 'cursor-not-allowed opacity-50', className)} style={style}>
+      <SCheckbox
+        id={cid}
+        checked={!!checked}
+        disabled={disabled}
+        onCheckedChange={(v) => onChange?.({ target: { checked: v === true } })}
+        {...rest}
+      />
       {label && <span>{label}</span>}
     </label>
   );
 }
-export function Radio({ label, style, ...rest }) {
+
+export function Radio({ label, checked, onChange, value, name, disabled, className, style, id, ...rest }) {
+  const rid = id || React.useId();
+  // Não envolvemos em RadioGroup aqui porque os consumidores usam <Radio>
+  // soltos; mantemos como input nativo (aceita name + value).
   return (
-    <label style={{ display: 'inline-flex', alignItems: 'center', gap: 9, fontSize: 14, color: 'var(--su-text-primary)', cursor: 'pointer', ...style }}>
-      <input type="radio" style={{ width: 17, height: 17, accentColor: 'var(--su-action)', cursor: 'pointer' }} {...rest} />
+    <label htmlFor={rid} className={cn('inline-flex items-center gap-2.5 text-sm text-foreground cursor-pointer', disabled && 'cursor-not-allowed opacity-50', className)} style={style}>
+      <input
+        id={rid}
+        type="radio"
+        checked={!!checked}
+        onChange={onChange}
+        value={value}
+        name={name}
+        disabled={disabled}
+        className="h-4 w-4 accent-primary cursor-pointer"
+        {...rest}
+      />
       {label && <span>{label}</span>}
     </label>
   );
 }
 
 /* ---------- Switch ---------- */
-export function Switch({ checked, onChange, label, disabled, style }) {
+export function Switch({ checked, onChange, label, disabled, className, style }) {
   return (
-    <label style={{ display: 'inline-flex', alignItems: 'center', gap: 10, cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.6 : 1, ...style }}>
-      <span
-        onClick={() => !disabled && onChange?.({ target: { checked: !checked } })}
-        style={{
-          width: 40, height: 23, borderRadius: 999, padding: 2, flex: '0 0 auto',
-          background: checked ? 'var(--su-action)' : 'var(--su-surface-raised)',
-          border: '1px solid var(--su-border-default)', transition: 'background .15s', position: 'relative',
-        }}
-      >
-        <span style={{ display: 'block', width: 17, height: 17, borderRadius: '50%', background: '#fff', boxShadow: '0 1px 3px rgba(0,0,0,.4)', transform: `translateX(${checked ? 17 : 0}px)`, transition: 'transform .15s' }} />
-      </span>
-      {label && <span style={{ fontSize: 14, color: 'var(--su-text-primary)' }}>{label}</span>}
+    <label className={cn('inline-flex items-center gap-2.5 cursor-pointer', disabled && 'cursor-not-allowed opacity-60', className)} style={style}>
+      <SSwitch
+        checked={!!checked}
+        disabled={disabled}
+        onCheckedChange={(v) => onChange?.({ target: { checked: v } })}
+      />
+      {label && <span className="text-sm text-foreground">{label}</span>}
     </label>
   );
 }
 
 /* ---------- NumericInput ---------- */
-export const NumericInput = forwardRef(function NumericInput({ style, ...rest }, ref) {
-  return <input ref={ref} type="number" inputMode="numeric" style={{ ...fieldBase, ...style }} {...rest} />;
+export const NumericInput = forwardRef(function NumericInput({ className, style, ...rest }, ref) {
+  return (
+    <SInput
+      ref={ref}
+      type="number"
+      inputMode="numeric"
+      className={cn('rounded-lg', className)}
+      style={style}
+      {...rest}
+    />
+  );
 });
 
 /* ---------- CheckGroup (fieldset de opções) ---------- */
-export function CheckGroup({ label, hint, children, style }) {
+export function CheckGroup({ label, hint, children, className, style }) {
   return (
-    <fieldset style={{ border: 0, margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 8, ...style }}>
-      {label && <legend style={{ fontSize: 13, fontWeight: 500, color: 'var(--su-text-secondary)', padding: 0, marginBottom: 2 }}>{label}</legend>}
+    <fieldset className={cn('border-0 m-0 p-0 flex flex-col gap-2', className)} style={style}>
+      {label && <legend className="text-xs font-medium text-muted-foreground p-0 mb-0.5">{label}</legend>}
       {children}
-      {hint && <span style={{ fontSize: 12, color: 'var(--su-text-muted)' }}>{hint}</span>}
+      {hint && <span className="text-xs text-muted-foreground">{hint}</span>}
     </fieldset>
   );
 }
 
 /* ---------- FormGrid / FormRow ---------- */
-export function FormGrid({ columns = 2, children, style }) {
+export function FormGrid({ columns = 2, children, className, style }) {
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`, gap: 16, ...style }}>
+    <div className={cn('grid gap-4', className)} style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`, ...style }}>
       {children}
     </div>
   );
 }
-export function FormRow({ children, style }) {
+
+export function FormRow({ children, className, style }) {
   return (
-    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 12, ...style }}>
+    <div className={cn('flex flex-wrap items-start gap-3', className)} style={style}>
       {children}
     </div>
   );
 }
 
 /* ---------- PhoneInput (E.164 só-dígitos, com DDI) ----------
-   Versão enxuta do padrão do painel: guarda o valor em E.164 só-dígitos SEM
-   `+` (ex.: 5527999998888). Mostra DDI + número. O seletor de país completo
-   (bandeira + busca) entra na passada final; aqui o DDI é editável. */
+   Mantém API/semântica do original. O seletor de país completo fica como
+   débito futuro (precisa de Combobox do shadcn com busca). */
 const onlyDigits = (s) => String(s || '').replace(/\D/g, '');
-export function PhoneInput({ value = '', onChange, defaultDdi = '55', placeholder = '(27) 99999-8888', style }) {
+
+export function PhoneInput({ value = '', onChange, defaultDdi = '55', placeholder = '(27) 99999-8888', className, style }) {
   const digits = onlyDigits(value);
   const ddi = digits.startsWith(defaultDdi) ? defaultDdi : (digits.slice(0, 2) || defaultDdi);
   const rest = digits.startsWith(ddi) ? digits.slice(ddi.length) : digits;
@@ -156,14 +198,23 @@ export function PhoneInput({ value = '', onChange, defaultDdi = '55', placeholde
     onChange?.({ target: { value: v } });
   }
   return (
-    <div style={{ display: 'flex', gap: 8, ...style }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 4, ...fieldBase, width: 84, flex: '0 0 auto' }}>
-        <span style={{ color: 'var(--su-text-muted)' }}>+</span>
-        <input value={ddi} onChange={(e) => emit(e.target.value, rest)} inputMode="numeric"
-          style={{ width: '100%', border: 0, background: 'transparent', color: 'inherit', outline: 'none', fontSize: 14 }} />
+    <div className={cn('flex gap-2', className)} style={style}>
+      <div className="flex items-center gap-1 h-10 w-20 shrink-0 rounded-lg border border-input bg-background px-3 text-sm">
+        <span className="text-muted-foreground">+</span>
+        <input
+          value={ddi}
+          onChange={(e) => emit(e.target.value, rest)}
+          inputMode="numeric"
+          className="w-full border-0 bg-transparent text-inherit outline-none text-sm"
+        />
       </div>
-      <input value={rest} onChange={(e) => emit(ddi, e.target.value)} placeholder={placeholder} inputMode="tel"
-        style={{ ...fieldBase, flex: 1 }} />
+      <SInput
+        value={rest}
+        onChange={(e) => emit(ddi, e.target.value)}
+        placeholder={placeholder}
+        inputMode="tel"
+        className="flex-1 rounded-lg"
+      />
     </div>
   );
 }

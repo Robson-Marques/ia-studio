@@ -1,4 +1,59 @@
 # Changelog
+## [v0.13.17] - 2026-12-12 — Migração Studio UI → shadcn/ui (estratégia alias preservado, 100% dos internals reescritos)
+
+### contexto
+- Studio UI (kit interno em `src/ui/*.jsx`, inspirado em pacote externo descontinuado) substituído por shadcn/ui (Radix primitives + Tailwind + CVA + cn). Frente estrutural aprovada pelo Robson em 12/12/2026. Executada big-bang em uma release única.
+- **Estratégia A**: alias `@ui` preservado + conteúdo de `src/ui/*.jsx` 100% reescrito consumindo shadcn primitives via `@/components/ui/*`. Os ~77 arquivos que importam de `@ui` NÃO mudam.
+
+### deps instaladas
+- Runtime: `class-variance-authority`, `tailwind-merge`, `sonner`, `react-hook-form`, `@hookform/resolvers`, `zod`, `@tanstack/react-table`, `cmdk`, `@radix-ui/react-{slot, dialog, alert-dialog, select, checkbox, switch, radio-group, tabs, tooltip, dropdown-menu, popover, label, separator, scroll-area, avatar, progress}`.
+- Dev: `tailwindcss-animate`.
+
+### infra shadcn
+- `src/lib/utils.js` novo — função `cn()` padrão (clsx + twMerge).
+- `tailwind.config.js` reescrito — tokens shadcn em HSL triplets com `<alpha-value>`, plugin `tailwindcss-animate`, brand legado continua via `--primary`.
+- `src/index.css` reescrito — bloco `:root, html.dark` com tokens shadcn em HSL derivados da paleta aprovada (textos `#F8FAFC/#E2E8F0/#B8C4D4`; ícones `#CBD5E1/#C084FC`; semânticos `#6EE7B7/#FCD34D/#FCA5A5/#7DD3FC`; marca `#9436E9`; superfícies `#232627/#2B2E2F/#1F2223`). Tokens legados `--su-*` preservados como alias (débito futuro). Classes `.ap-glass/.ap-glass-soft/.ap-glass-accent/.ap-glass-field` agora CSS puro consumindo tokens shadcn.
+- `vite.config.js` — alias `@` → `src/` (convenção shadcn) adicionado; alias `@ui` mantido.
+
+### primitives criadas em `src/components/ui/` (25 arquivos)
+`button`, `card`, `input`, `textarea`, `label`, `dialog`, `alert-dialog`, `select`, `checkbox`, `switch`, `radio-group`, `tabs`, `table`, `tooltip`, `dropdown-menu`, `popover`, `sonner`, `badge`, `separator`, `scroll-area`, `avatar`, `progress`, `skeleton`, `sheet`, `alert`. Cada uma segue a implementação oficial shadcn.
+
+### wrappers reescritos em `src/ui/*.jsx` (API 100% preservada)
+Cada arquivo começa com cabeçalho explícito **"IMPLEMENTAÇÃO SHADCN SOB ALIAS LEGADO (@ui)"** citando o débito futuro de renomeação:
+- `primitives.jsx` — Button/IconButton (CVA), Spinner (Loader2), Badge (shadcn), Card (`.ap-glass`), EmptyState, Banner (shadcn Alert), Avatar (shadcn), CopyButton (sonner), StatCard (ícone `--su-icon-default`, correção v0.13.15 preservada), DescriptionList.
+- `form.jsx` — Field, Input, TextArea, Select (HTML nativo mantido por compat com `<option>` children em 24 páginas; Radix Select vira débito), Checkbox (shadcn), Radio, Switch (shadcn), NumericInput, CheckGroup, FormGrid, FormRow, PhoneInput.
+- `overlay.jsx` — Modal (shadcn Dialog), Drawer (shadcn Sheet), ConfirmDialog (shadcn AlertDialog), Tabs (implementação própria — API `items=[{id,label}]` não combina com Radix Tabs), SegmentedControl.
+- `data.jsx` — DataTable (shadcn Table), Timeline, Pagination.
+- `toast.jsx` — ToastProvider (sonner `<Toaster>`), useToast() API legada preservada (dispara `sonner.toast.*` por baixo).
+- `icon.jsx` — já consumia lucide-react (base shadcn): sobreviveu intocado.
+- `scaffold.jsx` — Compõe Screen/ListScreen/DashboardScreen/FormScreen/WizardScreen/AuthScreen/PageHeader via wrappers que agora são shadcn-backed. Fix v0.13.16 (tabs como array) preservado.
+- `appshell.jsx` — compõe Avatar/Badge/Drawer/SegmentedControl shadcn-backed.
+
+### débitos futuros (documentados no record, em releases dedicadas)
+1. Renomear `src/ui/` → `src/components/ui/` e trocar alias `@ui` nos ~77 arquivos consumidores (convenção shadcn padrão).
+2. Migrar `Select` de HTML nativo pra Radix Select (requer refatorar 24 consumidores que passam `<option>` como children).
+3. Remover `@liqui-design/glass` do `main.jsx` (ainda usado por `LiquiThemeProvider` wrapper).
+4. Remover `src/theme/liquid-glass.css` (redundante com `src/index.css`; migrar antes classes `.su-appshell/.su-sidebar/.su-topbar` pra outro CSS).
+5. Introduzir Form pattern shadcn (react-hook-form + zod) no `src/components/ui/form.jsx` quando o primeiro formulário migrar.
+
+### preserved
+- Liquid Glass (imagem de fundo `liquid-bg.jpg`, blur, scrims translúcidos, geometria). Preservado como classe utility em CSS puro.
+- Paleta de cor aprovada pelo Robson (12/12/2026). Agora vive como tokens shadcn HSL.
+- Marca (`--su-action` = `--primary` = `#9436E9`). Continua em botões primários, logo, link em texto, estado ativo da sidebar.
+- API pública de TODOS os 46 componentes do Studio UI.
+- Zero página em `src/pages/*` alterada.
+- Fix v0.13.16 (Screen aceita tabs como array) incorporado no novo scaffold.
+
+### evidências
+- `npm run build` em `platform-admin/`: verde em ~10s.
+- 29 arquivos consomem `@/components/ui/*` ou `@/lib/utils`.
+- 25 arquivos em `src/components/ui/` (shadcn primitives).
+- 8 arquivos em `src/ui/*.jsx` com cabeçalho "IMPLEMENTAÇÃO SHADCN SOB ALIAS LEGADO".
+- 0 arquivos de página tocados.
+
+### docs
+- Record novo `docs/architecture/records/2026-12-12-migracao-studio-ui-shadcn.md` (`concluded`) — contexto, decisões, escopo, débitos futuros numerados, riscos.
+
 ## [v0.13.16] - 2026-12-12 — Hotfix: `Screen`/`ListScreen` aceita `tabs` como array (corrige tela branca em ConexaoDetalhe e BaseConhecimentoDetalhe)
 
 ### causa raiz

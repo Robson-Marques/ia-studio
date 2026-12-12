@@ -1,3 +1,9 @@
+// ─────────────────────────────────────────────────────────────────
+// IMPLEMENTAÇÃO SHADCN-COMPATÍVEL SOB ALIAS LEGADO (@ui).
+// Já consumia lucide-react (mesma base que o shadcn usa), então este arquivo
+// sobrevive à migração intocado — só o cabeçalho foi adicionado.
+// DÉBITO: mover pra src/components/ui/ junto do resto do kit.
+// ─────────────────────────────────────────────────────────────────
 import React from 'react';
 import * as Lucide from 'lucide-react';
 import { motion } from 'motion/react';

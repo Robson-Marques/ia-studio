@@ -3,42 +3,136 @@
 @tailwind utilities;
 
 /* ─────────────────────────────────────────────────────────────────
-   DESIGN SYSTEM — ÚNICO (Studio UX / Liquid Glass)
+   DESIGN SYSTEM — shadcn/ui (v0.13.17 — migração Studio UI → shadcn)
    -----------------------------------------------------------------
-   Os tokens de cor, superfície, borda e tipografia vivem em:
-     src/ui/ui.css          (estrutura: espaço, raio, tipo, z-index)
-     src/theme/liquid-glass.css  (cores dark + Liquid Glass + imagem)
+   Tokens shadcn padrão em HSL triplets (sem hsl() em volta) — permite
+   composição com opacity: `hsl(var(--foreground) / 0.5)`.
 
-   Este arquivo NÃO declara tokens próprios — o sistema é um só, `--su-*`.
-   As classes semânticas abaixo (.card, .btn-*, .input, .select, .sidebar-*,
-   .table-*, .badge-*, .ap-glass*) permanecem porque são consumidas por
-   ~7 páginas; cada uma apenas consome `--su-*` — nenhuma cor cravada.
+   Valores derivados da paleta aprovada pelo Robson em 12/12/2026:
+     Texto principal      #F8FAFC  → --foreground / --primary-foreground
+     Texto secundário     #E2E8F0  → --card-foreground (texto em card)
+     Texto auxiliar       #B8C4D4  → --muted-foreground
+     Ícones funcionais    #CBD5E1  → consumido via text-muted-foreground
+                                     ou classe .ds-icon abaixo
+     Ícones destaque      #C084FC  → --accent-foreground
+     Selecionado          #FFFFFF
+     Sucesso              #6EE7B7  → --success
+     Alerta               #FCD34D  → --warning
+     Erro                 #FCA5A5  → --destructive-foreground
+     Informação           #7DD3FC  → --info-foreground
+     Desabilitado         #64748B  → consumido via opacity + text-muted
+     Marca (action)       #9436E9  → --primary
+     Superfície base      #232627  → --background
+     Superfície elevada   #2D3132  → --card / --popover
 
-   HISTÓRICO: existia um segundo sistema paralelo (`--ap-*`, Aquapark) que
-   as classes aqui consumiam. Ele foi removido na v0.13.14 porque era lixo —
-   o app renderiza pelo Studio UI (inline style com `--su-*` e `!important`),
-   e a correção de contraste da v0.13.12 foi "mudança no vazio" por mexer
-   em tokens que os componentes não consumiam.
+   Liquid Glass (imagem de fundo + scrims translúcidos) continua, agora
+   como UTILITY CLASSES separadas dos tokens shadcn — assim shadcn primitives
+   ganham fundo limpo e os blocos de vidro são pedidos explicitamente nas
+   páginas via className ".ap-glass" / ".ap-glass-soft" / ".ap-glass-accent".
 ───────────────────────────────────────────────────────────────── */
 
-/* ─────────────────────────────────────────────────────────────────
-   BASE
-───────────────────────────────────────────────────────────────── */
 @layer base {
-  * { box-sizing: border-box; }
+  :root, html.dark {
+    /* backgrounds */
+    --background: 195 7% 15%;              /* #232627 */
+    --foreground: 210 40% 98%;             /* #F8FAFC */
+
+    --card: 195 7% 18%;                    /* #2B2E2F */
+    --card-foreground: 214 32% 91%;        /* #E2E8F0 */
+
+    --popover: 195 7% 13%;                 /* #1F2223 */
+    --popover-foreground: 210 40% 98%;     /* #F8FAFC */
+
+    /* marca */
+    --primary: 270 80% 56%;                /* #9436E9 */
+    --primary-foreground: 0 0% 100%;       /* #FFFFFF */
+
+    --secondary: 215 20% 65%;              /* #94A3B8 */
+    --secondary-foreground: 210 40% 98%;   /* #F8FAFC */
+
+    --muted: 195 7% 22%;                   /* #35383A */
+    --muted-foreground: 214 23% 78%;       /* #B8C4D4 */
+
+    --accent: 270 95% 75%;                 /* #C084FC */
+    --accent-foreground: 0 0% 100%;        /* #FFFFFF */
+
+    --destructive: 0 94% 82%;              /* #FCA5A5 */
+    --destructive-foreground: 0 0% 100%;
+
+    --success: 150 73% 67%;                /* #6EE7B7 */
+    --success-foreground: 150 10% 10%;
+
+    --warning: 46 97% 65%;                 /* #FCD34D */
+    --warning-foreground: 46 10% 10%;
+
+    --info: 199 95% 74%;                   /* #7DD3FC */
+    --info-foreground: 199 10% 10%;
+
+    --border: 184 27% 33% / 0.42;          /* rgba(61,104,109,0.42) → hsl */
+    --input: 195 7% 22%;                   /* mesmo tom de --muted */
+    --ring: 270 80% 56%;                   /* igual a --primary */
+
+    --radius: 0.625rem;
+
+    /* Tokens LEGADOS (--su-*) preservados temporariamente com alias pros novos
+       shadcn, pra os ~7 arquivos que ainda usam var(--su-*) direto não quebrarem
+       até a limpeza cosmética (débito futuro). Depois da varredura, estes somem. */
+    --su-text-primary:     #F8FAFC;
+    --su-text-body:        #E2E8F0;
+    --su-text-secondary:   #B8C4D4;
+    --su-text-muted:       #9BA7B8;
+    --su-text-disabled:    #64748B;
+    --su-text-selected:    #FFFFFF;
+    --su-text-on-action:   #FFFFFF;
+    --su-text-h1:          #FFFFFF;
+    --su-icon-default:     #CBD5E1;
+    --su-icon-accent:      #C084FC;
+    --su-surface-base:     #232627;
+    --su-surface-sunken:   #1B1E1F;
+    --su-surface-subtle:   rgba(45,49,50,0.32);
+    --su-surface-raised:   rgba(45,49,50,0.42);
+    --su-surface-overlay:  rgba(30,33,34,0.68);
+    --su-surface-hover:    rgba(255,255,255,0.08);
+    --su-border-default:   rgba(61,104,109,0.42);
+    --su-border-strong:    rgba(61,104,109,0.62);
+    --su-border-subtle:    rgba(61,104,109,0.22);
+    --su-border-focus:     #9436E9;
+    --su-action:           #9436E9;
+    --su-action-primary:   #9436E9;
+    --su-action-strong:    #7A28C4;
+    --su-action-tint:      rgba(148,54,233,0.20);
+    --su-success-fg:       #6EE7B7;
+    --su-warning-fg:       #FCD34D;
+    --su-danger-fg:        #FCA5A5;
+    --su-info-fg:          #7DD3FC;
+    --su-link:             #B98CFF;
+    --su-loading:          #8EE64B;
+    --su-font-sans:        'Merriweather Sans', 'Inter', system-ui, sans-serif;
+    --su-fs-micro: 10px; --su-fs-meta: 11px; --su-fs-caption: 12px;
+    --su-fs-body-sm: 13px; --su-fs-body: 14px; --su-fs-h3: 16px; --su-fs-h1: 22px;
+    --su-fw-regular: 400; --su-fw-medium: 500; --su-fw-semibold: 600;
+    --su-space-1: 4px;  --su-space-2: 8px;  --su-space-3: 12px; --su-space-4: 16px;
+    --su-space-5: 20px; --su-space-6: 24px; --su-space-8: 32px; --su-space-12: 48px;
+    --su-radius-xs: 4px; --su-radius-sm: 6px; --su-radius-md: 10px;
+    --su-radius-lg: 14px; --su-radius-full: 999px;
+    --su-duration-fast: .12s; --su-duration-base: .2s;
+    --su-ease-standard: cubic-bezier(.2, 0, 0, 1);
+    --su-opacity-muted: .7;
+  }
+
+  * { border-color: hsl(var(--border)); box-sizing: border-box; }
 
   body {
-    font-family: var(--su-font-sans, 'Inter', system-ui, sans-serif);
-    background-color: var(--su-surface-base);
-    color: var(--su-text-primary);
+    font-family: var(--su-font-sans);
+    background-color: hsl(var(--background));
+    color: hsl(var(--foreground));
     -webkit-font-smoothing: antialiased;
-    transition: background-color 0.2s ease, color 0.2s ease;
     overscroll-behavior: none;
   }
 
   html {
     overscroll-behavior: none;
-    background-color: var(--su-surface-base);
+    background-color: hsl(var(--background));
   }
 
   .overflow-y-auto, .overflow-auto, .overflow-y-scroll {
@@ -47,202 +141,72 @@
   }
 
   ::-webkit-scrollbar { width: 6px; height: 6px; }
-  ::-webkit-scrollbar-track { background: var(--su-surface-sunken); }
-  ::-webkit-scrollbar-thumb { background: var(--su-border-strong); border-radius: 3px; }
-  ::-webkit-scrollbar-thumb:hover { background: var(--su-border-focus); }
+  ::-webkit-scrollbar-track { background: hsl(var(--popover)); }
+  ::-webkit-scrollbar-thumb { background: hsl(var(--muted)); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: hsl(var(--primary)); }
 
-  /* iOS Safari auto-zoom em inputs com font-size < 16px. */
   @media (max-width: 768px) {
-    input, textarea, select {
-      font-size: 16px !important;
-    }
-    input[type="date"], input[type="datetime-local"], input[type="time"] {
-      -webkit-appearance: none !important;
-      appearance: none !important;
-      -webkit-min-logical-width: 0 !important;
-      min-width: 0 !important;
-      max-width: 100% !important;
-      width: 100% !important;
-      box-sizing: border-box !important;
-      display: block !important;
-      text-align: left !important;
-      min-height: 2.625rem !important;
-      line-height: 1.5 !important;
-    }
-    .grid > *, .flex > * {
-      min-width: 0;
-    }
+    input, textarea, select { font-size: 16px !important; }
   }
 }
 
 /* ─────────────────────────────────────────────────────────────────
-   COMPONENT CLASSES — todas consomem --su-*; zero cor cravada
-───────────────────────────────────────────────────────────────── */
-@layer components {
-
-  /* Card */
-  .card {
-    background-color: var(--su-surface-raised);
-    border: 1px solid var(--su-border-default);
-    color: var(--su-text-primary);
-    @apply rounded-xl transition-colors;
-  }
-
-  /* Buttons */
-  .btn-primary {
-    @apply inline-flex items-center gap-2 px-4 py-2 rounded-lg font-medium text-sm transition-colors;
-    background-color: var(--su-action);
-    color: var(--su-text-on-action);
-  }
-  .btn-primary:hover { background-color: var(--su-action-strong); }
-
-  .btn-secondary {
-    @apply inline-flex items-center gap-2 px-4 py-2 rounded-lg font-medium text-sm transition-colors;
-    background-color: var(--su-surface-raised);
-    border: 1px solid var(--su-border-default);
-    color: var(--su-text-body);
-  }
-  .btn-secondary:hover {
-    background-color: var(--su-surface-overlay);
-    color: var(--su-text-primary);
-  }
-
-  .btn-ghost {
-    @apply inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm transition-colors;
-    color: var(--su-text-secondary);
-  }
-  .btn-ghost:hover {
-    background-color: var(--su-surface-hover);
-    color: var(--su-text-primary);
-  }
-
-  /* Inputs */
-  .input {
-    @apply w-full rounded-lg px-3 py-2 text-sm transition-colors
-           focus:outline-none;
-    background-color: var(--su-surface-subtle);
-    border: 1px solid var(--su-border-default);
-    color: var(--su-text-primary);
-  }
-  .input:focus { border-color: var(--su-border-focus); box-shadow: 0 0 0 3px rgba(148, 54, 233, 0.22); }
-
-  .select {
-    @apply w-full rounded-lg px-3 py-2 text-sm transition-colors appearance-none
-           focus:outline-none;
-    background-color: var(--su-surface-subtle);
-    border: 1px solid var(--su-border-default);
-    color: var(--su-text-primary);
-  }
-  .select:focus { border-color: var(--su-border-focus); box-shadow: 0 0 0 3px rgba(148, 54, 233, 0.22); }
-
-  /* Placeholder precisa ser legível. --su-text-secondary passa AA. */
-  .input::placeholder,
-  .select::placeholder,
-  textarea::placeholder { color: var(--su-text-secondary); opacity: 1; }
-
-  /* Badges — base */
-  .badge-base {
-    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border;
-  }
-  .badge-green  { @apply badge-base bg-emerald-900/60 text-emerald-300 border-emerald-700/40; }
-  .badge-yellow { @apply badge-base bg-amber-900/60  text-amber-300  border-amber-700/40; }
-  .badge-red    { @apply badge-base bg-red-900/60    text-red-300    border-red-700/40; }
-  .badge-blue   { @apply badge-base bg-blue-900/60   text-blue-300   border-blue-700/40; }
-  .badge-purple { @apply badge-base bg-violet-900/60 text-violet-300 border-violet-700/40; }
-  .badge-orange { @apply badge-base bg-orange-900/60 text-orange-300 border-orange-700/40; }
-  .badge-gray   {
-    @apply badge-base;
-    background-color: var(--su-surface-raised);
-    color: var(--su-text-body);
-    border-color: var(--su-border-default);
-  }
-
-  /* Table */
-  .table-row {
-    @apply transition-colors;
-    border-bottom: 1px solid var(--su-border-subtle);
-  }
-  .table-row:hover { background-color: var(--su-surface-hover); }
-
-  .table-th {
-    @apply px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider;
-    color: var(--su-text-secondary);
-  }
-  .table-td {
-    @apply px-4 py-3 text-sm;
-    color: var(--su-text-body);
-  }
-
-  /* Sidebar items */
-  .sidebar-item {
-    @apply flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all cursor-pointer text-sm font-medium;
-    color: var(--su-text-secondary);
-  }
-  .sidebar-item:hover {
-    background-color: var(--su-surface-hover);
-    color: var(--su-text-primary);
-  }
-  .sidebar-item.active {
-    background-color: var(--su-action-tint);
-    color: var(--su-text-primary);
-    border: 1px solid var(--su-border-focus);
-  }
-
-  .sidebar-sub {
-    @apply flex items-center gap-3 pl-9 pr-3 py-2 rounded-lg transition-all cursor-pointer text-sm;
-    color: var(--su-text-muted);
-  }
-  .sidebar-sub:hover {
-    background-color: var(--su-surface-hover);
-    color: var(--su-text-body);
-  }
-  .sidebar-sub.active {
-    color: var(--su-text-primary);
-    background-color: var(--su-action-tint);
-  }
-}
-
-/* ─────────────────────────────────────────────────────────────────
-   LIQUID GLASS — superfícies vítreas (classes .ap-glass*)
+   LIQUID GLASS — imagem de fundo + scrims translúcidos (classes utilitárias)
    -----------------------------------------------------------------
-   Nomes `.ap-glass*` preservados porque 7 páginas (Hub, Conversas,
-   TriggerEditor, ChatWindow, AudioPlayer) os aplicam como className.
-   Toda cor consome `--su-*` / `--lq-*` do liquid-glass.css — não há mais
-   tokens próprios. Preservado: blur, scrim, rim, shadow.
+   Separadas dos tokens shadcn de propósito: shadcn primitives ganham fundo
+   limpo; o "vidro" é pedido pela página via className. Imagem de fundo é
+   aplicada no .su-appshell (único wrapper que cobre o viewport).
 ───────────────────────────────────────────────────────────────── */
+.su-appshell {
+  position: relative;
+  isolation: isolate;
+  background: #232627 url('./assets/liquid-bg.jpg') center / cover no-repeat;
+}
+
 @layer components {
   .ap-glass {
     position: relative;
-    background: var(--su-surface-raised);
+    background: rgba(45, 49, 50, 0.42);
     -webkit-backdrop-filter: blur(6px) saturate(1.6);
     backdrop-filter: blur(6px) saturate(1.6);
-    border: 1px solid var(--su-border-default);
-    border-radius: var(--su-radius-lg, 14px);
-    box-shadow: inset 0 1px 0 var(--lq-rim-hi, rgba(255,255,255,0.5)), var(--lq-shadow);
-    color: var(--su-text-primary);
+    border: 1px solid rgba(61, 104, 109, 0.42);
+    border-radius: var(--radius);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5),
+                0 24px 60px rgba(0, 0, 5, 0.55);
+    color: hsl(var(--foreground));
   }
-
   .ap-glass-soft {
-    background: var(--su-surface-subtle);
+    background: rgba(45, 49, 50, 0.32);
     -webkit-backdrop-filter: blur(4px) saturate(1.1);
     backdrop-filter: blur(4px) saturate(1.1);
-    border: 1px solid var(--su-border-subtle);
-    color: var(--su-text-primary);
+    border: 1px solid rgba(61, 104, 109, 0.22);
+    color: hsl(var(--foreground));
   }
-
   .ap-glass-accent {
     position: relative;
-    background: linear-gradient(135deg, var(--su-action), var(--su-action-strong));
+    background: linear-gradient(135deg, hsl(var(--primary)), hsl(var(--primary) / 0.8));
     border: 1px solid rgba(255, 255, 255, 0.18);
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.35),
-      0 16px 32px -16px color-mix(in srgb, var(--su-action) 75%, transparent);
-    color: var(--su-text-on-action);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35),
+                0 16px 32px -16px hsl(var(--primary) / 0.75);
+    color: hsl(var(--primary-foreground));
   }
-
   .ap-glass-field {
     position: relative;
     background: transparent;
     isolation: isolate;
+  }
+}
+
+/* iOS Safari auto-zoom em input < 16px */
+@media (max-width: 768px) {
+  input[type="date"], input[type="datetime-local"], input[type="time"] {
+    -webkit-appearance: none !important;
+    appearance: none !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+    display: block !important;
+    min-height: 2.625rem !important;
   }
 }

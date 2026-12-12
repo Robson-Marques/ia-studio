@@ -1,29 +1,89 @@
 /** @type {import('tailwindcss').Config} */
+// Config pós-migração shadcn (v0.13.17). Tema shadcn padrão com tokens HSL em
+// CSS vars; os componentes shadcn primitives referenciam esses nomes (bg-background,
+// text-foreground, text-muted-foreground, border-border, ring-ring, etc.).
+// O `brand` legado continua apontando pro mesmo `--su-action` só pros poucos
+// arquivos que ainda usam `text-brand/bg-brand`; novas telas devem usar `primary`.
 export default {
   darkMode: 'class',
   content: ['./index.html', './src/**/*.{js,jsx,ts,tsx}'],
   theme: {
+    container: {
+      center: true,
+      padding: '2rem',
+      screens: { '2xl': '1400px' },
+    },
     extend: {
       colors: {
-        // `brand` é a cor de ação do padrão ANTIGO (usada como text-brand,
-        // bg-brand/5, border-brand nas telas que ainda não migraram). Passou a
-        // apontar para o accent do Studio UX em vez de índigo cravado: senão o
-        // painel fica com duas cores de ação convivendo — a do DS nas telas
-        // migradas e o índigo nas outras.
-        //
-        // `<alpha-value>` é o mecanismo do Tailwind para `bg-brand/5` funcionar
-        // com uma cor vinda de CSS var; por isso os tokens do DS expõem também
-        // a variante `-rgb` (canais crus, sem `rgb()` em volta).
+        border: 'hsl(var(--border) / <alpha-value>)',
+        input: 'hsl(var(--input) / <alpha-value>)',
+        ring: 'hsl(var(--ring) / <alpha-value>)',
+        background: 'hsl(var(--background) / <alpha-value>)',
+        foreground: 'hsl(var(--foreground) / <alpha-value>)',
+        primary: {
+          DEFAULT: 'hsl(var(--primary) / <alpha-value>)',
+          foreground: 'hsl(var(--primary-foreground) / <alpha-value>)',
+        },
+        secondary: {
+          DEFAULT: 'hsl(var(--secondary) / <alpha-value>)',
+          foreground: 'hsl(var(--secondary-foreground) / <alpha-value>)',
+        },
+        destructive: {
+          DEFAULT: 'hsl(var(--destructive) / <alpha-value>)',
+          foreground: 'hsl(var(--destructive-foreground) / <alpha-value>)',
+        },
+        success: {
+          DEFAULT: 'hsl(var(--success) / <alpha-value>)',
+          foreground: 'hsl(var(--success-foreground) / <alpha-value>)',
+        },
+        warning: {
+          DEFAULT: 'hsl(var(--warning) / <alpha-value>)',
+          foreground: 'hsl(var(--warning-foreground) / <alpha-value>)',
+        },
+        info: {
+          DEFAULT: 'hsl(var(--info) / <alpha-value>)',
+          foreground: 'hsl(var(--info-foreground) / <alpha-value>)',
+        },
+        muted: {
+          DEFAULT: 'hsl(var(--muted) / <alpha-value>)',
+          foreground: 'hsl(var(--muted-foreground) / <alpha-value>)',
+        },
+        accent: {
+          DEFAULT: 'hsl(var(--accent) / <alpha-value>)',
+          foreground: 'hsl(var(--accent-foreground) / <alpha-value>)',
+        },
+        popover: {
+          DEFAULT: 'hsl(var(--popover) / <alpha-value>)',
+          foreground: 'hsl(var(--popover-foreground) / <alpha-value>)',
+        },
+        card: {
+          DEFAULT: 'hsl(var(--card) / <alpha-value>)',
+          foreground: 'hsl(var(--card-foreground) / <alpha-value>)',
+        },
+        // legado: `brand` continua acessível pra quem ainda usa `text-brand/bg-brand`.
         brand: {
-          DEFAULT: 'rgb(var(--su-action-rgb, 99 102 241) / <alpha-value>)',
-          light:   'rgb(var(--su-action-hover-rgb, 129 140 248) / <alpha-value>)',
-          dark:    'rgb(var(--su-action-active-rgb, 79 70 229) / <alpha-value>)',
+          DEFAULT: 'hsl(var(--primary) / <alpha-value>)',
+          light:   'hsl(var(--primary) / 0.7)',
+          dark:    'hsl(var(--primary) / 1)',
         },
       },
+      borderRadius: {
+        lg: 'var(--radius)',
+        md: 'calc(var(--radius) - 2px)',
+        sm: 'calc(var(--radius) - 4px)',
+      },
       fontFamily: {
-        sans: ['Inter', 'system-ui', 'sans-serif'],
+        sans: ['Merriweather Sans', 'Inter', 'system-ui', 'sans-serif'],
+      },
+      keyframes: {
+        'accordion-down': { from: { height: '0' }, to: { height: 'var(--radix-accordion-content-height)' } },
+        'accordion-up':   { from: { height: 'var(--radix-accordion-content-height)' }, to: { height: '0' } },
+      },
+      animation: {
+        'accordion-down': 'accordion-down 0.2s ease-out',
+        'accordion-up':   'accordion-up 0.2s ease-out',
       },
     },
   },
-  plugins: [],
+  plugins: [require('tailwindcss-animate')],
 };

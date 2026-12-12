@@ -1,89 +1,77 @@
-import React, { useEffect } from 'react';
+// ─────────────────────────────────────────────────────────────────
+// IMPLEMENTAÇÃO SHADCN SOB ALIAS LEGADO (@ui) — ver primitives.jsx.
+// DÉBITO: mover pra src/components/ui/ e trocar alias.
+// ─────────────────────────────────────────────────────────────────
+import React from 'react';
 import { motion } from 'motion/react';
 import { DSIcon } from './icon';
 import { Button } from './primitives';
+import {
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
+} from '@/components/ui/dialog';
+import {
+  AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction,
+} from '@/components/ui/alert-dialog';
+import {
+  Sheet, SheetContent, SheetHeader, SheetTitle, SheetFooter,
+} from '@/components/ui/sheet';
+import { cn } from '@/lib/utils';
 
-// Overlays do kit (Modal, Drawer, ConfirmDialog, Tabs, SegmentedControl).
-// API compatível com o DS. Vidro + animação motion.
-
-function useEsc(open, onClose) {
-  useEffect(() => {
-    if (!open) return undefined;
-    const h = (e) => { if (e.key === 'Escape') onClose?.(); };
-    window.addEventListener('keydown', h);
-    return () => window.removeEventListener('keydown', h);
-  }, [open, onClose]);
-}
-
-// Backdrop e painel SEM backdrop-filter pesado. O backdrop ganhou opacidade
-// maior pra compensar a falta do blur (continua escurecendo o fundo), e o painel
-// usa fundo opaco — ele é a camada mais importante do modal e o "aparecendo
-// devagarzinho" vinha principalmente do blur(18) animado em cima da imagem de
-// fundo. Agora a entrada é instantânea.
-const backdrop = {
-  position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(3,5,10,.72)',
-  display: 'flex', padding: 16,
-};
-const panel = {
-  background: 'var(--su-surface-overlay)',
-  border: '1px solid var(--su-border-default)', borderRadius: 18,
-  boxShadow: 'var(--su-elevation-modal)', color: 'var(--su-text-primary)',
-  display: 'flex', flexDirection: 'column', minHeight: 0,
-};
-
-function Header({ title, onClose }) {
-  if (!title && !onClose) return null;
+/* ---------- Modal ----------
+   API legado: <Modal open onClose title maxWidth footer>...</Modal>.
+   Shadcn Dialog usa open+onOpenChange + composição com DialogContent etc. */
+export function Modal({ open, onClose, title, maxWidth = 560, children, footer, className, style }) {
   return (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '16px 20px', borderBottom: '1px solid var(--su-border-subtle)' }}>
-      <h3 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>{title}</h3>
-      {onClose && (
-        <button onClick={onClose} aria-label="Fechar" style={{ background: 'none', border: 0, color: 'var(--su-text-muted)', cursor: 'pointer', lineHeight: 0 }}>
-          <DSIcon name="close" size="md" animate={false} />
-        </button>
-      )}
-    </div>
+    <Dialog open={!!open} onOpenChange={(o) => { if (!o) onClose?.(); }}>
+      <DialogContent
+        className={cn('max-h-[90vh] p-0 flex flex-col gap-0', className)}
+        style={{ maxWidth, ...style }}
+      >
+        {title && (
+          <DialogHeader className="px-5 py-4 border-b border-border space-y-0">
+            <DialogTitle className="text-base">{title}</DialogTitle>
+          </DialogHeader>
+        )}
+        <div className="p-5 overflow-auto min-h-0 flex-1">{children}</div>
+        {footer && (
+          <DialogFooter className="px-5 py-3.5 border-t border-border gap-2.5">
+            {footer}
+          </DialogFooter>
+        )}
+      </DialogContent>
+    </Dialog>
   );
 }
 
-// Modal SEM framer-motion na abertura. A animação spring + AnimatePresence estava
-// atrasando visivelmente a aparição do modal ("aparecendo devagarzinho") mesmo
-// depois de cortar os blurs. Agora entra instantâneo: div comum, sem bounce.
-export function Modal({ open, onClose, title, maxWidth = 560, children, footer, style }) {
-  useEsc(open, onClose);
-  if (!open) return null;
+/* ---------- Drawer ----------
+   API legado: <Drawer open onClose title side="left|right" width footer>. */
+export function Drawer({ open, onClose, title, side = 'right', width = 420, children, footer, className, style }) {
   return (
-    <div style={{ ...backdrop, alignItems: 'center', justifyContent: 'center' }}
-      onMouseDown={(e) => { if (e.target === e.currentTarget) onClose?.(); }}>
-      <div
-        style={{ ...panel, width: '100%', maxWidth, maxHeight: '90vh', ...style }}
-        role="dialog" aria-modal="true">
-        <Header title={title} onClose={onClose} />
-        <div style={{ padding: 20, overflow: 'auto', minHeight: 0 }}>{children}</div>
-        {footer && <div style={{ padding: '14px 20px', borderTop: '1px solid var(--su-border-subtle)', display: 'flex', justifyContent: 'flex-end', gap: 10 }}>{footer}</div>}
-      </div>
-    </div>
+    <Sheet open={!!open} onOpenChange={(o) => { if (!o) onClose?.(); }}>
+      <SheetContent
+        side={side}
+        className={cn('p-0 flex flex-col gap-0 w-full sm:max-w-none', className)}
+        style={{ maxWidth: width, ...style }}
+      >
+        {title && (
+          <SheetHeader className="px-5 py-4 border-b border-border space-y-0">
+            <SheetTitle className="text-base">{title}</SheetTitle>
+          </SheetHeader>
+        )}
+        <div className="p-5 overflow-auto flex-1 min-h-0">{children}</div>
+        {footer && (
+          <SheetFooter className="px-5 py-3.5 border-t border-border gap-2.5">
+            {footer}
+          </SheetFooter>
+        )}
+      </SheetContent>
+    </Sheet>
   );
 }
 
-export function Drawer({ open, onClose, title, side = 'right', width = 420, children, footer }) {
-  useEsc(open, onClose);
-  return (
-    // Drawer SEM framer-motion, mesma razão do Modal: entrada imediata.
-    open ? (
-      <div style={{ ...backdrop, justifyContent: side === 'left' ? 'flex-start' : 'flex-end', padding: 0 }}
-        onMouseDown={(e) => { if (e.target === e.currentTarget) onClose?.(); }}>
-        <div
-          style={{ ...panel, width: '100%', maxWidth: width, height: '100%', borderRadius: 0 }}
-          role="dialog" aria-modal="true">
-          <Header title={title} onClose={onClose} />
-          <div style={{ padding: 20, overflow: 'auto', flex: 1, minHeight: 0 }}>{children}</div>
-          {footer && <div style={{ padding: '14px 20px', borderTop: '1px solid var(--su-border-subtle)', display: 'flex', justifyContent: 'flex-end', gap: 10 }}>{footer}</div>}
-        </div>
-      </div>
-    ) : null
-  );
-}
-
+/* ---------- ConfirmDialog ----------
+   Usa shadcn AlertDialog (próprio pra ação crítica — mais semântico). */
 export function ConfirmDialog({
   open, onClose, onCancel, onConfirm,
   title = 'Confirmar', message, description,
@@ -94,34 +82,63 @@ export function ConfirmDialog({
   const isDanger = danger || tone === 'danger';
   const body = description || message;
   return (
-    <Modal
-      open={open} onClose={close} title={title} maxWidth={440}
-      footer={<>
-        <Button variant="ghost" onClick={close}>{cancelLabel}</Button>
-        <Button variant={isDanger ? 'danger' : 'primary'} loading={loading} onClick={onConfirm}>
-          {confirmLabel || confirmText || 'Confirmar'}
-        </Button>
-      </>}
-    >
-      {typeof body === 'string' ? <p style={{ margin: 0, fontSize: 14, lineHeight: 1.55, color: 'var(--su-text-secondary)' }}>{body}</p> : body}
-    </Modal>
+    <AlertDialog open={!!open} onOpenChange={(o) => { if (!o) close?.(); }}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{title}</AlertDialogTitle>
+          {body && (typeof body === 'string'
+            ? <AlertDialogDescription>{body}</AlertDialogDescription>
+            : <div className="text-sm text-muted-foreground">{body}</div>
+          )}
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel onClick={close}>{cancelLabel}</AlertDialogCancel>
+          <AlertDialogAction
+            onClick={onConfirm}
+            className={cn(isDanger && 'bg-destructive text-destructive-foreground hover:bg-destructive/90')}
+            disabled={loading}
+          >
+            {confirmLabel || confirmText || 'Confirmar'}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }
 
-/* ---------- Tabs ---------- */
+/* ---------- Tabs ----------
+   NÃO usamos shadcn Tabs (Radix) aqui porque as páginas consomem a API legada
+   `<Tabs items=[{id,label}] value onChange />` como barra horizontal, não com
+   TabsContent pareado. Mantemos a implementação enxuta (é só uma barra). */
 function tabKey(it) { return it.value ?? it.id ?? it.key; }
-export function Tabs({ items = [], value, onChange, style }) {
+
+export function Tabs({ items = [], value, onChange, className, style }) {
   return (
-    <div role="tablist" className="su-noscrollbar" style={{ display: 'flex', gap: 4, borderBottom: '1px solid var(--su-border-subtle)', overflowX: 'auto', ...style }}>
+    <div role="tablist"
+      className={cn('flex gap-1 border-b border-border overflow-x-auto', className)}
+      style={style}>
       {items.map((it) => {
         const k = tabKey(it);
         const active = k === value;
         return (
-          <button key={k} role="tab" aria-selected={active} onClick={() => onChange?.(k)}
-            style={{ position: 'relative', background: 'none', border: 0, padding: '10px 14px', fontSize: 14, fontWeight: active ? 600 : 500, color: active ? 'var(--su-text-primary)' : 'var(--su-text-secondary)', cursor: 'pointer', whiteSpace: 'nowrap' }}>
-            {it.icon && <span style={{ marginRight: 6 }}><DSIcon name={it.icon} size="sm" animate={false} /></span>}
+          <button
+            key={k}
+            role="tab"
+            aria-selected={active}
+            onClick={() => onChange?.(k)}
+            className={cn(
+              'relative border-0 bg-transparent px-3.5 py-2.5 text-sm whitespace-nowrap cursor-pointer transition-colors',
+              active ? 'font-semibold text-foreground' : 'font-medium text-muted-foreground hover:text-foreground'
+            )}
+          >
+            {it.icon && <span className="mr-1.5"><DSIcon name={it.icon} size="sm" animate={false} /></span>}
             {it.label}
-            {active && <motion.span layoutId="tab-underline" style={{ position: 'absolute', left: 8, right: 8, bottom: -1, height: 2, borderRadius: 2, background: 'var(--su-action)' }} />}
+            {active && (
+              <motion.span
+                layoutId="tab-underline"
+                className="absolute left-2 right-2 -bottom-px h-0.5 rounded bg-primary"
+              />
+            )}
           </button>
         );
       })}
@@ -130,18 +147,33 @@ export function Tabs({ items = [], value, onChange, style }) {
 }
 
 /* ---------- SegmentedControl ---------- */
-export function SegmentedControl({ options = [], value, onChange, style }) {
+export function SegmentedControl({ options = [], value, onChange, className, style }) {
   return (
-    <div style={{ display: 'inline-flex', padding: 3, gap: 2, borderRadius: 12, background: 'var(--su-surface-subtle)', border: '1px solid var(--su-border-default)', ...style }}>
+    <div
+      className={cn('inline-flex p-0.5 gap-0.5 rounded-xl border border-border bg-muted', className)}
+      style={style}
+    >
       {options.map((op) => {
         const k = op.value ?? op;
         const label = op.label ?? op;
         const active = k === value;
         return (
-          <button key={k} onClick={() => onChange?.(k)}
-            style={{ position: 'relative', border: 0, background: 'transparent', padding: '6px 14px', borderRadius: 9, fontSize: 13, fontWeight: 600, color: active ? '#fff' : 'var(--su-text-secondary)', cursor: 'pointer' }}>
-            {active && <motion.span layoutId="seg-active" style={{ position: 'absolute', inset: 0, borderRadius: 9, background: 'var(--su-action)', zIndex: 0 }} transition={{ type: 'spring', stiffness: 380, damping: 30 }} />}
-            <span style={{ position: 'relative', zIndex: 1 }}>{label}</span>
+          <button
+            key={k}
+            onClick={() => onChange?.(k)}
+            className={cn(
+              'relative border-0 bg-transparent px-3.5 py-1.5 rounded-lg text-sm font-semibold cursor-pointer',
+              active ? 'text-primary-foreground' : 'text-muted-foreground hover:text-foreground'
+            )}
+          >
+            {active && (
+              <motion.span
+                layoutId="seg-active"
+                className="absolute inset-0 rounded-lg bg-primary z-0"
+                transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+              />
+            )}
+            <span className="relative z-10">{label}</span>
           </button>
         );
       })}

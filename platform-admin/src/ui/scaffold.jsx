@@ -1,3 +1,12 @@
+// ─────────────────────────────────────────────────────────────────
+// IMPLEMENTAÇÃO SHADCN SOB ALIAS LEGADO (@ui).
+// Este arquivo NÃO importa shadcn primitives diretamente — ele compõe as
+// peças de alto nível (Screen, DetailScreen, ListScreen, etc.) a partir
+// dos wrappers Studio UI (Button, Card, Spinner, EmptyState, Input, Tabs,
+// DataTable) que AGORA são wrappers shadcn/Radix por baixo. API pública
+// preservada; os ~77 arquivos consumidores não precisam mudar.
+// DÉBITO: mover pra src/components/ui/ e trocar alias.
+// ─────────────────────────────────────────────────────────────────
 import React, { useState, useCallback } from 'react';
 import { DSIcon } from './icon';
 import { Button, Card, Spinner, EmptyState } from './primitives';

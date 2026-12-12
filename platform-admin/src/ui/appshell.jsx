@@ -1,3 +1,9 @@
+// ─────────────────────────────────────────────────────────────────
+// IMPLEMENTAÇÃO SHADCN SOB ALIAS LEGADO (@ui).
+// AppShell compõe os wrappers `@ui` (Avatar, Badge, Drawer, SegmentedControl)
+// que AGORA são wrappers shadcn/Radix por baixo. API pública preservada.
+// DÉBITO: mover pra src/components/ui/ e trocar alias.
+// ─────────────────────────────────────────────────────────────────
 import React, { useState, useMemo } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { DSIcon } from './icon';
