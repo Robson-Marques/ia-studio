@@ -169,8 +169,8 @@ export default function MessageComposer({ chat, windowInfo, templates, scope, on
       <div
         className="text-center"
         style={{
-          padding: 'var(--su-space-3)', fontSize: 12,
-          borderTop: '1px solid var(--su-border-default)', color: 'var(--su-text-muted)',
+          padding: '10px', fontSize: 12,
+          borderTop: '1px solid hsl(var(--border))', color: 'hsl(var(--muted-foreground))',
         }}
       >
         Conversa encerrada — reabra para responder.
@@ -184,12 +184,12 @@ export default function MessageComposer({ chat, windowInfo, templates, scope, on
     <div
       className="shrink-0 space-y-2"
       style={{
-        padding: 'var(--su-space-2) var(--su-space-3)',
-        borderTop: '1px solid var(--su-border-default)',
-        background: 'var(--su-surface-overlay)',
+        padding: '8px 10px',
+        borderTop: '1px solid hsl(var(--border))',
+        background: 'hsl(var(--popover))',
         // A safe-area entra AQUI: o fundo do composer preenche a faixa do
         // indicador do iPhone, sem sobrar barra cinza embaixo.
-        paddingBottom: 'calc(var(--su-space-2) + env(safe-area-inset-bottom, 0px))',
+        paddingBottom: 'calc(8px + env(safe-area-inset-bottom, 0px))',
       }}
     >
       {expired && (
@@ -197,7 +197,7 @@ export default function MessageComposer({ chat, windowInfo, templates, scope, on
           className="flex items-center gap-2"
           style={{
             fontSize: 12, borderRadius: 8, padding: '8px 12px',
-            background: 'var(--su-warning-bg)', color: 'var(--su-warning-fg)',
+            background: 'hsl(var(--warning) / 0.2)', color: 'hsl(var(--warning))',
           }}
         >
           <DSIcon name="clock" size="sm" className="shrink-0" />
@@ -323,7 +323,7 @@ export default function MessageComposer({ chat, windowInfo, templates, scope, on
         }
       >
         <div className="space-y-3">
-          <p style={{ fontSize: 13, margin: 0, color: 'var(--su-text-secondary)' }}>
+          <p style={{ fontSize: 13, margin: 0, color: 'hsl(var(--muted-foreground))' }}>
             Depois de 24h sem resposta, a Meta só aceita um texto já aprovado por ela. O que o cliente recebe é o texto do template.
           </p>
           <Field label="Template" required>
@@ -333,7 +333,7 @@ export default function MessageComposer({ chat, windowInfo, templates, scope, on
             </Select>
           </Field>
           {!approved.length && (
-            <p style={{ fontSize: 12, margin: 0, color: 'var(--su-warning-fg)' }}>
+            <p style={{ fontSize: 12, margin: 0, color: 'hsl(var(--warning))' }}>
               Este número não tem template aprovado. Crie um em WhatsApp → Templates e espere a análise da Meta.
             </p>
           )}

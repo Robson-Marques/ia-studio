@@ -126,7 +126,7 @@ export default function ExecucaoDetalhe() {
                 { key: 'Durou', value: execution.duration_ms != null ? `${execution.duration_ms} ms` : 'ainda rodando' },
                 { key: 'O que disparou', value: TRIGGER_TYPE_LABEL[execution.trigger_type] || execution.trigger_type },
                 { key: 'Código de rastreio', value: (
-                  <span style={{ fontFamily: 'var(--su-font-mono, monospace)', fontSize: 11, wordBreak: 'break-all' }}>
+                  <span style={{ fontFamily: 'monospace', fontSize: 11, wordBreak: 'break-all' }}>
                     {execution.trace_id || '—'}
                   </span>
                 ) },
@@ -135,8 +135,8 @@ export default function ExecucaoDetalhe() {
             {execution.error && (
               <p style={{
                 fontSize: 13, margin: 0, padding: 12, borderRadius: 8,
-                border: '1px solid var(--su-danger)', color: 'var(--su-danger-fg)',
-                background: 'var(--su-danger-bg)',
+                border: '1px solid hsl(var(--destructive))', color: 'hsl(var(--destructive))',
+                background: 'hsl(var(--destructive) / 0.2)',
               }}>
                 {execution.error}
               </p>
@@ -151,7 +151,7 @@ export default function ExecucaoDetalhe() {
 
         <Card>
           <div style={{ padding: 20 }} className="space-y-3">
-            <h2 style={{ fontSize: 14, fontWeight: 600, margin: 0, color: 'var(--su-text-primary)' }}>
+            <h2 style={{ fontSize: 14, fontWeight: 600, margin: 0, color: 'hsl(var(--foreground))' }}>
               Passo a passo
             </h2>
             {!logs.length ? (
@@ -170,7 +170,7 @@ export default function ExecucaoDetalhe() {
                       <span className="flex flex-wrap items-center gap-2">
                         {lvl && <Badge tone={lvl.tone}>{lvl.label}</Badge>}
                         {log.node_id && (
-                          <span style={{ fontFamily: 'var(--su-font-mono, monospace)', fontSize: 11, color: 'var(--su-text-muted)' }}>
+                          <span style={{ fontFamily: 'monospace', fontSize: 11, color: 'hsl(var(--muted-foreground))' }}>
                             {log.node_id}
                           </span>
                         )}

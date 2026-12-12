@@ -49,7 +49,7 @@ function SchedulesTab({ seg }) {
 
   const columns = [
     { key: 'workflow', header: 'Fluxo', render: (s) => (
-      <span style={{ fontWeight: 500, color: 'var(--su-text-primary)' }}>{s.workflow?.name || '—'}</span>
+      <span style={{ fontWeight: 500, color: 'hsl(var(--foreground))' }}>{s.workflow?.name || '—'}</span>
     ) },
     { key: 'enabled', header: 'Vai rodar', render: (s) => {
       const on = s.enabled && s.workflow?.status === 'PUBLISHED';
@@ -129,7 +129,7 @@ function CalendarsTab({ seg }) {
 
   const columns = [
     { key: 'name', header: 'Nome', render: (c) => (
-      <span style={{ fontWeight: 500, color: 'var(--su-text-primary)' }}>{c.name}</span>
+      <span style={{ fontWeight: 500, color: 'hsl(var(--foreground))' }}>{c.name}</span>
     ) },
     { key: 'workdays', header: 'Dias úteis', render: (c) => {
       const dias = (Array.isArray(c.workdays) ? c.workdays : [])

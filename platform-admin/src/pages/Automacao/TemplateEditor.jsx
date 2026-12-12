@@ -130,17 +130,17 @@ export default function TemplateEditor() {
 
         {/* Derivado do que se acabou de escrever — por isso fica no mesmo cartão,
             logo abaixo do texto, e não num cartão separado lá embaixo. */}
-        <div className="space-y-2" style={{ borderTop: '1px solid var(--su-border-subtle)', paddingTop: 'var(--su-space-4)' }}>
-          <h2 style={{ fontSize: 13, fontWeight: 600, margin: 0, color: 'var(--su-text-primary)' }}>
+        <div className="space-y-2" style={{ borderTop: '1px solid hsl(var(--border) / 0.4)', paddingTop: '14px' }}>
+          <h2 style={{ fontSize: 13, fontWeight: 600, margin: 0, color: 'hsl(var(--foreground))' }}>
             Variáveis encontradas no texto
           </h2>
-          <p className="text-xs" style={{ margin: 0, color: 'var(--su-text-muted)' }}>
+          <p className="text-xs" style={{ margin: 0, color: 'hsl(var(--muted-foreground))' }}>
             O sistema troca cada uma pelo valor real na hora do envio. Se uma delas não existir no fluxo, o passo falha — vale conferir a grafia.
           </p>
           <div className="flex gap-1 flex-wrap">
             {variables.length
               ? variables.map((v) => <Badge key={v} tone="info">{`{{${v}}}`}</Badge>)
-              : <span className="text-xs" style={{ color: 'var(--su-text-muted)' }}>nenhuma — o texto é igual para todos</span>}
+              : <span className="text-xs" style={{ color: 'hsl(var(--muted-foreground))' }}>nenhuma — o texto é igual para todos</span>}
           </div>
         </div>
       </div>

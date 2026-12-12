@@ -102,8 +102,8 @@ export default function EquipesFilas() {
   const teamColumns = [
     { key: 'name', header: 'Equipe', render: (t) => (
       <div className="min-w-0">
-        <p style={{ fontWeight: 500, margin: 0, color: 'var(--su-text-primary)' }} className="truncate">{t.name}</p>
-        {t.description && <p style={{ fontSize: 11, margin: 0, color: 'var(--su-text-muted)' }} className="truncate">{t.description}</p>}
+        <p style={{ fontWeight: 500, margin: 0, color: 'hsl(var(--foreground))' }} className="truncate">{t.name}</p>
+        {t.description && <p style={{ fontSize: 11, margin: 0, color: 'hsl(var(--muted-foreground))' }} className="truncate">{t.description}</p>}
       </div>
     ) },
     { key: 'queue', header: 'Fila padrão', render: (t) => queueName(t.default_queue_id) },
@@ -116,8 +116,8 @@ export default function EquipesFilas() {
   const queueColumns = [
     { key: 'name', header: 'Fila', render: (q) => (
       <div className="min-w-0">
-        <p style={{ fontWeight: 500, margin: 0, color: 'var(--su-text-primary)' }} className="truncate">{q.name}</p>
-        {q.description && <p style={{ fontSize: 11, margin: 0, color: 'var(--su-text-muted)' }} className="truncate">{q.description}</p>}
+        <p style={{ fontWeight: 500, margin: 0, color: 'hsl(var(--foreground))' }} className="truncate">{q.name}</p>
+        {q.description && <p style={{ fontSize: 11, margin: 0, color: 'hsl(var(--muted-foreground))' }} className="truncate">{q.description}</p>}
       </div>
     ) },
     { key: 'team', header: 'Equipe', render: (q) => teamName(q.team_id) },

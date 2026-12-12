@@ -26,14 +26,14 @@ export function PageHeader({ title, subtitle, actions, onBack, back, backLabel =
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6, ...style }}>
       {backFn && (
-        <button onClick={backFn} style={{ alignSelf: 'flex-start', display: 'inline-flex', alignItems: 'center', gap: 6, background: 'none', border: 0, padding: 0, color: 'var(--su-text-muted)', fontSize: 13, cursor: 'pointer' }}>
+        <button onClick={backFn} style={{ alignSelf: 'flex-start', display: 'inline-flex', alignItems: 'center', gap: 6, background: 'none', border: 0, padding: 0, color: 'hsl(var(--muted-foreground))', fontSize: 13, cursor: 'pointer' }}>
           <DSIcon name="arrow-left" size="sm" animate={false} /> {backTxt}
         </button>
       )}
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
         <div style={{ minWidth: 0 }}>
-          {title && <h1 style={{ margin: 0, fontSize: 22, fontWeight: 600, color: 'var(--su-text-h1, var(--su-text-primary))', lineHeight: 1.25 }}>{title}</h1>}
-          {subtitle && <p style={{ margin: '4px 0 0', fontSize: 13.5, color: 'var(--su-text-muted)' }}>{subtitle}</p>}
+          {title && <h1 style={{ margin: 0, fontSize: 22, fontWeight: 600, color: 'hsl(var(--foreground))', lineHeight: 1.25 }}>{title}</h1>}
+          {subtitle && <p style={{ margin: '4px 0 0', fontSize: 13.5, color: 'hsl(var(--muted-foreground))' }}>{subtitle}</p>}
         </div>
         {actions && <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 8 }}>{actions}</div>}
       </div>
@@ -101,7 +101,7 @@ export function ListScreen({
               onChange={(e) => { e.stopPropagation(); toggle(id); }}
               onClick={(e) => e.stopPropagation()}
               aria-label="Selecionar"
-              style={{ width: 16, height: 16, accentColor: 'var(--su-action)', cursor: 'pointer' }}
+              style={{ width: 16, height: 16, accentColor: 'hsl(var(--primary))', cursor: 'pointer' }}
             />
           );
         },
@@ -119,7 +119,7 @@ export function ListScreen({
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
           {onSearch && (
             <div style={{ position: 'relative', flex: '1 1 240px', maxWidth: 420 }}>
-              <span style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--su-text-muted)', pointerEvents: 'none', lineHeight: 0 }}>
+              <span style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'hsl(var(--muted-foreground))', pointerEvents: 'none', lineHeight: 0 }}>
                 <DSIcon name="search" size="sm" animate={false} />
               </span>
               <Input value={search || ''} onChange={(e) => onSearch?.(e.target.value)} placeholder={searchPlaceholder} style={{ paddingLeft: 36 }} />
@@ -127,7 +127,7 @@ export function ListScreen({
           )}
           {bulkBar && (
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginLeft: 'auto' }}>
-              <span style={{ fontSize: 13, color: 'var(--su-text-secondary)' }}>{selected.length} selecionada(s)</span>
+              <span style={{ fontSize: 13, color: 'hsl(var(--muted-foreground))' }}>{selected.length} selecionada(s)</span>
               {bulkBar}
             </div>
           )}
@@ -184,8 +184,8 @@ export function SettingsSection({ title, description, children, actions, style }
       {(title || description || actions) && (
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
           <div>
-            {title && <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--su-text-primary)' }}>{title}</div>}
-            {description && <div style={{ fontSize: 13, color: 'var(--su-text-muted)', marginTop: 2 }}>{description}</div>}
+            {title && <div style={{ fontSize: 15, fontWeight: 600, color: 'hsl(var(--foreground))' }}>{title}</div>}
+            {description && <div style={{ fontSize: 13, color: 'hsl(var(--muted-foreground))', marginTop: 2 }}>{description}</div>}
           </div>
           {actions}
         </div>
@@ -224,8 +224,8 @@ export function WizardScreen({ title, subtitle, steps = [], current = 0, onNext,
       {steps.length > 0 && (
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           {steps.map((s, i) => (
-            <span key={i} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5, color: i === current ? 'var(--su-action)' : 'var(--su-text-muted)', fontWeight: i === current ? 600 : 500 }}>
-              <span style={{ width: 20, height: 20, borderRadius: '50%', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, background: i <= current ? 'var(--su-action)' : 'var(--su-surface-raised)', color: i <= current ? '#fff' : 'var(--su-text-muted)' }}>{i + 1}</span>
+            <span key={i} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5, color: i === current ? 'hsl(var(--primary))' : 'hsl(var(--muted-foreground))', fontWeight: i === current ? 600 : 500 }}>
+              <span style={{ width: 20, height: 20, borderRadius: '50%', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, background: i <= current ? 'hsl(var(--primary))' : 'hsl(var(--card))', color: i <= current ? '#fff' : 'hsl(var(--muted-foreground))' }}>{i + 1}</span>
               {typeof s === 'string' ? s : s.label}
             </span>
           ))}
@@ -243,7 +243,7 @@ export function WizardScreen({ title, subtitle, steps = [], current = 0, onNext,
 /* ---------- AuthLink ---------- */
 export function AuthLink({ href = '#', onClick, children, style }) {
   return (
-    <a href={href} onClick={onClick} style={{ display: 'inline-block', marginTop: 6, fontSize: 13, color: 'var(--su-action)', textDecoration: 'none', ...style }}>
+    <a href={href} onClick={onClick} style={{ display: 'inline-block', marginTop: 6, fontSize: 13, color: 'hsl(var(--primary))', textDecoration: 'none', ...style }}>
       {children}
     </a>
   );
@@ -257,16 +257,16 @@ export function AuthScreen({ brand, welcome, pitch, features = [], footer, title
         <div style={{ width: '100%', maxWidth: 940, display: 'grid', gridTemplateColumns: 'minmax(0, 1.05fr) minmax(0, .95fr)', gap: 28, alignItems: 'center' }} className="auth-split">
           <div style={{ display: 'flex', flexDirection: 'column', gap: 18, minWidth: 0 }} className="auth-pitch">
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              {brand?.logo && <span style={{ display: 'inline-flex', width: 36, height: 36, borderRadius: 11, alignItems: 'center', justifyContent: 'center', background: 'linear-gradient(145deg, var(--su-action), var(--su-action-strong, var(--su-action)))', color: '#fff', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.4)' }}>{brand.logo}</span>}
-              {brand?.name && <span style={{ fontSize: 16, fontWeight: 700, color: 'var(--su-text-primary)' }}>{brand.name}</span>}
+              {brand?.logo && <span style={{ display: 'inline-flex', width: 36, height: 36, borderRadius: 11, alignItems: 'center', justifyContent: 'center', background: 'linear-gradient(145deg, hsl(var(--primary)), hsl(var(--primary)))', color: '#fff', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.4)' }}>{brand.logo}</span>}
+              {brand?.name && <span style={{ fontSize: 16, fontWeight: 700, color: 'hsl(var(--foreground))' }}>{brand.name}</span>}
             </div>
-            {welcome && <h2 style={{ margin: 0, fontSize: 26, fontWeight: 600, color: 'var(--su-text-h1, var(--su-text-primary))' }}>{welcome}</h2>}
-            {pitch && <p style={{ margin: 0, fontSize: 14.5, lineHeight: 1.6, color: 'var(--su-text-secondary)' }}>{pitch}</p>}
+            {welcome && <h2 style={{ margin: 0, fontSize: 26, fontWeight: 600, color: 'hsl(var(--foreground))' }}>{welcome}</h2>}
+            {pitch && <p style={{ margin: 0, fontSize: 14.5, lineHeight: 1.6, color: 'hsl(var(--muted-foreground))' }}>{pitch}</p>}
             {features.length > 0 && (
               <ul style={{ listStyle: 'none', margin: '4px 0 0', padding: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
                 {features.map((f, i) => (
-                  <li key={i} style={{ display: 'flex', gap: 10, fontSize: 13.5, color: 'var(--su-text-secondary)' }}>
-                    <span style={{ color: 'var(--su-icon-accent)', marginTop: 1 }}><DSIcon name={f.icon} size="sm" animate={false} /></span>
+                  <li key={i} style={{ display: 'flex', gap: 10, fontSize: 13.5, color: 'hsl(var(--muted-foreground))' }}>
+                    <span style={{ color: 'hsl(var(--accent))', marginTop: 1 }}><DSIcon name={f.icon} size="sm" animate={false} /></span>
                     {f.label}
                   </li>
                 ))}
@@ -274,12 +274,12 @@ export function AuthScreen({ brand, welcome, pitch, features = [], footer, title
             )}
           </div>
           <div className="ap-glass" style={{ padding: 26, borderRadius: 20, display: 'flex', flexDirection: 'column', gap: 16 }}>
-            {title && <div><div style={{ fontSize: 18, fontWeight: 600, color: 'var(--su-text-primary)' }}>{title}</div>{subtitle && <div style={{ fontSize: 13, color: 'var(--su-text-muted)', marginTop: 3 }}>{subtitle}</div>}</div>}
+            {title && <div><div style={{ fontSize: 18, fontWeight: 600, color: 'hsl(var(--foreground))' }}>{title}</div>{subtitle && <div style={{ fontSize: 13, color: 'hsl(var(--muted-foreground))', marginTop: 3 }}>{subtitle}</div>}</div>}
             {children}
           </div>
         </div>
       </div>
-      {footer && <div style={{ position: 'fixed', bottom: 12, left: 0, right: 0, textAlign: 'center', fontSize: 11.5, color: 'var(--su-text-muted)' }}>{footer}</div>}
+      {footer && <div style={{ position: 'fixed', bottom: 12, left: 0, right: 0, textAlign: 'center', fontSize: 11.5, color: 'hsl(var(--muted-foreground))' }}>{footer}</div>}
     </div>
   );
 }

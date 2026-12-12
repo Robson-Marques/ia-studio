@@ -72,13 +72,13 @@ export default function VersionsModal({ open, onClose, workflow, versions, onPub
                   className="flex flex-wrap items-center gap-2"
                   style={{
                     borderRadius: 8, padding: 12,
-                    border: `1px solid ${isActive ? 'var(--su-action)' : 'var(--su-border-default)'}`,
+                    border: `1px solid ${isActive ? 'hsl(var(--primary))' : 'hsl(var(--border))'}`,
                   }}
                 >
                   <span
                     style={{
-                      fontFamily: 'var(--su-font-mono, monospace)', fontWeight: 600, fontSize: 14,
-                      color: 'var(--su-text-primary)',
+                      fontFamily: 'monospace', fontWeight: 600, fontSize: 14,
+                      color: 'hsl(var(--foreground))',
                     }}
                   >
                     v{v.version}
@@ -88,7 +88,7 @@ export default function VersionsModal({ open, onClose, workflow, versions, onPub
                   <Badge tone="info">{TRIGGER_LABEL[(v.trigger || {}).type] || 'Manual'}</Badge>
                   <span
                     className="text-xs truncate"
-                    style={{ flex: 1, minWidth: 120, color: 'var(--su-text-muted)' }}
+                    style={{ flex: 1, minWidth: 120, color: 'hsl(var(--muted-foreground))' }}
                   >
                     {v.note || 'sem anotação'} · {formatDateTime(v.created_at)}
                   </span>
@@ -118,7 +118,7 @@ export default function VersionsModal({ open, onClose, workflow, versions, onPub
             <p
               style={{
                 fontSize: 10, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.06em',
-                margin: 0, color: 'var(--su-text-muted)',
+                margin: 0, color: 'hsl(var(--muted-foreground))',
               }}
             >
               Comparar duas versões
@@ -141,8 +141,8 @@ export default function VersionsModal({ open, onClose, workflow, versions, onPub
               <pre
                 style={{
                   borderRadius: 8, padding: 12, margin: 0,
-                  fontSize: 11, fontFamily: 'var(--su-font-mono, monospace)',
-                  border: '1px solid var(--su-border-default)',
+                  fontSize: 11, fontFamily: 'monospace',
+                  border: '1px solid hsl(var(--border))',
                   maxHeight: 288, overflow: 'auto',
                 }}
               >
@@ -151,10 +151,10 @@ export default function VersionsModal({ open, onClose, workflow, versions, onPub
                     key={i}
                     style={{
                       color: line.kind === 'add'
-                        ? 'var(--su-success-fg)'
+                        ? 'hsl(var(--success))'
                         : line.kind === 'del'
-                          ? 'var(--su-danger-fg)'
-                          : 'var(--su-text-muted)',
+                          ? 'hsl(var(--destructive))'
+                          : 'hsl(var(--muted-foreground))',
                     }}
                   >
                     {line.kind === 'add' ? '+ ' : line.kind === 'del' ? '- ' : '  '}{line.text}

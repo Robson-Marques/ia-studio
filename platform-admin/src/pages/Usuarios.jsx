@@ -129,10 +129,10 @@ function AbaPessoas({ profiles, seg }) {
   const columns = [
     { key: 'name', header: 'Pessoa', render: (u) => (
       <div className="min-w-0">
-        <p style={{ fontWeight: 500, margin: 0, color: 'var(--su-text-primary)' }} className="truncate">
+        <p style={{ fontWeight: 500, margin: 0, color: 'hsl(var(--foreground))' }} className="truncate">
           {u.name || '—'}
         </p>
-        <p style={{ fontSize: 12, margin: 0, color: 'var(--su-text-muted)' }} className="truncate">{u.email}</p>
+        <p style={{ fontSize: 12, margin: 0, color: 'hsl(var(--muted-foreground))' }} className="truncate">{u.email}</p>
       </div>
     ) },
     { key: 'profile', header: 'Perfil de acesso', render: (u) => perfilDe(u) },
@@ -413,7 +413,7 @@ function AbaConvites({ profiles, seg }) {
 
   const columns = [
     { key: 'email', header: 'Convidado', render: (inv) => (
-      <span style={{ fontWeight: 500, color: 'var(--su-text-primary)' }}>{inv.email}</span>
+      <span style={{ fontWeight: 500, color: 'hsl(var(--foreground))' }}>{inv.email}</span>
     ) },
     { key: 'profile', header: 'Vai entrar como', render: (inv) => perfilDe(inv) },
     { key: 'status', header: 'Situação', render: (inv) => badge(inv) },
@@ -423,7 +423,7 @@ function AbaConvites({ profiles, seg }) {
     { key: 'link', header: 'Link', align: 'right', render: (inv) => (
       pendente(inv)
         ? <CopyButton value={linkDoConvite(inv)} title="Copiar o link deste convite" />
-        : <span style={{ color: 'var(--su-text-muted)' }}>—</span>
+        : <span style={{ color: 'hsl(var(--muted-foreground))' }}>—</span>
     ) },
   ];
 
@@ -544,7 +544,7 @@ function FormConvite({ open, profiles, onClose, onSaved }) {
     >
       {link ? (
         <div className="space-y-3">
-          <p style={{ fontSize: 13, margin: 0, color: 'var(--su-text-secondary)' }}>
+          <p style={{ fontSize: 13, margin: 0, color: 'hsl(var(--muted-foreground))' }}>
             Convite criado. <strong>Envie este link para a pessoa</strong> — o sistema não manda e-mail sozinho, e sem o
             link ela não tem como entrar.
           </p>

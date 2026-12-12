@@ -79,7 +79,7 @@ export default function Auditoria({
     { key: 'when', header: 'Quando', render: (log) => formatDateTime(log.created_at) },
     { key: 'who', header: 'Quem', render: (log) => ator(log) },
     { key: 'what', header: 'O que fez', render: (log) => (
-      <span style={{ fontFamily: 'var(--su-font-mono, monospace)', fontSize: 12 }}>{log.action}</span>
+      <span style={{ fontFamily: 'monospace', fontSize: 12 }}>{log.action}</span>
     ) },
     { key: 'entity', header: 'Onde', render: (log) => log.entity_type || log.entity || '—' },
     { key: 'status', header: 'Resultado', render: (log) => (
@@ -157,7 +157,7 @@ export default function Auditoria({
                 { key: 'Onde', value: detalhe.entity_type || detalhe.entity || '—' },
                 ...(detalhe.entity_id ? [{ key: 'Identificador do item', value: (
                   <span className="inline-flex items-center gap-2 min-w-0">
-                    <code style={{ fontFamily: 'var(--su-font-mono, monospace)', fontSize: 11, wordBreak: 'break-all' }}>
+                    <code style={{ fontFamily: 'monospace', fontSize: 11, wordBreak: 'break-all' }}>
                       {detalhe.entity_id}
                     </code>
                     <CopyButton value={detalhe.entity_id} title="Copiar o identificador" />
@@ -182,14 +182,14 @@ function ValorJson({ titulo, valor }) {
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between gap-2">
-        <p style={{ fontSize: 12, fontWeight: 600, margin: 0, color: 'var(--su-text-primary)' }}>{titulo}</p>
+        <p style={{ fontSize: 12, fontWeight: 600, margin: 0, color: 'hsl(var(--foreground))' }}>{titulo}</p>
         {valor !== '—' && <CopyButton value={valor} />}
       </div>
       <pre
         style={{
-          fontFamily: 'var(--su-font-mono, monospace)', fontSize: 11, margin: 0,
-          border: '1px solid var(--su-border-default)', borderRadius: 8, padding: 12,
-          maxHeight: 260, overflow: 'auto', color: 'var(--su-text-secondary)',
+          fontFamily: 'monospace', fontSize: 11, margin: 0,
+          border: '1px solid hsl(var(--border))', borderRadius: 8, padding: 12,
+          maxHeight: 260, overflow: 'auto', color: 'hsl(var(--muted-foreground))',
         }}
       >
         {valor}

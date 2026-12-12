@@ -141,8 +141,8 @@ export default function Conexoes() {
   const columns = [
     { key: 'name', header: 'Conexão', render: (c) => (
       <div className="min-w-0">
-        <p style={{ fontWeight: 500, margin: 0, color: 'var(--su-text-primary)' }} className="truncate">{c.name}</p>
-        <p style={{ fontSize: 12, margin: 0, color: 'var(--su-text-muted)' }} className="truncate">
+        <p style={{ fontWeight: 500, margin: 0, color: 'hsl(var(--foreground))' }} className="truncate">{c.name}</p>
+        <p style={{ fontSize: 12, margin: 0, color: 'hsl(var(--muted-foreground))' }} className="truncate">
           {providerName(c.provider_key)}
         </p>
       </div>
@@ -161,7 +161,7 @@ export default function Conexoes() {
               é a informação que o operador vem buscar, e informação essencial
               não mora em tooltip. */}
           {c.status_detail && (
-            <p style={{ fontSize: 11, margin: 0, color: 'var(--su-text-muted)' }}>{c.status_detail}</p>
+            <p style={{ fontSize: 11, margin: 0, color: 'hsl(var(--muted-foreground))' }}>{c.status_detail}</p>
           )}
         </div>
       );
@@ -170,7 +170,7 @@ export default function Conexoes() {
       <div className="space-y-1">
         {c.last_health_ok === true && <Badge tone="success">respondeu</Badge>}
         {c.last_health_ok === false && <Badge tone="danger">não respondeu</Badge>}
-        <p style={{ fontSize: 11, margin: 0, color: 'var(--su-text-muted)' }}>
+        <p style={{ fontSize: 11, margin: 0, color: 'hsl(var(--muted-foreground))' }}>
           {c.last_health_at ? formatDateTime(c.last_health_at) : 'nunca testada'}
         </p>
       </div>

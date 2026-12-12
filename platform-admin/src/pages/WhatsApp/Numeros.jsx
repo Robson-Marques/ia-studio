@@ -351,8 +351,8 @@ export default function Numeros() {
   const columns = [
     { key: 'name', header: 'Número', render: (n) => (
       <div className="min-w-0">
-        <p style={{ fontWeight: 500, margin: 0, color: 'var(--su-text-primary)' }} className="truncate">{n.name}</p>
-        <p style={{ fontSize: 12, margin: 0, color: 'var(--su-text-muted)' }} className="truncate">
+        <p style={{ fontWeight: 500, margin: 0, color: 'hsl(var(--foreground))' }} className="truncate">{n.name}</p>
+        <p style={{ fontSize: 12, margin: 0, color: 'hsl(var(--muted-foreground))' }} className="truncate">
           {n.phone ? formatPhone(n.phone) : n.phone_number_id ? `ID ${n.phone_number_id}` : 'número ainda não identificado'}
           {n.display_name ? ` · ${n.display_name}` : ''}
         </p>
@@ -371,10 +371,10 @@ export default function Numeros() {
             {n.provider_key === 'whatsapp-waha' && !n.allow_automations && <Badge tone="neutral">manual</Badge>}
           </div>
           {n.last_sync_error && (
-            <p style={{ fontSize: 11, margin: 0, color: 'var(--su-danger-fg)' }}>{n.last_sync_error}</p>
+            <p style={{ fontSize: 11, margin: 0, color: 'hsl(var(--destructive))' }}>{n.last_sync_error}</p>
           )}
           {!n.last_sync_error && n.status_detail && (
-            <p style={{ fontSize: 11, margin: 0, color: 'var(--su-text-muted)' }}>{n.status_detail}</p>
+            <p style={{ fontSize: 11, margin: 0, color: 'hsl(var(--muted-foreground))' }}>{n.status_detail}</p>
           )}
         </div>
       );
@@ -386,8 +386,8 @@ export default function Numeros() {
       return (
         <div className="flex items-center gap-2">
           {b
-            ? <span style={{ fontSize: 13, color: 'var(--su-text-primary)' }}>{b.agent_name || 'assistente'}{b.is_enabled ? '' : ' (pausado)'}</span>
-            : <span style={{ color: 'var(--su-text-muted)' }}>—</span>}
+            ? <span style={{ fontSize: 13, color: 'hsl(var(--foreground))' }}>{b.agent_name || 'assistente'}{b.is_enabled ? '' : ' (pausado)'}</span>
+            : <span style={{ color: 'hsl(var(--muted-foreground))' }}>—</span>}
           {canManageAssistant && (
             <Button
               variant="ghost" size="sm" icon={b ? 'edit' : 'plus'}
@@ -484,7 +484,7 @@ export default function Numeros() {
       }
     >
       <div className="space-y-4">
-        <p style={{ fontSize: 13, color: 'var(--su-text-secondary)', margin: 0 }}>
+        <p style={{ fontSize: 13, color: 'hsl(var(--muted-foreground))', margin: 0 }}>
           Esta etapa apenas identifica o IA Studio perante a Central. Depois de validada, o botão
           “Conectar número” abre diretamente a autenticação da Meta na Central Nivoo.
         </p>
@@ -519,7 +519,7 @@ export default function Numeros() {
           />
         </Field>
         {setup.configured && setup.last_health_ok === false && setup.status_detail && (
-          <p style={{ fontSize: 12, color: 'var(--su-danger-fg)', margin: 0 }}>{setup.status_detail}</p>
+          <p style={{ fontSize: 12, color: 'hsl(var(--destructive))', margin: 0 }}>{setup.status_detail}</p>
         )}
       </div>
     </Modal>
@@ -543,11 +543,11 @@ export default function Numeros() {
     >
       <div className="space-y-4" style={{ textAlign: 'center' }}>
         {pairingState?.connected ? (
-          <><Badge tone="success">Conectado</Badge><p style={{ color: 'var(--su-text-muted)' }}>O número já está ativo e pode receber mensagens na Central de Atendimento.</p></>
+          <><Badge tone="success">Conectado</Badge><p style={{ color: 'hsl(var(--muted-foreground))' }}>O número já está ativo e pode receber mensagens na Central de Atendimento.</p></>
         ) : pairingState?.qr ? (
-          <><p style={{ margin: 0 }}>No WhatsApp do celular, abra <strong>Aparelhos conectados</strong> e leia este código.</p><div style={{ background: '#fff', padding: 12, display: 'inline-block', borderRadius: 'var(--su-radius-md)' }}><img src={pairingState.qr} alt="QR Code para conectar o WhatsApp" style={{ width: 280, height: 280, display: 'block' }} /></div><Badge tone="warning">Aguardando leitura</Badge></>
+          <><p style={{ margin: 0 }}>No WhatsApp do celular, abra <strong>Aparelhos conectados</strong> e leia este código.</p><div style={{ background: '#fff', padding: 12, display: 'inline-block', borderRadius: '10px' }}><img src={pairingState.qr} alt="QR Code para conectar o WhatsApp" style={{ width: 280, height: 280, display: 'block' }} /></div><Badge tone="warning">Aguardando leitura</Badge></>
         ) : (
-          <><p style={{ color: 'var(--su-text-muted)' }}>Preparando a sessão e o QR Code…</p><Badge tone="warning">{pairingState?.status || 'iniciando'}</Badge></>
+          <><p style={{ color: 'hsl(var(--muted-foreground))' }}>Preparando a sessão e o QR Code…</p><Badge tone="warning">{pairingState?.status || 'iniciando'}</Badge></>
         )}
       </div>
     </Modal>
@@ -574,7 +574,7 @@ export default function Numeros() {
       }
     >
       <div className="space-y-4">
-        <p style={{ fontSize: 13, color: 'var(--su-text-muted)', margin: 0 }}>
+        <p style={{ fontSize: 13, color: 'hsl(var(--muted-foreground))', margin: 0 }}>
           Este assistente atende sozinho as mensagens deste número. O comportamento (responder
           automaticamente, tempo de espera, parágrafos) é configurado no próprio assistente, em IA → Assistentes → “Como conversa”.
         </p>

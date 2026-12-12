@@ -61,10 +61,10 @@ export default function NodeInspector({ open, node, definition, onClose, onSave 
       }
     >
       <div className="space-y-4">
-        <p className="text-xs" style={{ margin: 0, color: 'var(--su-text-muted)' }}>
+        <p className="text-xs" style={{ margin: 0, color: 'hsl(var(--muted-foreground))' }}>
           {definition.description}
         </p>
-        <p className="text-xs" style={{ margin: 0, color: 'var(--su-text-muted)' }}>
+        <p className="text-xs" style={{ margin: 0, color: 'hsl(var(--muted-foreground))' }}>
           Nos campos de texto você pode inserir dados do fluxo entre chaves duplas —
           por exemplo o telefone que chegou no gatilho ({'{{input.phone}}'}) ou o
           resultado de um passo anterior ({'{{vars.passo_1.status}}'}).

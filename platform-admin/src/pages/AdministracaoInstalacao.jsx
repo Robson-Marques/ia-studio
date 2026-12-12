@@ -124,13 +124,13 @@ function Atualizacao() {
       </div>
       <Card><div className="p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div><p className="font-semibold m-0">Atualizar software</p><p className="text-sm m-0" style={{ color: 'var(--su-text-muted)' }}>O processo é exclusivo desta instância e grava o histórico para auditoria.</p></div>
+          <div><p className="font-semibold m-0">Atualizar software</p><p className="text-sm m-0" style={{ color: 'hsl(var(--muted-foreground))' }}>O processo é exclusivo desta instância e grava o histórico para auditoria.</p></div>
           <Button variant="secondary" loading={checking} onClick={refresh}>Verificar versões</Button>
         </div>
         {loading ? <Spinner size="md" /> : available.length === 0 ? <EmptyState icon="check-circle" title="Tudo atualizado" description="Nenhuma versão mais recente está disponível." /> : (
           <div className="space-y-2">
-            {available.map((item) => <div key={item} className="flex flex-wrap items-center justify-between gap-3 rounded p-3" style={{ border: '1px solid var(--su-border-default)' }}>
-              <code style={{ fontFamily: 'var(--su-font-mono, monospace)' }}>{item}</code>
+            {available.map((item) => <div key={item} className="flex flex-wrap items-center justify-between gap-3 rounded p-3" style={{ border: '1px solid hsl(var(--border))' }}>
+              <code style={{ fontFamily: 'monospace' }}>{item}</code>
               <Button variant="primary" disabled={running} onClick={() => setConfirmVersion(item)}>Atualizar para esta versão</Button>
             </div>)}
           </div>
@@ -139,7 +139,7 @@ function Atualizacao() {
       {current && <UpgradeLog current={current} />}
       <Card><div className="p-5 space-y-3">
         <p className="font-semibold m-0">Histórico de atualização</p>
-        {!history.length ? <p className="text-sm m-0" style={{ color: 'var(--su-text-muted)' }}>Ainda não houve atualização registrada nesta instância.</p> : <History entries={history} />}
+        {!history.length ? <p className="text-sm m-0" style={{ color: 'hsl(var(--muted-foreground))' }}>Ainda não houve atualização registrada nesta instância.</p> : <History entries={history} />}
       </div></Card>
       <ConfirmDialog
         open={Boolean(confirmVersion)}
@@ -269,14 +269,14 @@ function Backups() {
       <div className="flex flex-wrap gap-2"><Button variant="primary" loading={busy} disabled={active} onClick={generate}>Gerar backup</Button><Button variant="secondary" disabled={busy || active} onClick={() => inputRef.current?.click()}>Enviar backup</Button><input ref={inputRef} className="hidden" type="file" onChange={upload} /></div>
       {loading ? <Spinner size="md" /> : !items.length ? <EmptyState icon="database" title="Nenhum backup" description="Gere um backup antes de qualquer manutenção de risco." /> : <div className="space-y-2">{items.map((backup) => {
         const file = backup.file || backup.file_name || backup.name;
-        return <div key={file} className="flex flex-wrap items-center justify-between gap-3 rounded p-3" style={{ border: '1px solid var(--su-border-default)' }}><div className="min-w-0"><code className="block truncate" style={{ fontFamily: 'var(--su-font-mono, monospace)' }}>{file}</code><span className="text-xs" style={{ color: 'var(--su-text-muted)' }}>{bytes(backup.size_bytes ?? backup.size)} · {formatDateTime(backup.created_at)}</span></div><div className="flex flex-wrap gap-2"><Button variant="secondary" size="sm" disabled={busy || active} onClick={() => download(file)}>Baixar</Button><Button variant="secondary" size="sm" disabled={busy || active} onClick={() => setConfirm({ type: 'restore', file })}>Restaurar</Button><Button variant="danger" size="sm" disabled={busy || active} onClick={() => setConfirm({ type: 'delete', file })}>Excluir</Button></div></div>;
+        return <div key={file} className="flex flex-wrap items-center justify-between gap-3 rounded p-3" style={{ border: '1px solid hsl(var(--border))' }}><div className="min-w-0"><code className="block truncate" style={{ fontFamily: 'monospace' }}>{file}</code><span className="text-xs" style={{ color: 'hsl(var(--muted-foreground))' }}>{bytes(backup.size_bytes ?? backup.size)} · {formatDateTime(backup.created_at)}</span></div><div className="flex flex-wrap gap-2"><Button variant="secondary" size="sm" disabled={busy || active} onClick={() => download(file)}>Baixar</Button><Button variant="secondary" size="sm" disabled={busy || active} onClick={() => setConfirm({ type: 'restore', file })}>Restaurar</Button><Button variant="danger" size="sm" disabled={busy || active} onClick={() => setConfirm({ type: 'delete', file })}>Excluir</Button></div></div>;
       })}</div>}
     </div></Card>
     <ConfirmDialog open={Boolean(confirm)} onClose={() => !busy && setConfirm(null)} onConfirm={actConfirmed} loading={busy} danger title={confirm?.type === 'restore' ? 'Restaurar backup' : 'Excluir backup'} message={confirm?.type === 'restore' ? `Restaurar ${confirm?.file || ''}? Banco e arquivos atuais serão substituídos.` : `Excluir ${confirm?.file || ''}? Esta ação não pode ser desfeita.`} confirmLabel={confirm?.type === 'restore' ? 'Restaurar' : 'Excluir'} />
   </div>;
 }
 
-function Metric({ label, value, detail }) { return <Card><div className="p-5"><p className="text-sm m-0" style={{ color: 'var(--su-text-muted)' }}>{label}</p><p className="text-xl font-bold mt-1 mb-0">{value}</p>{detail && <p className="text-xs m-0" style={{ color: 'var(--su-text-muted)' }}>{detail}</p>}</div></Card>; }
+function Metric({ label, value, detail }) { return <Card><div className="p-5"><p className="text-sm m-0" style={{ color: 'hsl(var(--muted-foreground))' }}>{label}</p><p className="text-xl font-bold mt-1 mb-0">{value}</p>{detail && <p className="text-xs m-0" style={{ color: 'hsl(var(--muted-foreground))' }}>{detail}</p>}</div></Card>; }
 function statusTone(status) { return status === 'SUCCESS' ? 'success' : status === 'FAILED' ? 'danger' : status === 'RUNNING' ? 'warning' : 'neutral'; }
 function UpgradeLog({ current }) { return <Card><div className="p-5 space-y-3"><div className="flex items-center justify-between gap-3"><p className="font-semibold m-0">Atualização {current.to_version ? `para ${current.to_version}` : ''}</p><Badge tone={statusTone(current.status)}>{current.status || 'desconhecido'}</Badge></div>{current.error_step && <Banner tone="danger">Falha na etapa: {current.error_step}</Banner>}<Log lines={current.log_lines} empty={current.status === 'RUNNING' ? 'Aguardando saída do script…' : 'Nenhum log registrado.'} /></div></Card>; }
 function isTemporaryRestartError(error) {
@@ -291,6 +291,6 @@ function OperationLog({ operation, reconnecting }) {
   const title = inherited ? 'Registro anterior encerrado' : operation.status === 'RUNNING' ? `${noun} em andamento` : operation.status === 'SUCCESS' ? `${noun} concluído` : `${noun} falhou`;
   return <Card><div className="p-5 space-y-3"><div className="flex items-center justify-between gap-3"><p className="font-semibold m-0">{title}</p><Badge tone={inherited ? 'warning' : statusTone(operation.status)}>{inherited ? 'ENCERRADO' : operation.status}</Badge></div>{reconnecting && <Banner tone="info">A restauração está em andamento. Aguarde a reconexão automática; não atualize a página nem repita a operação.</Banner>}{inherited ? <Banner tone="warning">Este registro foi capturado dentro do pacote antes de o backup anterior terminar. Ele foi encerrado para não bloquear esta instalação.</Banner> : operation.error && <Banner tone="danger">{operation.error}</Banner>}<Log lines={operation.log_lines} empty={operation.status === 'RUNNING' ? 'Aguardando saída da operação…' : 'Nenhum detalhe adicional foi registrado.'} /></div></Card>;
 }
-function Log({ lines, empty }) { return <pre style={{ margin: 0, padding: 12, maxHeight: 320, overflow: 'auto', borderRadius: 8, border: '1px solid var(--su-border-default)', background: 'var(--su-surface-subtle)', color: 'var(--su-text-secondary)', fontFamily: 'var(--su-font-mono, monospace)', fontSize: 12, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{lines?.length ? lines.join('\n') : empty}</pre>; }
-function History({ entries }) { return <div className="space-y-2">{entries.map((entry) => <div key={entry.id || `${entry.started_at}-${entry.to_version}`} className="flex flex-wrap items-center justify-between gap-3 rounded p-3" style={{ border: '1px solid var(--su-border-default)' }}><div><code style={{ fontFamily: 'var(--su-font-mono, monospace)' }}>{entry.from_version || '—'} → {entry.to_version || '—'}</code><p className="text-xs m-0" style={{ color: 'var(--su-text-muted)' }}>{formatDateTime(entry.started_at || entry.created_at)}</p></div><Badge tone={statusTone(entry.status)}>{entry.status || 'desconhecido'}</Badge></div>)}</div>; }
+function Log({ lines, empty }) { return <pre style={{ margin: 0, padding: 12, maxHeight: 320, overflow: 'auto', borderRadius: 8, border: '1px solid hsl(var(--border))', background: 'hsl(var(--muted))', color: 'hsl(var(--muted-foreground))', fontFamily: 'monospace', fontSize: 12, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{lines?.length ? lines.join('\n') : empty}</pre>; }
+function History({ entries }) { return <div className="space-y-2">{entries.map((entry) => <div key={entry.id || `${entry.started_at}-${entry.to_version}`} className="flex flex-wrap items-center justify-between gap-3 rounded p-3" style={{ border: '1px solid hsl(var(--border))' }}><div><code style={{ fontFamily: 'monospace' }}>{entry.from_version || '—'} → {entry.to_version || '—'}</code><p className="text-xs m-0" style={{ color: 'hsl(var(--muted-foreground))' }}>{formatDateTime(entry.started_at || entry.created_at)}</p></div><Badge tone={statusTone(entry.status)}>{entry.status || 'desconhecido'}</Badge></div>)}</div>; }
 function bytes(value) { const n = Number(value); if (!Number.isFinite(n)) return '—'; if (!n) return '0 B'; const units = ['B', 'KB', 'MB', 'GB', 'TB']; const i = Math.floor(Math.log(n) / Math.log(1024)); return `${(n / (1024 ** i)).toFixed(i ? 1 : 0)} ${units[i]}`; }

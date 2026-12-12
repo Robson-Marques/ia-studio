@@ -53,7 +53,7 @@ function QueueTab({ seg }) {
       <div>
         <span style={{ fontWeight: 500 }}>{friendlyTarget(a.target)}</span>
         {a.context && (
-          <p style={{ fontSize: 11, fontFamily: 'var(--su-font-mono, monospace)', color: 'var(--su-text-muted)', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 320 }}>
+          <p style={{ fontSize: 11, fontFamily: 'monospace', color: 'hsl(var(--muted-foreground))', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 320 }}>
             {JSON.stringify(a.context)}
           </p>
         )}
@@ -111,7 +111,7 @@ function PoliciesTab({ seg }) {
     { key: 'name', header: 'Nome', render: (p) => <span style={{ fontWeight: 500 }}>{p.name}</span> },
     { key: 'target', header: 'Alvo', render: (p) => <Badge tone="info">{targetLabel(p.target_type)}</Badge> },
     { key: 'condition', header: 'Condição', render: (p) => (
-      <span style={{ fontFamily: 'var(--su-font-mono, monospace)', fontSize: 11, color: 'var(--su-text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 240, display: 'inline-block' }}>
+      <span style={{ fontFamily: 'monospace', fontSize: 11, color: 'hsl(var(--muted-foreground))', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 240, display: 'inline-block' }}>
         {p.condition ? JSON.stringify(p.condition) : '—'}
       </span>
     ) },

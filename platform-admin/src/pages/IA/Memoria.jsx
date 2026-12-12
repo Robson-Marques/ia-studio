@@ -51,9 +51,9 @@ export default function Memoria({ seg, title = 'Memória', subtitle = DEFAULT_SU
   const columns = [
     { key: 'name', header: 'Nome', render: (p) => (
       <div>
-        <div style={{ fontWeight: 500, color: 'var(--su-text-primary)' }}>{p.name}</div>
+        <div style={{ fontWeight: 500, color: 'hsl(var(--foreground))' }}>{p.name}</div>
         {p.description && (
-          <div style={{ fontSize: 11, color: 'var(--su-text-muted)', maxWidth: 320, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          <div style={{ fontSize: 11, color: 'hsl(var(--muted-foreground))', maxWidth: 320, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {p.description}
           </div>
         )}

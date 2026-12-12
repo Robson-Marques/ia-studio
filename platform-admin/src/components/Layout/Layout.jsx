@@ -327,14 +327,14 @@ export default function Layout() {
         className="flex items-center justify-center shrink-0"
         style={{
           width: 32, height: 32, borderRadius: 8,
-          background: 'var(--su-action-tint)', color: 'var(--su-action)',
+          background: 'hsl(var(--primary) / 0.2)', color: 'hsl(var(--primary))',
         }}
       >
         <DSIcon name="spark" />
       </div>
       <div className="min-w-0">
-        <p className="text-sm font-bold leading-tight truncate" style={{ color: 'var(--su-text-primary)' }}>IA Studio</p>
-        <p className="text-[10px] leading-tight" style={{ color: 'var(--su-text-muted)' }}>Instância dedicada</p>
+        <p className="text-sm font-bold leading-tight truncate" style={{ color: 'hsl(var(--foreground))' }}>IA Studio</p>
+        <p className="text-[10px] leading-tight" style={{ color: 'hsl(var(--muted-foreground))' }}>Instância dedicada</p>
       </div>
     </div>
   );

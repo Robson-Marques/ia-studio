@@ -72,7 +72,7 @@ export default function TransferModal({ open, chat, onClose, onDone, onTransfer 
       }
     >
       <div className="space-y-3">
-        <p style={{ fontSize: 13, margin: 0, color: 'var(--su-text-secondary)' }}>
+        <p style={{ fontSize: 13, margin: 0, color: 'hsl(var(--muted-foreground))' }}>
           Para uma <strong>pessoa</strong>: a conversa passa a ser dela na hora. Para uma <strong>fila</strong> ou
           <strong> equipe</strong>: volta a ficar sem dono, esperando alguém assumir.
         </p>
@@ -89,7 +89,7 @@ export default function TransferModal({ open, chat, onClose, onDone, onTransfer 
         </Field>
 
         {!options.length && (
-          <p style={{ fontSize: 12, margin: 0, color: 'var(--su-warning-fg)' }}>
+          <p style={{ fontSize: 12, margin: 0, color: 'hsl(var(--warning))' }}>
             {tab === 'user'
               ? 'Ninguém com permissão de atendimento além de você.'
               : 'Nada cadastrado ainda — crie em WhatsApp → Equipes e Filas.'}

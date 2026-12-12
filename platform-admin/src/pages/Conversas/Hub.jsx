@@ -143,7 +143,7 @@ export default function ConversasHub() {
           coluna da esquerda. */}
       <div
         className="shrink-0 ap-glass-soft su-noscrollbar"
-        style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px var(--su-space-3)', borderBottom: '1px solid var(--su-border-subtle)', overflowX: 'auto' }}
+        style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 10px', borderBottom: '1px solid hsl(var(--border) / 0.4)', overflowX: 'auto' }}
       >
         {FILTERS.map((f) => {
           const active = filter === f.id;
@@ -158,8 +158,8 @@ export default function ConversasHub() {
               style={{
                 border: 0, cursor: 'pointer', borderRadius: 999, lineHeight: 1,
                 padding: '5px 12px', fontSize: 13, fontWeight: 600,
-                background: active ? 'var(--su-action)' : 'transparent',
-                color: active ? '#fff' : 'var(--su-text-secondary)',
+                background: active ? 'hsl(var(--primary))' : 'transparent',
+                color: active ? '#fff' : 'hsl(var(--muted-foreground))',
               }}
             >
               <span>{f.label}</span>
@@ -167,8 +167,8 @@ export default function ConversasHub() {
                 style={{
                   minWidth: 18, textAlign: 'center', borderRadius: 999, padding: '1px 6px',
                   fontSize: 11, fontWeight: 700,
-                  background: active ? 'rgba(255,255,255,.22)' : 'var(--su-surface-subtle)',
-                  color: active ? '#fff' : 'var(--su-text-muted)',
+                  background: active ? 'rgba(255,255,255,.22)' : 'hsl(var(--muted))',
+                  color: active ? '#fff' : 'hsl(var(--muted-foreground))',
                 }}
               >
                 {n}
@@ -182,9 +182,9 @@ export default function ConversasHub() {
       {/* Lista unificada (os dois canais, com selo). No celular dá lugar ao detalhe. */}
       <aside
         className={`${sel ? 'hidden md:flex' : 'flex'} flex-col w-full md:w-80 lg:w-96 shrink-0 min-h-0 ap-glass-soft`}
-        style={{ borderRight: '1px solid var(--su-border-subtle)' }}
+        style={{ borderRight: '1px solid hsl(var(--border) / 0.4)' }}
       >
-        <div style={{ padding: '8px var(--su-space-3)', borderBottom: '1px solid var(--su-border-subtle)' }}>
+        <div style={{ padding: '8px 10px', borderBottom: '1px solid hsl(var(--border) / 0.4)' }}>
           <input
             type="search"
             value={query}
@@ -194,9 +194,9 @@ export default function ConversasHub() {
             style={{
               width: '100%', boxSizing: 'border-box', height: 36,
               padding: '0 12px', borderRadius: 10, fontSize: 13,
-              background: 'var(--su-surface-overlay)',
-              border: '1px solid var(--su-border-default)',
-              color: 'var(--su-text-primary)', outline: 'none',
+              background: 'hsl(var(--popover))',
+              border: '1px solid hsl(var(--border))',
+              color: 'hsl(var(--foreground))', outline: 'none',
             }}
           />
         </div>
@@ -224,19 +224,19 @@ export default function ConversasHub() {
                 className="w-full text-left flex items-start gap-2.5"
                 style={{
                   minHeight: 44, padding: '10px 12px', border: 0,
-                  borderBottom: '1px solid var(--su-border-subtle)', font: 'inherit',
-                  cursor: 'pointer', background: active ? 'var(--su-action-tint)' : 'transparent',
+                  borderBottom: '1px solid hsl(var(--border) / 0.4)', font: 'inherit',
+                  cursor: 'pointer', background: active ? 'hsl(var(--primary) / 0.2)' : 'transparent',
                 }}
                 aria-current={active ? 'true' : undefined}
               >
                 <Avatar initials={it.initials} size="sm" alt="" />
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="truncate" style={{ fontSize: 14, fontWeight: 500, color: 'var(--su-text-primary)' }}>{it.name}</span>
-                    <span className="shrink-0" style={{ fontSize: 10, color: 'var(--su-text-muted)' }}>{timeLabel(it.time)}</span>
+                    <span className="truncate" style={{ fontSize: 14, fontWeight: 500, color: 'hsl(var(--foreground))' }}>{it.name}</span>
+                    <span className="shrink-0" style={{ fontSize: 10, color: 'hsl(var(--muted-foreground))' }}>{timeLabel(it.time)}</span>
                   </div>
                   <div className="flex items-center justify-between gap-2" style={{ marginTop: 2 }}>
-                    <span className="truncate" style={{ fontSize: 12, color: 'var(--su-text-muted)' }}>{it.preview || '—'}</span>
+                    <span className="truncate" style={{ fontSize: 12, color: 'hsl(var(--muted-foreground))' }}>{it.preview || '—'}</span>
                     <Badge tone={it.channel === 'whatsapp' ? 'success' : 'info'}>
                       {it.channel === 'whatsapp' ? 'WhatsApp' : 'ConnectChat'}
                     </Badge>

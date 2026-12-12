@@ -80,9 +80,9 @@ export default function PerfisAcesso() {
   const columns = [
     { key: 'name', header: 'Perfil', render: (p) => (
       <div className="min-w-0">
-        <p style={{ fontWeight: 500, margin: 0, color: 'var(--su-text-primary)' }} className="truncate">{p.name}</p>
+        <p style={{ fontWeight: 500, margin: 0, color: 'hsl(var(--foreground))' }} className="truncate">{p.name}</p>
         {p.description && (
-          <p style={{ fontSize: 12, margin: 0, color: 'var(--su-text-muted)' }} className="truncate">{p.description}</p>
+          <p style={{ fontSize: 12, margin: 0, color: 'hsl(var(--muted-foreground))' }} className="truncate">{p.description}</p>
         )}
       </div>
     ) },

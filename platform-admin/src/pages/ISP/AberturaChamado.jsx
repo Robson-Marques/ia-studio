@@ -226,10 +226,10 @@ export default function AberturaChamado() {
       <Card>
         <div style={{ padding: 20 }} className="space-y-4">
           <div>
-            <h2 style={{ fontSize: 14, fontWeight: 600, margin: 0, color: 'var(--su-text-primary)' }}>
+            <h2 style={{ fontSize: 14, fontWeight: 600, margin: 0, color: 'hsl(var(--foreground))' }}>
               Departamento e assunto do chamado
             </h2>
-            <p style={{ fontSize: 12, color: 'var(--su-text-muted)', margin: '4px 0 0' }}>
+            <p style={{ fontSize: 12, color: 'hsl(var(--muted-foreground))', margin: '4px 0 0' }}>
               O chamado nasce do par <strong>departamento + assunto</strong>. O assunto precisa ter um processo de O.S.
               vinculado no ERP. Marque qual par o assistente usa por padrão no suporte. O departamento é o do
               atendimento (Suporte / Financeiro) — se você configurou antes da atualização, escolha de novo aqui.
@@ -245,7 +245,7 @@ export default function AberturaChamado() {
           ) : (
             <>
               {pairs.length === 0 && (
-                <p style={{ fontSize: 12, color: 'var(--su-text-muted)', margin: 0 }}>
+                <p style={{ fontSize: 12, color: 'hsl(var(--muted-foreground))', margin: 0 }}>
                   Nenhum par configurado. Adicione ao menos um e marque como padrão.
                 </p>
               )}
@@ -254,7 +254,7 @@ export default function AberturaChamado() {
                 {pairs.map((p, i) => (
                   <div
                     key={i}
-                    style={{ border: '1px solid var(--su-border-default)', borderRadius: 8, padding: 12 }}
+                    style={{ border: '1px solid hsl(var(--border))', borderRadius: 8, padding: 12 }}
                     className="space-y-3"
                   >
                     {/* Linha 1: os dois campos do par + remover. */}
@@ -339,10 +339,10 @@ export default function AberturaChamado() {
       <Card>
         <div style={{ padding: 20 }} className="space-y-4">
           <div>
-            <h2 style={{ fontSize: 14, fontWeight: 600, margin: 0, color: 'var(--su-text-primary)' }}>
+            <h2 style={{ fontSize: 14, fontWeight: 600, margin: 0, color: 'hsl(var(--foreground))' }}>
               Para onde encaminhar a conversa
             </h2>
-            <p style={{ fontSize: 12, color: 'var(--su-text-muted)', margin: '4px 0 0' }}>
+            <p style={{ fontSize: 12, color: 'hsl(var(--muted-foreground))', margin: '4px 0 0' }}>
               A fila que recebe a conversa quando o assistente termina o atendimento. Crie ou renomeie as filas em
               WhatsApp → Equipes e Filas.
             </p>
@@ -364,7 +364,7 @@ export default function AberturaChamado() {
           </FormGrid>
 
           {!queues.length && (
-            <p style={{ fontSize: 12, color: 'var(--su-text-muted)', margin: 0 }}>
+            <p style={{ fontSize: 12, color: 'hsl(var(--muted-foreground))', margin: 0 }}>
               Nenhuma fila cadastrada. Crie as filas em WhatsApp → Equipes e Filas e volte aqui para escolher.
             </p>
           )}
@@ -383,10 +383,10 @@ export default function AberturaChamado() {
       <Card>
         <div style={{ padding: 20 }} className="space-y-4">
           <div>
-            <h2 style={{ fontSize: 14, fontWeight: 600, margin: 0, color: 'var(--su-text-primary)' }}>
+            <h2 style={{ fontSize: 14, fontWeight: 600, margin: 0, color: 'hsl(var(--foreground))' }}>
               Quantos boletos por mensagem
             </h2>
-            <p style={{ fontSize: 12, color: 'var(--su-text-muted)', margin: '4px 0 0' }}>
+            <p style={{ fontSize: 12, color: 'hsl(var(--muted-foreground))', margin: '4px 0 0' }}>
               Quantos boletos em aberto o assistente manda de uma vez. Ele mostra sempre os vencidos primeiro; se
               houver mais, avisa e oferece enviar o restante.
             </p>
@@ -419,10 +419,10 @@ export default function AberturaChamado() {
       <Card>
         <div style={{ padding: 20 }} className="space-y-4">
           <div>
-            <h2 style={{ fontSize: 14, fontWeight: 600, margin: 0, color: 'var(--su-text-primary)' }}>
+            <h2 style={{ fontSize: 14, fontWeight: 600, margin: 0, color: 'hsl(var(--foreground))' }}>
               Técnico do encerramento
             </h2>
-            <p style={{ fontSize: 12, color: 'var(--su-text-muted)', margin: '4px 0 0' }}>
+            <p style={{ fontSize: 12, color: 'hsl(var(--muted-foreground))', margin: '4px 0 0' }}>
               Quando o cliente confirma que normalizou, o assistente finaliza a ordem de serviço. Informe o id do
               técnico do IXC que responde pela finalização. Deixe em branco para encerrar direto, sem passar por análise.
             </p>
@@ -448,10 +448,10 @@ export default function AberturaChamado() {
       <Card>
         <div style={{ padding: 20 }} className="space-y-4">
           <div>
-            <h2 style={{ fontSize: 14, fontWeight: 600, margin: 0, color: 'var(--su-text-primary)' }}>
+            <h2 style={{ fontSize: 14, fontWeight: 600, margin: 0, color: 'hsl(var(--foreground))' }}>
               Link de pagamento
             </h2>
-            <p style={{ fontSize: 12, color: 'var(--su-text-muted)', margin: '4px 0 0' }}>
+            <p style={{ fontSize: 12, color: 'hsl(var(--muted-foreground))', margin: '4px 0 0' }}>
               O assistente gera um link temporário com a 2ª via para o cliente pagar sem login. Escolha por quanto
               tempo o link vale e informe o endereço público do sistema, que é onde a página de pagamento abre.
             </p>
@@ -477,7 +477,7 @@ export default function AberturaChamado() {
           </FormGrid>
 
           {!pagBaseUrl && (
-            <p style={{ fontSize: 12, color: 'var(--su-text-muted)', margin: 0 }}>
+            <p style={{ fontSize: 12, color: 'hsl(var(--muted-foreground))', margin: 0 }}>
               Sem o endereço público o assistente não consegue gerar o link — ele avisa e manda a linha digitável direto.
             </p>
           )}
@@ -496,10 +496,10 @@ export default function AberturaChamado() {
       <Card>
         <div style={{ padding: 20 }} className="space-y-4">
           <div>
-            <h2 style={{ fontSize: 14, fontWeight: 600, margin: 0, color: 'var(--su-text-primary)' }}>
+            <h2 style={{ fontSize: 14, fontWeight: 600, margin: 0, color: 'hsl(var(--foreground))' }}>
               Quem é avisado de instabilidade na rede
             </h2>
-            <p style={{ fontSize: 12, color: 'var(--su-text-muted)', margin: '4px 0 0' }}>
+            <p style={{ fontSize: 12, color: 'hsl(var(--muted-foreground))', margin: '4px 0 0' }}>
               Quando o assistente identifica instabilidade na região de um cliente sem incidente cadastrado, ele avisa
               a equipe por WhatsApp e abre um rascunho de incidente. Recebem o aviso os membros desta equipe com
               telefone cadastrado e o aviso ligado (em WhatsApp → Equipes e Filas). O assistente nunca escolhe quem
@@ -551,7 +551,7 @@ export default function AberturaChamado() {
           </FormGrid>
 
           {!plantao.template && (
-            <p style={{ fontSize: 12, color: 'var(--su-text-muted)', margin: 0 }}>
+            <p style={{ fontSize: 12, color: 'hsl(var(--muted-foreground))', margin: 0 }}>
               Sem um modelo aprovado, o aviso fora da janela de 24h não sai pela Meta — a equipe recebe o alerta
               interno no sistema como reserva.
             </p>

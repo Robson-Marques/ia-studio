@@ -231,7 +231,7 @@ export default function TemplateNovo() {
                 disabled={isEdit}
                 onChange={(e) => setField('name', e.target.value.toLowerCase())}
                 placeholder="boas_vindas"
-                style={{ fontFamily: 'var(--su-font-mono, monospace)' }}
+                style={{ fontFamily: 'monospace' }}
               />
             </Field>
             <Field label="Tipo" required hint="Utilidade: aviso sobre algo que a pessoa fez. Divulgação: oferta.">
@@ -272,16 +272,16 @@ export default function TemplateNovo() {
                   disabled={uploadingHeader || !connectionId}
                 />
                 {!connectionId && (
-                  <p style={{ fontSize: 12, margin: 0, color: 'var(--su-text-muted)' }}>Escolha o número acima antes de subir a mídia.</p>
+                  <p style={{ fontSize: 12, margin: 0, color: 'hsl(var(--muted-foreground))' }}>Escolha o número acima antes de subir a mídia.</p>
                 )}
                 {uploadingHeader && (
-                  <p style={{ fontSize: 12, margin: 0, color: 'var(--su-text-muted)' }}>Enviando…</p>
+                  <p style={{ fontSize: 12, margin: 0, color: 'hsl(var(--muted-foreground))' }}>Enviando…</p>
                 )}
                 {headerHandle && !uploadingHeader && (
-                  <p style={{ fontSize: 12, margin: 0, color: 'var(--su-text-primary)' }}>Amostra pronta: {headerFileName}</p>
+                  <p style={{ fontSize: 12, margin: 0, color: 'hsl(var(--foreground))' }}>Amostra pronta: {headerFileName}</p>
                 )}
                 {isEdit && !headerHandle && !uploadingHeader && (
-                  <p style={{ fontSize: 12, margin: 0, color: 'var(--su-text-muted)' }}>Reenvie a amostra para salvar (o envio anterior não é reutilizável).</p>
+                  <p style={{ fontSize: 12, margin: 0, color: 'hsl(var(--muted-foreground))' }}>Reenvie a amostra para salvar (o envio anterior não é reutilizável).</p>
                 )}
               </div>
             </Field>
@@ -325,17 +325,17 @@ export default function TemplateNovo() {
       <Card>
         <div style={{ padding: 20 }} className="space-y-3">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 style={{ flex: 1, fontSize: 14, fontWeight: 600, margin: 0, color: 'var(--su-text-primary)' }}>
+            <h2 style={{ flex: 1, fontSize: 14, fontWeight: 600, margin: 0, color: 'hsl(var(--foreground))' }}>
               Botões
             </h2>
             <Button variant="secondary" size="sm" icon="plus" onClick={addButton}>Adicionar botão</Button>
           </div>
-          <p className="text-xs" style={{ margin: 0, color: 'var(--su-text-muted)' }}>
+          <p className="text-xs" style={{ margin: 0, color: 'hsl(var(--muted-foreground))' }}>
             Até 3. “Resposta rápida” devolve o texto do botão como mensagem do cliente; “abrir um link” leva para um endereço seu.
           </p>
 
           {!form.buttons.length ? (
-            <p className="text-xs" style={{ margin: 0, color: 'var(--su-text-muted)' }}>Nenhum botão — a mensagem vai só com texto.</p>
+            <p className="text-xs" style={{ margin: 0, color: 'hsl(var(--muted-foreground))' }}>Nenhum botão — a mensagem vai só com texto.</p>
           ) : (
             <div className="space-y-2">
               {form.buttons.map((b, i) => (

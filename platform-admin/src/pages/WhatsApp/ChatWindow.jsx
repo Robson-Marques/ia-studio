@@ -147,7 +147,7 @@ function ChatMedia({ chatId, message }) {
         <DSIcon name="file-text" size="sm" />
         <div className="min-w-0 flex-1">
           <div className="truncate text-xs font-medium" title={filename}>{filename}</div>
-          <div className="text-[10px] text-[var(--su-text-secondary)]">
+          <div className="text-[10px] text-[hsl(var(--muted-foreground))]">
             {[
               pageCount ? `${pageCount} ${pageCount === 1 ? 'página' : 'páginas'}` : null,
               isPdf ? 'PDF' : (mime.split('/')[1] || 'arquivo').toUpperCase(),
@@ -181,9 +181,9 @@ function Bubble({ chatId, message, reactions }) {
       <div
         className={`relative max-w-[80%] md:max-w-[65%] text-sm space-y-1 ${outgoing ? 'ap-glass-accent' : 'ap-glass'}`}
         style={{
-          padding: 'var(--su-space-3)',
+          padding: '10px',
           borderRadius: 16,
-          color: outgoing ? '#fff' : 'var(--su-text-primary)',
+          color: outgoing ? '#fff' : 'hsl(var(--foreground))',
           marginBottom: reactions?.length ? 13 : 0,
         }}
       >
@@ -228,7 +228,7 @@ function Bubble({ chatId, message, reactions }) {
         >
           {reactions.map((emoji, index) => <span key={index}>{emoji}</span>)}
         </div>}
-        <div className="flex items-center gap-1 justify-end" style={{ fontSize: 10, color: outgoing ? 'rgba(255,255,255,.75)' : 'var(--su-text-muted)' }}>
+        <div className="flex items-center gap-1 justify-end" style={{ fontSize: 10, color: outgoing ? 'rgba(255,255,255,.75)' : 'hsl(var(--muted-foreground))' }}>
           {message.type === 'template' && <span>(modelo)</span>}
           <span>{new Date(message.occurred_at || message.created_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span>
           {outgoing && <StatusTicks status={message.status} />}
@@ -349,21 +349,21 @@ export default function ChatWindow({
     <div className="flex flex-col h-full min-h-0">
       <div
         className="flex items-center gap-2 flex-wrap ap-glass-soft"
-        style={{ padding: 'var(--su-space-3) var(--su-space-4)', borderBottom: '1px solid var(--su-border-subtle)' }}
+        style={{ padding: '10px 14px', borderBottom: '1px solid hsl(var(--border) / 0.4)' }}
       >
         <Avatar initials={contactInitials(chat.contact_name, chat.phone)} size="sm" alt="" />
 
         <div className="min-w-0 flex-1">
-          <p style={{ fontSize: 14, fontWeight: 600, margin: 0, color: 'var(--su-text-primary)' }} className="truncate">
+          <p style={{ fontSize: 14, fontWeight: 600, margin: 0, color: 'hsl(var(--foreground))' }} className="truncate">
             {nome}
           </p>
-          <p style={{ fontSize: 11, margin: 0, color: 'var(--su-text-muted)' }}>
+          <p style={{ fontSize: 11, margin: 0, color: 'hsl(var(--muted-foreground))' }}>
             {subTel ? `${subTel} · ` : ''}
             {chat.current_handler_name ? `atendido por ${chat.current_handler_name}` : 'ninguém atendendo'}
           </p>
           {chat.linked_customer_name && (
             <p style={{ fontSize: 11, margin: 0 }} className="flex flex-wrap items-center gap-1.5">
-              <span style={{ color: 'var(--su-text-body)' }}>
+              <span style={{ color: 'hsl(var(--card-foreground))' }}>
                 Cliente: {chat.linked_customer_name}
                 {chat.linked_customer_document ? ` (${chat.linked_customer_document})` : ''}
               </span>

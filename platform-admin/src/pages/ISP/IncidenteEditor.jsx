@@ -237,11 +237,11 @@ export default function IncidenteEditor() {
         <Card>
           <div style={{ padding: 16 }} className="flex flex-wrap items-center gap-3">
             <Badge tone={st.tone}>{st.label}</Badge>
-            <span style={{ fontSize: 13, color: 'var(--su-text-secondary)' }}>
+            <span style={{ fontSize: 13, color: 'hsl(var(--muted-foreground))' }}>
               {incident?._count?.targets ?? 0} afetado(s) mapeado(s)
             </span>
             {isProactive && status !== 'RESOLVED' && (
-              <span style={{ fontSize: 12, color: 'var(--su-warning-fg, var(--su-text-secondary))' }}>
+              <span style={{ fontSize: 12, color: 'hsl(var(--muted-foreground))' }}>
                 Modo {form.comm_mode === 'PROACTIVE' ? 'proativo' : 'combinado'}: ativar envia mensagem de verdade aos incluídos.
               </span>
             )}
@@ -301,10 +301,10 @@ export default function IncidenteEditor() {
           <Card>
             <div style={{ padding: 20 }} className="space-y-3">
               <div>
-                <h2 style={{ fontSize: 14, fontWeight: 600, margin: 0, color: 'var(--su-text-primary)' }}>
+                <h2 style={{ fontSize: 14, fontWeight: 600, margin: 0, color: 'hsl(var(--foreground))' }}>
                   Escopo na rede
                 </h2>
-                <p style={{ fontSize: 12, color: 'var(--su-text-muted)', margin: '4px 0 0' }}>
+                <p style={{ fontSize: 12, color: 'hsl(var(--muted-foreground))', margin: '4px 0 0' }}>
                   Delimita quem é considerado afetado. Preencha só o que se aplica — quanto mais específico, menos gente recebe o aviso.
                 </p>
               </div>
@@ -323,7 +323,7 @@ export default function IncidenteEditor() {
 
           <Card>
             <div style={{ padding: 20 }} className="space-y-3">
-              <h2 id="inc-comportamento" style={{ fontSize: 14, fontWeight: 600, margin: 0, color: 'var(--su-text-primary)' }}>
+              <h2 id="inc-comportamento" style={{ fontSize: 14, fontWeight: 600, margin: 0, color: 'hsl(var(--foreground))' }}>
                 Comportamento do assistente
               </h2>
               {/* `variant="card"` + `columns={4}`: as 4 opções ocupam a largura
@@ -504,10 +504,10 @@ function AfetadosTab({ incidentId, incident, canWrite, canDispatch, onChanged })
     ) },
     { key: 'customer', header: 'Cliente', render: (t) => (
       <div>
-        <div style={{ fontFamily: 'var(--su-font-mono, monospace)', fontSize: 12, color: 'var(--su-text-primary)' }}>
+        <div style={{ fontFamily: 'monospace', fontSize: 12, color: 'hsl(var(--foreground))' }}>
           {t.customer_ref}
         </div>
-        {t.name && <div style={{ fontSize: 11, color: 'var(--su-text-muted)' }}>{t.name}</div>}
+        {t.name && <div style={{ fontSize: 11, color: 'hsl(var(--muted-foreground))' }}>{t.name}</div>}
       </div>
     ) },
     { key: 'phone', header: 'Telefone', render: (t) => t.phone || '—' },
@@ -523,7 +523,7 @@ function AfetadosTab({ incidentId, incident, canWrite, canDispatch, onChanged })
     <div className="space-y-4">
       <Card>
         <div style={{ padding: 20 }} className="flex flex-wrap items-center gap-3">
-          <p style={{ fontSize: 13, color: 'var(--su-text-secondary)', margin: 0, flex: 1, minWidth: 240 }}>
+          <p style={{ fontSize: 13, color: 'hsl(var(--muted-foreground))', margin: 0, flex: 1, minWidth: 240 }}>
             <strong>{included}</strong> de {targets.length} vão receber o aviso. Desmarque quem não deve receber ou inclua alguém de fora da região.
           </p>
           {canWrite && (
@@ -564,10 +564,10 @@ function AfetadosTab({ incidentId, incident, canWrite, canDispatch, onChanged })
         <Card>
           <div style={{ padding: 20 }} className="space-y-3">
             <div>
-              <h2 style={{ fontSize: 14, fontWeight: 600, margin: 0, color: 'var(--su-text-primary)' }}>
+              <h2 style={{ fontSize: 14, fontWeight: 600, margin: 0, color: 'hsl(var(--foreground))' }}>
                 Incluir um cliente à mão
               </h2>
-              <p style={{ fontSize: 12, color: 'var(--su-text-muted)', margin: '4px 0 0' }}>
+              <p style={{ fontSize: 12, color: 'hsl(var(--muted-foreground))', margin: '4px 0 0' }}>
                 Para quem está afetado mas não caiu no escopo — ex.: cliente de outra região atendido pelo mesmo equipamento.
               </p>
             </div>
@@ -612,7 +612,7 @@ function AfetadosTab({ incidentId, incident, canWrite, canDispatch, onChanged })
         }
       >
         <div className="space-y-3">
-          <p style={{ fontSize: 14, color: 'var(--su-text-secondary)', margin: 0 }}>
+          <p style={{ fontSize: 14, color: 'hsl(var(--muted-foreground))', margin: 0 }}>
             O aviso vai por WhatsApp para os <strong>{included}</strong> clientes incluídos. O limite por segundo evita
             que a operadora bloqueie o número por volume.
           </p>

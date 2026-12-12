@@ -64,22 +64,22 @@ function StudioNode({ data, selected }) {
   return (
     <div style={{
       minWidth: 150, maxWidth: 230, borderRadius: 10, padding: '8px 12px',
-      background: 'var(--su-surface-raised)', color: 'var(--su-text-primary)',
-      border: `2px solid ${selected ? 'var(--su-action)' : 'var(--su-border-default)'}`,
-      fontSize: 12, boxShadow: 'var(--su-elevation-card, 0 1px 3px rgba(0,0,0,0.12))',
+      background: 'hsl(var(--card))', color: 'hsl(var(--foreground))',
+      border: `2px solid ${selected ? 'hsl(var(--primary))' : 'hsl(var(--border))'}`,
+      fontSize: 12, boxShadow: '0 1px 3px rgba(0,0,0,0.12)',
     }}>
-      {!isTrigger && <Handle type="target" position={Position.Left} style={{ background: 'var(--su-border-strong)' }} />}
+      {!isTrigger && <Handle type="target" position={Position.Left} style={{ background: 'hsl(var(--border))' }} />}
       {category && (
-        <div style={{ fontSize: 9, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.4, color: 'var(--su-text-muted)' }}>
+        <div style={{ fontSize: 9, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.4, color: 'hsl(var(--muted-foreground))' }}>
           {category}
         </div>
       )}
-      <div style={{ fontWeight: 700, fontSize: 12, color: 'var(--su-text-primary)' }} className="truncate">
+      <div style={{ fontWeight: 700, fontSize: 12, color: 'hsl(var(--foreground))' }} className="truncate">
         {data.name || def?.label || 'Passo'}
       </div>
       {/* Descrição amigável em vez do tipo técnico cru (ex.: era "AGENT"). */}
       {def?.description && (
-        <div style={{ color: 'var(--su-text-muted)', fontSize: 10, lineHeight: 1.25 }} className="line-clamp-2">
+        <div style={{ color: 'hsl(var(--muted-foreground))', fontSize: 10, lineHeight: 1.25 }} className="line-clamp-2">
           {def.description}
         </div>
       )}
@@ -87,7 +87,7 @@ function StudioNode({ data, selected }) {
         <Handle
           key={out} type="source" id={out} position={Position.Right}
           style={{
-            background: out === 'error' ? 'var(--su-danger)' : 'var(--su-border-strong)',
+            background: out === 'error' ? 'hsl(var(--destructive))' : 'hsl(var(--border))',
             top: `${((i + 1) * 100) / (outputs.length + 1)}%`,
           }}
         />
@@ -95,7 +95,7 @@ function StudioNode({ data, selected }) {
       {outputs.some((o) => outputLabel(o)) && (
         <div style={{ position: 'absolute', right: -4, top: 0, bottom: 0, display: 'flex', flexDirection: 'column', justifyContent: 'space-around', pointerEvents: 'none' }}>
           {outputs.map((o) => (
-            <span key={o} style={{ fontSize: 8, color: o === 'error' ? 'var(--su-danger-fg)' : 'var(--su-text-muted)', transform: 'translateX(100%)', paddingLeft: 6, whiteSpace: 'nowrap' }}>
+            <span key={o} style={{ fontSize: 8, color: o === 'error' ? 'hsl(var(--destructive))' : 'hsl(var(--muted-foreground))', transform: 'translateX(100%)', paddingLeft: 6, whiteSpace: 'nowrap' }}>
               {outputLabel(o)}
             </span>
           ))}
@@ -179,10 +179,10 @@ function CollapsedRail({ side, icon, label, onExpand }) {
       title={`Abrir ${label.toLowerCase()}`}
       aria-label={`Abrir ${label.toLowerCase()}`}
       style={{
-        width: 34, background: 'var(--su-surface-sunken, var(--su-surface-raised))',
-        [side === 'left' ? 'borderRight' : 'borderLeft']: '1px solid var(--su-border-default)',
+        width: 34, background: 'hsl(var(--card))',
+        [side === 'left' ? 'borderRight' : 'borderLeft']: '1px solid hsl(var(--border))',
         display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8,
-        paddingTop: 10, cursor: 'pointer', color: 'var(--su-text-muted)',
+        paddingTop: 10, cursor: 'pointer', color: 'hsl(var(--muted-foreground))',
         border: 'none', font: 'inherit',
       }}
     >
@@ -532,12 +532,12 @@ function FluxoCanvasInner() {
       {/* Editor: paleta + canvas + inspetor */}
       <div style={{
         display: 'flex', height: 'calc(100dvh - 240px)', minHeight: 420,
-        border: '1px solid var(--su-border-default)', borderRadius: 12, overflow: 'hidden',
+        border: '1px solid hsl(var(--border))', borderRadius: 12, overflow: 'hidden',
       }}>
         {canWrite && (paletteOpen ? (
-          <div style={{ width: 200, borderRight: '1px solid var(--su-border-default)', background: 'var(--su-surface-raised)', display: 'flex', flexDirection: 'column' }}>
-            <div className="flex items-center justify-between" style={{ padding: '6px 8px', borderBottom: '1px solid var(--su-border-default)' }}>
-              <p style={{ fontSize: 10, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.08em', margin: 0, color: 'var(--su-text-muted)' }}>
+          <div style={{ width: 200, borderRight: '1px solid hsl(var(--border))', background: 'hsl(var(--card))', display: 'flex', flexDirection: 'column' }}>
+            <div className="flex items-center justify-between" style={{ padding: '6px 8px', borderBottom: '1px solid hsl(var(--border))' }}>
+              <p style={{ fontSize: 10, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.08em', margin: 0, color: 'hsl(var(--muted-foreground))' }}>
                 Passos disponíveis
               </p>
               <IconButton icon="chevron-left" aria-label="Recolher a lista de passos" title="Recolher" onClick={() => setPaletteOpen(false)} />
@@ -555,7 +555,7 @@ function FluxoCanvasInner() {
                       style={{
                         padding: '6px', borderRadius: 6, fontSize: 10, fontWeight: 700,
                         textTransform: 'uppercase', letterSpacing: '.08em',
-                        color: 'var(--su-text-muted)', background: open ? 'var(--su-action-tint)' : 'transparent',
+                        color: 'hsl(var(--muted-foreground))', background: open ? 'hsl(var(--primary) / 0.2)' : 'transparent',
                         border: 'none', cursor: 'pointer', font: 'inherit',
                       }}
                     >
@@ -573,9 +573,9 @@ function FluxoCanvasInner() {
                             className="w-full text-left flex items-center gap-1"
                             style={{
                               fontSize: 11, borderRadius: 6, padding: '6px 8px', marginBottom: 4,
-                              background: 'var(--su-surface-overlay, var(--su-surface-raised))',
-                              border: '1px solid var(--su-border-default)',
-                              color: 'var(--su-text-secondary)', cursor: 'pointer', font: 'inherit',
+                              background: 'hsl(var(--card))',
+                              border: '1px solid hsl(var(--border))',
+                              color: 'hsl(var(--muted-foreground))', cursor: 'pointer', font: 'inherit',
                             }}
                           >
                             <DSIcon name="plus" size="sm" className="shrink-0" />
@@ -609,17 +609,17 @@ function FluxoCanvasInner() {
             fitView
             proOptions={{ hideAttribution: true }}
           >
-            <Background gap={18} color="var(--su-border-default)" />
+            <Background gap={18} color="hsl(var(--border))" />
             <Controls
               showInteractive={false}
-              style={{ borderRadius: 8, overflow: 'hidden', border: '1px solid var(--su-border-default)' }}
+              style={{ borderRadius: 8, overflow: 'hidden', border: '1px solid hsl(var(--border))' }}
             />
             <MiniMap
               pannable zoomable
-              style={{ width: 132, height: 88, background: 'var(--su-surface-raised)', border: '1px solid var(--su-border-default)', borderRadius: 8 }}
-              nodeColor="var(--su-border-strong)"
-              nodeStrokeColor="var(--su-text-muted)"
-              maskColor="color-mix(in srgb, var(--su-text-muted) 14%, transparent)"
+              style={{ width: 132, height: 88, background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: 8 }}
+              nodeColor="hsl(var(--border))"
+              nodeStrokeColor="hsl(var(--muted-foreground))"
+              maskColor="color-mix(in srgb, hsl(var(--muted-foreground)) 14%, transparent)"
             />
           </ReactFlow>
         </div>
@@ -627,26 +627,26 @@ function FluxoCanvasInner() {
         {/* Inspetor — propriedades do passo selecionado. Fixo de propósito: num
             canvas, cobrir o desenho tira o contexto de que se precisa. */}
         {inspectorOpen ? (
-          <div style={{ width: 320, borderLeft: '1px solid var(--su-border-default)', background: 'var(--su-surface-raised)', display: 'flex', flexDirection: 'column' }}>
-            <div className="flex items-center justify-between" style={{ padding: '6px 8px', borderBottom: '1px solid var(--su-border-default)' }}>
-              <p style={{ fontSize: 10, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.08em', margin: 0, color: 'var(--su-text-muted)' }}>
+          <div style={{ width: 320, borderLeft: '1px solid hsl(var(--border))', background: 'hsl(var(--card))', display: 'flex', flexDirection: 'column' }}>
+            <div className="flex items-center justify-between" style={{ padding: '6px 8px', borderBottom: '1px solid hsl(var(--border))' }}>
+              <p style={{ fontSize: 10, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.08em', margin: 0, color: 'hsl(var(--muted-foreground))' }}>
                 Propriedades
               </p>
               <IconButton icon="chevron-right" aria-label="Recolher as propriedades" title="Recolher" onClick={() => setInspectorOpen(false)} />
             </div>
             <div style={{ overflowY: 'auto', padding: 12 }}>
               {!selected ? (
-                <p style={{ fontSize: 12, margin: 0, color: 'var(--su-text-muted)' }}>
+                <p style={{ fontSize: 12, margin: 0, color: 'hsl(var(--muted-foreground))' }}>
                   Clique num passo do desenho para configurar.
                 </p>
               ) : (
                 <div className="space-y-4">
                   <div>
-                    <p style={{ fontSize: 14, fontWeight: 600, margin: 0, color: 'var(--su-text-primary)' }}>
+                    <p style={{ fontSize: 14, fontWeight: 600, margin: 0, color: 'hsl(var(--foreground))' }}>
                       {selectedDef?.label || 'Passo'}
                     </p>
                     {selectedDef?.description && (
-                      <p style={{ fontSize: 11, margin: '2px 0 0', color: 'var(--su-text-muted)' }}>{selectedDef.description}</p>
+                      <p style={{ fontSize: 11, margin: '2px 0 0', color: 'hsl(var(--muted-foreground))' }}>{selectedDef.description}</p>
                     )}
                   </div>
 
@@ -660,16 +660,16 @@ function FluxoCanvasInner() {
                   </Field>
 
                   {!selectedDef ? (
-                    <p style={{ fontSize: 12, margin: 0, color: 'var(--su-text-muted)' }}>
+                    <p style={{ fontSize: 12, margin: 0, color: 'hsl(var(--muted-foreground))' }}>
                       Este passo não existe mais no sistema — remova-o ou troque por outro.
                     </p>
                   ) : (selectedDef.fields || []).length === 0 ? (
-                    <p style={{ fontSize: 12, margin: 0, color: 'var(--su-text-muted)' }}>
+                    <p style={{ fontSize: 12, margin: 0, color: 'hsl(var(--muted-foreground))' }}>
                       Este passo não precisa de configuração.
                     </p>
                   ) : (
                     <>
-                      <p style={{ fontSize: 11, margin: 0, color: 'var(--su-text-muted)' }}>
+                      <p style={{ fontSize: 11, margin: 0, color: 'hsl(var(--muted-foreground))' }}>
                         Nos campos de texto você pode inserir dados do fluxo entre chaves duplas — por
                         exemplo {'{{input.phone}}'} ou {'{{vars.passo_1.status}}'}.
                       </p>
@@ -700,7 +700,7 @@ function FluxoCanvasInner() {
         )}
       </div>
 
-      <p style={{ fontSize: 11, margin: 0, color: 'var(--su-text-muted)' }}>
+      <p style={{ fontSize: 11, margin: 0, color: 'hsl(var(--muted-foreground))' }}>
         Clique num passo para configurar. Arraste dos pontos à direita de um passo até outro para ligá-los;
         a saída "erro"/"falso" cria um caminho alternativo.
       </p>
@@ -757,7 +757,7 @@ function FluxoCanvasInner() {
         }
       >
         <div className="space-y-3">
-          <p style={{ fontSize: 13, margin: 0, color: 'var(--su-text-secondary)' }}>
+          <p style={{ fontSize: 13, margin: 0, color: 'hsl(var(--muted-foreground))' }}>
             Salvar cria a <strong>v{proximaVersao}</strong> e não muda o que está no ar. Para pôr essa versão em uso, use <strong>Ligar</strong> (ou escolha outra em Versões).
           </p>
           <Field label="O que mudou" hint="Aparece no histórico — ajuda a saber por que essa versão existe.">

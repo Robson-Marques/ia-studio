@@ -8,7 +8,7 @@ import { SCHEDULE_KINDS, WEEKDAYS, formatDateTime } from '../automation.constant
 // Automação/editor/TriggerEditor — o que dispara o fluxo (v0.10.2).
 //
 // Os 4 tipos eram `<button>` com borda e fundo cravados no estilo inline
-// (`var(--su-action, #9436E9)`), imitando um controle de escolha única. Agora são
+// (`#9436E9`), imitando um controle de escolha única. Agora são
 // `Radio variant="card"` do DS: círculo (cabe UM), a explicação de cada tipo saiu
 // do `title` — que só aparece no hover — e foi pro `meta`, na tela. Ganhou também
 // foco visível e navegação por seta, que o `<button>` não dava.
@@ -95,7 +95,7 @@ export default function TriggerEditor({ trigger, onChange, webhookToken }) {
         <div
           style={{
             fontSize: 12, borderRadius: 8, padding: 12,
-            border: '1px solid var(--su-border-default)', color: 'var(--su-text-secondary)',
+            border: '1px solid hsl(var(--border))', color: 'hsl(var(--muted-foreground))',
           }}
           className="space-y-1"
         >
@@ -103,7 +103,7 @@ export default function TriggerEditor({ trigger, onChange, webhookToken }) {
           <code
             style={{
               display: 'block', wordBreak: 'break-all',
-              fontFamily: 'var(--su-font-mono, monospace)', color: 'var(--su-text-primary)',
+              fontFamily: 'monospace', color: 'hsl(var(--foreground))',
             }}
           >
             POST /api/webhooks/flows/{webhookToken || '<gerado ao publicar>'}
@@ -169,7 +169,7 @@ export default function TriggerEditor({ trigger, onChange, webhookToken }) {
                   value={schedule.cron ?? ''}
                   onChange={(e) => setSchedule({ cron: e.target.value })}
                   placeholder="0 8 * * 1-5"
-                  style={{ fontFamily: 'var(--su-font-mono, monospace)' }}
+                  style={{ fontFamily: 'monospace' }}
                 />
               </Field>
             )}
@@ -193,26 +193,26 @@ export default function TriggerEditor({ trigger, onChange, webhookToken }) {
               Ver as próximas vezes
             </Button>
             {preview && (
-              <span className="text-xs" style={{ fontWeight: 500, color: 'var(--su-text-secondary)' }}>
+              <span className="text-xs" style={{ fontWeight: 500, color: 'hsl(var(--muted-foreground))' }}>
                 {preview.description}
               </span>
             )}
           </div>
 
           {preview && (
-            <div style={{ borderRadius: 8, padding: 12, border: '1px solid var(--su-border-default)' }}>
+            <div style={{ borderRadius: 8, padding: 12, border: '1px solid hsl(var(--border))' }}>
               <p
                 style={{
                   fontSize: 10, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.06em',
-                  margin: '0 0 6px', color: 'var(--su-text-muted)',
+                  margin: '0 0 6px', color: 'hsl(var(--muted-foreground))',
                 }}
               >
                 Próximas 5 vezes
               </p>
-              <ul className="text-xs space-y-1" style={{ margin: 0, paddingLeft: 16, color: 'var(--su-text-secondary)' }}>
+              <ul className="text-xs space-y-1" style={{ margin: 0, paddingLeft: 16, color: 'hsl(var(--muted-foreground))' }}>
                 {(preview.next_runs || []).map((d) => <li key={d}>{formatDateTime(d)}</li>)}
                 {!(preview.next_runs || []).length && (
-                  <li style={{ color: 'var(--su-text-muted)' }}>Nenhuma data encontrada — confira a configuração.</li>
+                  <li style={{ color: 'hsl(var(--muted-foreground))' }}>Nenhuma data encontrada — confira a configuração.</li>
                 )}
               </ul>
             </div>

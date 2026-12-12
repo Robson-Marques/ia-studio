@@ -140,7 +140,7 @@ export default function BaseDocumentoEditor() {
                 onChange={(e) => setText(e.target.value)}
                 placeholder={mode === 'MARKDOWN' ? '# Título\n\n- item…' : 'Cole aqui o conteúdo…'}
                 style={mode === 'MARKDOWN'
-                  ? { fontFamily: 'var(--su-font-mono, monospace)', fontSize: 12 }
+                  ? { fontFamily: 'monospace', fontSize: 12 }
                   : undefined}
               />
             </Field>

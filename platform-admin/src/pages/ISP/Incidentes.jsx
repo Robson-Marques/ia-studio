@@ -51,9 +51,9 @@ export default function Incidentes() {
   const columns = [
     { key: 'title', header: 'Título', render: (it) => (
       <div>
-        <div style={{ fontWeight: 500, color: 'var(--su-text-primary)' }}>{it.title}</div>
+        <div style={{ fontWeight: 500, color: 'hsl(var(--foreground))' }}>{it.title}</div>
         {it.forecast && (
-          <div style={{ fontSize: 11, color: 'var(--su-text-muted)' }}>Previsão: {it.forecast}</div>
+          <div style={{ fontSize: 11, color: 'hsl(var(--muted-foreground))' }}>Previsão: {it.forecast}</div>
         )}
       </div>
     ) },

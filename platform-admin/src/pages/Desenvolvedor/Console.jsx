@@ -67,35 +67,35 @@ function Resposta({ loading, result, error }) {
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between gap-2">
-        <p style={{ fontSize: 13, fontWeight: 600, margin: 0, color: 'var(--su-text-primary)' }}>O que voltou</p>
+        <p style={{ fontSize: 13, fontWeight: 600, margin: 0, color: 'hsl(var(--foreground))' }}>O que voltou</p>
         {texto && <CopyButton value={texto} label="Copiar" />}
       </div>
       <div
         style={{
-          border: '1px solid var(--su-border-default)', borderRadius: 8, padding: 12,
+          border: '1px solid hsl(var(--border))', borderRadius: 8, padding: 12,
           minHeight: 180, maxHeight: 440, overflow: 'auto',
         }}
       >
         {loading ? (
-          <div className="flex items-center gap-2" style={{ fontSize: 12, color: 'var(--su-text-muted)' }}>
+          <div className="flex items-center gap-2" style={{ fontSize: 12, color: 'hsl(var(--muted-foreground))' }}>
             <Spinner size="sm" /> Executando…
           </div>
         ) : error ? (
           <pre style={{
-            fontFamily: 'var(--su-font-mono, monospace)', fontSize: 11, margin: 0,
-            whiteSpace: 'pre-wrap', wordBreak: 'break-word', color: 'var(--su-danger-fg)',
+            fontFamily: 'monospace', fontSize: 11, margin: 0,
+            whiteSpace: 'pre-wrap', wordBreak: 'break-word', color: 'hsl(var(--destructive))',
           }}>
             {error}
           </pre>
         ) : result !== undefined ? (
           <pre style={{
-            fontFamily: 'var(--su-font-mono, monospace)', fontSize: 11, margin: 0,
-            whiteSpace: 'pre-wrap', wordBreak: 'break-word', color: 'var(--su-text-secondary)',
+            fontFamily: 'monospace', fontSize: 11, margin: 0,
+            whiteSpace: 'pre-wrap', wordBreak: 'break-word', color: 'hsl(var(--muted-foreground))',
           }}>
             {texto}
           </pre>
         ) : (
-          <p style={{ fontSize: 12, margin: 0, color: 'var(--su-text-muted)' }}>Execute para ver o resultado.</p>
+          <p style={{ fontSize: 12, margin: 0, color: 'hsl(var(--muted-foreground))' }}>Execute para ver o resultado.</p>
         )}
       </div>
     </div>
@@ -170,13 +170,13 @@ function AbaOperacao({ connections }) {
           value={form.operation}
           onChange={(e) => patch({ operation: e.target.value })}
           placeholder="cliente.dados"
-          style={{ fontFamily: 'var(--su-font-mono, monospace)' }}
+          style={{ fontFamily: 'monospace' }}
         />
       </Field>
       <Field label="Parâmetros" hint="Em JSON. Vazio manda a operação sem argumento.">
         <TextArea
           rows={6}
-          style={{ fontFamily: 'var(--su-font-mono, monospace)', fontSize: 12 }}
+          style={{ fontFamily: 'monospace', fontSize: 12 }}
           value={form.params}
           onChange={(e) => patch({ params: e.target.value })}
           placeholder='{ "login": "teste" }'
@@ -216,7 +216,7 @@ function AbaSql({ connections }) {
       <Field label="Consulta" required>
         <TextArea
           rows={7}
-          style={{ fontFamily: 'var(--su-font-mono, monospace)', fontSize: 12 }}
+          style={{ fontFamily: 'monospace', fontSize: 12 }}
           value={form.sql}
           onChange={(e) => patch({ sql: e.target.value })}
           placeholder="SELECT * FROM clientes LIMIT 10"
@@ -285,7 +285,7 @@ function AbaHttp({ connections }) {
       <Field label="Cabeçalhos" hint='Opcional, em JSON. Ex.: { "Authorization": "Bearer …" }'>
         <TextArea
           rows={3}
-          style={{ fontFamily: 'var(--su-font-mono, monospace)', fontSize: 12 }}
+          style={{ fontFamily: 'monospace', fontSize: 12 }}
           value={form.headers}
           onChange={(e) => patch({ headers: e.target.value })}
         />
@@ -293,7 +293,7 @@ function AbaHttp({ connections }) {
       <Field label="Corpo" hint="Opcional. Aceita JSON ou texto puro.">
         <TextArea
           rows={4}
-          style={{ fontFamily: 'var(--su-font-mono, monospace)', fontSize: 12 }}
+          style={{ fontFamily: 'monospace', fontSize: 12 }}
           value={form.body}
           onChange={(e) => patch({ body: e.target.value })}
         />
@@ -398,7 +398,7 @@ function AbaFerramenta({ connections, tools }) {
       <Field label="Entrada" required hint="Em JSON, no formato que a ferramenta declara.">
         <TextArea
           rows={6}
-          style={{ fontFamily: 'var(--su-font-mono, monospace)', fontSize: 12 }}
+          style={{ fontFamily: 'monospace', fontSize: 12 }}
           value={form.input}
           onChange={(e) => patch({ input: e.target.value })}
         />

@@ -44,9 +44,9 @@ export default function BasesConhecimento() {
   const columns = [
     { key: 'name', header: 'Nome', render: (b) => (
       <div>
-        <div style={{ fontWeight: 500, color: 'var(--su-text-primary)' }}>{b.name}</div>
+        <div style={{ fontWeight: 500, color: 'hsl(var(--foreground))' }}>{b.name}</div>
         {b.description && (
-          <div style={{ fontSize: 11, color: 'var(--su-text-muted)', maxWidth: 320, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          <div style={{ fontSize: 11, color: 'hsl(var(--muted-foreground))', maxWidth: 320, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {b.description}
           </div>
         )}
@@ -54,7 +54,7 @@ export default function BasesConhecimento() {
     ) },
     { key: 'documents', header: 'Documentos', align: 'right', render: (b) => b.document_count ?? b.documents?.length ?? 0 },
     { key: 'embedding_model', header: 'Modelo de indexação', render: (b) => (
-      <span style={{ fontFamily: 'var(--su-font-mono, monospace)', fontSize: 12, color: 'var(--su-text-muted)' }}>{b.embedding_model}</span>
+      <span style={{ fontFamily: 'monospace', fontSize: 12, color: 'hsl(var(--muted-foreground))' }}>{b.embedding_model}</span>
     ) },
     { key: 'updated_at', header: 'Atualizado', render: (b) => formatDateTime(b.updated_at) },
   ];

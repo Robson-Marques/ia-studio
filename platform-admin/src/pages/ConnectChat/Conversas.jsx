@@ -71,12 +71,12 @@ function MessageAttachment({ attachment }) {
     };
   }, [attachment.id]);
 
-  if (error) return <p style={{ margin: 'var(--su-space-2) 0 0', fontSize: 12, color: 'var(--su-text-muted)' }}>Não foi possível abrir {attachmentLabel(attachment).toLowerCase()}.</p>;
-  if (!asset) return <p style={{ margin: 'var(--su-space-2) 0 0', fontSize: 12, color: 'var(--su-text-muted)' }}>Carregando {attachmentLabel(attachment).toLowerCase()}…</p>;
-  if (attachment.kind === 'IMAGE') return <img src={asset.url} alt={attachment.originalName} style={{ display: 'block', maxWidth: '100%', maxHeight: 320, marginTop: 'var(--su-space-2)', borderRadius: 'var(--su-radius-sm)' }} />;
-  if (attachment.kind === 'VIDEO') return <video src={asset.url} controls playsInline preload="metadata" style={{ display: 'block', width: '100%', maxHeight: 360, marginTop: 'var(--su-space-2)', borderRadius: 'var(--su-radius-sm)', background: 'var(--su-surface-overlay)' }} />;
-  if (attachment.kind === 'AUDIO') return <div style={{ marginTop: 'var(--su-space-2)' }}><AudioPlayer src={asset.url} /></div>;
-  return <a href={asset.url} download={attachment.originalName} style={{ display: 'block', marginTop: 'var(--su-space-2)', color: 'inherit', fontSize: 13, fontWeight: 700 }}>📎 {attachment.originalName}</a>;
+  if (error) return <p style={{ margin: '8px 0 0', fontSize: 12, color: 'hsl(var(--muted-foreground))' }}>Não foi possível abrir {attachmentLabel(attachment).toLowerCase()}.</p>;
+  if (!asset) return <p style={{ margin: '8px 0 0', fontSize: 12, color: 'hsl(var(--muted-foreground))' }}>Carregando {attachmentLabel(attachment).toLowerCase()}…</p>;
+  if (attachment.kind === 'IMAGE') return <img src={asset.url} alt={attachment.originalName} style={{ display: 'block', maxWidth: '100%', maxHeight: 320, marginTop: '8px', borderRadius: '6px' }} />;
+  if (attachment.kind === 'VIDEO') return <video src={asset.url} controls playsInline preload="metadata" style={{ display: 'block', width: '100%', maxHeight: 360, marginTop: '8px', borderRadius: '6px', background: 'hsl(var(--popover))' }} />;
+  if (attachment.kind === 'AUDIO') return <div style={{ marginTop: '8px' }}><AudioPlayer src={asset.url} /></div>;
+  return <a href={asset.url} download={attachment.originalName} style={{ display: 'block', marginTop: '8px', color: 'inherit', fontSize: 13, fontWeight: 700 }}>📎 {attachment.originalName}</a>;
 }
 
 // `embedded`/`selectedConversationId`: quando o hub de Conversas usa esta tela como
@@ -338,13 +338,13 @@ export default function ConnectchatConversas({ embedded = false, selectedConvers
   return (
     <div className="flex overflow-hidden ap-glass-field" style={{ flex: 1, minHeight: 0 }}>
       {!embedded && (
-      <aside className={`${selected ? 'hidden md:flex' : 'flex'} flex-col w-full md:w-96 shrink-0 min-h-0 ap-glass-soft`} style={{ borderRight: '1px solid var(--su-border-subtle)' }}>
-        <div style={{ padding: 'var(--su-space-4)', borderBottom: '1px solid var(--su-border-default)' }}>
-          <h1 style={{ margin: 0, fontSize: 16, color: 'var(--su-text-primary)' }}>Conversas internas</h1>
-          <p style={{ margin: '4px 0 0', fontSize: 12, color: 'var(--su-text-muted)' }}>ConnectChat</p>
+      <aside className={`${selected ? 'hidden md:flex' : 'flex'} flex-col w-full md:w-96 shrink-0 min-h-0 ap-glass-soft`} style={{ borderRight: '1px solid hsl(var(--border) / 0.4)' }}>
+        <div style={{ padding: '14px', borderBottom: '1px solid hsl(var(--border))' }}>
+          <h1 style={{ margin: 0, fontSize: 16, color: 'hsl(var(--foreground))' }}>Conversas internas</h1>
+          <p style={{ margin: '4px 0 0', fontSize: 12, color: 'hsl(var(--muted-foreground))' }}>ConnectChat</p>
         </div>
         <div className="flex-1 overflow-y-auto">
-          {loading ? <p style={{ padding: 'var(--su-space-4)', color: 'var(--su-text-muted)' }}>Carregando conversas…</p> : null}
+          {loading ? <p style={{ padding: '14px', color: 'hsl(var(--muted-foreground))' }}>Carregando conversas…</p> : null}
           {!loading && conversations.length === 0 ? (
             <EmptyState icon="message" title="Nenhuma conversa" description="Quando um cliente iniciar o atendimento no ConnectChat, ela aparecerá aqui." />
           ) : conversations.map((conversation) => (
@@ -353,13 +353,13 @@ export default function ConnectchatConversas({ embedded = false, selectedConvers
               type="button"
               onClick={() => selectConversation(conversation)}
               className="w-full text-left"
-              style={{ padding: 'var(--su-space-3) var(--su-space-4)', borderBottom: '1px solid var(--su-border-subtle)', background: selected?.id === conversation.id ? 'var(--su-action-tint)' : 'transparent' }}
+              style={{ padding: '10px 14px', borderBottom: '1px solid hsl(var(--border) / 0.4)', background: selected?.id === conversation.id ? 'hsl(var(--primary) / 0.2)' : 'transparent' }}
             >
               <div className="flex items-center justify-between gap-2">
-                <strong style={{ fontSize: 13, color: 'var(--su-text-primary)' }}>{labelForConversation(conversation)}</strong>
+                <strong style={{ fontSize: 13, color: 'hsl(var(--foreground))' }}>{labelForConversation(conversation)}</strong>
                 <Badge tone={conversation.status === 'OPEN' ? 'success' : 'neutral'}>{conversation.status === 'OPEN' ? 'Aberta' : 'Encerrada'}</Badge>
               </div>
-              <span style={{ display: 'block', marginTop: 4, fontSize: 11, color: 'var(--su-text-muted)' }}>Atividade #{conversation.lastSequence}</span>
+              <span style={{ display: 'block', marginTop: 4, fontSize: 11, color: 'hsl(var(--muted-foreground))' }}>Atividade #{conversation.lastSequence}</span>
             </button>
           ))}
         </div>
@@ -369,17 +369,17 @@ export default function ConnectchatConversas({ embedded = false, selectedConvers
       <main className={`${selected ? 'flex' : 'hidden md:flex'} flex-col flex-1 min-w-0 min-h-0`}>
         {selected ? (
           <>
-            <header className="flex items-center justify-between gap-3 ap-glass-soft" style={{ padding: 'var(--su-space-3) var(--su-space-4)', borderBottom: '1px solid var(--su-border-subtle)' }}>
+            <header className="flex items-center justify-between gap-3 ap-glass-soft" style={{ padding: '10px 14px', borderBottom: '1px solid hsl(var(--border) / 0.4)' }}>
               <div className="flex items-center gap-2.5 min-w-0">
                 <Avatar initials={(labelForConversation(selected).trim().slice(0, 2) || '?').toUpperCase()} size="sm" alt="" />
                 <div className="min-w-0">
-                  <strong style={{ color: 'var(--su-text-primary)' }}>{labelForConversation(selected)}</strong>
-                  <span style={{ display: 'block', fontSize: 11, color: 'var(--su-text-muted)' }}>
+                  <strong style={{ color: 'hsl(var(--foreground))' }}>{labelForConversation(selected)}</strong>
+                  <span style={{ display: 'block', fontSize: 11, color: 'hsl(var(--muted-foreground))' }}>
                     {selected.businessContact?.status === 'CUSTOMER'
                       ? `Conta ConnectChat: ${selected.businessContact?.displayName ?? 'não informada'}`
                       : 'Cliente em identificação'}
                   </span>
-                  {selected.businessContact?.status === 'CUSTOMER' ? <span style={{ display: 'block', marginTop: 2, fontSize: 11, color: 'var(--su-text-muted)' }}>Cliente vinculado</span> : null}
+                  {selected.businessContact?.status === 'CUSTOMER' ? <span style={{ display: 'block', marginTop: 2, fontSize: 11, color: 'hsl(var(--muted-foreground))' }}>Cliente vinculado</span> : null}
                 </div>
               </div>
               <div className="flex flex-wrap items-center justify-end gap-2">
@@ -428,13 +428,13 @@ export default function ConnectchatConversas({ embedded = false, selectedConvers
                 <div className="md:hidden"><Button variant="ghost" size="sm" onClick={() => setSelected(null)}>Voltar</Button></div>
               </div>
             </header>
-            <div className="flex-1 min-h-0 overflow-y-auto space-y-2" style={{ padding: 'var(--su-space-4)', background: 'transparent' }}>
+            <div className="flex-1 min-h-0 overflow-y-auto space-y-2" style={{ padding: '14px', background: 'transparent' }}>
               {messages.length === 0 ? <EmptyState icon="message" title="Sem mensagens" description="Ainda não há mensagens para mostrar nesta conversa." /> : messages.map((message) => {
                 const outgoing = message.senderKind === 'BUSINESS';
                 const receipt = receiptMark(message);
                 return (
                   <div key={message.id} className={`flex ${outgoing ? 'justify-end' : 'justify-start'}`}>
-                    <div className={outgoing ? 'ap-glass-accent' : 'ap-glass'} style={{ maxWidth: '80%', padding: 'var(--su-space-3)', borderRadius: 16, color: outgoing ? '#fff' : 'var(--su-text-primary)' }}>
+                    <div className={outgoing ? 'ap-glass-accent' : 'ap-glass'} style={{ maxWidth: '80%', padding: '10px', borderRadius: 16, color: outgoing ? '#fff' : 'hsl(var(--foreground))' }}>
                       {message.body ? <p style={{ margin: 0, whiteSpace: 'pre-wrap', fontSize: 14 }}>{message.body}</p> : null}
                       {message.attachments?.map((attachment) => <MessageAttachment key={attachment.id} attachment={attachment} />)}
                       <span style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 4, marginTop: 4, fontSize: 10, opacity: 0.82 }}>
@@ -454,13 +454,13 @@ export default function ConnectchatConversas({ embedded = false, selectedConvers
               <div
                 className="shrink-0 space-y-2"
                 style={{
-                  padding: 'var(--su-space-2) var(--su-space-3)',
-                  borderTop: '1px solid var(--su-border-default)',
-                  background: 'var(--su-surface-overlay)',
-                  paddingBottom: 'calc(var(--su-space-2) + env(safe-area-inset-bottom, 0px))',
+                  padding: '8px 10px',
+                  borderTop: '1px solid hsl(var(--border))',
+                  background: 'hsl(var(--popover))',
+                  paddingBottom: 'calc(8px + env(safe-area-inset-bottom, 0px))',
                 }}
               >
-                {customerActivity ? <p style={{ margin: 0, color: 'var(--su-text-muted)', fontSize: 12 }}>{presenceCopy(customerActivity)}</p> : null}
+                {customerActivity ? <p style={{ margin: 0, color: 'hsl(var(--muted-foreground))', fontSize: 12 }}>{presenceCopy(customerActivity)}</p> : null}
                 <div className="flex items-end gap-1.5">
                   <input ref={attachmentInputRef} type="file" accept="image/*,audio/*,video/*,.pdf,.doc,.docx,.xls,.xlsx,.txt" hidden onChange={sendAttachment} />
                   <IconButton icon="plus" aria-label="Anexar" title="Anexar imagem, foto ou arquivo" disabled={sending || sendingAttachment} onClick={() => attachmentInputRef.current?.click()} />
@@ -476,7 +476,7 @@ export default function ConnectchatConversas({ embedded = false, selectedConvers
                 </Button>
               </div>
             ) : (
-              <p style={{ margin: 0, padding: 'var(--su-space-3)', textAlign: 'center', color: 'var(--su-text-muted)', borderTop: '1px solid var(--su-border-default)' }}>{selected.status === 'CLOSED' ? 'Esta conversa foi encerrada no ConnectChat.' : 'Você não tem permissão para responder.'}</p>
+              <p style={{ margin: 0, padding: '10px', textAlign: 'center', color: 'hsl(var(--muted-foreground))', borderTop: '1px solid hsl(var(--border))' }}>{selected.status === 'CLOSED' ? 'Esta conversa foi encerrada no ConnectChat.' : 'Você não tem permissão para responder.'}</p>
             )}
           </>
         ) : (

@@ -104,7 +104,7 @@ export default function AprovacaoDetalhe() {
     return Object.entries(ctx).map(([k, v]) => ({
       key: k,
       value: typeof v === 'object' && v !== null
-        ? <span style={{ fontFamily: 'var(--su-font-mono, monospace)', fontSize: 12 }}>{JSON.stringify(v)}</span>
+        ? <span style={{ fontFamily: 'monospace', fontSize: 12 }}>{JSON.stringify(v)}</span>
         : String(v),
     }));
   })();
@@ -135,7 +135,7 @@ export default function AprovacaoDetalhe() {
         {contextRows.length > 0 && (
           <Card>
             <div style={{ padding: 20 }} className="space-y-3">
-              <h2 style={{ fontSize: 14, fontWeight: 600, margin: 0, color: 'var(--su-text-primary)' }}>
+              <h2 style={{ fontSize: 14, fontWeight: 600, margin: 0, color: 'hsl(var(--foreground))' }}>
                 O que o assistente vai fazer
               </h2>
               <DescriptionList items={contextRows} />
@@ -145,7 +145,7 @@ export default function AprovacaoDetalhe() {
 
         {!isPending && (
           <Card>
-            <div style={{ padding: 20, fontSize: 14, color: 'var(--su-text-secondary)' }}>
+            <div style={{ padding: 20, fontSize: 14, color: 'hsl(var(--muted-foreground))' }}>
               Esta pendência já foi decidida — não há mais ação a tomar.
             </div>
           </Card>
@@ -154,10 +154,10 @@ export default function AprovacaoDetalhe() {
         {isPending && canDecide && (
           <Card>
             <div style={{ padding: 20 }} className="space-y-4">
-              <h2 style={{ fontSize: 14, fontWeight: 600, margin: 0, color: 'var(--su-text-primary)' }}>
+              <h2 style={{ fontSize: 14, fontWeight: 600, margin: 0, color: 'hsl(var(--foreground))' }}>
                 Sua decisão
               </h2>
-              <p style={{ fontSize: 14, color: 'var(--su-text-secondary)', margin: 0 }}>
+              <p style={{ fontSize: 14, color: 'hsl(var(--muted-foreground))', margin: 0 }}>
                 <strong>Aprovar</strong> executa a ação de verdade e o assistente prossegue o atendimento.
                 {' '}<strong>Rejeitar</strong> não altera nada no sistema — só recusa a execução e encerra o atendimento.
               </p>
@@ -200,7 +200,7 @@ export default function AprovacaoDetalhe() {
 
         {isPending && !canDecide && (
           <Card>
-            <div style={{ padding: 20, fontSize: 14, color: 'var(--su-text-secondary)' }}>
+            <div style={{ padding: 20, fontSize: 14, color: 'hsl(var(--muted-foreground))' }}>
               Você pode ver esta pendência, mas não tem permissão para decidir.
             </div>
           </Card>

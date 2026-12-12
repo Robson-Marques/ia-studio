@@ -80,14 +80,14 @@ export default function Eventos({ seg } = {}) {
 
   const columns = [
     { key: 'event', header: 'O que aconteceu', render: (e) => (
-      <span style={{ fontFamily: 'var(--su-font-mono, monospace)', fontSize: 12, color: 'var(--su-text-primary)' }}>
+      <span style={{ fontFamily: 'monospace', fontSize: 12, color: 'hsl(var(--foreground))' }}>
         {e.event}
       </span>
     ) },
     { key: 'occurred_at', header: 'Quando', render: (e) => formatDateTime(e.occurred_at) },
     { key: 'replay_count', header: 'Reprocessado', render: (e) => e.replay_count > 0
       ? <Badge tone="warning">{e.replay_count}x</Badge>
-      : <span style={{ fontSize: 12, color: 'var(--su-text-muted)' }}>não</span>
+      : <span style={{ fontSize: 12, color: 'hsl(var(--muted-foreground))' }}>não</span>
     },
   ];
 
@@ -150,19 +150,19 @@ export default function Eventos({ seg } = {}) {
                 { key: 'Ocorreu em', value: formatDateTime(detail.occurred_at) },
                 { key: 'Registrado em', value: formatDateTime(detail.created_at) },
                 { key: 'Reprocessado', value: detail.replay_count > 0 ? `${detail.replay_count}x` : 'não' },
-                { key: 'Rastro (trace)', value: <span style={{ fontFamily: 'var(--su-font-mono, monospace)', fontSize: 11, wordBreak: 'break-all' }}>{detail.trace_id || '—'}</span> },
-                { key: 'Id de origem', value: <span style={{ fontFamily: 'var(--su-font-mono, monospace)', fontSize: 11, wordBreak: 'break-all' }}>{detail.source_event_id || '—'}</span> },
+                { key: 'Rastro (trace)', value: <span style={{ fontFamily: 'monospace', fontSize: 11, wordBreak: 'break-all' }}>{detail.trace_id || '—'}</span> },
+                { key: 'Id de origem', value: <span style={{ fontFamily: 'monospace', fontSize: 11, wordBreak: 'break-all' }}>{detail.source_event_id || '—'}</span> },
               ]}
             />
             <div>
-              <p style={{ fontSize: 12, fontWeight: 500, margin: '0 0 6px', color: 'var(--su-text-secondary)' }}>
+              <p style={{ fontSize: 12, fontWeight: 500, margin: '0 0 6px', color: 'hsl(var(--muted-foreground))' }}>
                 Conteúdo do evento
               </p>
               <pre
                 style={{
-                  fontFamily: 'var(--su-font-mono, monospace)', fontSize: 11, margin: 0,
-                  border: '1px solid var(--su-border-default)', borderRadius: 8, padding: 12,
-                  maxHeight: 320, overflow: 'auto', color: 'var(--su-text-secondary)',
+                  fontFamily: 'monospace', fontSize: 11, margin: 0,
+                  border: '1px solid hsl(var(--border))', borderRadius: 8, padding: 12,
+                  maxHeight: 320, overflow: 'auto', color: 'hsl(var(--muted-foreground))',
                 }}
               >
                 {JSON.stringify(detail.payload, null, 2)}

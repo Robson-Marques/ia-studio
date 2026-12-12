@@ -134,7 +134,7 @@ export default function Conversas({ embedded = false, selectedChatId = null }) {
       {!embedded && (
         <div
           className={`${selected ? 'hidden md:block' : 'block'} shrink-0`}
-          style={{ padding: 'var(--su-space-3) var(--su-space-3) 0', borderBottom: '1px solid var(--su-border-subtle)' }}
+          style={{ padding: '10px 10px 0', borderBottom: '1px solid hsl(var(--border) / 0.4)' }}
         >
           <ChatTabs scope={scope} tab={tab} onTab={setTab} counts={counts} />
         </div>
@@ -146,7 +146,7 @@ export default function Conversas({ embedded = false, selectedChatId = null }) {
         {!embedded && (
         <div
           className={`${selected ? 'hidden md:flex' : 'flex'} flex-col w-full md:w-80 lg:w-96 shrink-0 min-h-0 ap-glass-soft`}
-          style={{ borderRight: '1px solid var(--su-border-subtle)' }}
+          style={{ borderRight: '1px solid hsl(var(--border) / 0.4)' }}
         >
         <ChatList
           scope={scope}
@@ -168,7 +168,7 @@ export default function Conversas({ embedded = false, selectedChatId = null }) {
             {/* Voltar — só no celular, onde a lista some para dar lugar à conversa. */}
             <div
               className="md:hidden"
-              style={{ borderBottom: '1px solid var(--su-border-default)', padding: '4px 8px' }}
+              style={{ borderBottom: '1px solid hsl(var(--border))', padding: '4px 8px' }}
             >
               <Button variant="ghost" size="sm" icon="arrow-left" onClick={() => setSelected(null)}>
                 Todas as conversas

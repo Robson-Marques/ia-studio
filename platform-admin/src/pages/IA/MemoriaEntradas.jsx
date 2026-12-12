@@ -65,11 +65,11 @@ export default function MemoriaEntradas() {
 
   const columns = [
     { key: 'scope_key', header: 'Chave de escopo', render: (e) => (
-      <span style={{ fontFamily: 'var(--su-font-mono, monospace)', fontSize: 12, color: 'var(--su-text-muted)' }}>{e.scope_key}</span>
+      <span style={{ fontFamily: 'monospace', fontSize: 12, color: 'hsl(var(--muted-foreground))' }}>{e.scope_key}</span>
     ) },
     { key: 'key', header: 'Chave' },
     { key: 'value', header: 'Valor', render: (e) => (
-      <span style={{ fontFamily: 'var(--su-font-mono, monospace)', fontSize: 11, wordBreak: 'break-all', color: 'var(--su-text-muted)' }}>
+      <span style={{ fontFamily: 'monospace', fontSize: 11, wordBreak: 'break-all', color: 'hsl(var(--muted-foreground))' }}>
         {typeof e.value === 'string' ? e.value : JSON.stringify(e.value)}
       </span>
     ) },

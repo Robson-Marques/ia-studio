@@ -20,8 +20,8 @@ export default function AudioRecorderBar({ rec, sending, onSend }) {
         className="space-y-2"
         style={{
           borderRadius: 12, padding: 12,
-          background: 'var(--su-danger-bg)',
-          border: '1px solid color-mix(in srgb, var(--su-danger) 25%, transparent)',
+          background: 'hsl(var(--destructive) / 0.2)',
+          border: '1px solid color-mix(in srgb, hsl(var(--destructive)) 25%, transparent)',
         }}
       >
         <div className="flex items-center gap-3">
@@ -29,10 +29,10 @@ export default function AudioRecorderBar({ rec, sending, onSend }) {
             className={rec.state === 'recording' ? 'animate-pulse' : ''}
             style={{
               width: 10, height: 10, borderRadius: '50%', flex: 'none',
-              background: rec.state === 'recording' ? 'var(--su-danger)' : 'var(--su-warning-fg)',
+              background: rec.state === 'recording' ? 'hsl(var(--destructive))' : 'hsl(var(--warning))',
             }}
           />
-          <span style={{ flex: 1, fontSize: 14, fontWeight: 600, color: 'var(--su-danger-fg)' }}>
+          <span style={{ flex: 1, fontSize: 14, fontWeight: 600, color: 'hsl(var(--destructive))' }}>
             {rec.state === 'paused' ? `Pausado — ${fmtTime(rec.secs)}` : `Gravando… ${fmtTime(rec.secs)}`}
           </span>
           <IconButton icon="close" aria-label="Descartar a gravação" title="Descartar" onClick={rec.cancel} />
@@ -61,12 +61,12 @@ export default function AudioRecorderBar({ rec, sending, onSend }) {
       className="space-y-2"
       style={{
         borderRadius: 12, padding: 12,
-        background: 'var(--su-success-bg)',
-        border: '1px solid color-mix(in srgb, var(--su-success-fg) 25%, transparent)',
+        background: 'hsl(var(--success) / 0.2)',
+        border: '1px solid color-mix(in srgb, hsl(var(--success)) 25%, transparent)',
       }}
     >
       <div className="flex items-center gap-2">
-        <span style={{ flex: 1, fontSize: 12, fontWeight: 600, color: 'var(--su-success-fg)' }}>
+        <span style={{ flex: 1, fontSize: 12, fontWeight: 600, color: 'hsl(var(--success))' }}>
           Ouça antes de enviar — {fmtTime(rec.secs)}
         </span>
         <IconButton icon="close" aria-label="Descartar o áudio" title="Descartar" onClick={rec.cancel} />

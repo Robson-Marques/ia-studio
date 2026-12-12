@@ -123,10 +123,10 @@ export default function ConexaoEditar() {
           </Field>
 
         {campos.length > 0 && (
-          <div className="space-y-4" style={{ borderTop: '1px solid var(--su-border-subtle)', paddingTop: 'var(--su-space-5)' }}>
+          <div className="space-y-4" style={{ borderTop: '1px solid hsl(var(--border) / 0.4)', paddingTop: '18px' }}>
           <div>
-            <h2 style={{ fontSize: 14, fontWeight: 600, margin: 0, color: 'var(--su-text-primary)' }}>Credenciais</h2>
-            <p style={{ fontSize: 12, margin: '4px 0 0', color: 'var(--su-text-muted)' }}>
+            <h2 style={{ fontSize: 14, fontWeight: 600, margin: 0, color: 'hsl(var(--foreground))' }}>Credenciais</h2>
+            <p style={{ fontSize: 12, margin: '4px 0 0', color: 'hsl(var(--muted-foreground))' }}>
               Os campos secretos vêm em branco porque o cofre não devolve o que guardou. Deixe em branco para manter o
               que já está lá; preencha só o que quiser trocar.
             </p>

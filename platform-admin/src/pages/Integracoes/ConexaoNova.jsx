@@ -144,7 +144,7 @@ export default function ConexaoNova() {
           <div style={{ padding: 20 }} className="space-y-3">
             <Badge tone={meta.tone}>{meta.label}</Badge>
             {resultado.status_detail && (
-              <p style={{ fontSize: 13, margin: 0, color: 'var(--su-text-secondary)' }}>{resultado.status_detail}</p>
+              <p style={{ fontSize: 13, margin: 0, color: 'hsl(var(--muted-foreground))' }}>{resultado.status_detail}</p>
             )}
             {resultado.provider_key === 'codex-cli' && (
               <CodexCliLogin
@@ -158,12 +158,12 @@ export default function ConexaoNova() {
                   connectionId={resultado.id}
                   onActivated={(conn) => setResultado(conn)}
                 />
-                <p style={{ fontSize: 12, margin: 0, color: 'var(--su-text-muted)' }}>
+                <p style={{ fontSize: 12, margin: 0, color: 'hsl(var(--muted-foreground))' }}>
                   Autorize o acesso à conta. Os tokens vão para o cofre — não ficam nesta tela.
                 </p>
               </div>
             )}
-            <p style={{ fontSize: 12, margin: 0, color: 'var(--su-text-muted)' }}>
+            <p style={{ fontSize: 12, margin: 0, color: 'hsl(var(--muted-foreground))' }}>
               Você pode testar de novo quando quiser, na própria conexão.
             </p>
             <div className="flex gap-2 flex-wrap pt-1">
@@ -181,7 +181,7 @@ export default function ConexaoNova() {
             </div>
             {confirmarDesfazer && resultado.provider_key === 'codex-cli' && (
               <div className="space-y-2" style={{
-                padding: 12, border: '1px solid var(--su-border-default)', borderRadius: 8,
+                padding: 12, border: '1px solid hsl(var(--border))', borderRadius: 8,
               }}>
                 <p style={{ fontSize: 13, margin: 0 }}>
                   Remover este cadastro da lista? O histórico será preservado e a conexão ficará desativada.
@@ -218,7 +218,7 @@ export default function ConexaoNova() {
           back={{ label: 'Voltar às conexões', onClick: () => navigate('/integracoes/conexoes') }} />
         <Card>
           <div style={{ padding: 20 }} className="space-y-4">
-            <p style={{ fontSize: 13, margin: 0, color: 'var(--su-text-secondary)' }}>
+            <p style={{ fontSize: 13, margin: 0, color: 'hsl(var(--muted-foreground))' }}>
               Crie uma conexão ou abra uma existente para continuar o login. Não é necessário repetir o cadastro.
             </p>
             {codexExistentes.length > 0 && (
@@ -226,7 +226,7 @@ export default function ConexaoNova() {
                 <h2 style={{ fontSize: 13, fontWeight: 600, margin: 0 }}>Conexões ChatGPT existentes</h2>
                 {codexExistentes.map((c) => (
                   <div key={c.id} className="flex flex-wrap items-center justify-between gap-2"
-                    style={{ padding: 12, border: '1px solid var(--su-border-default)', borderRadius: 8 }}>
+                    style={{ padding: 12, border: '1px solid hsl(var(--border))', borderRadius: 8 }}>
                     <div className="space-y-1">
                       <strong style={{ fontSize: 13 }}>{c.name}</strong>
                       <div><Badge tone={statusMeta(c.status).tone}>{statusMeta(c.status).label}</Badge></div>
@@ -296,7 +296,7 @@ export default function ConexaoNova() {
                 </Select>
               </Field>
               {provider?.description && (
-                <p style={{ fontSize: 12, margin: 0, color: 'var(--su-text-muted)' }}>{provider.description}</p>
+                <p style={{ fontSize: 12, margin: 0, color: 'hsl(var(--muted-foreground))' }}>{provider.description}</p>
               )}
               <Field label="Nome da conexão" required hint="Um nome seu, para reconhecer depois. Ex.: Financeiro, Comercial.">
                 <Input value={nome} onChange={(e) => setNome(e.target.value)} name="nova-conn-nome" autoComplete="off" />
@@ -305,7 +305,7 @@ export default function ConexaoNova() {
           ) : passoAtual ? (
             <>
               {passoAtual.description && (
-                <p style={{ fontSize: 13, margin: 0, color: 'var(--su-text-secondary)' }}>{passoAtual.description}</p>
+                <p style={{ fontSize: 13, margin: 0, color: 'hsl(var(--muted-foreground))' }}>{passoAtual.description}</p>
               )}
               {(passoAtual.fields || []).map((field) => (
                 <ConnectionField
@@ -322,15 +322,15 @@ export default function ConexaoNova() {
             </>
           ) : (
             <>
-              <p style={{ fontSize: 13, margin: 0, color: 'var(--su-text-secondary)' }}>
+              <p style={{ fontSize: 13, margin: 0, color: 'hsl(var(--muted-foreground))' }}>
                 A conexão vai ser criada nesta instalação. As senhas e chaves vão para o
                 cofre cifradas, e o teste de acesso roda em seguida — se não passar, a conexão é criada mesmo assim e você
                 conserta sem refazer tudo.
               </p>
               <div
                 style={{
-                  border: '1px solid var(--su-border-default)', borderRadius: 8, padding: 12,
-                  fontSize: 13, color: 'var(--su-text-secondary)',
+                  border: '1px solid hsl(var(--border))', borderRadius: 8, padding: 12,
+                  fontSize: 13, color: 'hsl(var(--muted-foreground))',
                 }}
                 className="space-y-1"
               >

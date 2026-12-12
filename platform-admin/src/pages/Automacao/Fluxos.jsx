@@ -91,13 +91,13 @@ export default function Fluxos() {
 
   const columns = [
     { key: 'name', header: 'Nome', render: (w) => (
-      <span style={{ fontWeight: 500, color: 'var(--su-text-primary)' }}>{w.name}</span>
+      <span style={{ fontWeight: 500, color: 'hsl(var(--foreground))' }}>{w.name}</span>
     ) },
     { key: 'status', header: 'Situação', render: (w) => <WorkflowStatusBadge status={w.status} /> },
     { key: 'version', header: 'Versão no ar', render: (w) => (w.current_version > 0 ? `v${w.current_version}` : '—') },
     { key: 'tags', header: 'Tags', render: (w) => {
       const tags = w.tags || [];
-      if (!tags.length) return <span style={{ fontSize: 12, color: 'var(--su-text-muted)' }}>—</span>;
+      if (!tags.length) return <span style={{ fontSize: 12, color: 'hsl(var(--muted-foreground))' }}>—</span>;
       return (
         <div className="flex gap-1 flex-wrap">
           {tags.slice(0, 3).map((t) => <Badge key={t} tone="neutral">{t}</Badge>)}
@@ -107,7 +107,7 @@ export default function Fluxos() {
     } },
     { key: 'recent', header: 'Últimas vezes que rodou', render: (w) => {
       const execs = w.recent_executions || [];
-      if (!execs.length) return <span style={{ fontSize: 12, color: 'var(--su-text-muted)' }}>nunca rodou</span>;
+      if (!execs.length) return <span style={{ fontSize: 12, color: 'hsl(var(--muted-foreground))' }}>nunca rodou</span>;
       return (
         <div className="flex gap-1 flex-wrap">
           {execs.map((e) => {

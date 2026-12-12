@@ -205,14 +205,14 @@ export default function Templates() {
   const columns = [
     { key: 'name', header: 'Nome', render: (t) => (
       <div className="min-w-0">
-        <p style={{ fontWeight: 500, margin: 0, color: 'var(--su-text-primary)', fontFamily: 'var(--su-font-mono, monospace)', fontSize: 13 }} className="truncate">
+        <p style={{ fontWeight: 500, margin: 0, color: 'hsl(var(--foreground))', fontFamily: 'monospace', fontSize: 13 }} className="truncate">
           {t.name}
         </p>
         {t.rejection_reason && (
-          <p style={{ fontSize: 11, margin: 0, color: 'var(--su-danger-fg)' }}>{t.rejection_reason}</p>
+          <p style={{ fontSize: 11, margin: 0, color: 'hsl(var(--destructive))' }}>{t.rejection_reason}</p>
         )}
         {t.event && (
-          <p style={{ fontSize: 11, margin: 0, color: 'var(--su-text-muted)' }}>Evento: {EVENTO_LABEL[t.event] || t.event}</p>
+          <p style={{ fontSize: 11, margin: 0, color: 'hsl(var(--muted-foreground))' }}>Evento: {EVENTO_LABEL[t.event] || t.event}</p>
         )}
       </div>
     ) },
@@ -222,7 +222,7 @@ export default function Templates() {
     } },
     { key: 'quality', header: 'Qualidade', render: (t) => {
       const q = QUALITY[t.quality] || QUALITY.UNKNOWN;
-      return t.quality ? <Badge tone={q.tone}>{q.label}</Badge> : <span style={{ color: 'var(--su-text-muted)' }}>—</span>;
+      return t.quality ? <Badge tone={q.tone}>{q.label}</Badge> : <span style={{ color: 'hsl(var(--muted-foreground))' }}>—</span>;
     } },
     { key: 'category', header: 'Tipo', render: (t) => CATEGORY_LABEL[t.category] || t.category },
     { key: 'language', header: 'Idioma', render: (t) => LANGUAGE_LABEL[t.language] || t.language },
@@ -350,7 +350,7 @@ export default function Templates() {
       }
     >
       <div className="space-y-3">
-        <p style={{ fontSize: 13, color: 'var(--su-text-muted)', margin: 0 }}>
+        <p style={{ fontSize: 13, color: 'hsl(var(--muted-foreground))', margin: 0 }}>
           Cria uma cópia como rascunho nos números escolhidos. Depois, sincronize cada número para enviar à análise da Meta. Números que já tiverem um template com este nome são ignorados.
         </p>
         <div className="space-y-1">
@@ -364,7 +364,7 @@ export default function Templates() {
             />
           ))}
           {numbers.filter((n) => !replicar || n.id !== replicar.connection_id).length === 0 && (
-            <p style={{ fontSize: 13, color: 'var(--su-text-muted)', margin: 0 }}>Não há outro número conectado para replicar.</p>
+            <p style={{ fontSize: 13, color: 'hsl(var(--muted-foreground))', margin: 0 }}>Não há outro número conectado para replicar.</p>
           )}
         </div>
       </div>
@@ -382,7 +382,7 @@ export default function Templates() {
       }
     >
       <div className="space-y-3">
-        <p style={{ fontSize: 13, color: 'var(--su-text-muted)', margin: 0 }}>
+        <p style={{ fontSize: 13, color: 'hsl(var(--muted-foreground))', margin: 0 }}>
           Marca para qual acontecimento este template serve. É uma etiqueta de organização — não dispara envio sozinho.
         </p>
         <Field label="Acontecimento">

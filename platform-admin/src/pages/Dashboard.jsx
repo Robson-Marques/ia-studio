@@ -38,11 +38,11 @@ export default function Dashboard() {
     <DashboardScreen title="IA Studio" subtitle="Resumo da operação desta instalação." stats={stats} loading={loading} statsCount={4}>
       <Card>
         <div className="flex flex-wrap items-center gap-3 p-5">
-          <div className="flex-1 min-w-0"><p className="font-semibold m-0">Instância dedicada</p><p className="text-sm m-0" style={{ color: 'var(--su-text-muted)' }}>Dados, integrações e automações pertencem somente a esta instalação.</p></div>
+          <div className="flex-1 min-w-0"><p className="font-semibold m-0">Instância dedicada</p><p className="text-sm m-0" style={{ color: 'hsl(var(--muted-foreground))' }}>Dados, integrações e automações pertencem somente a esta instalação.</p></div>
           <Badge tone="success">operacional</Badge>
         </div>
       </Card>
-      {me?.user?.name && <p className="text-sm m-0" style={{ color: 'var(--su-text-muted)' }}>Sessão local de {me.user.name}.</p>}
+      {me?.user?.name && <p className="text-sm m-0" style={{ color: 'hsl(var(--muted-foreground))' }}>Sessão local de {me.user.name}.</p>}
     </DashboardScreen>
   );
 }

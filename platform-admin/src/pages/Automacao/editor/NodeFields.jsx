@@ -129,7 +129,7 @@ function renderControl(f, { config, jsonDrafts, refs, disabled, onValue, onJsonD
           spellCheck={false}
           disabled={disabled}
           onChange={(e) => onJsonDraft(f.key, e.target.value)}
-          style={{ fontFamily: 'var(--su-font-mono, monospace)', fontSize: 12 }}
+          style={{ fontFamily: 'monospace', fontSize: 12 }}
         />
       );
 

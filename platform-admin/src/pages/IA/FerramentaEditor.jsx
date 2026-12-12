@@ -222,7 +222,7 @@ export default function FerramentaEditor() {
                 rows={10}
                 value={form.input_schema}
                 onChange={(e) => patch({ input_schema: e.target.value })}
-                style={{ fontFamily: 'var(--su-font-mono, monospace)', fontSize: 12 }}
+                style={{ fontFamily: 'monospace', fontSize: 12 }}
               />
             </Field>
           </>

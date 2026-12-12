@@ -73,57 +73,12 @@
     --ring: 270 80% 56%;                   /* igual a --primary */
 
     --radius: 0.625rem;
-
-    /* Tokens LEGADOS (--su-*) preservados temporariamente com alias pros novos
-       shadcn, pra os ~7 arquivos que ainda usam var(--su-*) direto não quebrarem
-       até a limpeza cosmética (débito futuro). Depois da varredura, estes somem. */
-    --su-text-primary:     #F8FAFC;
-    --su-text-body:        #E2E8F0;
-    --su-text-secondary:   #B8C4D4;
-    --su-text-muted:       #9BA7B8;
-    --su-text-disabled:    #64748B;
-    --su-text-selected:    #FFFFFF;
-    --su-text-on-action:   #FFFFFF;
-    --su-text-h1:          #FFFFFF;
-    --su-icon-default:     #CBD5E1;
-    --su-icon-accent:      #C084FC;
-    --su-surface-base:     #232627;
-    --su-surface-sunken:   #1B1E1F;
-    --su-surface-subtle:   rgba(45,49,50,0.32);
-    --su-surface-raised:   rgba(45,49,50,0.42);
-    --su-surface-overlay:  rgba(30,33,34,0.68);
-    --su-surface-hover:    rgba(255,255,255,0.08);
-    --su-border-default:   rgba(61,104,109,0.42);
-    --su-border-strong:    rgba(61,104,109,0.62);
-    --su-border-subtle:    rgba(61,104,109,0.22);
-    --su-border-focus:     #9436E9;
-    --su-action:           #9436E9;
-    --su-action-primary:   #9436E9;
-    --su-action-strong:    #7A28C4;
-    --su-action-tint:      rgba(148,54,233,0.20);
-    --su-success-fg:       #6EE7B7;
-    --su-warning-fg:       #FCD34D;
-    --su-danger-fg:        #FCA5A5;
-    --su-info-fg:          #7DD3FC;
-    --su-link:             #B98CFF;
-    --su-loading:          #8EE64B;
-    --su-font-sans:        'Merriweather Sans', 'Inter', system-ui, sans-serif;
-    --su-fs-micro: 10px; --su-fs-meta: 11px; --su-fs-caption: 12px;
-    --su-fs-body-sm: 13px; --su-fs-body: 14px; --su-fs-h3: 16px; --su-fs-h1: 22px;
-    --su-fw-regular: 400; --su-fw-medium: 500; --su-fw-semibold: 600;
-    --su-space-1: 4px;  --su-space-2: 8px;  --su-space-3: 12px; --su-space-4: 16px;
-    --su-space-5: 20px; --su-space-6: 24px; --su-space-8: 32px; --su-space-12: 48px;
-    --su-radius-xs: 4px; --su-radius-sm: 6px; --su-radius-md: 10px;
-    --su-radius-lg: 14px; --su-radius-full: 999px;
-    --su-duration-fast: .12s; --su-duration-base: .2s;
-    --su-ease-standard: cubic-bezier(.2, 0, 0, 1);
-    --su-opacity-muted: .7;
   }
 
   * { border-color: hsl(var(--border)); box-sizing: border-box; }
 
   body {
-    font-family: var(--su-font-sans);
+    font-family: 'Merriweather Sans', 'Inter', system-ui, sans-serif;
     background-color: hsl(var(--background));
     color: hsl(var(--foreground));
     -webkit-font-smoothing: antialiased;

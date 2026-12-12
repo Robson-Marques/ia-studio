@@ -182,7 +182,7 @@ export default function ConexaoDetalhe() {
                   // numa ferramenta ou num fluxo — e não aparecia em lugar nenhum.
                   { key: 'Identificador', value: (
                     <span className="inline-flex items-center gap-2 min-w-0">
-                      <code style={{ fontFamily: 'var(--su-font-mono, monospace)', fontSize: 11, wordBreak: 'break-all' }}>
+                      <code style={{ fontFamily: 'monospace', fontSize: 11, wordBreak: 'break-all' }}>
                         {conexao.id}
                       </code>
                       <CopyButton value={conexao.id} title="Copiar o identificador" onCopied={(ok) => { if (!ok) toast.error('Não deu para copiar — selecione e copie à mão.'); }} />
@@ -201,17 +201,17 @@ export default function ConexaoDetalhe() {
 
           <Card>
             <div style={{ padding: 20 }} className="space-y-2">
-              <h2 style={{ fontSize: 13, fontWeight: 600, margin: 0, color: 'var(--su-text-primary)' }}>
+              <h2 style={{ fontSize: 13, fontWeight: 600, margin: 0, color: 'hsl(var(--foreground))' }}>
                 Configuração
               </h2>
-              <p style={{ fontSize: 12, margin: 0, color: 'var(--su-text-muted)' }}>
+              <p style={{ fontSize: 12, margin: 0, color: 'hsl(var(--muted-foreground))' }}>
                 O que está guardado nesta conexão. Senhas, chaves e tokens não aparecem aqui — ficam cifrados no cofre e nunca saem por HTTP.
               </p>
               <pre
                 style={{
-                  fontFamily: 'var(--su-font-mono, monospace)', fontSize: 11, margin: 0,
-                  border: '1px solid var(--su-border-default)', borderRadius: 8, padding: 12,
-                  maxHeight: 280, overflow: 'auto', color: 'var(--su-text-secondary)',
+                  fontFamily: 'monospace', fontSize: 11, margin: 0,
+                  border: '1px solid hsl(var(--border))', borderRadius: 8, padding: 12,
+                  maxHeight: 280, overflow: 'auto', color: 'hsl(var(--muted-foreground))',
                 }}
               >
                 {JSON.stringify(conexao.config || {}, null, 2)}
@@ -226,7 +226,7 @@ export default function ConexaoDetalhe() {
         <Card>
           <div style={{ padding: 20 }} className="space-y-3">
             <div className="flex items-start justify-between gap-3 flex-wrap">
-              <p style={{ fontSize: 12, margin: 0, maxWidth: 640, color: 'var(--su-text-muted)' }}>
+              <p style={{ fontSize: 12, margin: 0, maxWidth: 640, color: 'hsl(var(--muted-foreground))' }}>
                 O que esta conexão expõe do outro lado — setores, assuntos, planos, números. É só leitura: nada é gravado
                 aqui nem alterado lá. Copie os identificadores para usar na configuração de ferramentas e fluxos.
               </p>
@@ -251,21 +251,21 @@ export default function ConexaoDetalhe() {
                   recursos.reduce((acc, r) => { (acc[r.kind] = acc[r.kind] || []).push(r); return acc; }, {}),
                 ).map(([kind, linhas]) => (
                   <div key={kind}>
-                    <p style={{ fontSize: 12, fontWeight: 600, margin: '0 0 6px', color: 'var(--su-text-secondary)' }}>
+                    <p style={{ fontSize: 12, fontWeight: 600, margin: '0 0 6px', color: 'hsl(var(--muted-foreground))' }}>
                       {RESOURCE_KIND_LABELS[kind] || kind}{' '}
-                      <span style={{ fontWeight: 400, color: 'var(--su-text-muted)' }}>({linhas.length})</span>
+                      <span style={{ fontWeight: 400, color: 'hsl(var(--muted-foreground))' }}>({linhas.length})</span>
                     </p>
-                    <div style={{ border: '1px solid var(--su-border-default)', borderRadius: 8, overflow: 'hidden' }}>
+                    <div style={{ border: '1px solid hsl(var(--border))', borderRadius: 8, overflow: 'hidden' }}>
                       {linhas.map((r, i) => (
                         <div
                           key={`${kind}:${r.id}`}
                           className="flex items-center gap-2 px-3 py-2"
-                          style={{ borderTop: i ? '1px solid var(--su-border-subtle, var(--su-border-default))' : 'none' }}
+                          style={{ borderTop: i ? '1px solid hsl(var(--border))' : 'none' }}
                         >
-                          <span style={{ fontSize: 13, flex: 1, minWidth: 0, color: 'var(--su-text-primary)' }} className="truncate">
+                          <span style={{ fontSize: 13, flex: 1, minWidth: 0, color: 'hsl(var(--foreground))' }} className="truncate">
                             {r.name}
                           </span>
-                          <code style={{ fontFamily: 'var(--su-font-mono, monospace)', fontSize: 11, color: 'var(--su-text-muted)' }}>
+                          <code style={{ fontFamily: 'monospace', fontSize: 11, color: 'hsl(var(--muted-foreground))' }}>
                             {r.id}
                           </code>
                           <CopyButton value={String(r.id)} title={`Copiar o identificador de ${r.name}`} />
@@ -304,7 +304,7 @@ export default function ConexaoDetalhe() {
                       </Badge>
                       <span>{log.operation}</span>
                       {log.error && (
-                        <span style={{ color: 'var(--su-danger-fg)' }}>{log.error}</span>
+                        <span style={{ color: 'hsl(var(--destructive))' }}>{log.error}</span>
                       )}
                     </span>
                   ),

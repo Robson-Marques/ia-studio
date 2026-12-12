@@ -91,8 +91,8 @@ export default function ApiKeys() {
   const columns = [
     { key: 'name', header: 'Chave', render: (k) => (
       <div className="min-w-0">
-        <p style={{ fontWeight: 500, margin: 0, color: 'var(--su-text-primary)' }} className="truncate">{k.name}</p>
-        <p style={{ fontSize: 11, margin: 0, color: 'var(--su-text-muted)', fontFamily: 'var(--su-font-mono, monospace)' }}>
+        <p style={{ fontWeight: 500, margin: 0, color: 'hsl(var(--foreground))' }} className="truncate">{k.name}</p>
+        <p style={{ fontSize: 11, margin: 0, color: 'hsl(var(--muted-foreground))', fontFamily: 'monospace' }}>
           ias_{k.prefix}_…
         </p>
       </div>
@@ -100,7 +100,7 @@ export default function ApiKeys() {
     { key: 'scopes', header: 'Pode fazer', render: (k) => (
       (k.scopes || []).length
         ? <div className="flex gap-1 flex-wrap">{k.scopes.map((s) => <Badge key={s} tone="info">{s}</Badge>)}</div>
-        : <span style={{ color: 'var(--su-text-muted)' }}>tudo o que a API permite</span>
+        : <span style={{ color: 'hsl(var(--muted-foreground))' }}>tudo o que a API permite</span>
     ) },
     { key: 'status', header: 'Situação', render: (k) => {
       const s = situacao(k);
@@ -264,7 +264,7 @@ function MostrarChave({ chaveNova, onClose }) {
               readOnly
               value={plaintext}
               onFocus={(e) => e.target.select()}
-              style={{ flex: 1, fontFamily: 'var(--su-font-mono, monospace)', fontSize: 12 }}
+              style={{ flex: 1, fontFamily: 'monospace', fontSize: 12 }}
             />
             <CopyButton
               value={plaintext}

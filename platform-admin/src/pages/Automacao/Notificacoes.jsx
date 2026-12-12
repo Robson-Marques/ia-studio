@@ -36,7 +36,7 @@ export default function Notificacoes({ seg } = {}) {
   const columns = [
     { key: 'channel', header: 'Por onde', render: (n) => NOTIFICATION_CHANNEL[n.channel] || n.channel },
     { key: 'recipient', header: 'Para quem', render: (n) => (
-      <span style={{ fontFamily: 'var(--su-font-mono, monospace)', fontSize: 12, color: 'var(--su-text-secondary)' }}>
+      <span style={{ fontFamily: 'monospace', fontSize: 12, color: 'hsl(var(--muted-foreground))' }}>
         {n.recipient || '—'}
       </span>
     ) },
@@ -45,7 +45,7 @@ export default function Notificacoes({ seg } = {}) {
       return <Badge tone={statusToTone(info.variant)}>{info.label}</Badge>;
     } },
     { key: 'detail', header: 'Detalhe', render: (n) => (
-      <span style={{ fontSize: 12, color: 'var(--su-text-muted)' }}>{n.detail || '—'}</span>
+      <span style={{ fontSize: 12, color: 'hsl(var(--muted-foreground))' }}>{n.detail || '—'}</span>
     ) },
     { key: 'created_at', header: 'Quando', render: (n) => formatDateTime(n.created_at) },
   ];

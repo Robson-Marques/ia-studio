@@ -107,13 +107,13 @@ export default function AnaliseAtendimento() {
     <div className="su-screen">
       <div
         className="flex items-start justify-between gap-3 flex-wrap"
-        style={{ marginBottom: 'var(--su-space-4)' }}
+        style={{ marginBottom: '14px' }}
       >
         <div style={{ minWidth: 0 }}>
-          <h1 style={{ fontSize: 18, fontWeight: 600, margin: 0, color: 'var(--su-text-primary)' }}>
+          <h1 style={{ fontSize: 18, fontWeight: 600, margin: 0, color: 'hsl(var(--foreground))' }}>
             Análise de atendimento
           </h1>
-          <p style={{ fontSize: 13, margin: '4px 0 0', maxWidth: 640, color: 'var(--su-text-muted)' }}>
+          <p style={{ fontSize: 13, margin: '4px 0 0', maxWidth: 640, color: 'hsl(var(--muted-foreground))' }}>
             Escolha uma conversa para receber um diagnóstico de melhorias — para a IA e para a equipe. A análise roda só
             quando você pede e não altera o atendimento.
           </p>
@@ -133,28 +133,28 @@ export default function AnaliseAtendimento() {
           action={canRun ? <Button icon="bot" onClick={abrirModal}>Analisar conversa</Button> : undefined}
         />
       ) : (
-        <div style={{ display: 'grid', gap: 'var(--su-space-3)' }}>
+        <div style={{ display: 'grid', gap: '10px' }}>
           {analises.map((a) => (
             <Card key={a.id}>
               <div style={{ padding: 20 }}>
                 <div className="flex items-start gap-3">
                   <DSIcon name="search" />
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <strong style={{ color: 'var(--su-text-primary)' }}>
+                    <strong style={{ color: 'hsl(var(--foreground))' }}>
                       {a.chat?.contact_name ? `Análise de ${a.chat.contact_name}` : 'Análise de atendimento'}
                     </strong>
-                    <p style={{ fontSize: 12, margin: '2px 0 12px', color: 'var(--su-text-muted)' }}>
+                    <p style={{ fontSize: 12, margin: '2px 0 12px', color: 'hsl(var(--muted-foreground))' }}>
                       {a.createdAt ? new Date(a.createdAt).toLocaleString('pt-BR') : ''}
                     </p>
-                    <div style={{ display: 'grid', gap: 'var(--su-space-3)' }}>
+                    <div style={{ display: 'grid', gap: '10px' }}>
                       {a.itens.map((item) => {
                         const meta = targetMeta(item.improvement_target);
                         return (
                           <div key={item.id}>
                             <Badge tone={meta.tone}>{meta.label}</Badge>
-                            <p style={{ margin: '6px 0 0', color: 'var(--su-text-primary)' }}>{item.content}</p>
+                            <p style={{ margin: '6px 0 0', color: 'hsl(var(--foreground))' }}>{item.content}</p>
                             {item.evidence && (
-                              <p style={{ fontSize: 12, margin: '4px 0 0', color: 'var(--su-text-muted)' }}>
+                              <p style={{ fontSize: 12, margin: '4px 0 0', color: 'hsl(var(--muted-foreground))' }}>
                                 Sinal observado: {item.evidence}
                               </p>
                             )}
@@ -185,7 +185,7 @@ export default function AnaliseAtendimento() {
         }
       >
         <div className="space-y-3">
-          <p style={{ fontSize: 13, margin: 0, color: 'var(--su-text-muted)' }}>
+          <p style={{ fontSize: 13, margin: 0, color: 'hsl(var(--muted-foreground))' }}>
             A análise acontece só agora, nesta conversa. Ela não envia mensagens nem altera a IA ou o atendimento
             automaticamente. Requer uma conexão de IA ativa.
           </p>

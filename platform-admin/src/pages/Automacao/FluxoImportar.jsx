@@ -55,7 +55,7 @@ export default function FluxoImportar() {
           value={json}
           onChange={(e) => setJson(e.target.value)}
           placeholder={'{\n  "schema_version": 1,\n  "kind": "iastudio.workflow",\n  ...\n}'}
-          style={{ fontFamily: 'var(--su-font-mono, monospace)', fontSize: 12 }}
+          style={{ fontFamily: 'monospace', fontSize: 12 }}
         />
       </Field>
     </FormScreen>

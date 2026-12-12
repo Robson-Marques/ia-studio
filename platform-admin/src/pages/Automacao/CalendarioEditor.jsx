@@ -130,11 +130,11 @@ export default function CalendarioEditor() {
             onChange={(e) => setHolidays(e.target.value)}
             placeholder={'2026-12-25\n2027-01-01'}
             disabled={!canManage}
-            style={{ fontFamily: 'var(--su-font-mono, monospace)', fontSize: 12 }}
+            style={{ fontFamily: 'monospace', fontSize: 12 }}
           />
         </Field>
 
-        <p className="text-xs" style={{ color: 'var(--su-text-muted)' }}>
+        <p className="text-xs" style={{ color: 'hsl(var(--muted-foreground))' }}>
           {feriadosCount === 0 ? 'Nenhum feriado informado.' : feriadosCount === 1 ? '1 feriado informado.' : `${feriadosCount} feriados informados.`}
         </p>
       </div>

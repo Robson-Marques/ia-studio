@@ -43,9 +43,9 @@ function NavLeaf({ item, collapsed }) {
         borderRadius: 10, textDecoration: 'none', fontSize: 13.5,
         fontWeight: item.active ? 600 : 500,
         // Item ativo: texto CLARO (nunca roxo sobre escuro) + barra de destaque roxa à esquerda.
-        color: item.active ? 'var(--su-text-primary)' : 'var(--su-text-secondary)',
-        background: item.active ? 'var(--su-action-tint)' : 'transparent',
-        boxShadow: item.active ? 'inset 3px 0 0 var(--su-action)' : 'none',
+        color: item.active ? 'hsl(var(--foreground))' : 'hsl(var(--muted-foreground))',
+        background: item.active ? 'hsl(var(--primary) / 0.2)' : 'transparent',
+        boxShadow: item.active ? 'inset 3px 0 0 hsl(var(--primary))' : 'none',
       }}
     >
       <DSIcon name={item.icon} size="sm" animate={false} />
@@ -63,12 +63,12 @@ function NavGroup({ group, collapsed, openGroup, toggleGroup }) {
       <button
         onClick={() => toggleGroup(group.group)}
         className="su-nav__item"
-        style={{ display: 'flex', alignItems: 'center', gap: 10, padding: collapsed ? '10px' : '9px 12px', justifyContent: collapsed ? 'center' : 'flex-start', borderRadius: 10, border: 0, background: 'transparent', color: 'var(--su-text-secondary)', fontSize: 13.5, fontWeight: 500, cursor: 'pointer', width: '100%', textAlign: 'left' }}
+        style={{ display: 'flex', alignItems: 'center', gap: 10, padding: collapsed ? '10px' : '9px 12px', justifyContent: collapsed ? 'center' : 'flex-start', borderRadius: 10, border: 0, background: 'transparent', color: 'hsl(var(--muted-foreground))', fontSize: 13.5, fontWeight: 500, cursor: 'pointer', width: '100%', textAlign: 'left' }}
         title={collapsed ? group.group : undefined}
       >
         <DSIcon name={group.icon} size="sm" animate={false} />
         {!collapsed && <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{group.group}</span>}
-        {!collapsed && <motion.span animate={{ rotate: open ? 90 : 0 }} style={{ display: 'inline-flex', color: 'var(--su-text-muted)' }}><DSIcon name="chevron-right" size="sm" animate={false} /></motion.span>}
+        {!collapsed && <motion.span animate={{ rotate: open ? 90 : 0 }} style={{ display: 'inline-flex', color: 'hsl(var(--muted-foreground))' }}><DSIcon name="chevron-right" size="sm" animate={false} /></motion.span>}
       </button>
       <AnimatePresence initial={false}>
         {open && (
@@ -83,10 +83,10 @@ function NavGroup({ group, collapsed, openGroup, toggleGroup }) {
 
 function Sidebar({ brand, nav, version, collapsed, openGroup, toggleGroup, onToggleCollapse }) {
   return (
-    <aside className="su-sidebar" style={{ width: collapsed ? 72 : 264, display: 'flex', flexDirection: 'column', flex: '0 0 auto', minHeight: 0, borderRight: '1px solid var(--su-border-subtle)' }}>
+    <aside className="su-sidebar" style={{ width: collapsed ? 72 : 264, display: 'flex', flexDirection: 'column', flex: '0 0 auto', minHeight: 0, borderRight: '1px solid hsl(var(--border) / 0.4)' }}>
       <div className="su-sidebar__brand" style={{ padding: collapsed ? '16px 0' : '16px 14px', display: 'flex', justifyContent: collapsed ? 'center' : 'space-between', alignItems: 'center' }}>
         {!collapsed && brand}
-        <button onClick={onToggleCollapse} aria-label="Recolher menu" style={{ background: 'none', border: 0, color: 'var(--su-text-muted)', cursor: 'pointer', lineHeight: 0 }}>
+        <button onClick={onToggleCollapse} aria-label="Recolher menu" style={{ background: 'none', border: 0, color: 'hsl(var(--muted-foreground))', cursor: 'pointer', lineHeight: 0 }}>
           <DSIcon name={collapsed ? 'chevron-right' : 'chevron-left'} size="sm" animate={false} />
         </button>
       </div>
@@ -96,7 +96,7 @@ function Sidebar({ brand, nav, version, collapsed, openGroup, toggleGroup, onTog
           : <NavLeaf key={entry.href || i} item={entry} collapsed={collapsed} />)}
       </nav>
       {version && (
-        <div style={{ padding: 12, textAlign: 'center', fontSize: 10, color: 'var(--su-text-muted)', borderTop: '1px solid var(--su-border-subtle)' }}>{version}</div>
+        <div style={{ padding: 12, textAlign: 'center', fontSize: 10, color: 'hsl(var(--muted-foreground))', borderTop: '1px solid hsl(var(--border) / 0.4)' }}>{version}</div>
       )}
     </aside>
   );
@@ -107,20 +107,20 @@ function CustomizeDrawer({ open, onClose, onThemeChange, onAccentChange, mode, a
     <Drawer open={open} onClose={onClose} title="Personalizar" width={360}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <div style={{ fontSize: 11.5, fontWeight: 600, letterSpacing: '.04em', textTransform: 'uppercase', color: 'var(--su-text-muted)' }}>Tema</div>
+          <div style={{ fontSize: 11.5, fontWeight: 600, letterSpacing: '.04em', textTransform: 'uppercase', color: 'hsl(var(--muted-foreground))' }}>Tema</div>
           <SegmentedControl
             options={[{ value: 'light', label: 'Claro' }, { value: 'dark', label: 'Escuro' }, { value: 'system', label: 'Sistema' }]}
             value={mode} onChange={onThemeChange} style={{ width: '100%' }}
           />
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <div style={{ fontSize: 11.5, fontWeight: 600, letterSpacing: '.04em', textTransform: 'uppercase', color: 'var(--su-text-muted)' }}>Cor de destaque</div>
+          <div style={{ fontSize: 11.5, fontWeight: 600, letterSpacing: '.04em', textTransform: 'uppercase', color: 'hsl(var(--muted-foreground))' }}>Cor de destaque</div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
             {ACCENTS.map((a) => {
               const on = (accent || '#2f6bff').toLowerCase() === a.hex.toLowerCase();
               return (
                 <button key={a.hex} onClick={() => onAccentChange(a.hex)} aria-label={a.name} title={a.name}
-                  style={{ width: 38, height: 38, borderRadius: '50%', background: a.hex, border: on ? '2px solid var(--su-text-primary)' : '2px solid transparent', boxShadow: on ? '0 0 0 2px var(--su-surface-raised) inset' : 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  style={{ width: 38, height: 38, borderRadius: '50%', background: a.hex, border: on ? '2px solid hsl(var(--foreground))' : '2px solid transparent', boxShadow: on ? '0 0 0 2px hsl(var(--card)) inset' : 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   {on && <span style={{ color: '#fff', lineHeight: 0 }}><DSIcon name="check" size="sm" animate={false} /></span>}
                 </button>
               );
@@ -166,29 +166,29 @@ export function AppShell({ brand, nav = [], version, breadcrumb = [], onBreadcru
       </AnimatePresence>
 
       <div className="su-appshell__main" style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-        <header className="su-topbar" style={{ display: 'flex', alignItems: 'center', gap: 12, height: 56, padding: '0 16px', borderBottom: '1px solid var(--su-border-subtle)' }}>
-          <button className="su-topbar__menu-btn" onClick={() => setMobileOpen(true)} aria-label="Menu" style={{ background: 'none', border: 0, color: 'var(--su-text-secondary)', cursor: 'pointer', lineHeight: 0 }}>
+        <header className="su-topbar" style={{ display: 'flex', alignItems: 'center', gap: 12, height: 56, padding: '0 16px', borderBottom: '1px solid hsl(var(--border) / 0.4)' }}>
+          <button className="su-topbar__menu-btn" onClick={() => setMobileOpen(true)} aria-label="Menu" style={{ background: 'none', border: 0, color: 'hsl(var(--muted-foreground))', cursor: 'pointer', lineHeight: 0 }}>
             <DSIcon name="menu" size="md" animate={false} />
           </button>
           <nav style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 6, overflow: 'hidden' }}>
             {breadcrumb.map((c, i) => (
               <span key={i} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
-                {i > 0 && <span style={{ color: 'var(--su-text-muted)' }}>/</span>}
+                {i > 0 && <span style={{ color: 'hsl(var(--muted-foreground))' }}>/</span>}
                 {c.href && i < breadcrumb.length - 1
-                  ? <a href={c.href} onClick={(e) => { e.preventDefault(); onBreadcrumbNavigate?.(c.href); }} style={{ fontSize: 13.5, color: 'var(--su-text-secondary)', textDecoration: 'none', whiteSpace: 'nowrap' }}>{c.label}</a>
-                  : <span style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--su-text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{c.label}</span>}
+                  ? <a href={c.href} onClick={(e) => { e.preventDefault(); onBreadcrumbNavigate?.(c.href); }} style={{ fontSize: 13.5, color: 'hsl(var(--muted-foreground))', textDecoration: 'none', whiteSpace: 'nowrap' }}>{c.label}</a>
+                  : <span style={{ fontSize: 13.5, fontWeight: 600, color: 'hsl(var(--foreground))', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{c.label}</span>}
               </span>
             ))}
           </nav>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
             {onNotifications && (
-              <button onClick={onNotifications} aria-label="Notificações" style={{ position: 'relative', background: 'none', border: '1px solid var(--su-border-default)', borderRadius: 10, width: 36, height: 36, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--su-text-secondary)', cursor: 'pointer' }}>
+              <button onClick={onNotifications} aria-label="Notificações" style={{ position: 'relative', background: 'none', border: '1px solid hsl(var(--border))', borderRadius: 10, width: 36, height: 36, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'hsl(var(--muted-foreground))', cursor: 'pointer' }}>
                 <DSIcon name="bell" size="sm" animate={false} />
-                {notifications > 0 && <span style={{ position: 'absolute', top: -5, right: -5, minWidth: 17, height: 17, padding: '0 4px', borderRadius: 999, background: 'var(--su-danger)', color: '#fff', fontSize: 10.5, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{notifications > 99 ? '99+' : notifications}</span>}
+                {notifications > 0 && <span style={{ position: 'absolute', top: -5, right: -5, minWidth: 17, height: 17, padding: '0 4px', borderRadius: 999, background: 'hsl(var(--destructive))', color: '#fff', fontSize: 10.5, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{notifications > 99 ? '99+' : notifications}</span>}
               </button>
             )}
             <div style={{ position: 'relative' }}>
-              <button onClick={() => setUserOpen((o) => !o)} style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'none', border: '1px solid transparent', borderRadius: 10, padding: '3px 6px', cursor: 'pointer', color: 'var(--su-text-primary)' }}>
+              <button onClick={() => setUserOpen((o) => !o)} style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'none', border: '1px solid transparent', borderRadius: 10, padding: '3px 6px', cursor: 'pointer', color: 'hsl(var(--foreground))' }}>
                 <Avatar name={user?.name} size={30} />
                 <span className="su-topbar__user-name" style={{ fontSize: 13, fontWeight: 500, maxWidth: 140, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user?.name}</span>
                 <DSIcon name="chevron-down" size="sm" animate={false} />
@@ -198,10 +198,10 @@ export function AppShell({ brand, nav = [], version, breadcrumb = [], onBreadcru
                   <>
                     <div onClick={() => setUserOpen(false)} style={{ position: 'fixed', inset: 0, zIndex: 999 }} />
                     <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }}
-                      style={{ position: 'absolute', top: 'calc(100% + 6px)', right: 0, zIndex: 1000, minWidth: 230, padding: 6, borderRadius: 14, background: 'var(--su-surface-overlay)', border: '1px solid var(--su-border-default)', boxShadow: 'var(--su-elevation-overlay)' }}>
-                      <div style={{ padding: '8px 10px 10px', borderBottom: '1px solid var(--su-border-subtle)', marginBottom: 4 }}>
-                        <div style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--su-text-primary)' }}>{user?.name}</div>
-                        {user?.email && <div style={{ fontSize: 11.5, color: 'var(--su-text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user.email}</div>}
+                      style={{ position: 'absolute', top: 'calc(100% + 6px)', right: 0, zIndex: 1000, minWidth: 230, padding: 6, borderRadius: 14, background: 'hsl(var(--popover))', border: '1px solid hsl(var(--border))', boxShadow: '0 36px 72px -28px rgba(0,0,5,0.72)' }}>
+                      <div style={{ padding: '8px 10px 10px', borderBottom: '1px solid hsl(var(--border) / 0.4)', marginBottom: 4 }}>
+                        <div style={{ fontSize: 13.5, fontWeight: 600, color: 'hsl(var(--foreground))' }}>{user?.name}</div>
+                        {user?.email && <div style={{ fontSize: 11.5, color: 'hsl(var(--muted-foreground))', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user.email}</div>}
                       </div>
                       <MenuItem icon={isDark() ? 'sun' : 'moon'} label={isDark() ? 'Tema claro' : 'Tema escuro'} onClick={() => changeTheme(isDark() ? 'light' : 'dark')} />
                       {customize && <MenuItem icon="sliders" label="Personalizar" onClick={() => { setUserOpen(false); setCustOpen(true); }} />}
@@ -232,8 +232,8 @@ export function AppShell({ brand, nav = [], version, breadcrumb = [], onBreadcru
 
 function MenuItem({ icon, label, onClick, danger }) {
   return (
-    <button onClick={onClick} style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '9px 10px', borderRadius: 9, border: 0, background: 'transparent', cursor: 'pointer', fontSize: 13.5, color: danger ? 'var(--su-danger-fg, var(--su-danger))' : 'var(--su-text-primary)', textAlign: 'left' }}
-      onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--su-surface-hover)'; }}
+    <button onClick={onClick} style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '9px 10px', borderRadius: 9, border: 0, background: 'transparent', cursor: 'pointer', fontSize: 13.5, color: danger ? 'hsl(var(--destructive))' : 'hsl(var(--foreground))', textAlign: 'left' }}
+      onMouseEnter={(e) => { e.currentTarget.style.background = 'hsl(var(--muted) / 0.3)'; }}
       onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}>
       <DSIcon name={icon} size="sm" animate={false} /> {label}
     </button>

@@ -55,12 +55,12 @@ export default function CodexCliLogin({ connectionId, onActivated }) {
     <Card>
       <div style={{ padding: 20 }} className="space-y-4">
         <div className="flex items-center justify-between gap-3 flex-wrap">
-          <h2 style={{ fontSize: 13, fontWeight: 600, margin: 0, color: 'var(--su-text-primary)' }}>
+          <h2 style={{ fontSize: 13, fontWeight: 600, margin: 0, color: 'hsl(var(--foreground))' }}>
             Conta ChatGPT — Codex CLI
           </h2>
           <Badge tone={tone}>{stage}</Badge>
         </div>
-        <p style={{ fontSize: 12, color: 'var(--su-text-secondary)', margin: 0 }}>
+        <p style={{ fontSize: 12, color: 'hsl(var(--muted-foreground))', margin: 0 }}>
           Conexão pela conta ChatGPT com autenticação oficial, sem API Key.
           A autorização acontece no site da OpenAI; a sessão fica isolada no servidor.
         </p>
@@ -71,7 +71,7 @@ export default function CodexCliLogin({ connectionId, onActivated }) {
         ]} />
 
         {state && (!state.provisioned || state.installed === false) && (
-          <p style={{ fontSize: 12, color: 'var(--su-text-secondary)', margin: 0 }}>
+          <p style={{ fontSize: 12, color: 'hsl(var(--muted-foreground))', margin: 0 }}>
             {state.detail} Você pode tentar reparar a instalação aqui, sem criar outra conexão.
           </p>
         )}
@@ -82,14 +82,14 @@ export default function CodexCliLogin({ connectionId, onActivated }) {
               Abra a página oficial e informe o código de dispositivo abaixo:
             </p>
             <a href="https://auth.openai.com/codex/device" target="_blank" rel="noreferrer"
-              style={{ color: 'var(--su-link, var(--su-text-primary))', textDecoration: 'underline', fontSize: 13 }}>
+              style={{ color: 'hsl(var(--foreground))', textDecoration: 'underline', fontSize: 13 }}>
               Abrir autorização da OpenAI
             </a>
             <div className="flex items-center gap-3 flex-wrap">
               <code style={{
-                fontFamily: 'var(--su-font-mono, monospace)',
+                fontFamily: 'monospace',
                 fontSize: 18, fontWeight: 600, letterSpacing: 1,
-                color: 'var(--su-text-primary)',
+                color: 'hsl(var(--foreground))',
               }}>
                 {state.login.deviceCode || 'Aguardando código…'}
               </code>
@@ -104,7 +104,7 @@ export default function CodexCliLogin({ connectionId, onActivated }) {
           </div>
         )}
         {state?.login?.stage === 'error' && (
-          <p style={{ fontSize: 12, margin: 0, color: 'var(--su-text-secondary)' }}>
+          <p style={{ fontSize: 12, margin: 0, color: 'hsl(var(--muted-foreground))' }}>
             {state.login.detail}
           </p>
         )}

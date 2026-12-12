@@ -106,7 +106,7 @@ export default function AprovacaoPoliticaEditor() {
             rows={8}
             value={form.condition}
             onChange={(e) => patch({ condition: e.target.value })}
-            style={{ fontFamily: 'var(--su-font-mono, monospace)', fontSize: 12 }}
+            style={{ fontFamily: 'monospace', fontSize: 12 }}
           />
         </Field>
 

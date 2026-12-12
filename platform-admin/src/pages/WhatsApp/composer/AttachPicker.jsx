@@ -30,18 +30,18 @@ function FilePreview({ file, onRemove }) {
       className="flex flex-col gap-1.5"
       style={{
         padding: '8px 12px', borderRadius: 12, fontSize: 12,
-        background: 'var(--su-surface-raised)',
-        border: '1px solid var(--su-border-default)',
-        color: 'var(--su-text-secondary)',
+        background: 'hsl(var(--card))',
+        border: '1px solid hsl(var(--border))',
+        color: 'hsl(var(--muted-foreground))',
       }}
     >
       <div className="flex items-center gap-2">
         {isImg && previewUrl
           ? <img src={previewUrl} alt="" style={{ width: 40, height: 40, borderRadius: 8, objectFit: 'cover' }} />
           : isAud
-            ? <DSIcon name="music" size="md" className="shrink-0" style={{ color: 'var(--su-text-muted)' }} />
-            : <DSIcon name="file-text" size="md" className="shrink-0" style={{ color: 'var(--su-text-muted)' }} />}
-        <span className="flex-1 truncate" style={{ maxWidth: 220, color: 'var(--su-text-primary)' }}>{file.name}</span>
+            ? <DSIcon name="music" size="md" className="shrink-0" style={{ color: 'hsl(var(--muted-foreground))' }} />
+            : <DSIcon name="file-text" size="md" className="shrink-0" style={{ color: 'hsl(var(--muted-foreground))' }} />}
+        <span className="flex-1 truncate" style={{ maxWidth: 220, color: 'hsl(var(--foreground))' }}>{file.name}</span>
         <IconButton icon="close" aria-label="Tirar este arquivo" title="Tirar" onClick={onRemove} />
       </div>
       {isAud && audioUrl && <AudioPlayer src={audioUrl} light />}
@@ -93,9 +93,9 @@ export function AttachButton({ disabled, title, onPick }) {
             style={{
               position: 'absolute', bottom: '100%', left: 0, marginBottom: 8, zIndex: 20,
               padding: 8, borderRadius: 12, width: 'max-content',
-              background: 'var(--su-surface-overlay)',
-              border: '1px solid var(--su-border-default)',
-              boxShadow: 'var(--su-elevation-overlay)',
+              background: 'hsl(var(--popover))',
+              border: '1px solid hsl(var(--border))',
+              boxShadow: '0 36px 72px -28px rgba(0,0,5,0.72)',
             }}
           >
             {OPCOES.map(({ icon, label, ref }) => (
@@ -108,11 +108,11 @@ export function AttachButton({ disabled, title, onPick }) {
               >
                 <span
                   className="flex items-center justify-center"
-                  style={{ width: 36, height: 36, borderRadius: '50%', background: 'var(--su-action-tint)', color: 'var(--su-action)' }}
+                  style={{ width: 36, height: 36, borderRadius: '50%', background: 'hsl(var(--primary) / 0.2)', color: 'hsl(var(--primary))' }}
                 >
                   <DSIcon name={icon} size="md" />
                 </span>
-                <span style={{ fontSize: 10, color: 'var(--su-text-muted)' }}>{label}</span>
+                <span style={{ fontSize: 10, color: 'hsl(var(--muted-foreground))' }}>{label}</span>
               </button>
             ))}
           </div>

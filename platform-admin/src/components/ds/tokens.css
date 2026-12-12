@@ -37,18 +37,18 @@
 
 /* Utilitários de superfície do DS que algumas telas usam como className.
    O vidro (backdrop-filter) vem do liquid-glass.css nas variantes dark. */
-.su-surface-base    { background: var(--su-surface-base); }
-.su-surface-sunken  { background: var(--su-surface-sunken); }
-.su-surface-subtle  { background: var(--su-surface-subtle); }
-.su-surface-raised  { background: var(--su-surface-raised); border: 1px solid var(--su-border-default); border-radius: var(--su-radius-lg); }
-.su-surface-overlay { background: var(--su-surface-overlay); }
+.su-surface-base    { background: hsl(var(--background)); }
+.su-surface-sunken  { background: hsl(var(--popover)); }
+.su-surface-subtle  { background: hsl(var(--muted)); }
+.su-surface-raised  { background: hsl(var(--card)); border: 1px solid hsl(var(--border)); border-radius: 14px; }
+.su-surface-overlay { background: hsl(var(--popover)); }
 
 /* Ritmo vertical de tela, caso alguma página use a classe direto. */
-.su-screen { display: flex; flex-direction: column; gap: var(--su-space-5); width: 100%; max-width: 1280px; margin-inline: auto; min-width: 0; }
+.su-screen { display: flex; flex-direction: column; gap: 18px; width: 100%; max-width: 1280px; margin-inline: auto; min-width: 0; }
 .su-screen > * { min-width: 0; }
 
 /* Spinner utilitário (classe) — paridade com telas que usam .su-spinner. */
-.su-spinner { display: inline-block; width: 20px; height: 20px; border: 2px solid rgba(255, 255, 255, 0.18); border-top-color: var(--su-loading, var(--su-action)); border-radius: 50%; animation: su-spin .8s linear infinite; }
+.su-spinner { display: inline-block; width: 20px; height: 20px; border: 2px solid rgba(255, 255, 255, 0.18); border-top-color: hsl(var(--primary)); border-radius: 50%; animation: su-spin .8s linear infinite; }
 @keyframes su-spin { to { transform: rotate(360deg); } }
 
 /* Textarea de compositor (ConnectChat/WhatsApp usam .su-textarea cru, fora do
@@ -57,14 +57,14 @@
    fieldBase do kit: vidro escuro + texto claro + placeholder legível. */
 .su-textarea {
   width: 100%; padding: 10px 12px; border-radius: 10px;
-  background: var(--su-surface-subtle); color: var(--su-text-primary);
-  border: 1px solid var(--su-border-default);
+  background: hsl(var(--muted)); color: hsl(var(--foreground));
+  border: 1px solid hsl(var(--border));
   font-family: inherit; font-size: 14px; line-height: 1.5; outline: none;
   /* sem backdrop-filter: cada textarea compondo backdrop custa muito e o fundo
      subtle já dá a leitura; o vidro fica nas superfícies grandes só. */
 }
-.su-textarea::placeholder { color: var(--su-text-muted); opacity: 1; }
-.su-textarea:focus { border-color: var(--su-action); }
+.su-textarea::placeholder { color: hsl(var(--muted-foreground)); opacity: 1; }
+.su-textarea:focus { border-color: hsl(var(--primary)); }
 .su-textarea:disabled { opacity: .6; cursor: not-allowed; }
 
 /* Esconde o scrollbar nativo (grosso no Chrome) mantendo a rolagem — usado nas

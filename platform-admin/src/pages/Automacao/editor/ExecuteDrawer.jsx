@@ -72,7 +72,7 @@ export default function ExecuteDrawer({ open, onClose, workflow }) {
             rows={10}
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            style={{ fontFamily: 'var(--su-font-mono, monospace)', fontSize: 12 }}
+            style={{ fontFamily: 'monospace', fontSize: 12 }}
           />
         </Field>
 
@@ -88,8 +88,8 @@ export default function ExecuteDrawer({ open, onClose, workflow }) {
           <p
             style={{
               fontSize: 13, margin: 0, padding: 12, borderRadius: 8,
-              border: '1px solid var(--su-danger)', color: 'var(--su-danger-fg)',
-              background: 'var(--su-danger-bg)',
+              border: '1px solid hsl(var(--destructive))', color: 'hsl(var(--destructive))',
+              background: 'hsl(var(--destructive) / 0.2)',
             }}
           >
             Execução real: as mensagens vão ser enviadas e as chamadas externas vão acontecer de verdade.

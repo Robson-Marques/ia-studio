@@ -258,7 +258,7 @@ export default function FluxoEditor() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <Card>
           <div style={{ padding: 20 }} className="space-y-3">
-            <h2 style={{ fontSize: 14, fontWeight: 600, margin: 0, color: 'var(--su-text-primary)' }}>
+            <h2 style={{ fontSize: 14, fontWeight: 600, margin: 0, color: 'hsl(var(--foreground))' }}>
               O que dispara
             </h2>
             <TriggerEditor
@@ -273,7 +273,7 @@ export default function FluxoEditor() {
           <Card>
             <div style={{ padding: 20 }} className="space-y-3">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 style={{ flex: 1, fontSize: 14, fontWeight: 600, margin: 0, color: 'var(--su-text-primary)' }}>
+                <h2 style={{ flex: 1, fontSize: 14, fontWeight: 600, margin: 0, color: 'hsl(var(--foreground))' }}>
                   O que ele faz, na ordem
                 </h2>
                 {canWrite && (
@@ -302,24 +302,24 @@ export default function FluxoEditor() {
                           className="flex items-center gap-2"
                           style={{
                             borderRadius: 8, padding: 12,
-                            border: '1px solid var(--su-border-default)',
-                            background: 'var(--su-surface-raised)',
+                            border: '1px solid hsl(var(--border))',
+                            background: 'hsl(var(--card))',
                           }}
                         >
                           <span
                             className="shrink-0 flex items-center justify-center"
                             style={{
                               width: 24, height: 24, borderRadius: '50%', fontSize: 11, fontWeight: 700,
-                              background: 'var(--su-action-tint)', color: 'var(--su-text-secondary)',
+                              background: 'hsl(var(--primary) / 0.2)', color: 'hsl(var(--muted-foreground))',
                             }}
                           >
                             {index + 1}
                           </span>
                           <div className="flex-1 min-w-0">
-                            <p style={{ fontSize: 14, fontWeight: 500, margin: 0, color: 'var(--su-text-primary)' }} className="truncate">
+                            <p style={{ fontSize: 14, fontWeight: 500, margin: 0, color: 'hsl(var(--foreground))' }} className="truncate">
                               {step.name || def?.label || 'Passo'}
                             </p>
-                            <p style={{ fontSize: 11, margin: 0, color: 'var(--su-text-muted)' }} className="truncate">
+                            <p style={{ fontSize: 11, margin: 0, color: 'hsl(var(--muted-foreground))' }} className="truncate">
                               {def ? `${def.category} · ${def.label}` : 'Este passo não existe mais no sistema'}
                             </p>
                           </div>
@@ -335,7 +335,7 @@ export default function FluxoEditor() {
 
                         {index < steps.length - 1 && (
                           <div className="flex flex-wrap items-center gap-2" style={{ paddingLeft: 32, paddingTop: 2, paddingBottom: 2 }}>
-                            <span style={{ fontSize: 11, color: 'var(--su-text-muted)' }}>segue para o próximo se</span>
+                            <span style={{ fontSize: 11, color: 'hsl(var(--muted-foreground))' }}>segue para o próximo se</span>
                             <div style={{ width: 200 }}>
                               <Select
                                 value={normalizeWhen(step.next_when, defsByType[step.type])}
@@ -419,7 +419,7 @@ export default function FluxoEditor() {
         }
       >
         <div className="space-y-3">
-          <p style={{ fontSize: 13, margin: 0, color: 'var(--su-text-secondary)' }}>
+          <p style={{ fontSize: 13, margin: 0, color: 'hsl(var(--muted-foreground))' }}>
             Salvar cria a <strong>v{proximaVersao}</strong> e não muda o que está no ar. Para pôr essa versão em uso, use <strong>Versões</strong> depois.
           </p>
           <Field label="O que mudou" hint="Aparece no histórico — ajuda a saber por que essa versão existe.">
@@ -461,7 +461,7 @@ function NodePaletteModal({ open, onClose, catalog, onPick }) {
             <p
               style={{
                 fontSize: 10, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.06em',
-                margin: '0 0 6px', color: 'var(--su-text-muted)',
+                margin: '0 0 6px', color: 'hsl(var(--muted-foreground))',
               }}
             >
               {category}
@@ -474,13 +474,13 @@ function NodePaletteModal({ open, onClose, catalog, onPick }) {
                   className="text-left"
                   style={{
                     borderRadius: 8, padding: 12, minHeight: 44, cursor: 'pointer',
-                    border: '1px solid var(--su-border-default)',
+                    border: '1px solid hsl(var(--border))',
                     background: 'transparent', font: 'inherit',
                   }}
                   onClick={() => onPick(def)}
                 >
-                  <p style={{ fontSize: 14, fontWeight: 500, margin: 0, color: 'var(--su-text-primary)' }}>{def.label}</p>
-                  <p style={{ fontSize: 11, margin: '2px 0 0', color: 'var(--su-text-muted)' }}>{def.description}</p>
+                  <p style={{ fontSize: 14, fontWeight: 500, margin: 0, color: 'hsl(var(--foreground))' }}>{def.label}</p>
+                  <p style={{ fontSize: 11, margin: '2px 0 0', color: 'hsl(var(--muted-foreground))' }}>{def.description}</p>
                 </button>
               ))}
             </div>

@@ -57,33 +57,62 @@ export const TextArea = forwardRef(function TextArea({ rows = 4, className, styl
   );
 });
 
-/* ---------- Select ----------
-   Mantido como `<select>` HTML nativo em vez do Radix Select, porque o Studio
-   UI consumia `<option>` como filhos e os ~24 arquivos consumidores passam
-   children assim. Mudar pra Radix exigiria refatorar cada consumidor
-   (SelectTrigger + SelectValue + SelectContent + SelectItem). Essa troca
-   fica no débito futuro junto com a renomeação da pasta. */
-export const Select = forwardRef(function Select({ children, className, style, ...rest }, ref) {
+/* ---------- Select (Radix Select animado via animate-ui) ----------
+   Consome children `<option value="x">Label</option>` como no Studio UI
+   original — faz parse dos children e renderiza como SelectItem internamente.
+   API `value`, `onChange={(e) => ...}` mantida pros ~24 consumidores. */
+import {
+  Select as SRoot, SelectTrigger, SelectValue, SelectContent, SelectItem,
+} from '@/components/ui/select';
+
+function flattenOptions(children) {
+  const out = [];
+  React.Children.forEach(children, (child) => {
+    if (!child) return;
+    if (child.type === 'option') {
+      out.push({
+        value: String(child.props.value ?? child.props.children ?? ''),
+        label: child.props.children,
+        disabled: child.props.disabled,
+      });
+    } else if (child.type === 'optgroup') {
+      // optgroup vira cabeçalho + itens
+      out.push({ group: child.props.label });
+      React.Children.forEach(child.props.children, (opt) => {
+        if (!opt) return;
+        out.push({
+          value: String(opt.props.value ?? opt.props.children ?? ''),
+          label: opt.props.children,
+          disabled: opt.props.disabled,
+        });
+      });
+    }
+  });
+  return out;
+}
+
+export const Select = forwardRef(function Select(
+  { children, value, onChange, disabled, placeholder, className, style, ...rest },
+  ref
+) {
+  const options = flattenOptions(children);
   return (
-    <div className="relative">
-      <select
-        ref={ref}
-        className={cn(
-          'flex h-10 w-full rounded-lg border border-input bg-background px-3 pr-9 py-2 text-sm',
-          'appearance-none cursor-pointer ring-offset-background',
-          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
-          'disabled:cursor-not-allowed disabled:opacity-50',
-          className
+    <SRoot
+      value={value !== undefined ? String(value) : undefined}
+      onValueChange={(v) => onChange?.({ target: { value: v } })}
+      disabled={disabled}
+    >
+      <SelectTrigger ref={ref} className={cn('rounded-lg', className)} style={style} {...rest}>
+        <SelectValue placeholder={placeholder} />
+      </SelectTrigger>
+      <SelectContent>
+        {options.map((o, i) =>
+          o.group
+            ? (<div key={`g-${i}`} className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">{o.group}</div>)
+            : (<SelectItem key={`${o.value}-${i}`} value={o.value} disabled={o.disabled}>{o.label}</SelectItem>)
         )}
-        style={style}
-        {...rest}
-      >
-        {children}
-      </select>
-      <span className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground">
-        <DSIcon name="chevron-down" size="sm" animate={false} />
-      </span>
-    </div>
+      </SelectContent>
+    </SRoot>
   );
 });
 

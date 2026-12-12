@@ -74,14 +74,14 @@ export default function TemplatesAutomacao() {
 
   const columns = [
     { key: 'name', header: 'Nome', render: (t) => (
-      <span style={{ fontWeight: 500, color: 'var(--su-text-primary)' }}>{t.name}</span>
+      <span style={{ fontWeight: 500, color: 'hsl(var(--foreground))' }}>{t.name}</span>
     ) },
     { key: 'channel', header: 'Onde é usado', render: (t) => (
       <Badge tone="info">{CHANNEL_LABEL[t.channel] || t.channel}</Badge>
     ) },
     { key: 'vars', header: 'Variáveis', render: (t) => {
       const vars = extractTemplateVars(t);
-      if (!vars.length) return <span style={{ fontSize: 12, color: 'var(--su-text-muted)' }}>nenhuma</span>;
+      if (!vars.length) return <span style={{ fontSize: 12, color: 'hsl(var(--muted-foreground))' }}>nenhuma</span>;
       return (
         <div className="flex gap-1 flex-wrap">
           {vars.slice(0, 4).map((v) => <Badge key={v} tone="neutral">{v}</Badge>)}

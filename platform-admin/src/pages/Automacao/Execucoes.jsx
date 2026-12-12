@@ -66,7 +66,7 @@ export default function Execucoes({ seg } = {}) {
   const columns = [
     { key: 'workflow', header: 'Fluxo', render: (e) => (
       <div className="flex items-center gap-2">
-        <span style={{ fontWeight: 500, color: 'var(--su-text-primary)' }}>{e.workflow?.name || '—'}</span>
+        <span style={{ fontWeight: 500, color: 'hsl(var(--foreground))' }}>{e.workflow?.name || '—'}</span>
         {e.dry_run && <Badge tone="info">simulação</Badge>}
       </div>
     ) },
@@ -102,7 +102,7 @@ export default function Execucoes({ seg } = {}) {
           onChange={(e) => setTraceId(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter') { setPage(1); load(1); } }}
           placeholder="Código de rastreio…"
-          style={{ fontFamily: 'var(--su-font-mono, monospace)', fontSize: 12 }}
+          style={{ fontFamily: 'monospace', fontSize: 12 }}
         />
       </Field>
     </div>

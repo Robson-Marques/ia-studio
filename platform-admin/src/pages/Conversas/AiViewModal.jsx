@@ -38,8 +38,8 @@ const ACTION_COPY = {
 
 function Section({ title, children }) {
   return (
-    <section style={{ marginBottom: 'var(--su-space-4)' }}>
-      <h4 style={{ margin: 0, fontSize: 12, textTransform: 'uppercase', letterSpacing: 0.4, color: 'var(--su-text-muted)' }}>{title}</h4>
+    <section style={{ marginBottom: '14px' }}>
+      <h4 style={{ margin: 0, fontSize: 12, textTransform: 'uppercase', letterSpacing: 0.4, color: 'hsl(var(--muted-foreground))' }}>{title}</h4>
       <div style={{ marginTop: 8 }}>{children}</div>
     </section>
   );
@@ -47,13 +47,13 @@ function Section({ title, children }) {
 
 function Row({ title, meta, badgeTone, badgeLabel, hint }) {
   return (
-    <div style={{ padding: '8px 0', borderBottom: '1px solid var(--su-border-subtle)' }}>
+    <div style={{ padding: '8px 0', borderBottom: '1px solid hsl(var(--border) / 0.4)' }}>
       <div className="flex items-center justify-between gap-2">
-        <span style={{ fontSize: 14, color: 'var(--su-text-primary)' }}>{title}</span>
+        <span style={{ fontSize: 14, color: 'hsl(var(--foreground))' }}>{title}</span>
         {badgeLabel ? <Badge tone={badgeTone}>{badgeLabel}</Badge> : null}
       </div>
-      {meta ? <div style={{ marginTop: 2, fontSize: 11, color: 'var(--su-text-muted)' }}>{meta}</div> : null}
-      {hint ? <div style={{ marginTop: 4, fontSize: 12, color: 'var(--su-text-secondary)' }}>{hint}</div> : null}
+      {meta ? <div style={{ marginTop: 2, fontSize: 11, color: 'hsl(var(--muted-foreground))' }}>{meta}</div> : null}
+      {hint ? <div style={{ marginTop: 4, fontSize: 12, color: 'hsl(var(--muted-foreground))' }}>{hint}</div> : null}
     </div>
   );
 }
@@ -95,10 +95,10 @@ export default function AiViewModal({ open, channel, conversationId, onClose }) 
         <>
           <Section title="Resumo">
             <div className="flex items-center justify-between gap-2">
-              <strong style={{ fontSize: 14, color: 'var(--su-text-primary)' }}>{data.reported_problem || 'Sem descrição registrada'}</strong>
+              <strong style={{ fontSize: 14, color: 'hsl(var(--foreground))' }}>{data.reported_problem || 'Sem descrição registrada'}</strong>
               {STATUS_COPY[data.status] ? <Badge tone={STATUS_COPY[data.status].tone}>{STATUS_COPY[data.status].label}</Badge> : <Badge>{data.status}</Badge>}
             </div>
-            <div style={{ marginTop: 6, fontSize: 12, color: 'var(--su-text-muted)' }}>
+            <div style={{ marginTop: 6, fontSize: 12, color: 'hsl(var(--muted-foreground))' }}>
               {data.problem_category ? `Categoria: ${data.problem_category}` : 'Categoria ainda não definida'}
               {' · '}
               {data.authenticated_scope ? 'cliente identificado' : 'cliente em identificação'}
@@ -107,19 +107,19 @@ export default function AiViewModal({ open, channel, conversationId, onClose }) 
               {data.resolved_at ? ` · encerrado em ${formatDateTime(data.resolved_at)}` : ''}
             </div>
             {data.next_recommended_action ? (
-              <p style={{ margin: '8px 0 0', fontSize: 13, color: 'var(--su-text-secondary)' }}>Próximo passo sugerido: {data.next_recommended_action}</p>
+              <p style={{ margin: '8px 0 0', fontSize: 13, color: 'hsl(var(--muted-foreground))' }}>Próximo passo sugerido: {data.next_recommended_action}</p>
             ) : null}
             {data.pending_question ? (
-              <p style={{ margin: '8px 0 0', fontSize: 13, color: 'var(--su-warning-fg)' }}>Aguardando resposta do cliente: {data.pending_question}</p>
+              <p style={{ margin: '8px 0 0', fontSize: 13, color: 'hsl(var(--warning))' }}>Aguardando resposta do cliente: {data.pending_question}</p>
             ) : null}
             {data.resolution_summary ? (
-              <p style={{ margin: '8px 0 0', fontSize: 13, color: 'var(--su-text-secondary)' }}>{data.resolution_summary}</p>
+              <p style={{ margin: '8px 0 0', fontSize: 13, color: 'hsl(var(--muted-foreground))' }}>{data.resolution_summary}</p>
             ) : null}
           </Section>
 
           <Section title={`Hipóteses (${data.hypotheses.length})`}>
             {data.hypotheses.length === 0 ? (
-              <p style={{ margin: 0, fontSize: 13, color: 'var(--su-text-muted)' }}>Nenhuma hipótese registrada até agora.</p>
+              <p style={{ margin: 0, fontSize: 13, color: 'hsl(var(--muted-foreground))' }}>Nenhuma hipótese registrada até agora.</p>
             ) : data.hypotheses.map((h) => {
               const copy = HYPOTHESIS_COPY[h.state] || { tone: 'neutral', label: h.state };
               return <Row key={h.id} title={h.label} meta={h.rationale ? `motivo: ${h.rationale}` : null} badgeTone={copy.tone} badgeLabel={copy.label} />;
@@ -128,7 +128,7 @@ export default function AiViewModal({ open, channel, conversationId, onClose }) 
 
           <Section title={`Ações tomadas (${data.actions.length})`}>
             {data.actions.length === 0 ? (
-              <p style={{ margin: 0, fontSize: 13, color: 'var(--su-text-muted)' }}>A Nete ainda não executou ações nesta conversa.</p>
+              <p style={{ margin: 0, fontSize: 13, color: 'hsl(var(--muted-foreground))' }}>A Nete ainda não executou ações nesta conversa.</p>
             ) : data.actions.map((a) => {
               const copy = ACTION_COPY[a.status] || { tone: 'neutral', label: a.status };
               const when = a.completed_at || a.requested_at || a.created_at;
@@ -138,7 +138,7 @@ export default function AiViewModal({ open, channel, conversationId, onClose }) 
 
           <Section title={`Evidência coletada (${data.evidence.length})`}>
             {data.evidence.length === 0 ? (
-              <p style={{ margin: 0, fontSize: 13, color: 'var(--su-text-muted)' }}>Sem evidência técnica registrada até agora.</p>
+              <p style={{ margin: 0, fontSize: 13, color: 'hsl(var(--muted-foreground))' }}>Sem evidência técnica registrada até agora.</p>
             ) : data.evidence.map((e) => (
               <Row
                 key={e.id}

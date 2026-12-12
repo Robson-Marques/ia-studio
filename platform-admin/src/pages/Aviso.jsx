@@ -38,7 +38,7 @@ export default function Aviso({ motivo = 'nao-encontrado' }) {
       // A marca acima do card: estas telas podem ser o primeiro contato de alguém
       // que chegou por um link — vale saber onde está.
       above={(
-        <div className="flex items-center gap-2" style={{ color: 'var(--su-text-muted)' }}>
+        <div className="flex items-center gap-2" style={{ color: 'hsl(var(--muted-foreground))' }}>
           <DSIcon name="spark" size="sm" />
           <span style={{ fontSize: 13 }}>IA Studio</span>
         </div>

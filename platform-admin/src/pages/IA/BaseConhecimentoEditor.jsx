@@ -105,10 +105,10 @@ export default function BaseConhecimentoEditor() {
       <Card>
         <div style={{ padding: 20 }} className="space-y-4">
           <div>
-            <h2 style={{ fontSize: 14, fontWeight: 600, margin: 0, color: 'var(--su-text-primary)' }}>
+            <h2 style={{ fontSize: 14, fontWeight: 600, margin: 0, color: 'hsl(var(--foreground))' }}>
               Ajustes avançados
             </h2>
-            <p style={{ fontSize: 12, color: 'var(--su-text-muted)', margin: '4px 0 0' }}>
+            <p style={{ fontSize: 12, color: 'hsl(var(--muted-foreground))', margin: '4px 0 0' }}>
               Os valores padrão funcionam para a maioria dos casos — mexa só se souber o efeito.
             </p>
           </div>

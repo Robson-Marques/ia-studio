@@ -1,4 +1,54 @@
 # Changelog
+## [v0.13.25] - 2026-12-12 — Fecha os 3 débitos restantes + fix do dropdown que abria 2x
+
+### bug "dropdown abre, fecha e abre 2x"
+- Causa: a v0.13.21 reativou animate-ui nos primitives shadcn, mas o `AlertDialog`/`Dialog` ainda tinha `translate-x-[-50%] translate-y-[-50%]` CSS do shadcn padrão. O Motion do animate-ui aplica a própria transform e brigava com o translate CSS, produzindo re-mount visual (open/close/open).
+- Fix: `src/components/ui/dialog.jsx` e `src/components/ui/alert-dialog.jsx` — `translate-x/y` substituídos por `inset-0 m-auto h-fit` (centra via margin auto; Motion controla a transform sozinho). Classes CSS de animate-in/out removidas também — Motion anima nativo agora.
+
+### débito 3: eliminar `--su-*` legados (484 → 0 refs reais)
+- Sed em todos os `*.jsx/.js/.css` do painel: `var(--su-*)` → token shadcn equivalente.
+- Perl pra limpar o padrão `var(--su-X, fallback)` (substitui pelo fallback direto).
+- Mapeamento aplicado:
+  - Textos: `--su-text-primary/h1` → `hsl(var(--foreground))`; `--su-text-body` → `hsl(var(--card-foreground))`; `--su-text-secondary/muted` → `hsl(var(--muted-foreground))`; `--su-text-disabled` → `hsl(var(--muted-foreground) / 0.5)`; `--su-text-on-action` → `hsl(var(--primary-foreground))`.
+  - Ícones: `--su-icon-default` → `hsl(var(--muted-foreground))`; `--su-icon-accent` → `hsl(var(--accent))`.
+  - Surfaces: `--su-surface-base` → `hsl(var(--background))`; `-sunken/-overlay` → `hsl(var(--popover))`; `-raised` → `hsl(var(--card))`; `-subtle` → `hsl(var(--muted))`; `-hover` → `hsl(var(--muted) / 0.3)`.
+  - Borders: `--su-border-default/strong` → `hsl(var(--border))`; `-subtle` → `hsl(var(--border) / 0.4)`; `-focus` → `hsl(var(--ring))`.
+  - Ações/marca: `--su-action*` → `hsl(var(--primary))`; `-tint` → `hsl(var(--primary) / 0.2)`.
+  - Semânticos: `--su-success-fg/-fg` → `hsl(var(--success))`; `-warning-fg` → `hsl(var(--warning))`; `-danger-fg` → `hsl(var(--destructive))`; `-info-fg` → `hsl(var(--info))`.
+  - Estrutura: `--su-space-*`, `--su-radius-*`, `--su-fs-*`, `--su-fw-*`, `--su-duration-*` → valores hardcoded (eram só constantes numéricas).
+  - Fontes: `--su-font-sans` → literal com `'Merriweather Sans'`; `--su-font-mono` → literal com `'JetBrains Mono'`.
+  - Elevations: `--su-elevation-*` → `box-shadow` literal.
+- **Bloco inteiro `--su-*` apagado do `src/index.css`** (~45 linhas CSS removidas).
+- Grep final `var(--su-` → só 2 ocorrências, ambas em COMENTÁRIOS falando do que foi removido.
+
+### débito 1: Select como Radix Select animado (24 consumidores NÃO mudam)
+- `src/components/ds/form.jsx`: `<Select>` agora é wrapper do shadcn Radix `Select` (do animate-ui). Mantém a API legada — recebe `<option value="X">Label</option>` como children, faz parse pra `SelectItem` internamente. Suporta também `<optgroup>`.
+- Resultado: dropdown nativo HTML substituído por Radix Select com animação Motion no abrir/fechar, em TODAS as 24 páginas que já usam `<Select>`. Zero refactor nos consumidores.
+
+### débito 2: Form pattern react-hook-form + zod disponível
+- `src/components/ui/form.jsx` criado — composição canônica shadcn (`Form`/`FormField`/`FormItem`/`FormLabel`/`FormControl`/`FormDescription`/`FormMessage` + `useFormField`).
+- Disponível pra adoção em formulários novos ou refactor de existentes. O `<Field>` do `src/components/ds/form.jsx` continua funcionando pros existentes — convivência OK.
+
+### evidências
+- `grep -rE "var\\(--su-" src/ | wc -l` → **2** (ambos comentários).
+- `grep -rE "from '@/components/ui/form'" src/` → **0** uso ainda (pattern disponível, zero adoção obrigatória).
+- `npm run build`: verde em ~24s. Bundle `index.js`: 724 kB → 795 kB (+71 kB pelo Radix Select dropdown + react-hook-form + wrappers; proporcional ao ganho).
+- Dialog e AlertDialog com `inset-0 m-auto h-fit` em vez de translate — bug do "abre 2x" removido na raiz.
+
+### débitos pagos
+1. ~~Renomear `src/ui/` → `src/components/ui/`~~ (v0.13.24)
+2. **Migrar `Select` pra Radix Select animado** — feito nesta release
+3. ~~Remover `@liqui-design/glass` do main.jsx~~ (v0.13.24)
+4. ~~Remover `src/theme/liquid-glass.css`~~ (v0.13.24)
+5. **Form pattern react-hook-form + zod** — feito nesta release
+6. **Migrar refs `var(--su-*)` legados pra shadcn** — feito nesta release
+
+### preserved
+- Liquid Glass (imagem de fundo, classes `.ap-glass*`, `.su-appshell/.su-sidebar/.su-topbar`). Classes CSS mantidas, só `var(--su-*)` substituído.
+- Paleta aprovada preservada.
+- API pública de TODOS os componentes do kit ds.
+- Zero refactor em páginas (os ~80 arquivos que usavam `--su-*` inline foram só substituídos por sed; API de componentes idêntica).
+
 ## [v0.13.24] - 2026-12-12 — Limpeza grande: `src/ui/` morreu, `@liqui-design/glass` desinstalado, `liquid-glass.css` apagado, alias `@ui` removido, 80 arquivos de página refatorados
 
 ### contexto

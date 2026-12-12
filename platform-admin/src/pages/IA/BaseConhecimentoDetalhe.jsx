@@ -155,7 +155,7 @@ function DocsTab({ docs, loading, canWrite, baseId, base }) {
 
   const columns = [
     { key: 'source_ref', header: 'Documento', render: (d) => (
-      <span style={{ display: 'block', maxWidth: 320, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'var(--su-text-primary)' }}>
+      <span style={{ display: 'block', maxWidth: 320, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'hsl(var(--foreground))' }}>
         {d.source_ref || d.id}
       </span>
     ) },
@@ -166,7 +166,7 @@ function DocsTab({ docs, loading, canWrite, baseId, base }) {
         <div>
           <Badge tone={statusToTone(st.variant)}>{st.label}</Badge>
           {d.error && (
-            <p style={{ fontSize: 10, marginTop: 2, marginBottom: 0, color: 'var(--su-danger)' }}>{d.error}</p>
+            <p style={{ fontSize: 10, marginTop: 2, marginBottom: 0, color: 'hsl(var(--destructive))' }}>{d.error}</p>
           )}
         </div>
       );
@@ -236,7 +236,7 @@ function QueryTab({ baseId }) {
     <div className="space-y-4">
       <Card>
         <div style={{ padding: 20 }} className="space-y-3">
-          <p style={{ fontSize: 12, color: 'var(--su-text-muted)', margin: 0 }}>
+          <p style={{ fontSize: 12, color: 'hsl(var(--muted-foreground))', margin: 0 }}>
             Simula o que o assistente encontraria nesta base ao receber essa pergunta. Nada é enviado a ninguém.
           </p>
           {/* `FormRow` do DS (v1.2.49) no lugar do `flex items-end` à mão: o
@@ -276,7 +276,7 @@ function QueryTab({ baseId }) {
 
       {chunks.length > 0 && (
         <div className="space-y-2">
-          <p style={{ fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.04em', color: 'var(--su-text-muted)', margin: 0 }}>
+          <p style={{ fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.04em', color: 'hsl(var(--muted-foreground))', margin: 0 }}>
             Trechos que o assistente usaria
           </p>
           {chunks.map((c, i) => (
@@ -286,11 +286,11 @@ function QueryTab({ baseId }) {
                   <Badge tone="info">
                     relevância {Number(c.score ?? c.similarity ?? 0).toFixed(3)}
                   </Badge>
-                  <span style={{ fontSize: 11, color: 'var(--su-text-muted)' }}>
+                  <span style={{ fontSize: 11, color: 'hsl(var(--muted-foreground))' }}>
                     trecho {(c.idx ?? i) + 1}
                   </span>
                 </div>
-                <p style={{ fontSize: 13, whiteSpace: 'pre-wrap', wordBreak: 'break-word', margin: 0, color: 'var(--su-text-secondary)' }}>
+                <p style={{ fontSize: 13, whiteSpace: 'pre-wrap', wordBreak: 'break-word', margin: 0, color: 'hsl(var(--muted-foreground))' }}>
                   {c.content}
                 </p>
               </div>

@@ -177,7 +177,7 @@ export default function EquipeEditor() {
                 </Select>
               </Field>
             ) : (
-              <p className="text-xs" style={{ margin: 0, color: 'var(--su-text-muted)' }}>
+              <p className="text-xs" style={{ margin: 0, color: 'hsl(var(--muted-foreground))' }}>
                 A fila padrão e as pessoas são definidas depois de criar.
               </p>
             )}
@@ -187,7 +187,7 @@ export default function EquipeEditor() {
         {isEdit && (
           <Card>
             <div style={{ padding: 20 }} className="space-y-4">
-              <h2 style={{ fontSize: 14, fontWeight: 600, margin: 0, color: 'var(--su-text-primary)' }}>
+              <h2 style={{ fontSize: 14, fontWeight: 600, margin: 0, color: 'hsl(var(--foreground))' }}>
                 Quem está nesta equipe
               </h2>
 
@@ -234,15 +234,15 @@ export default function EquipeEditor() {
                   description="Sem pessoas, a equipe não recebe atendimento — a fila dela fica esperando alguém assumir."
                 />
               ) : (
-                <div style={{ borderTop: '1px solid var(--su-border-subtle)' }}>
+                <div style={{ borderTop: '1px solid hsl(var(--border) / 0.4)' }}>
                   {membros.map((m) => (
                     <div
                       key={m.id}
                       className="flex flex-wrap items-center gap-3"
-                      style={{ padding: '12px 0', borderBottom: '1px solid var(--su-border-subtle)' }}
+                      style={{ padding: '12px 0', borderBottom: '1px solid hsl(var(--border) / 0.4)' }}
                     >
                       <div className="min-w-0" style={{ flex: 1 }}>
-                        <p style={{ fontSize: 14, margin: 0, color: 'var(--su-text-primary)' }} className="truncate">
+                        <p style={{ fontSize: 14, margin: 0, color: 'hsl(var(--foreground))' }} className="truncate">
                           {nomeDe(m.user_id)}
                         </p>
                         <Badge tone={m.role === 'SUPERVISOR' ? 'info' : 'neutral'}>
@@ -253,7 +253,7 @@ export default function EquipeEditor() {
                       {/* Era um botão com sininho e o significado só no `title`.
                           Agora é um Switch com rótulo escrito — o estado se lê sem
                           passar o mouse. */}
-                      <label className="flex items-center gap-2" style={{ fontSize: 12, color: 'var(--su-text-secondary)' }}>
+                      <label className="flex items-center gap-2" style={{ fontSize: 12, color: 'hsl(var(--muted-foreground))' }}>
                         <Switch
                           checked={!!m.receive_incident_alerts}
                           aria-label={`Avisar ${nomeDe(m.user_id)} sobre incidentes`}

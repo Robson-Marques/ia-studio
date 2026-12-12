@@ -62,9 +62,9 @@ export function CatalogTab({ seg, title = PAGE_TITLE, subtitle = PAGE_SUBTITLE }
       header: 'Nome',
       render: (t) => (
         <div>
-          <div style={{ fontWeight: 500, color: 'var(--su-text-primary)' }}>{t.name}</div>
+          <div style={{ fontWeight: 500, color: 'hsl(var(--foreground))' }}>{t.name}</div>
           {t.description && (
-            <div style={{ fontSize: 11, color: 'var(--su-text-muted)', maxWidth: 320, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            <div style={{ fontSize: 11, color: 'hsl(var(--muted-foreground))', maxWidth: 320, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
               {t.description}
             </div>
           )}
@@ -75,7 +75,7 @@ export function CatalogTab({ seg, title = PAGE_TITLE, subtitle = PAGE_SUBTITLE }
       key: 'key',
       header: 'Identificador técnico',
       render: (t) => (
-        <span style={{ fontFamily: 'var(--su-font-mono, monospace)', fontSize: 12, color: 'var(--su-text-muted)' }}>{t.key}</span>
+        <span style={{ fontFamily: 'monospace', fontSize: 12, color: 'hsl(var(--muted-foreground))' }}>{t.key}</span>
       ),
     }] : []),
     { key: 'category', header: 'Categoria', render: (t) => t.category || '—' },
@@ -98,7 +98,7 @@ export function CatalogTab({ seg, title = PAGE_TITLE, subtitle = PAGE_SUBTITLE }
       header: 'Aprovação',
       render: (t) => t.requires_approval
         ? <Badge tone="warning">Exige</Badge>
-        : <span style={{ fontSize: 12, color: 'var(--su-text-muted)' }}>não</span>,
+        : <span style={{ fontSize: 12, color: 'hsl(var(--muted-foreground))' }}>não</span>,
     },
   ];
 
@@ -215,7 +215,7 @@ export function McpTab({ seg, title = PAGE_TITLE, subtitle = PAGE_SUBTITLE }) {
       key: 'endpoint',
       header: 'Endpoint',
       render: (s) => (
-        <span style={{ fontFamily: 'var(--su-font-mono, monospace)', fontSize: 12, color: 'var(--su-text-muted)', maxWidth: 240, overflow: 'hidden', textOverflow: 'ellipsis', display: 'inline-block', whiteSpace: 'nowrap', verticalAlign: 'middle' }}>
+        <span style={{ fontFamily: 'monospace', fontSize: 12, color: 'hsl(var(--muted-foreground))', maxWidth: 240, overflow: 'hidden', textOverflow: 'ellipsis', display: 'inline-block', whiteSpace: 'nowrap', verticalAlign: 'middle' }}>
           {s.endpoint || '—'}
         </span>
       ),
@@ -330,13 +330,13 @@ export function McpTab({ seg, title = PAGE_TITLE, subtitle = PAGE_SUBTITLE }) {
             {tools.map((t, i) => (
               <div
                 key={t.name || i}
-                style={{ border: '1px solid var(--su-border-default)', borderRadius: 8, padding: 12 }}
+                style={{ border: '1px solid hsl(var(--border))', borderRadius: 8, padding: 12 }}
               >
-                <div style={{ fontFamily: 'var(--su-font-mono, monospace)', fontSize: 13, fontWeight: 500, color: 'var(--su-text-primary)' }}>
+                <div style={{ fontFamily: 'monospace', fontSize: 13, fontWeight: 500, color: 'hsl(var(--foreground))' }}>
                   {t.name}
                 </div>
                 {t.description && (
-                  <div style={{ fontSize: 11, marginTop: 4, color: 'var(--su-text-muted)' }}>
+                  <div style={{ fontSize: 11, marginTop: 4, color: 'hsl(var(--muted-foreground))' }}>
                     {t.description}
                   </div>
                 )}

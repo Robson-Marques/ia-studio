@@ -60,7 +60,7 @@ export default function Segredos() {
 
   const columns = [
     { key: 'name', header: 'Segredo', render: (s) => (
-      <span style={{ fontWeight: 500, color: 'var(--su-text-primary)' }}>{s.name}</span>
+      <span style={{ fontWeight: 500, color: 'hsl(var(--foreground))' }}>{s.name}</span>
     ) },
     { key: 'kind', header: 'Tipo', render: (s) => <Badge tone="info">{SECRET_KIND_LABELS[s.kind] || s.kind}</Badge> },
     { key: 'fields', header: 'Campos guardados', render: (s) => (
@@ -174,7 +174,7 @@ function RotacionarSegredo({ entrada, onClose, onDone }) {
         }
       >
         <div className="space-y-4">
-          <p style={{ fontSize: 13, margin: 0, color: 'var(--su-text-secondary)' }}>
+          <p style={{ fontSize: 13, margin: 0, color: 'hsl(var(--muted-foreground))' }}>
             A troca substitui <strong>todos</strong> os valores deste segredo de uma vez. As conexões que o usam passam a
             usar os novos imediatamente — teste logo depois.
           </p>

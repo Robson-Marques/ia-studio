@@ -74,7 +74,7 @@ export default function ChatList({
 }) {
   return (
     <div className="flex flex-col h-full min-h-0">
-      <div className="flex items-center gap-2" style={{ padding: 'var(--su-space-3) var(--su-space-3)' }}>
+      <div className="flex items-center gap-2" style={{ padding: '10px 10px' }}>
         <div style={{ flex: 1, minWidth: 0 }}>
           <Input
             value={search}
@@ -124,10 +124,10 @@ export default function ChatList({
                 minHeight: 44,
                 padding: '10px 12px',
                 border: 0,
-                borderBottom: '1px solid var(--su-border-subtle)',
+                borderBottom: '1px solid hsl(var(--border) / 0.4)',
                 font: 'inherit',
                 cursor: 'pointer',
-                background: ativo ? 'var(--su-action-tint)' : 'transparent',
+                background: ativo ? 'hsl(var(--primary) / 0.2)' : 'transparent',
               }}
               aria-current={ativo ? 'true' : undefined}
             >
@@ -135,16 +135,16 @@ export default function ChatList({
 
               <div className="flex-1 min-w-0">
                 <div className="flex items-center justify-between gap-2">
-                  <span style={{ fontSize: 14, fontWeight: 500, color: 'var(--su-text-primary)' }} className="truncate">
+                  <span style={{ fontSize: 14, fontWeight: 500, color: 'hsl(var(--foreground))' }} className="truncate">
                     {nome}
                   </span>
-                  <span style={{ fontSize: 10, color: 'var(--su-text-muted)' }} className="shrink-0">
+                  <span style={{ fontSize: 10, color: 'hsl(var(--muted-foreground))' }} className="shrink-0">
                     {timeLabel(chat.last_message_at)}
                   </span>
                 </div>
 
                 <div className="flex items-center justify-between gap-2" style={{ marginTop: 2 }}>
-                  <span style={{ fontSize: 12, color: 'var(--su-text-muted)' }} className="truncate">
+                  <span style={{ fontSize: 12, color: 'hsl(var(--muted-foreground))' }} className="truncate">
                     {chat.last_message || '—'}
                   </span>
                   {chat.unread_count > 0 && (
@@ -159,7 +159,7 @@ export default function ChatList({
                   {chat.current_handler_name && (
                     <span
                       className="inline-flex items-center gap-1"
-                      style={{ fontSize: 10, color: 'var(--su-text-muted)' }}
+                      style={{ fontSize: 10, color: 'hsl(var(--muted-foreground))' }}
                     >
                       <DSIcon name="user" size="sm" /> {chat.current_handler_name}
                     </span>

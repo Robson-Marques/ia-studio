@@ -31,7 +31,7 @@ export function WebhookUrlBox({ webhookPath }) {
   return (
     <div
       style={{
-        border: '1px solid var(--su-border-default)',
+        border: '1px solid hsl(var(--border))',
         borderRadius: 8,
         padding: 12,
         display: 'flex',
@@ -39,14 +39,14 @@ export function WebhookUrlBox({ webhookPath }) {
         gap: 8,
       }}
     >
-      <p style={{ fontSize: 12, fontWeight: 600, margin: 0, color: 'var(--su-text-primary)' }}>
+      <p style={{ fontSize: 12, fontWeight: 600, margin: 0, color: 'hsl(var(--foreground))' }}>
         Endereço do webhook (cole no painel da Meta)
       </p>
       <div className="flex items-center gap-2">
         <Input value={url} readOnly onFocus={(e) => e.target.select()} style={{ flex: 1, fontSize: 12 }} />
         <CopyButton value={url} title="Copiar o endereço" />
       </div>
-      <p style={{ fontSize: 11, margin: 0, color: 'var(--su-text-muted)' }}>
+      <p style={{ fontSize: 11, margin: 0, color: 'hsl(var(--muted-foreground))' }}>
         Na Meta: WhatsApp → Configuration → Webhook. Cole este endereço junto do token acima e assine o campo “messages”.
       </p>
     </div>

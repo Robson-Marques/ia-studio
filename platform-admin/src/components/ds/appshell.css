@@ -7,7 +7,7 @@
 ───────────────────────────────────────────────────────────────── */
 
 body {
-  font-family: var(--su-font-sans, 'Merriweather Sans', 'Inter', system-ui, sans-serif);
+  font-family: 'Merriweather Sans', 'Inter', system-ui, sans-serif;
 }
 
 html.dark body,
