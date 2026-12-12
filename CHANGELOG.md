@@ -1,4 +1,25 @@
 # Changelog
+## [v0.13.20] - 2026-12-12 — Hotfix: reverter `@animate-ui/react` (usa `React.use()` do React 19; projeto está em React 18.2)
+
+### causa raiz
+- Erro em produção no Dashboard: `Uncaught TypeError: (intermediate value).use is not a function` no bundle `index-B_iL0BSk.js:46`.
+- `React.use()` é API do React 19. O projeto roda `react@^18.2.0`. O `@animate-ui/react@2.5.1` que adicionamos na v0.13.18 usa `React.use()` em MUITOS lugares — todos os primitives (dialog, drawer, dropdown-menu, switch, select, etc.) e o provider base.
+- O Dashboard foi a primeira página a renderizar o `CountingNumber` (que carrega o provider animate-ui no mount), por isso o erro apareceu ali — mas qualquer tela com Modal, Dropdown, Switch aberto quebraria igual.
+
+### correção
+- 12 primitives em `src/components/ui/` revertidos: imports voltaram pra `@radix-ui/react-*` (sem o wrapper animate-ui). Arquivos reescritos com conteúdo shadcn canônico (incluindo as classes CSS `data-[state=open]:animate-in` que o CLI do animate-ui tinha removido).
+- `src/ui/primitives.jsx` — `CountingNumber` removido do `StatCard`. Volta a renderizar `value` direto.
+- `@animate-ui/react` e `radix-ui` continuam no `package.json` (não desinstalei) — ficam como preparação pra quando a migração pra React 19 for feita.
+- `.npmrc` com `legacy-peer-deps=true` da v0.13.19 preservado.
+
+### evidências
+- `grep -rn "from '@animate-ui" src/` → 0 imports.
+- `npm run build` verde em ~10s.
+- Animações shadcn via CSS puro (`tailwindcss-animate`) continuam funcionando: dialog com fade+zoom, dropdown com slide, tooltip com pop.
+
+### débito novo
+- **Migrar projeto pra React 19** pra habilitar `@animate-ui/react` de volta. Breaking changes: alguns componentes precisam ajuste (refs como função, Error Boundaries, Suspense). Frente própria quando o Robson decidir atacar.
+
 ## [v0.13.19] - 2026-12-12 — Hotfix: `.npmrc` com `legacy-peer-deps=true` (deploy da v0.13.18 falhou no ADMIN_BUILD)
 
 ### causa raiz

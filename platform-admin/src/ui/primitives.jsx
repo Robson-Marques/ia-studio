@@ -22,7 +22,9 @@ import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 import { cn } from '@/lib/utils';
 import { toast as sonnerToast } from 'sonner';
 import { Loader2 } from 'lucide-react';
-import { CountingNumber } from '@animate-ui/react/primitives/texts/counting-number';
+// CountingNumber do @animate-ui/react foi removido na v0.13.20 (hotfix):
+// o animate-ui 2.5.1 usa React.use() que só existe no React 19; o projeto roda
+// React 18.2. Revisitar quando a migração pra React 19 for feita (débito aberto).
 
 /* ---------- Button ----------
    API legado: variant='primary'|'secondary'|'ghost'|'danger', size='sm'|'md'|'lg',
@@ -193,21 +195,8 @@ export function CopyButton({ value, label = 'Copiar', size = 'sm', variant = 'gh
   );
 }
 
-/* ---------- StatCard ----------
-   Quando `value` é numérico (ou string que vira número), usa CountingNumber
-   do animate-ui — o número conta animado de 0 até o alvo ao entrar em vista.
-   Quando é string não-numérica (ex.: "—", "—/—"), renderiza como texto. */
-function parseStatValue(v) {
-  if (typeof v === 'number' && Number.isFinite(v)) return v;
-  if (typeof v !== 'string') return null;
-  // "1.234" (pt-BR) ou "1,234" (en) ou "0" — remove separadores e tenta Number
-  const digitsOnly = v.replace(/[.,\s]/g, '');
-  if (/^\d+$/.test(digitsOnly)) return Number(digitsOnly);
-  return null;
-}
-
+/* ---------- StatCard ---------- */
 export function StatCard({ label, value, sub, icon, hue, loading, className, style }) {
-  const num = parseStatValue(value);
   return (
     <Card className={cn('flex flex-col gap-1.5', className)} style={style}>
       <div className="flex items-center justify-between">
@@ -219,11 +208,7 @@ export function StatCard({ label, value, sub, icon, hue, loading, className, sty
         )}
       </div>
       <div className="text-2xl font-semibold text-foreground">
-        {loading ? '—' : (
-          num !== null
-            ? <CountingNumber number={num} thousandSeparator="." />
-            : value
-        )}
+        {loading ? '—' : value}
       </div>
       {sub && <div className="text-xs text-muted-foreground">{sub}</div>}
     </Card>

@@ -1,5 +1,5 @@
 import * as React from 'react';
-import * as SwitchPrimitive from '@animate-ui/react/primitives/radix-ui/switch';
+import * as SwitchPrimitive from '@radix-ui/react-switch';
 import { cn } from '@/lib/utils';
 
 const Switch = React.forwardRef(({ className, ...props }, ref) => (
