@@ -1,4 +1,18 @@
 # Changelog
+## [v0.13.19] - 2026-12-12 — Hotfix: `.npmrc` com `legacy-peer-deps=true` (deploy da v0.13.18 falhou no ADMIN_BUILD)
+
+### causa raiz
+- Upgrade pra v0.13.18 falhou no servidor na etapa ADMIN_BUILD: `npm install` abortou com conflito de peer-dep — `@animate-ui/react@2.5.1` declara `react@^19` mas o projeto roda `react@^18.2.0`. Erro `ERESOLVE could not resolve`. Rollback automático funcionou (servidor voltou pra v0.13.17).
+- No dev eu instalei com `--legacy-peer-deps`, mas o script de deploy do painel roda `npm install` sem flag — não tinha como saber até rodar lá.
+
+### correção
+- `platform-admin/.npmrc` criado com `legacy-peer-deps=true`. Torna permanente a tolerância ao conflito de peer-dep, aplicável a qualquer `npm install` futuro no projeto (inclusive o do deploy). O `@animate-ui/react` funciona perfeitamente em React 18 — só o peer-dep declarado está desatualizado.
+- Migrar pra React 19 fica como frente própria futura (muitas breaking changes).
+
+### evidências
+- `npm install` sem flag em `platform-admin/`: completa sem erro.
+- `npm run build`: verde em ~10s.
+
 ## [v0.13.18] - 2026-12-12 — animate-ui ligado no shadcn: primitives com Motion + números dos cards animados
 
 ### primitives shadcn → animate-ui
