@@ -1,4 +1,19 @@
 # Changelog
+## [v0.13.16] - 2026-12-12 — Hotfix: `Screen`/`ListScreen` aceita `tabs` como array (corrige tela branca em ConexaoDetalhe e BaseConhecimentoDetalhe)
+
+### causa raiz
+- Erro de runtime em `/integracoes/conexoes/<id>`: `Uncaught Error: Objects are not valid as a React child (found: object with keys {id, label})`.
+- `src/ui/scaffold.jsx` — o `Screen` destructurava `tabs` e renderizava `{tabs}` como child direto. Páginas `ConexaoDetalhe` e `BaseConhecimentoDetalhe` passavam `tabs={abas}` como **array de objetos** `[{id, label}, ...]` mais `tab={aba}` e `onTab={setAba}`, esperando que o Screen construísse o `<Tabs>` internamente. React tentava renderizar o array de objetos como child = erro, tela branca.
+- Bug pré-existente (não introduzido pela v0.13.15). Apareceu agora porque o Robson abriu uma dessas duas páginas em produção.
+
+### correção
+- `src/ui/scaffold.jsx` — `Screen` e `ListScreen` passam a aceitar `tabs` nas duas formas: array (constrói `<Tabs items={tabs} value={tab} onChange={onTab} />` internamente) ou JSX pronto (renderiza direto). Compatível com os dois padrões já em uso no código.
+- Import de `Tabs` adicionado em `scaffold.jsx`.
+
+### evidências
+- `npm run build` verde em ~9.6s.
+- 2 páginas corrigidas: `pages/Integracoes/ConexaoDetalhe.jsx` e `pages/IA/BaseConhecimentoDetalhe.jsx` (nenhuma mudança nelas — só o fix no `Screen`).
+
 ## [v0.13.15] - 2026-12-12 — Paleta aprovada do Robson + separação cor de marca × cor funcional + Liquid Glass restaurado
 
 ### causa raiz

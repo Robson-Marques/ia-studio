@@ -3,6 +3,7 @@ import { DSIcon } from './icon';
 import { Button, Card, Spinner, EmptyState } from './primitives';
 import { DataTable } from './data';
 import { Input } from './form';
+import { Tabs } from './overlay';
 
 // Scaffolds (moldes de tela) do kit. Versões enxutas e funcionais: arranjam
 // cabeçalho + conteúdo em vidro, com a mesma API do DS. As telas passam o
@@ -31,14 +32,23 @@ export function PageHeader({ title, subtitle, actions, onBack, back, backLabel =
   );
 }
 
-/* ---------- Screen (ritmo vertical, largura de leitura) ---------- */
-export function Screen({ title, subtitle, actions, primaryAction, onBack, back, backLabel, tabs, loading, wide, children, style }) {
+/* ---------- Screen (ritmo vertical, largura de leitura) ----------
+   `tabs` aceita duas formas:
+     1. Array de itens `[{ id, label }, ...]` + props `tab` (ativo) e `onTab`
+        (handler) — o Screen constrói o `<Tabs>` internamente.
+     2. JSX pronto (ex.: `<Tabs items=... value=... onChange=... />`) — renderizado direto.
+   Renderizar array como child quebra o React ("Objects are not valid as a React
+   child"). Antes essa quebra atingia ConexaoDetalhe e BaseConhecimentoDetalhe. */
+export function Screen({ title, subtitle, actions, primaryAction, onBack, back, backLabel, tabs, tab, onTab, loading, wide, children, style }) {
+  const tabsNode = Array.isArray(tabs)
+    ? <Tabs items={tabs} value={tab} onChange={onTab} />
+    : tabs;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20, width: '100%', maxWidth: wide ? 'none' : 1280, marginInline: 'auto', minWidth: 0, ...style }}>
       {(title || actions || primaryAction || onBack || back) && (
         <PageHeader title={title} subtitle={subtitle} actions={actions || primaryAction} onBack={onBack} back={back} backLabel={backLabel} />
       )}
-      {tabs}
+      {tabsNode}
       {loading ? <div style={{ padding: 48, display: 'flex', justifyContent: 'center' }}><Spinner /></div> : children}
     </div>
   );
@@ -54,12 +64,16 @@ export const SettingsScreen = Screen;
    emptyNew {icon,title,description,action}, emptyFiltered {title,description,onClear},
    children, wide. */
 export function ListScreen({
-  title, subtitle, primaryAction, actions, onBack, backLabel, tabs,
+  title, subtitle, primaryAction, actions, onBack, backLabel, tabs, tab, onTab,
   search, onSearch, searchPlaceholder = 'Buscar…',
   loading, columns = [], rows = [], getRowId = (r, i) => (r && r.id != null ? r.id : i),
   onRowClick, getRowLabel, bulkActions, filterActive, emptyNew, emptyFiltered,
   children, wide, style,
 }) {
+  // Mesma tolerância do Screen: tabs pode vir como array + tab/onTab, ou JSX pronto.
+  const tabsNode = Array.isArray(tabs)
+    ? <Tabs items={tabs} value={tab} onChange={onTab} />
+    : tabs;
   const [selected, setSelected] = useState([]);
   const clear = useCallback(() => setSelected([]), []);
   const hasBulk = typeof bulkActions === 'function';
@@ -91,7 +105,7 @@ export function ListScreen({
 
   return (
     <Screen title={title} subtitle={subtitle} actions={primaryAction || actions} onBack={onBack} backLabel={backLabel} wide={wide} style={style}>
-      {tabs}
+      {tabsNode}
       {(onSearch || bulkBar) && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
           {onSearch && (
