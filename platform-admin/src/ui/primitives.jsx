@@ -177,7 +177,7 @@ export function StatCard({ label, value, sub, icon, hue, loading, style }) {
     <Card style={{ display: 'flex', flexDirection: 'column', gap: 6, ...style }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <span style={{ fontSize: 12.5, color: 'var(--su-text-muted)' }}>{label}</span>
-        {icon && <span style={{ color: 'var(--su-action)' }}>{typeof icon === 'string' ? <DSIcon name={icon} size="sm" animate={false} /> : icon}</span>}
+        {icon && <span style={{ color: 'var(--su-icon-default)' }}>{typeof icon === 'string' ? <DSIcon name={icon} size="sm" animate={false} /> : icon}</span>}
       </div>
       <div style={{ fontSize: 26, fontWeight: 600, color: 'var(--su-text-primary)' }}>{loading ? '—' : value}</div>
       {sub && <div style={{ fontSize: 12, color: 'var(--su-text-muted)' }}>{sub}</div>}

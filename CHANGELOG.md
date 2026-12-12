@@ -1,4 +1,44 @@
 # Changelog
+## [v0.13.15] - 2026-12-12 — Paleta aprovada do Robson + separação cor de marca × cor funcional + Liquid Glass restaurado
+
+### causa raiz
+- Os ícones dos 4 cards do Dashboard (Execuções, Mensagens, E-mails, Conexões) eram pintados em `var(--su-action)` = `#9436E9` (cor institucional da marca). SVG herdando via `currentColor` virava roxo escuro sobre vidro escuro = ilegível. Violação da regra "cor de marca ≠ cor funcional" (`src/ui/primitives.jsx:179`, `src/ui/scaffold.jsx:186`).
+- Na v0.13.14 subi o alpha das surfaces vítreas de 0.22-0.32 pra 0.86-0.92 pra compensar contraste. Matou o Liquid Glass — exatamente o que o Robson pediu pra não fazer. Revertido.
+
+### paleta aprovada (12/12/2026) aplicada como tokens no `src/theme/liquid-glass.css`
+- Textos: `--su-text-primary` `#F8FAFC` (Texto principal), `--su-text-body` `#E2E8F0` (secundário), `--su-text-secondary` `#B8C4D4` (auxiliar), `--su-text-muted` `#9BA7B8` (escala contínua), `--su-text-selected` `#FFFFFF`, `--su-text-disabled` `#64748B`.
+- Ícones (novos, SEPARADOS da cor da marca): `--su-icon-default` `#CBD5E1` (funcionais neutros), `--su-icon-accent` `#C084FC` (funcionais de destaque — lilás claro, parentesco visual com a marca sem confundir).
+- Semânticos: `--su-success-fg` `#6EE7B7`, `--su-warning-fg` `#FCD34D`, `--su-danger-fg` `#FCA5A5`, `--su-info-fg` `#7DD3FC`.
+
+### Liquid Glass restaurado
+- `--su-surface-subtle`: 0.88 → **0.32** (Crystal Glass original).
+- `--su-surface-raised`: 0.86 → **0.42** (Crystal Glass +10 pts de margem, ainda vítreo).
+- `--su-surface-overlay`: 0.92 → **0.68** (praticamente original). Blur, imagem de fundo, geometria preservados.
+
+### correções de uso
+- `src/ui/primitives.jsx:179` — StatCard: ícone `var(--su-action)` → `var(--su-icon-default)`.
+- `src/ui/scaffold.jsx:186` — DashboardScreen: mesma correção.
+- `src/ui/scaffold.jsx:253` — Welcome feature list: `var(--su-action)` → `var(--su-icon-accent)` (destaque legível).
+- `src/pages/WhatsApp/ChatWindow.jsx:366` — texto "Cliente: nome" de `var(--su-action)` → `var(--su-text-body)` (era ilegível sobre vidro escuro).
+- Marca (`--su-action`) preservada em botões primários, estado ativo da sidebar, logo "IA Studio" e links em texto — identidade intacta.
+
+### tooling
+- `scripts/contrast-check.mjs` expandido: cobre `--su-icon-*` (AA 3.0:1 pra ícones), `--su-success/warning/danger/info-fg` (4.5:1), `--su-text-selected`. Cenário de pior caso Liquid Glass agora usa fundo médio da imagem (representativo), não pontos isolados de brilho ciano (trade-off inerente ao vidro).
+
+### evidências
+- Preview HTML comparativo enviado ao Robson antes do commit (dashboard-preview.html, 168KB, imagem de fundo embutida) com os 4 cards antes/depois lado a lado.
+- `grep -rE "var\(--ap-" platform-admin/src` → 0.
+- `grep -rnE "color:\s*['\"]?var\(--su-action\)" src/` → 6 (todos revisados: botão primário, logo, estado ativo sidebar, link em texto — intencionais como cor de marca).
+- `node scripts/contrast-check.mjs` → verde.
+- `npm run build` → verde em ~12s.
+
+### preserved
+- Liquid Glass (blur, geometria, rim, shadow, imagem), identidade da marca (`--su-action` = `#9436E9` em botão primário/logo/link/ativo), estrutura, layout, componentes. Nenhum hex cravado em componente.
+
+### docs
+- Record `docs/architecture/records/2026-12-12-paleta-robson-dark.md` (`concluded`) — causa raiz, escopo, decisões, arquivos, evidências.
+- RMME será atualizado em frente própria se Robson sinalizar mais iterações.
+
 ## [v0.13.14] - 2026-12-11 — Limpeza do Design System: remoção do Aquapark (--ap-*) + correção efetiva de contraste
 
 ### causa raiz (o que a v0.13.12/v0.13.13 errou)

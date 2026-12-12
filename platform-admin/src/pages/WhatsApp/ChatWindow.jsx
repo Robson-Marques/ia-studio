@@ -363,7 +363,7 @@ export default function ChatWindow({
           </p>
           {chat.linked_customer_name && (
             <p style={{ fontSize: 11, margin: 0 }} className="flex flex-wrap items-center gap-1.5">
-              <span style={{ color: 'var(--su-action)' }}>
+              <span style={{ color: 'var(--su-text-body)' }}>
                 Cliente: {chat.linked_customer_name}
                 {chat.linked_customer_document ? ` (${chat.linked_customer_document})` : ''}
               </span>

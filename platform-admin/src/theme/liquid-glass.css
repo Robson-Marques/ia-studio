@@ -45,29 +45,33 @@
 html.dark, :root {
   --su-surface-base:    #232627 !important;
   --su-surface-sunken:  #1b1e1f !important;
-  /* Subidas de alpha: surface-subtle 0.22 -> 0.70 e surface-raised 0.32 -> 0.68.
-     Motivo: a imagem de fundo tem brilhos ciano/roxo de alta luminância nos
-     cantos; com 22-32% de alpha, texto discreto virava 1.5-2:1 sobre essas
-     regiões. Subindo o scrim, o vidro continua lendo como vidro (ainda
-     translúcido, blur ativo), mas o texto passa AA em qualquer região.
-     O Crystal Glass passa a ser lido como "frosted glass" nessas superfícies —
-     escolha deliberada de legibilidade sobre refração. */
-  --su-surface-subtle:  rgba(35, 38, 39, 0.88) !important;
-  --su-surface-raised:  rgba(35, 38, 39, 0.86) !important;
-  --su-surface-overlay: rgba(25, 28, 29, 0.92) !important;
-  --su-surface-hover:   rgba(255, 255, 255, 0.06) !important;
+  /* Scrim preservando o Liquid Glass original (Crystal Glass 32% + raised
+     um pouco acima para margem de segurança). A transparência PRECISA ficar:
+     Robson pediu explicitamente que o contraste seja resolvido nos ELEMENTOS,
+     não sacrificando a transparência do fundo. */
+  --su-surface-subtle:  rgba(45, 49, 50, 0.32) !important;
+  --su-surface-raised:  rgba(45, 49, 50, 0.42) !important;  /* Crystal Glass +10% pra margem */
+  --su-surface-overlay: rgba(30, 33, 34, 0.68) !important;
+  --su-surface-hover:   rgba(255, 255, 255, 0.08) !important;
 
-  /* Texto SÓLIDO em vez de rgba(white, alpha). Com rgba sobre alpha, o
-     contraste final dependia da região da imagem atrás da superfície — em
-     brilho ciano, caía pra ~1.8:1 (invisível). Sólido no cinza-claro, o
-     contraste é estável porque o scrim acima já cobre a variação do fundo.
-     Hierarquia preservada por tamanho/peso + luminância decrescente. */
-  --su-text-h1:        #ffffff !important;                   /* ~21:1 sobre surface-raised */
-  --su-text-primary:   #f1f1f1 !important;                   /* ~19:1 */
-  --su-text-body:      #dcdcdc !important;                   /* ~14:1 */
-  --su-text-secondary: #b8b8b8 !important;                   /* ~8.7:1 */
-  --su-text-muted:     #9fa3a6 !important;                   /* ~5.7:1 — passa AA */
-  --su-text-on-action: #ffffff !important;
+  /* Paleta aprovada pelo Robson (12/12/2026). Texto SÓLIDO, não rgba, para
+     contraste calculável e estável. Hierarquia por luminância decrescente. */
+  --su-text-h1:        #FFFFFF !important;
+  --su-text-primary:   #F8FAFC !important;   /* paleta: "Texto principal" */
+  --su-text-body:      #E2E8F0 !important;   /* paleta: "Texto secundário" */
+  --su-text-secondary: #B8C4D4 !important;   /* paleta: "Texto auxiliar" */
+  --su-text-muted:     #9BA7B8 !important;   /* escala contínua (não listado na paleta) */
+  --su-text-on-action: #FFFFFF !important;
+
+  /* Ícones — SEPARADOS da cor da marca (--su-action). Antes, dashboards
+     pintavam ícones com --su-action (#9436E9 roxo-escuro), virando ilegíveis
+     sobre vidro escuro. Paleta aprovada pelo Robson. */
+  --su-icon-default:   #CBD5E1 !important;   /* paleta: "Ícones funcionais neutros" */
+  --su-icon-accent:    #C084FC !important;   /* paleta: "Ícones funcionais de destaque" */
+
+  /* Estados — selecionado e desabilitado. */
+  --su-text-selected:  #FFFFFF !important;   /* paleta: "Textos e ícones selecionados" */
+  --su-text-disabled:  #64748B !important;   /* paleta: "Elementos desabilitados" */
 
   --su-border-default: rgba(61, 104, 109, 0.42) !important;  /* contorno #3D686D */
   --su-border-strong:  rgba(61, 104, 109, 0.62) !important;
@@ -81,10 +85,11 @@ html.dark, :root {
   --su-link:           #b98cff !important;
   --su-loading:        #8ee64b !important;   /* indicador de carregamento — verde-limão vibrante, visível no escuro */
 
-  --su-info:    #2f8fd6 !important; --su-info-bg:    rgba(47, 143, 214, 0.16);  --su-info-fg:    #7ec0f0;   /* PROVISÓRIO (Ocean Blue?) */
-  --su-danger:  #c0315a !important; --su-danger-bg:  rgba(192, 49, 90, 0.16);   --su-danger-fg:  #ff8fa6;   /* PROVISÓRIO (Ruby Nocturne?) */
-  --su-success: #1d9e75 !important; --su-success-bg: rgba(29, 158, 117, 0.16);  --su-success-fg: #5dcaa5;
-  --su-warning: #e0a23a !important; --su-warning-bg: rgba(224, 162, 58, 0.16);  --su-warning-fg: #f3c56f;
+  /* Foregrounds semânticos — paleta Robson (12/12/2026). Legíveis sobre vidro escuro. */
+  --su-info:    #2f8fd6 !important; --su-info-bg:    rgba(125, 211, 252, 0.16);  --su-info-fg:    #7DD3FC !important;   /* paleta: "Informação" */
+  --su-danger:  #c0315a !important; --su-danger-bg:  rgba(252, 165, 165, 0.16);  --su-danger-fg:  #FCA5A5 !important;   /* paleta: "Erro" */
+  --su-success: #1d9e75 !important; --su-success-bg: rgba(110, 231, 183, 0.16);  --su-success-fg: #6EE7B7 !important;   /* paleta: "Sucesso" */
+  --su-warning: #e0a23a !important; --su-warning-bg: rgba(252, 211, 77, 0.16);   --su-warning-fg: #FCD34D !important;   /* paleta: "Alerta" */
 
   --su-elevation-card:    var(--lq-shadow) !important;
   --su-elevation-overlay: 0 36px 72px -28px rgba(0, 0, 5, 0.72) !important;

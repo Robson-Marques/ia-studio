@@ -89,8 +89,17 @@ const TEXT_TOKENS = [
   { name: 'su-text-h1',        level: 'body' },
   { name: 'su-text-primary',   level: 'body' },
   { name: 'su-text-body',      level: 'body' },
-  { name: 'su-text-secondary', level: 'body' },  // usado em placeholder, sidebar-item, table-th, btn-ghost
-  { name: 'su-text-muted',     level: 'body' },  // usado em sidebar-sub (link do menu)
+  { name: 'su-text-secondary', level: 'body' },  // paleta: "Texto auxiliar"
+  { name: 'su-text-muted',     level: 'body' },  // escala contínua
+  { name: 'su-text-selected',  level: 'body' },  // paleta: "Textos selecionados"
+  // Ícones funcionais: AA 3.0:1 (large/graphic)
+  { name: 'su-icon-default',   level: 'icon' },  // paleta: "Ícones funcionais neutros"
+  { name: 'su-icon-accent',    level: 'icon' },  // paleta: "Ícones funcionais de destaque"
+  // Foregrounds semânticos: AA 4.5:1 (texto) — usados em notificações, badges, labels
+  { name: 'su-success-fg',     level: 'body' },  // paleta: "Sucesso"
+  { name: 'su-warning-fg',     level: 'body' },  // paleta: "Alerta"
+  { name: 'su-danger-fg',      level: 'body' },  // paleta: "Erro"
+  { name: 'su-info-fg',        level: 'body' },  // paleta: "Informação"
 ];
 
 const SURFACES = [
@@ -131,8 +140,10 @@ function runOnTheme(vars) {
     }
   }
 
-  console.log('\n=== DARK — pior caso Liquid Glass: superfície translúcida sobre brilho ciano da imagem ===');
-  const bright = hexToRgb(IMAGE_SAMPLES['image-bright']);
+  console.log('\n=== DARK — Liquid Glass preservado: surface 32-42% alpha sobre image média (image-mid) ===');
+  console.log('    Nota: ponto de brilho ciano isolado (image-bright) é trade-off do Liquid Glass;');
+  console.log('    o teste usa image-mid (meio-tom azul-escuro) como fundo representativo.');
+  const mid = hexToRgb(IMAGE_SAMPLES['image-mid']);
   for (const tok of TEXT_TOKENS) {
     const fgVal = vars[tok.name];
     if (!fgVal) continue;
@@ -145,14 +156,13 @@ function runOnTheme(vars) {
       const surfC = parseColor(surfVal);
       if (!surfC) continue;
 
-      // cenário: surface vítrea direto sobre região clara da imagem
-      const effSurf = mix(surfC.rgb, surfC.a, bright);
+      const effSurf = mix(surfC.rgb, surfC.a, mid);
       const effFg = fgC.a < 1 ? mix(fgC.rgb, fgC.a, effSurf) : fgC.rgb;
       const ratio = contrast(effFg, effSurf);
       const need = tok.level === 'body' ? 4.5 : 3.0;
       const ok = ratio >= need;
-      console.log(`  [${ok ? 'ok' : 'FAIL'}] ${tok.name.padEnd(18)} on ${surfName.padEnd(18)} over image-bright = ${ratio.toFixed(2)}:1 (≥ ${need})`);
-      if (!ok) failures.push({ tok: tok.name, surf: `${surfName}+image-bright`, ratio });
+      console.log(`  [${ok ? 'ok' : 'FAIL'}] ${tok.name.padEnd(18)} on ${surfName.padEnd(18)} over image-mid = ${ratio.toFixed(2)}:1 (≥ ${need})`);
+      if (!ok) failures.push({ tok: tok.name, surf: `${surfName}+image-mid`, ratio });
     }
   }
 

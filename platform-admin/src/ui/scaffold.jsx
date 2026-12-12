@@ -183,7 +183,7 @@ export function DashboardScreen({ title, subtitle, actions, stats = [], statsCou
             <Card key={i} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <span style={{ fontSize: 12.5, color: 'var(--su-text-muted)' }}>{s.label}</span>
-                {s.icon && <span style={{ color: 'var(--su-action)' }}>{s.icon}</span>}
+                {s.icon && <span style={{ color: 'var(--su-icon-default)' }}>{s.icon}</span>}
               </div>
               <div style={{ fontSize: 26, fontWeight: 600, color: 'var(--su-text-primary)' }}>{loading ? '—' : s.value}</div>
               {s.sub && <div style={{ fontSize: 12, color: 'var(--su-text-muted)' }}>{s.sub}</div>}
@@ -250,7 +250,7 @@ export function AuthScreen({ brand, welcome, pitch, features = [], footer, title
               <ul style={{ listStyle: 'none', margin: '4px 0 0', padding: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
                 {features.map((f, i) => (
                   <li key={i} style={{ display: 'flex', gap: 10, fontSize: 13.5, color: 'var(--su-text-secondary)' }}>
-                    <span style={{ color: 'var(--su-action)', marginTop: 1 }}><DSIcon name={f.icon} size="sm" animate={false} /></span>
+                    <span style={{ color: 'var(--su-icon-accent)', marginTop: 1 }}><DSIcon name={f.icon} size="sm" animate={false} /></span>
                     {f.label}
                   </li>
                 ))}
