@@ -1,5 +1,5 @@
 import * as React from 'react';
-import * as PopoverPrimitive from '@radix-ui/react-popover';
+import * as PopoverPrimitive from '@animate-ui/react/primitives/radix-ui/popover';
 import { cn } from '@/lib/utils';
 
 const Popover = PopoverPrimitive.Root;

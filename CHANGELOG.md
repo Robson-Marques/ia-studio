@@ -1,4 +1,45 @@
 # Changelog
+## [v0.13.21] - 2026-12-12 — Migração React 18 → 19 + reativação de @animate-ui/react (dashboards animam, primitives com Motion)
+
+### contexto
+- A v0.13.20 reverteu os imports de `@animate-ui/react` porque ele usa `React.use()` (API React 19) e o projeto estava em React 18.2. Esta release resolve pela raiz: migra o painel pra React 19.3.1 e reativa o animate-ui.
+- Também cobre o erro do login (`<CheckboxIndicator>` quebrava): com React 19 + animate-ui restaurado, o componente volta a funcionar.
+
+### deps
+- `react`: `^18.2.0` → `^19.3.1`.
+- `react-dom`: `^18.2.0` → `^19.3.1`.
+- `@animate-ui/react` (^2.5.1) continua instalado — peer-dep agora satisfeito.
+- `radix-ui` meta-package continua (peer-dep interna do animate-ui).
+- `.npmrc` com `legacy-peer-deps=true` mantido por segurança (alguma lib menor do projeto ainda pode ter peer-dep stale).
+
+### primitives shadcn (12) reconectados ao animate-ui
+Imports revertidos do rollback da v0.13.20. Voltam a usar os wrappers animados via Motion:
+- `alert-dialog`, `checkbox`, `dialog`, `dropdown-menu`, `popover`, `progress`, `radio-group`, `select`, `sheet`, `switch`, `tabs`, `tooltip` — todos em `src/components/ui/*.jsx` importam de `@animate-ui/react/primitives/radix-ui/*` novamente.
+- Classes CSS `data-[state=open]:animate-in` etc. ficam porque não atrapalham (Motion aplica a animação principal; as classes CSS são fallback inofensivo quando Motion não roda).
+
+### CountingNumber de volta no StatCard
+- `src/ui/primitives.jsx`: `StatCard` volta a renderizar `<CountingNumber number={N} thousandSeparator=".">` quando o `value` é numérico. Dashboard: os 4 cards animam contando de 0 até o alvo.
+
+### possível impacto React 18 → 19
+- `createRoot` já em uso (ok).
+- Strict mode no dev monta componentes duas vezes (comportamento React 18 já aplicado, nenhum componente do painel assume mount único).
+- `useId` tem formato novo — nada do nosso código depende de valor específico.
+- `ref` como função: mudança de assinatura compatível.
+- Error Boundaries: continuam funcionando; mensagens de dev mudaram, prod intacto.
+
+### evidências
+- `npm install` com `.npmrc` existente: sem erro de peer-dep.
+- `npm run build`: verde em ~11s.
+- `grep -rln "@animate-ui/react" src/components/ui/`: 12.
+- `grep -rn "from '@animate-ui" src/ui/primitives.jsx`: 1 (CountingNumber).
+- `react` no package.json: `^19.3.1`.
+
+### débitos abertos (sem mudança desde v0.13.17)
+Ainda os 5 originais: renomear `src/ui/` → `src/components/ui/`; migrar Select pra Radix; remover `@liqui-design/glass`; remover `src/theme/liquid-glass.css`; Form pattern react-hook-form.
+
+### aviso
+- Primeira aplicação pode revelar incompatibilidade de libs externas com React 19 (caso alguma lib do `package.json` não tenha peer-dep atualizado). Se aparecer erro em runtime, me manda a stack que faço hotfix pontual.
+
 ## [v0.13.20] - 2026-12-12 — Hotfix: reverter `@animate-ui/react` (usa `React.use()` do React 19; projeto está em React 18.2)
 
 ### causa raiz

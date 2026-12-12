@@ -1,5 +1,5 @@
 import * as React from 'react';
-import * as SheetPrimitive from '@radix-ui/react-dialog';
+import * as SheetPrimitive from '@animate-ui/react/primitives/radix-ui/dialog';
 import { cva } from 'class-variance-authority';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
