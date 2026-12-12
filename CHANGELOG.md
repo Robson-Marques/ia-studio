@@ -1,4 +1,19 @@
 # Changelog
+## [v0.13.26] - 2026-12-12 — Fix rolagem travando no Firefox (backdrop-filter em listas grandes) + ícone certo em Administração
+
+### Firefox: scroll trava em tabelas grandes e no chat
+- Causa: `backdrop-filter: blur()` nas classes `.ap-glass` / `.ap-glass-soft` NÃO é acelerado por GPU no Firefox. Em listas grandes (tabelas longas de registros, bolhas de mensagem num chat denso) ele repinta a cada frame → scroll trava. Em Chrome é acelerado e não trava.
+- Fix em `src/index.css`: bloco `@-moz-document url-prefix()` (seletor que SÓ Firefox lê, noop em qualquer outro browser) que desliga `backdrop-filter` nas `.ap-glass*` e em qualquer `[class*="backdrop-blur"]` (Dialog overlay do shadcn). Fundo das superfícies fica um pouco mais opaco pra compensar — perde refração, ganha performance.
+- Chrome, Edge, Safari continuam com o vidro refratado como antes. Zero impacto fora do Firefox.
+
+### ícone da aba Administração > Atualização
+- Era `refresh` (RefreshCw, duas setas circulares) — o Robson disse que parecia um "relógio" (visualmente estranho em tamanho pequeno + animação rotate parcial).
+- Trocado por `download` (seta pra baixo + linha embaixo). Semanticamente mais correto: "atualização" nesse painel é BAIXAR nova versão da instância (não refresh de browser).
+
+### evidências
+- `npm run build`: verde em ~13s.
+- Só 3 arquivos tocados: `src/index.css`, `src/pages/AdministracaoInstalacao.jsx`, CHANGELOG.
+
 ## [v0.13.25] - 2026-12-12 — Fecha os 3 débitos restantes + fix do dropdown que abria 2x
 
 ### bug "dropdown abre, fecha e abre 2x"

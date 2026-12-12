@@ -11,7 +11,7 @@ import {
 } from '../services/system';
 
 const PAGE_TABS = [
-  { id: 'update', label: 'Atualização', icon: 'refresh' },
+  { id: 'update', label: 'Atualização', icon: 'download' },
   { id: 'backup', label: 'Backup e restauração', icon: 'database' },
 ];
 
