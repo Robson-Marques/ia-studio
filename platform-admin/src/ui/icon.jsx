@@ -1,21 +1,25 @@
 // ─────────────────────────────────────────────────────────────────
 // IMPLEMENTAÇÃO animate-ui SOB ALIAS LEGADO (@ui).
 // -----------------------------------------------------------------
-// Fonte dos glifos agora: animate-ui/icons/lucide — cada nome mapeia pra
-// um componente animado (hover/tap acionam a animação via Motion). Nomes
-// que o animate-ui/icons não tem (ex.: alert-circle, home, shield, filter,
-// plug, etc.) caem de volta no lucide-react puro (ícone estático). Essa
-// mistura mantém a API `<DSIcon name="X" size="sm" animate={true|false} />`
-// 100% compatível com os ~80 call-sites do painel, sem nenhum deles mudar.
+// TODO ícone do painel agora anima no hover:
+//   - 61 nomes têm versão NATIVA do animate-ui/icons/lucide (SVG redesenhado
+//     com variants por path — animação dedicada do glifo).
+//   - 21 nomes sem versão nativa usam a fábrica genérica em
+//     ./_animated-lucide.jsx — scale+shake suave em cima do lucide-react.
+//   - Nome desconhecido: fábrica genérica em cima de lucide `Circle`.
+//
+// O prop legado `animate={false}` é IGNORADO de propósito: a sidebar e outros
+// consumidores legados o passavam pra impedir a animação intrusiva do DSIcon
+// antigo (scale 1.15 no hover em CADA ícone). Com animate-ui a animação é
+// natural do glifo (balança, pisca, duplica) e é o que queremos sempre.
 //
 // DÉBITO: mover src/ui/ pra src/components/ui/ (débito já aberto desde v0.13.17).
 // ─────────────────────────────────────────────────────────────────
 import React from 'react';
 import * as Lucide from 'lucide-react';
+import { makeAnimatedLucide } from '@/components/animate-ui/icons/_animated-lucide';
 
-// Ícones animados do animate-ui (um por arquivo, 61 no total). O import é
-// estático pra o Vite fazer code-splitting corretamente — lazy aqui causaria
-// Suspense fallback em TODO ícone da tela.
+// 61 ícones NATIVOS animate-ui
 import { Activity } from '@/components/animate-ui/icons/activity';
 import { Archive } from '@/components/animate-ui/icons/archive';
 import { ArrowLeft } from '@/components/animate-ui/icons/arrow-left';
@@ -78,10 +82,35 @@ import { Users } from '@/components/animate-ui/icons/users';
 import { X } from '@/components/animate-ui/icons/x';
 import { Zap } from '@/components/animate-ui/icons/zap';
 
-// Mapa de nomes (kebab-case ou alias legado) → componente animate-ui.
-// Nomes ausentes caem no lucide-react via fallback no `resolve()`.
-const ANIMATED = {
+// 21 ícones ENVELOPADOS via fábrica genérica (scale+shake no hover em cima do
+// lucide-react, porque o registro animate-ui não tem esses nomes).
+const AlertCircle    = makeAnimatedLucide(Lucide.AlertCircle,    'AlertCircle');
+const AlertTriangle  = makeAnimatedLucide(Lucide.AlertTriangle,  'AlertTriangle');
+const CheckCircle    = makeAnimatedLucide(Lucide.CheckCircle,    'CheckCircle');
+const Code           = makeAnimatedLucide(Lucide.Code,           'Code');
+const Database       = makeAnimatedLucide(Lucide.Database,       'Database');
+const Filter         = makeAnimatedLucide(Lucide.Filter,         'Filter');
+const GitBranch      = makeAnimatedLucide(Lucide.GitBranch,      'GitBranch');
+const LayoutGrid     = makeAnimatedLucide(Lucide.LayoutGrid,     'LayoutGrid');
+const History        = makeAnimatedLucide(Lucide.History,        'History');
+const Home           = makeAnimatedLucide(Lucide.Home,           'Home');
+const Inbox          = makeAnimatedLucide(Lucide.Inbox,          'Inbox');
+const MessagesSquare = makeAnimatedLucide(Lucide.MessagesSquare, 'MessagesSquare');
+const MoreVertical   = makeAnimatedLucide(Lucide.MoreVertical,   'MoreVertical');
+const MoreHorizontal = makeAnimatedLucide(Lucide.MoreHorizontal, 'MoreHorizontal');
+const Network        = makeAnimatedLucide(Lucide.Network,        'Network');
+const Plug           = makeAnimatedLucide(Lucide.Plug,           'Plug');
+const Shield         = makeAnimatedLucide(Lucide.Shield,         'Shield');
+const Square         = makeAnimatedLucide(Lucide.Square,         'Square');
+const Ticket         = makeAnimatedLucide(Lucide.Ticket,         'Ticket');
+const UserPlus       = makeAnimatedLucide(Lucide.UserPlus,       'UserPlus');
+const Workflow       = makeAnimatedLucide(Lucide.Workflow,       'Workflow');
+
+// Mapa único — aliases legados incluídos.
+const MAP = {
   activity: Activity,
+  'alert-circle': AlertCircle,
+  'alert-triangle': AlertTriangle,
   archive: Archive,
   'arrow-left': ArrowLeft,
   'arrow-right': ArrowRight,
@@ -92,8 +121,9 @@ const ANIMATED = {
   calendar: Calendar,
   camera: Camera,
   check: Check,
-  'check-double': CheckCheck,
+  'check-circle': CheckCircle,
   'check-check': CheckCheck,
+  'check-double': CheckCheck,
   'chevron-down': ChevronDown,
   'chevron-left': ChevronLeft,
   'chevron-right': ChevronRight,
@@ -101,9 +131,11 @@ const ANIMATED = {
   clock: Clock,
   close: X,
   x: X,
+  code: Code,
   copy: Copy,
   dashboard: LayoutDashboard,
   'layout-dashboard': LayoutDashboard,
+  database: Database,
   download: Download,
   edit: Pencil,
   pencil: Pencil,
@@ -112,7 +144,14 @@ const ANIMATED = {
   'eye-off': EyeOff,
   file: File,
   'file-text': FileText,
+  filter: Filter,
+  'git-branch': GitBranch,
+  grid: LayoutGrid,
+  'layout-grid': LayoutGrid,
+  history: History,
+  home: Home,
   image: Image,
+  inbox: Inbox,
   info: Info,
   key: Key,
   layers: Layers,
@@ -126,12 +165,18 @@ const ANIMATED = {
   menu: Menu,
   message: MessageSquare,
   'message-square': MessageSquare,
+  messages: MessagesSquare,
+  'messages-square': MessagesSquare,
   mic: Mic,
   moon: Moon,
+  'more-vertical': MoreVertical,
+  'more-horizontal': MoreHorizontal,
   music: Music,
+  network: Network,
   pause: Pause,
   phone: Phone,
   play: Play,
+  plug: Plug,
   plus: Plus,
   power: Power,
   radio: Radio,
@@ -143,46 +188,24 @@ const ANIMATED = {
   search: Search,
   send: Send,
   settings: Settings,
+  shield: Shield,
   sliders: SlidersHorizontal,
   'sliders-horizontal': SlidersHorizontal,
   spark: Sparkles,
   sparkles: Sparkles,
+  square: Square,
   sun: Sun,
   terminal: Terminal,
+  ticket: Ticket,
   trash: Trash2,
   trash2: Trash2,
   'trash-2': Trash2,
   upload: Upload,
   user: User,
+  'user-plus': UserPlus,
   users: Users,
+  workflow: Workflow,
   zap: Zap,
-};
-
-// Lucide puro pra nomes que não tiveram versão animate-ui gerada.
-const LUCIDE_FALLBACK = {
-  'alert-circle':      'AlertCircle',
-  'alert-triangle':    'AlertTriangle',
-  'check-circle':      'CheckCircle',
-  code:                'Code',
-  database:            'Database',
-  filter:              'Filter',
-  'git-branch':        'GitBranch',
-  grid:                'LayoutGrid',
-  'layout-grid':       'LayoutGrid',
-  history:             'History',
-  home:                'Home',
-  inbox:               'Inbox',
-  messages:            'MessagesSquare',
-  'messages-square':   'MessagesSquare',
-  'more-vertical':     'MoreVertical',
-  'more-horizontal':   'MoreHorizontal',
-  network:             'Network',
-  plug:                'Plug',
-  shield:              'Shield',
-  square:              'Square',
-  ticket:              'Ticket',
-  'user-plus':         'UserPlus',
-  workflow:            'Workflow',
 };
 
 const SIZE = { xs: 14, sm: 16, md: 20, lg: 24, xl: 32 };
@@ -192,43 +215,24 @@ function resolvePx(size) {
   return SIZE[size] || SIZE.md;
 }
 
-// Lucide fallback estático — usado quando o nome não tem versão animate-ui.
-function LucideFallback({ name, px, strokeWidth, style, className, ...rest }) {
-  const Comp = Lucide[LUCIDE_FALLBACK[name]] || Lucide.Circle;
-  return <Comp size={px} strokeWidth={strokeWidth} aria-hidden="true" style={style} className={className} {...rest} />;
-}
-
 /**
- * DSIcon — API compatível com o Studio UI original:
- *   <DSIcon name="bell" size="sm" animate={true|false} strokeWidth={1.9} />
+ * DSIcon — API compatível com Studio UI original:
+ *   <DSIcon name="X" size="sm|md|lg|xl" strokeWidth={1.9} />
  *
- * `animate={true}` (default): se o nome tem versão animate-ui, anima no hover.
- * `animate={false}`: renderiza SEM animação (seja animate-ui ou fallback).
- * Nome ausente: usa lucide-react (Circle como último fallback).
+ * Todo ícone anima no hover. O prop legado `animate={false}` é ignorado
+ * (regra antiga intrusiva não se aplica mais; a animação de cada ícone é
+ * natural do glifo, discreta).
  */
-export function DSIcon({ name, size = 'md', animate = true, strokeWidth = 1.9, style, className, ...rest }) {
+export function DSIcon({ name, size = 'md', strokeWidth = 1.9, style, className, animate, ...rest }) {
   const px = resolvePx(size);
-  const Animated = ANIMATED[name];
-
-  if (Animated) {
-    // Ícones do animate-ui animam no hover quando animateOnHover=true.
-    // Quando animate=false, não passamos animateOnHover (fica estático).
-    return (
-      <Animated
-        size={px}
-        strokeWidth={strokeWidth}
-        animateOnHover={animate ? true : undefined}
-        style={style}
-        className={className}
-        {...rest}
-      />
-    );
+  const Comp = MAP[name];
+  if (!Comp) {
+    // Nome desconhecido: fábrica genérica em cima de lucide `Circle`.
+    const Fallback = makeAnimatedLucide(Lucide.Circle, 'Circle');
+    return <Fallback size={px} strokeWidth={strokeWidth} animateOnHover style={style} className={className} {...rest} />;
   }
-
-  return <LucideFallback name={name} px={px} strokeWidth={strokeWidth} style={style} className={className} {...rest} />;
+  return <Comp size={px} strokeWidth={strokeWidth} animateOnHover style={style} className={className} {...rest} />;
 }
 
-// Alias explícito pra quem quiser importar como `Icon`.
 export const Icon = DSIcon;
-
 export default DSIcon;

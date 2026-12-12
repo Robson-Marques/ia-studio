@@ -1,4 +1,28 @@
 # Changelog
+## [v0.13.23] - 2026-12-12 — Ícones animam TODOS (61 nativos animate-ui + 21 envelopados por fábrica genérica) + `animate={false}` legado ignorado
+
+### causa da incompletude na v0.13.22
+1. **Sidebar sem animação**: todos os `<DSIcon>` do `src/ui/appshell.jsx` passam `animate={false}` (regra antiga pra não ter ícone balançando em lista densa). O DSIcon honrava e não animava.
+2. **21 nomes ausentes** (plug, home, shield, filter, alert-circle, network, workflow, ticket, etc.) caíam no fallback lucide estático — "o último card do Dashboard (Conexões ativas com plug) não anima", igual o Robson pegou.
+
+### correção
+- **Fábrica genérica** `src/components/animate-ui/icons/_animated-lucide.jsx`: envelopa qualquer componente lucide-react em um wrapper animate-ui (`IconWrapper + useAnimateIconContext + motion.span`). Animação default: scale+shake suave em 0.65s — serve pra qualquer glifo.
+- **21 ícones criados via fábrica** diretamente no `src/ui/icon.jsx` (sem arquivo por ícone — vira redundância pra 21 shakes idênticos): alert-circle, alert-triangle, check-circle, code, database, filter, git-branch, layout-grid, history, home, inbox, messages-square, more-vertical, more-horizontal, network, plug, shield, square, ticket, user-plus, workflow.
+- **DSIcon sempre anima no hover**: o prop legado `animate={false}` é ignorado agora. `animateOnHover` passa `true` em TODOS os casos. Call-sites legados não precisam mudar.
+
+### o que muda pro Robson
+- Dashboard: os 4 cards animam — Execuções (play), Mensagens (message-square), E-mails (mail) via animate-ui nativo; Conexões ativas (plug) via fábrica genérica.
+- Sidebar INTEIRA anima: Dashboard, Conversas, Equipes e Filas, IA Studio, ISP (Provedores), Automação, WhatsApp, Integrações, Desenvolvedor, Configurações — passa o mouse em qualquer item e o ícone pulsa.
+- Breadcrumbs, botões, modais, forms: ícones animam todos.
+- Chevrons de dropdown/select pulsam ao hover (antes estavam `animate={false}` na toolbar).
+
+### evidências
+- `grep -rn "animate={false}" src/ui/` → ainda existem (não removemos as chamadas), mas DSIcon ignora o prop silenciosamente.
+- `npm run build` verde em ~10s.
+- Bundle `index.js` caiu de 1,524 kB → 739 kB (code-splitting correto dos 61 arquivos de ícone).
+
+### débitos continuam (os 5 originais, sem mudança)
+
 ## [v0.13.22] - 2026-12-12 — Ícones animados do animate-ui no DSIcon (61 nomes com animação no hover; fallback lucide nos 21 ausentes)
 
 ### contexto
