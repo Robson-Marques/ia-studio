@@ -1,4 +1,14 @@
 # Changelog
+## [v0.13.13] - 2026-12-11 — Re-tag da v0.13.12 (conteúdo idêntico; o painel havia instalado v0.13.12 quando a tag ainda apontava pro commit errado)
+
+### notes
+- Conteúdo **idêntico** à v0.13.12 (contraste WCAG AA + Frente D agent-validation). Nenhum arquivo de produto adicional foi tocado. Só CHANGELOG + tag nova.
+- Motivo: a v0.13.12 foi aplicada no servidor com a tag ainda apontando pro SHA errado (`476f4f4` = v0.13.10), antes do conserto do remote (avanço do `main` pra `c5bef5c`). O painel passou a marcar "v0.13.12 instalada", mas o código que rodou foi o da v0.13.10 — sem contraste, sem agent-validation. Como o VersionService compara por nome de tag, uma re-aplicação da v0.13.12 corrigida não é oferecida (nome igual ao instalado).
+- Esta v0.13.13 é o veículo pra o painel aplicar o conteúdo correto. Saindo deste release, o SHA instalado será `c5bef5c` (o mesmo alvo pretendido pra v0.13.12).
+
+### débito (plano futuro, não agora)
+- `VersionService` compara por nome de tag, não por SHA — não detecta quando uma tag no remote foi movida pra outro commit após o instalado. Alternativas: comparar `current_sha` com o SHA alvo da tag no remote; persistir o SHA aplicado em `system.last_applied_sha` e exigir que bata com o alvo da tag.
+
 ## [v0.13.12] - 2026-12-11 — Frente D (agent-validation da Nete) + revisão global de contraste / legibilidade / acessibilidade (WCAG AA)
 
 > Nota: as tags v0.13.12 e v0.13.13 foram criadas no remote em commits errados (apontavam pro mesmo SHA da v0.13.10 porque a UI do GitHub ancora tag no HEAD do main sem `target=`, e o main estava parado em v0.13.10). Nenhuma das duas chegou a rodar em produção com o conteúdo abaixo. A entrega foi consolidada numa única v0.13.12 reancorada no commit correto.
