@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ListScreen, Button, useToast } from '@ui';
+import { ListScreen, Button, useToast } from '@/components/ds';
 import { listKnowledgeBases } from '../../services/ai';
 import { usePermissions } from '../../hooks/usePermissions';
 import { formatDateTime } from './ia.constants';

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ListScreen, EmptyState, Badge, Modal, Field, Input, Select, Checkbox, Button, useToast } from '@ui';
+import { ListScreen, EmptyState, Badge, Modal, Field, Input, Select, Checkbox, Button, useToast } from '@/components/ds';
 import {
   listTools,
   listMcpServers, createMcpServer, syncMcpServer, getMcpServerTools,

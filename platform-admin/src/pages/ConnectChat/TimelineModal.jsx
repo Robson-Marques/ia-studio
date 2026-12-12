@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Modal, EmptyState, Timeline, Button, useToast, Spinner } from '@ui';
+import { Modal, EmptyState, Timeline, Button, useToast, Spinner } from '@/components/ds';
 import { getConnectchatTimeline } from '../../services/connectchat';
 import { formatDateTime } from '../../lib/format';
 

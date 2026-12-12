@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Button, useToast } from '@ui';
+import { Button, useToast } from '@/components/ds';
 import { startGoogleOAuth, getConnection } from '../../services/integrations';
 
 // "Entrar com Google" — abre a tela de consentimento numa janela à parte e fica

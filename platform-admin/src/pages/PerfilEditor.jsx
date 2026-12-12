@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { FormScreen, Card, FormGrid, Field, Input, Checkbox, CheckGroup, Badge, Banner, useToast } from '@ui';
+import { FormScreen, Card, FormGrid, Field, Input, Checkbox, CheckGroup, Badge, Banner, useToast } from '@/components/ds';
 import {
   listProfiles, createProfile, updateProfile, getPermissionsCatalog,
 } from '../services/profiles';

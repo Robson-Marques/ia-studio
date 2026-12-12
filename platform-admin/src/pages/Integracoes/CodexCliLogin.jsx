@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Card, Badge, Button, DescriptionList, CopyButton, useToast } from '@ui';
+import { Card, Badge, Button, DescriptionList, CopyButton, useToast } from '@/components/ds';
 import {
   getCodexLoginStatus, startCodexLogin, cancelCodexLogin, testConnection,
   repairCodex, reconnectCodex,

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Navigate } from 'react-router-dom';
-import { Spinner } from '@ui';
+import { Spinner } from '@/components/ds';
 import { useAuth } from '../context/AuthContext';
 import { usePermissions } from '../hooks/usePermissions';
 import Aviso from '../pages/Aviso';

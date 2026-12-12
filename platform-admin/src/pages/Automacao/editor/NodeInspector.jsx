@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Drawer, Field, Input, Button, useToast, Spinner } from '@ui';
+import { Drawer, Field, Input, Button, useToast, Spinner } from '@/components/ds';
 import {
   NodeFields, useNodeFieldRefs, initJsonDrafts, applyJsonDrafts, firstMissingRequired,
 } from './NodeFields';

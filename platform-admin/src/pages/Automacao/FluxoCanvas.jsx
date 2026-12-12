@@ -7,7 +7,7 @@ import {
   Handle, Position, addEdge, applyNodeChanges, applyEdgeChanges, useReactFlow,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
-import { Screen, PageHeader, Badge, Button, IconButton, SegmentedControl, Modal, ConfirmDialog, Field, Input, useToast, Spinner, DSIcon } from '@ui';
+import { Screen, PageHeader, Badge, Button, IconButton, SegmentedControl, Modal, ConfirmDialog, Field, Input, useToast, Spinner, DSIcon } from '@/components/ds';
 import {
   getWorkflow, getNodesCatalog, saveWorkflowVersion, listWorkflowVersions,
   exportWorkflow, publishWorkflow, unpublishWorkflow,

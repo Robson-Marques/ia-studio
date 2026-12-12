@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Modal, Tabs, Field, Input, Select, Button, useToast } from '@ui';
+import { Modal, Tabs, Field, Input, Select, Button, useToast } from '@/components/ds';
 import { listAttendanceUsers, listQueues, listTeams, transferChat } from '../../services/whatsapp';
 
 // WhatsApp/TransferModal — passar a conversa para outra pessoa, fila ou equipe.

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ListScreen, Badge, Button, useToast } from '@ui';
+import { ListScreen, Badge, Button, useToast } from '@/components/ds';
 import { listApprovals, listApprovalPolicies } from '../../services/ai';
 import { usePermissions } from '../../hooks/usePermissions';
 import {

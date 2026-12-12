@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { FormScreen, Card, FormGrid, FormRow, Field, Input, Select, Badge, Button, IconButton, Switch, EmptyState, ConfirmDialog, useToast } from '@ui';
+import { FormScreen, Card, FormGrid, FormRow, Field, Input, Select, Badge, Button, IconButton, Switch, EmptyState, ConfirmDialog, useToast } from '@/components/ds';
 import { usePermissions } from '../../hooks/usePermissions';
 import {
   addTeamMember, createTeam, listAttendanceUsers, listQueues, listTeams,

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState, Suspense } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { AppShell, Badge, DSIcon, ConfirmDialog, Spinner } from '@ui';
+import { AppShell, Badge, DSIcon, ConfirmDialog, Spinner } from '@/components/ds';
 import { useAuth } from '../../context/AuthContext';
 import { usePermissions } from '../../hooks/usePermissions';
 import { getNotificationsInbox } from '../../services/automation';

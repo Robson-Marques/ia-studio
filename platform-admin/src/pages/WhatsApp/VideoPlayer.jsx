@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { DSIcon } from '@ui';
+import { DSIcon } from '@/components/ds';
 
 /**
  * Reprodução de vídeo dentro do balão com miniatura do primeiro quadro.

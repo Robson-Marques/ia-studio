@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { DetailScreen, Card, Badge, Button, ConfirmDialog, DescriptionList, Timeline, EmptyState, useToast } from '@ui';
+import { DetailScreen, Card, Badge, Button, ConfirmDialog, DescriptionList, Timeline, EmptyState, useToast } from '@/components/ds';
 import { getExecution, retryExecution, cancelExecution } from '../../services/automation';
 import { usePermissions } from '../../hooks/usePermissions';
 import { EXECUTION_STATUS, TRIGGER_TYPE_LABEL, formatDateTime } from './automation.constants';

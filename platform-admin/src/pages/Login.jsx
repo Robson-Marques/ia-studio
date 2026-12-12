@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate, Navigate } from 'react-router-dom';
-import { AuthScreen, AuthLink, Field, Input, Button, Checkbox, DSIcon, useToast } from '@ui';
+import { AuthScreen, AuthLink, Field, Input, Button, Checkbox, DSIcon, useToast } from '@/components/ds';
 import { useAuth } from '../context/AuthContext';
 
 // Login — instancia o **molde de acesso do DS** (`AuthScreen`, DS v1.2.40), que é

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { DetailScreen, Card, Badge, Button, CopyButton, DescriptionList, Timeline, EmptyState, Spinner, ConfirmDialog, useToast } from '@ui';
+import { DetailScreen, Card, Badge, Button, CopyButton, DescriptionList, Timeline, EmptyState, Spinner, ConfirmDialog, useToast } from '@/components/ds';
 import {
   getConnection, listConnectionLogs, discoverConnection, testConnection, archiveCodexConnection,
 } from '../../services/integrations';

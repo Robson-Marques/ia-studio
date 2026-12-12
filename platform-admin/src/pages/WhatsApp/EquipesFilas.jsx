@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ListScreen, Badge, Button, ConfirmDialog, useToast } from '@ui';
+import { ListScreen, Badge, Button, ConfirmDialog, useToast } from '@/components/ds';
 import { usePermissions } from '../../hooks/usePermissions';
 import { listQueues, listTeams, updateQueue, updateTeam } from '../../services/whatsapp';
 

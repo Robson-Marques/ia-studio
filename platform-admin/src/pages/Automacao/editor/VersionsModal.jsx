@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   Modal, ConfirmDialog, Badge, Button, Select, EmptyState, useToast,
-} from '@ui';
+} from '@/components/ds';
 import { publishWorkflow } from '../../../services/automation';
 import { usePermissions } from '../../../hooks/usePermissions';
 import { formatDateTime, TRIGGER_LABEL } from '../automation.constants';

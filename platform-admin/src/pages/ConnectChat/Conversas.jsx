@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Avatar, Badge, Button, ConfirmDialog, EmptyState, Field, IconButton, Input, Modal, Select, useToast } from '@ui';
+import { Avatar, Badge, Button, ConfirmDialog, EmptyState, Field, IconButton, Input, Modal, Select, useToast } from '@/components/ds';
 import { claimConnectchat, closeConnectchatAttendance, getConnectchatAttachment, getConnectchatTyping, listConnectchatConversations, listConnectchatMessages, markConnectchatDelivered, markConnectchatRead, releaseConnectchat, reopenConnectchatAttendance, resetConnectchatAiContext, sendConnectchatAttachment, sendConnectchatMediaUrl, sendConnectchatMessage, setConnectchatTyping, transferConnectchat, unlinkConnectchatCustomer } from '../../services/connectchat';
 import { usePermissions } from '../../hooks/usePermissions';
 import { useAuth } from '../../context/AuthContext';

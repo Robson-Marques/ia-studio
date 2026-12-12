@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FormScreen, Field, Input, Select, TextArea, Checkbox, useToast } from '@ui';
+import { FormScreen, Field, Input, Select, TextArea, Checkbox, useToast } from '@/components/ds';
 import { createApprovalPolicy } from '../../services/ai';
 import { usePermissions } from '../../hooks/usePermissions';
 import { APPROVAL_TARGET_TYPES } from './ia.constants';

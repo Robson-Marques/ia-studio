@@ -1,5 +1,5 @@
 // Kit de UI local do painel — componentes, ícones e tema próprios (sem dependência externa de design system).
-// Barril único: as telas trocam `from '@ui'` por `from
+// Barril único: as telas trocam `from '@/components/ds'` por `from
 // '../ui'` (caminho relativo) e nada mais muda, porque a API espelha a do DS.
 // Estilo em src/ui/ui.css (estrutura) + liquid-glass.css (tema/vidro).
 

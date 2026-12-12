@@ -1,0 +1,66 @@
+/* ─────────────────────────────────────────────────────────────────
+   AppShell — classes utilitárias de layout + Liquid Glass canvas
+   -----------------------------------------------------------------
+   Classes consumidas pelo componente <AppShell> (src/components/ds/appshell.jsx).
+   Antes vivia em src/theme/liquid-glass.css (removido na v0.13.24, limpeza do
+   código legado). Imagem de fundo é a camada que o vidro refrata.
+───────────────────────────────────────────────────────────────── */
+
+body {
+  font-family: var(--su-font-sans, 'Merriweather Sans', 'Inter', system-ui, sans-serif);
+}
+
+html.dark body,
+body {
+  background-color: hsl(var(--background));
+}
+
+.su-appshell {
+  position: relative;
+  isolation: isolate;
+  /* Sem `fixed`: o .su-appshell não rola (100vh, overflow hidden), então a imagem
+     já fica parada — e `fixed` forçava recomposição cara atrás dos backdrop-filter
+     a cada scroll. */
+  background: #232627 url('../../assets/liquid-bg.jpg') center / cover no-repeat !important;
+}
+
+/* Véu leve sobre a imagem: mantém a legibilidade sem esconder o campo
+   (o que o glass refrata). A própria imagem já traz a variação roxo/teal. */
+.su-appshell::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: rgba(16, 18, 22, 0.18);
+}
+
+.su-appshell > * {
+  position: relative;
+  z-index: 1;
+}
+
+.su-appshell__content {
+  background: transparent !important;
+}
+
+/* As telas de conversa (WhatsApp/ConnectChat) usavam .ap-glass-field, que pintava
+   o próprio fundo quase-preto + borrões por cima, tapando o campo global.
+   Transparentes, deixam a MESMA imagem aparecer no app inteiro. */
+.ap-glass-field {
+  background: transparent !important;
+}
+.ap-glass-field::before {
+  display: none !important;
+}
+
+/* Sidebar e topbar: FUNDO OPACO (sem backdrop-filter). Estes dois estão sempre
+   em cima e o que passa por trás não aparece — fazer blur aqui é só custo de GPU.
+   O z-index continua elevando o chrome para que popovers que descem dele
+   apareçam por cima do conteúdo. */
+.su-sidebar,
+.su-topbar {
+  background: hsl(var(--popover) / 0.92) !important;
+  position: relative;
+  z-index: 20;
+}

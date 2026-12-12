@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Button, IconButton, Input, DSIcon } from '@ui';
+import { Button, IconButton, Input, DSIcon } from '@/components/ds';
 import AudioPlayer from '../AudioPlayer';
 
 // Anexo do composer (v0.10.9): o botão “+”, o menu com Galeria/Câmera/Documento,

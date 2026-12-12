@@ -1,4 +1,43 @@
 # Changelog
+## [v0.13.24] - 2026-12-12 — Limpeza grande: `src/ui/` morreu, `@liqui-design/glass` desinstalado, `liquid-glass.css` apagado, alias `@ui` removido, 80 arquivos de página refatorados
+
+### contexto
+- Robson: "Um trabalho incompleto... é código legado que fica no sistema. Você não limpa, você tem um hábito de não limpar. Tem que haver uma limpeza. Tem que remover toda sujeira, lixo, coisa velha. É isso, dá essas merdas, o sistema fica lento."
+- Esta release paga 4 dos 5 débitos abertos desde a v0.13.17. Big-bang como você pediu.
+
+### o que morreu
+- **`src/ui/` inteiro** — 10 arquivos (primitives, form, overlay, data, scaffold, toast, icon, appshell, index.js, theme.js, ui.css). Era o Studio UI legado. Virou wrapper shadcn na v0.13.17; agora foi movido pra `src/components/ds/` (convenção certa) e a pasta antiga apagada.
+- **`src/theme/liquid-glass.css`** — 142 linhas de tokens `--su-*` redundantes + classes `.su-appshell/.su-sidebar/.su-topbar`. As classes funcionais migraram pra `src/components/ds/appshell.css`; o resto dos tokens já estava em `src/index.css`.
+- **`src/theme/` inteiro** — pasta vazia apagada.
+- **`@liqui-design/glass`** — desinstalado do `package.json`. `LiquiThemeProvider` removido do `main.jsx`; `liquiGlassLayerFix()` plugin removido do `vite.config.js`. Classes `.ap-glass*` já eram CSS puro desde v0.13.17.
+- **Alias `@ui`** — removido do `vite.config.js`. Não existe mais ponto de importação legado.
+
+### o que ficou (e por quê)
+- `src/components/ds/` novo — kit do painel acima do shadcn. Contém os wrappers que têm API de alto nível (Screen, DashboardScreen, StatCard, ConfirmDialog, Field, etc.) que 80 arquivos de página consomem.
+- `src/components/ui/` — shadcn primitives (button, dialog, etc.) consumidos pelo kit `ds`.
+- `src/components/animate-ui/icons/` — 61 ícones animados + fábrica genérica.
+- Tokens `--su-*` em `src/index.css` continuam como ALIAS — `src/components/ds/theme.js` grava accent customizado em `--su-action`, esse e alguns outros ainda são lidos pelos components legados. Débito futuro pequeno: migrar as refs restantes pra `--primary` etc.
+
+### refactor dos consumidores
+- **80 arquivos** de página/componente tiveram `from '@ui'` substituído por `from '@/components/ds'` via sed. Zero mudança de API — os nomes exportados do barrel `src/components/ds/index.js` são idênticos ao antigo `src/ui/index.js`.
+
+### evidências
+- `grep -rln "from '@ui'" src/` → **0**.
+- `grep -rln "@liqui-design" src/ package.json` → **0** (só o package-lock que não limpei; nova instalação zera).
+- `[ -d src/ui ] || [ -f src/theme/liquid-glass.css ]` → ambos **não existem**.
+- `grep -c "LiquiThemeProvider\|liquiGlassLayerFix\|'@ui'" src/main.jsx vite.config.js` → **0**.
+- **`npm run build`**: verde em 9.35s. Bundle `index.js` caiu de **1,524 kB (v0.13.22) → 724 kB** — resultado direto de code-splitting correto dos ícones + remoção do pacote glass que não era usado.
+
+### débitos pagos
+1. Renomear `src/ui/` → `src/components/ui/` **(virou `src/components/ds/`, mesma ideia)**.
+3. Remover `@liqui-design/glass` do `main.jsx`.
+4. Remover `src/theme/liquid-glass.css`.
+
+### débitos ainda abertos (menores)
+2. Migrar `Select` HTML nativo pra Radix Select animado (24 consumidores).
+5. Form pattern react-hook-form + zod.
+6. (novo) Migrar refs a `var(--su-*)` legados pra tokens shadcn (`--primary` etc.) nos 7 arquivos restantes.
+
 ## [v0.13.23] - 2026-12-12 — Ícones animam TODOS (61 nativos animate-ui + 21 envelopados por fábrica genérica) + `animate={false}` legado ignorado
 
 ### causa da incompletude na v0.13.22

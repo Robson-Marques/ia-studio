@@ -1,5 +1,5 @@
 import React from 'react';
-import { Button, IconButton, DSIcon } from '@ui';
+import { Button, IconButton, DSIcon } from '@/components/ds';
 import AudioPlayer from '../AudioPlayer';
 import { fmtTime } from './useAudioRecorder';
 

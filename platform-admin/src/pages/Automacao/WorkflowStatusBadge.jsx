@@ -1,5 +1,5 @@
 import React from 'react';
-import { Badge } from '@ui';
+import { Badge } from '@/components/ds';
 import { WORKFLOW_STATUS } from './automation.constants';
 import { statusToTone } from '../../lib/tone';
 

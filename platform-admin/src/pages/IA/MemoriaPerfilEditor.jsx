@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { FormScreen, FormGrid, Field, Input, Select, NumericInput, TextArea, useToast } from '@ui';
+import { FormScreen, FormGrid, Field, Input, Select, NumericInput, TextArea, useToast } from '@/components/ds';
 import { getMemoryProfile, createMemoryProfile, updateMemoryProfile } from '../../services/ai';
 import { usePermissions } from '../../hooks/usePermissions';
 import { MEMORY_SCOPES } from './ia.constants';

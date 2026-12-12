@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FormScreen, Field, Input, TextArea, useToast } from '@ui';
+import { FormScreen, Field, Input, TextArea, useToast } from '@/components/ds';
 import { createWorkflow } from '../../services/automation';
 
 // Automação/FluxoNovo — cadastro de um fluxo vazio (v0.10.2).

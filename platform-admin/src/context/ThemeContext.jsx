@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { isDark as dsIsDark, setTheme as dsSetTheme } from '@ui';
+import { isDark as dsIsDark, setTheme as dsSetTheme } from '@/components/ds';
 
 // ThemeContext — wrapper fino do mecanismo de tema do kit de UI local (@ui).
 // A partir da adoção v2 (2026-07-24), o kit é a fonte única do tema (chaves

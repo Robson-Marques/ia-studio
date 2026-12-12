@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Badge, Banner, Button, Card, ConfirmDialog, EmptyState, PageHeader,
   Screen, Spinner, Tabs, useToast,
-} from '@ui';
+} from '@/components/ds';
 import { formatDateTime } from '../lib/format';
 import {
   createBackup, deleteBackup, downloadBackup, getCurrentBackupOperation,

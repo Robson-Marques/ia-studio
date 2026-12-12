@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Screen, PageHeader, Card, EmptyState, FormGrid, FormRow, Field, Input, Select, Radio, Button, useToast, Spinner } from '@ui';
+import { Screen, PageHeader, Card, EmptyState, FormGrid, FormRow, Field, Input, Select, Radio, Button, useToast, Spinner } from '@/components/ds';
 import {
   discoverOsResources, getOsConfig, saveOsConfig,
   getFilaMapping, saveFilaMapping,

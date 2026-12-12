@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { FormScreen, Field, Input, NumericInput, useToast } from '@ui';
+import { FormScreen, Field, Input, NumericInput, useToast } from '@/components/ds';
 import { getConnection, listConnectionProviders, updateConnection } from '../../services/integrations';
 import { ConnectionField, WebhookUrlBox } from './ConnectionFields';
 import { prettifyProviderKey } from './integration.constants';

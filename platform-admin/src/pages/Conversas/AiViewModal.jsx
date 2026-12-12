@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Modal, Badge, Button, EmptyState, Spinner, useToast } from '@ui';
+import { Modal, Badge, Button, EmptyState, Spinner, useToast } from '@/components/ds';
 import { getAiViewForConnectchat, getAiViewForWhatsapp } from '../../services/ai-view';
 import { formatDateTime } from '../../lib/format';
 

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { AuthScreen, Field, Input, Button, DSIcon, useToast } from '@ui';
+import { AuthScreen, Field, Input, Button, DSIcon, useToast } from '@/components/ds';
 import { acceptInvite } from '../services/invites';
 
 // Aceitar convite — o mesmo molde de acesso do login (`AuthScreen`), **sem o

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Button, EmptyState, useToast } from '@ui';
+import { Button, EmptyState, useToast } from '@/components/ds';
 import { useAuth } from '../../context/AuthContext';
 import {
   getChat, getChatCounts, getChatWindow, getWhatsappScope, listChats, listMessages,

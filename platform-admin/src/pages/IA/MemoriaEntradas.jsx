@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
-import { DetailScreen, Card, DataTable, EmptyState, Badge, FormRow, Field, Input, Button, useToast, Spinner } from '@ui';
+import { DetailScreen, Card, DataTable, EmptyState, Badge, FormRow, Field, Input, Button, useToast, Spinner } from '@/components/ds';
 import { getMemoryProfile, listMemoryEntries } from '../../services/ai';
 import { usePermissions } from '../../hooks/usePermissions';
 import { MEMORY_SCOPES, formatDateTime } from './ia.constants';

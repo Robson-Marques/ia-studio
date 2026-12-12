@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ListScreen, Badge, Button, ConfirmDialog, useToast } from '@ui';
+import { ListScreen, Badge, Button, ConfirmDialog, useToast } from '@/components/ds';
 import { listSchedules, listCalendars, deleteCalendar } from '../../services/automation';
 import { usePermissions } from '../../hooks/usePermissions';
 import { formatDateTime, WEEKDAYS } from './automation.constants';

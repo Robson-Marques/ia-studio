@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ListScreen, Field, Input, Button, Badge, Modal, DescriptionList, CopyButton, useToast } from '@ui';
+import { ListScreen, Field, Input, Button, Badge, Modal, DescriptionList, CopyButton, useToast } from '@/components/ds';
 import { listAudit } from '../services/audit';
 import { formatDateTime } from '../lib/format';
 

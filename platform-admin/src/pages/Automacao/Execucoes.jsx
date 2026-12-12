@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ListScreen, Badge, Select, Input, Field, useToast } from '@ui';
+import { ListScreen, Badge, Select, Input, Field, useToast } from '@/components/ds';
 import { listExecutions, listWorkflows } from '../../services/automation';
 import { EXECUTION_STATUS, TRIGGER_TYPE_LABEL, formatDateTime } from './automation.constants';
 import { statusToTone } from '../../lib/tone';

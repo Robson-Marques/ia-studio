@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Avatar, Badge, EmptyState, Spinner } from '@ui';
+import { Avatar, Badge, EmptyState, Spinner } from '@/components/ds';
 import { usePermissions } from '../../hooks/usePermissions';
 import { useAuth } from '../../context/AuthContext';
 import { listChats } from '../../services/whatsapp';
