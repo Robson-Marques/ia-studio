@@ -1,4 +1,43 @@
 # Changelog
+## [v0.13.18] - 2026-12-12 — animate-ui ligado no shadcn: primitives com Motion + números dos cards animados
+
+### primitives shadcn → animate-ui
+- Rodado `npx @animate-ui/cli animate all`. 12 arquivos em `src/components/ui/` tiveram o import de `@radix-ui/react-*` trocado por `@animate-ui/react/primitives/radix-ui/*` — mesma API Radix, animações Motion embutidas: `alert-dialog`, `checkbox`, `dialog`, `dropdown-menu`, `popover`, `progress`, `radio-group`, `select`, `sheet`, `switch`, `tabs`, `tooltip`.
+- Classes CSS de animação (`animate-in/out`, `fade`, `zoom`, `slide`) removidas dos mesmos arquivos — Motion agora cuida, animações mais fluidas e sem conflito.
+- `AlertDialogContent` e `DialogContent` reposicionados: `inset-0 m-auto h-fit` em vez de `translate-x-[-50%] translate-y-[-50%]` (Tailwind 3 brigaria com a transform do Motion).
+- `Dialog`, `Sheet`, `Popover`, `DropdownMenu`, `Tooltip` — abrem com fade+zoom suave; `Switch` thumb animado de verdade; `Progress` com transição fluida.
+
+### peça própria animate-ui: CountingNumber nos cards
+- `CountingNumber` adicionado no `StatCard` (src/ui/primitives.jsx). Quando o valor é numérico (ou string que vira número, incluindo separadores "." e ","), o número conta animado de 0 até o alvo ao entrar em viewport. Caso contrário, renderiza como texto.
+- `DashboardScreen` (src/ui/scaffold.jsx) passa a usar `StatCard` em vez de Card inline — unificação + ganha o CountingNumber automaticamente.
+- Resultado: ao abrir Dashboard, os 4 cards (Execuções, Mensagens enviadas, E-mails enviados, Conexões ativas) animam contando. Visível imediatamente.
+
+### deps
+- `@animate-ui/react` (^2.5.1) — runtime animate-ui.
+- `radix-ui` (meta-package) — peer-dep que o animate-ui usa internamente (não os `@radix-ui/react-*` individuais).
+- Install com `--legacy-peer-deps` (ERESOLVE em peer-dep do React 18, resolvido).
+
+### infra
+- `components.json` criado — config shadcn obrigatória pro CLI do animate-ui achar os primitives. Alias `ui` em `src/components/ui` (path explícito, não `@/components/ui` — o CLI do animate-ui não resolve o `@/`).
+
+### preserved
+- Shadcn API 100% preservada — os wrappers em `src/ui/*.jsx` não mudam.
+- Paleta aprovada preservada.
+- Liquid Glass preservado.
+- 77 arquivos de página intocados.
+
+### evidências
+- `npm run build`: verde em ~10s.
+- 12 arquivos em `src/components/ui/*.jsx` importam de `@animate-ui/react/primitives/radix-ui/*`.
+- `StatCard` renderiza `<CountingNumber number={N}>` quando `value` é numérico.
+
+### débitos ainda abertos (sem mudança desde v0.13.17)
+1. Renomear `src/ui/` → `src/components/ui/` + trocar alias nos 77 arquivos.
+2. Migrar `Select` HTML nativo pra Radix Select animado.
+3. Remover `@liqui-design/glass` do main.jsx.
+4. Remover `src/theme/liquid-glass.css` (redundante com `src/index.css`).
+5. Form pattern react-hook-form + zod.
+
 ## [v0.13.17] - 2026-12-12 — Migração Studio UI → shadcn/ui (estratégia alias preservado, 100% dos internals reescritos)
 
 ### contexto

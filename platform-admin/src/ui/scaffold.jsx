@@ -9,7 +9,7 @@
 // ─────────────────────────────────────────────────────────────────
 import React, { useState, useCallback } from 'react';
 import { DSIcon } from './icon';
-import { Button, Card, Spinner, EmptyState } from './primitives';
+import { Button, Card, Spinner, EmptyState, StatCard } from './primitives';
 import { DataTable } from './data';
 import { Input } from './form';
 import { Tabs } from './overlay';
@@ -203,14 +203,7 @@ export function DashboardScreen({ title, subtitle, actions, stats = [], statsCou
       {stats.length > 0 && (
         <div style={{ display: 'grid', gridTemplateColumns: `repeat(auto-fit, minmax(200px, 1fr))`, gap: 16 }}>
           {stats.map((s, i) => (
-            <Card key={i} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <span style={{ fontSize: 12.5, color: 'var(--su-text-muted)' }}>{s.label}</span>
-                {s.icon && <span style={{ color: 'var(--su-icon-default)' }}>{s.icon}</span>}
-              </div>
-              <div style={{ fontSize: 26, fontWeight: 600, color: 'var(--su-text-primary)' }}>{loading ? '—' : s.value}</div>
-              {s.sub && <div style={{ fontSize: 12, color: 'var(--su-text-muted)' }}>{s.sub}</div>}
-            </Card>
+            <StatCard key={i} label={s.label} value={s.value} sub={s.sub} icon={s.icon} hue={s.hue} loading={loading} />
           ))}
         </div>
       )}
