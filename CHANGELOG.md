@@ -1,4 +1,23 @@
 # Changelog
+
+## [v0.13.28] - 2026-12-13 — Configurações da IA ganha Liquid Glass (era tela-piloto fora do DS, cards sólidos escuros)
+
+### bug visual: Liquid Glass sumia na tela "IA Studio > Configurações da IA"
+- Causa: a tela era "tela-piloto da modernização Studio Workflow" (comentário na linha 8 da versão antiga) e tinha sido feita FORA do design system do painel. Usava classes BEM próprias (`newnet-ai__*`) com cores hardcoded em `pages/IA/configuracoes-ia.css`: `background: #fff`, `color: #182337`, botão primary `#514be0`. Nenhuma classe `.ap-glass` sendo aplicada em lugar nenhum da tela — por isso os cards "Identidade" / "Atendimento" / "Conhecimento e canais" apareciam sólidos escuros sem refração vítrea, destoando do resto do painel.
+- Violação dupla do CLAUDE.md: (1) "nunca cravar cor fixa no código — usar tokens"; (2) "reutilizar componentes de `components/ui/*`".
+
+### fix
+- `pages/IA/ConfiguracoesIA.jsx` reescrita usando o DS: `<Screen>` + `<PageHeader>` com `actions` do salvar; `<FormGrid columns={2}>` segurando dois `<Card>` (Identidade + Atendimento) — herda `.ap-glass` automaticamente pelo wrapper `Card`; `<Field>` + `<Input>` / `<Select>` / `<NumericInput>` / `<Checkbox>`; `<Badge tone="success">` pro status Disponível; `<Button variant="primary">` pro salvar/ConnectChat; `<Banner tone="danger">` pros estados de erro; `<Spinner>` centralizado pro loading; `<Card className="ap-glass-soft">` pra faixa "Conhecimento e canais".
+- Zero mudança de comportamento, zero mudança de schema. Mesmos campos, mesma lógica de save, mesmas permissões (`ai.agents.write`), mesma rota.
+- `pages/IA/configuracoes-ia.css` APAGADO (CSS órfão, 68 linhas de cores hardcoded).
+
+### cobertura
+- Varrido `platform-admin/src/pages/` buscando outros `.css` por página: zero outlier restante. Único import que sobrou é `@xyflow/react/dist/style.css` no FluxoCanvas (biblioteca react-flow, legítimo).
+
+### evidências
+- `npm run build`: verde em ~9s.
+- 2 arquivos tocados: `ConfiguracoesIA.jsx` (reescrito), `configuracoes-ia.css` (apagado).
+
 ## [v0.13.27] - 2026-12-12 — Scrollbar discreta e integrada ao tema (eliminando o scroll "estranho" na barra de abas)
 
 ### scrollbar bruta do browser aparecendo colada na barra de abas

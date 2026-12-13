@@ -1,13 +1,17 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useToast } from '@/components/ds';
+import {
+  Badge, Banner, Button, Card, Checkbox, Field, FormGrid, FormRow,
+  Input, NumericInput, PageHeader, Screen, Select, Spinner, useToast,
+} from '@/components/ds';
 import { ensureNativeAgent, listAgents, getAgent, updateAgent } from '../../services/ai';
 import { usePermissions } from '../../hooks/usePermissions';
-import './configuracoes-ia.css';
 
-// Tela-piloto da modernização Studio Workflow: composição local, sem widgets
-// volumosos do Studio UX. Configurações internas e ferramentas não são editáveis
-// pelo operador. Auto-reply depende do canal conectado e do backend.
+// Configurações da IA — identidade e comportamento do atendimento. Reescrita
+// na v0.13.28 usando o DS do painel (Card/Field/Select/Checkbox/PageHeader),
+// pra herdar o Liquid Glass automaticamente via .ap-glass. A versão anterior
+// era "tela-piloto" com CSS próprio (classes newnet-ai__*) e cores hardcoded
+// — ficava sólida escura, quebrava o visual do painel.
 const DEPTH = [
   { value: 4, label: 'Objetivo' },
   { value: 6, label: 'Equilibrado' },
@@ -75,107 +79,126 @@ export default function ConfiguracoesIA() {
     finally { setSaving(false); }
   }
 
-  function openConnectChat() {
-    if (!agent || !can('comm.connectchat.read')) return;
-    navigate('/connectchat/conversas');
-  }
-
   const disabled = !canWrite || saving;
+
   return (
-    <main className="newnet-ai" aria-busy={loading || saving}>
-      <header className="newnet-ai__header">
-        <div>
-          <h1>Configurações da IA</h1>
-          <p>Identidade e comportamento do atendimento Newnet.</p>
-        </div>
-        <button type="button" className="newnet-ai__primary" onClick={save}
-          disabled={!agent || disabled}>{saving ? 'Salvando…' : 'Salvar alterações'}</button>
-      </header>
-      {loading ? <p role="status">Carregando configurações…</p> : error ? (
-        <p role="alert" className="newnet-ai__error">{error}</p>
-      ) : !agent ? <p role="alert">O agente oficial não está disponível.</p> : (
+    <Screen as="div" className="space-y-6">
+      <PageHeader
+        title="Configurações da IA"
+        subtitle="Identidade e comportamento do atendimento Newnet."
+        actions={
+          <Button variant="primary" loading={saving} disabled={!agent || disabled} onClick={save}>
+            Salvar alterações
+          </Button>
+        }
+      />
+
+      {loading ? (
+        <div className="flex items-center justify-center py-12"><Spinner /></div>
+      ) : error ? (
+        <Banner tone="danger" title="Não foi possível carregar">{error}</Banner>
+      ) : !agent ? (
+        <Banner tone="warning" title="Agente indisponível">
+          O agente oficial ainda não está configurado nesta instância.
+        </Banner>
+      ) : (
         <>
-          <div className="newnet-ai__grid">
-            <section className="newnet-ai__section" aria-labelledby="ai-identidade">
-              <div className="newnet-ai__section-title">
-                <h2 id="ai-identidade">Identidade</h2>
-                <span className="newnet-ai__status">{agent.is_active ? 'Disponível' : 'Desativado'}</span>
+          <FormGrid columns={2}>
+            <Card>
+              <div className="flex items-center justify-between mb-3">
+                <h2 className="text-base font-semibold">Identidade</h2>
+                <Badge tone={agent.is_active ? 'success' : 'neutral'}>
+                  {agent.is_active ? 'Disponível' : 'Desativado'}
+                </Badge>
               </div>
-              <div className="newnet-ai__fields">
-                <label>Nome de atendimento
-                  <input value={name} onChange={(e) => setName(e.target.value)}
+              <FormRow>
+                <Field label="Nome de atendimento">
+                  <Input value={name} onChange={(e) => setName(e.target.value)}
                     placeholder="Ex.: Nete" maxLength={120} disabled={disabled} />
-                </label>
-                <label>Tom de voz
-                  <select value={tone} onChange={(e) => setTone(e.target.value)} disabled={disabled}>
+                </Field>
+                <Field label="Tom de voz">
+                  <Select value={tone} onChange={(e) => setTone(e.target.value)} disabled={disabled}>
                     <option value="amigável">Amigável</option>
                     <option value="formal">Formal</option>
                     <option value="informal">Informal</option>
                     <option value="técnica">Técnico</option>
-                  </select>
-                </label>
-                <label>Emojis
-                  <select value={emojis} onChange={(e) => setEmojis(e.target.value)} disabled={disabled}>
+                  </Select>
+                </Field>
+              </FormRow>
+              <FormRow>
+                <Field label="Emojis">
+                  <Select value={emojis} onChange={(e) => setEmojis(e.target.value)} disabled={disabled}>
                     <option value="none">Não usar</option>
                     <option value="moderate">Moderados</option>
-                  </select>
-                </label>
-                <label>Respostas
-                  <select value={brevity} onChange={(e) => setBrevity(e.target.value)} disabled={disabled}>
+                  </Select>
+                </Field>
+                <Field label="Respostas">
+                  <Select value={brevity} onChange={(e) => setBrevity(e.target.value)} disabled={disabled}>
                     <option value="short">Curtas</option>
                     <option value="medium">Equilibradas</option>
                     <option value="long">Detalhadas</option>
-                  </select>
-                </label>
+                  </Select>
+                </Field>
+              </FormRow>
+            </Card>
+
+            <Card>
+              <div className="flex items-center justify-between mb-3">
+                <h2 className="text-base font-semibold">Atendimento</h2>
               </div>
-            </section>
-            <section className="newnet-ai__section" aria-labelledby="ai-atendimento">
-              <div className="newnet-ai__section-title"><h2 id="ai-atendimento">Atendimento</h2></div>
-              <div className="newnet-ai__fields">
-                <label>Profundidade
-                  <select value={depth} onChange={(e) => setDepth(Number(e.target.value))} disabled={disabled}>
+              <FormRow>
+                <Field label="Profundidade">
+                  <Select value={depth} onChange={(e) => setDepth(Number(e.target.value))} disabled={disabled}>
                     {DEPTH.map((entry) => <option key={entry.value} value={entry.value}>{entry.label}</option>)}
                     {!DEPTH.some((entry) => entry.value === Number(depth)) &&
                       <option value={depth}>{depth} etapas (atual)</option>}
-                  </select>
-                </label>
-                <label>Espera antes de responder
-                  <div className="newnet-ai__number">
-                    <input type="number" min="1" max="120" step="1" value={delay}
-                      onChange={(e) => setDelay(e.target.value)} disabled={disabled} />
-                    <span>segundos</span>
-                  </div>
-                </label>
+                  </Select>
+                </Field>
+                <Field label="Espera antes de responder" hint="segundos">
+                  <NumericInput value={delay} onChange={(v) => setDelay(v)}
+                    min={1} max={120} step={1} disabled={disabled} />
+                </Field>
+              </FormRow>
+              <div className="mt-3">
+                <Checkbox
+                  label="Responder automaticamente às mensagens recebidas"
+                  checked={automatic}
+                  onChange={(e) => setAutomatic(e.target.checked)}
+                  disabled={disabled}
+                />
+                <p className="text-xs text-muted-foreground mt-2">
+                  Uma resposta por mensagem, com parágrafos na mesma bolha.
+                  O envio automático exige o canal habilitado.
+                </p>
               </div>
-              <label className="newnet-ai__toggle">
-                <input type="checkbox" checked={automatic}
-                  onChange={(e) => setAutomatic(e.target.checked)} disabled={disabled} />
-                <span>Responder automaticamente às mensagens recebidas</span>
-              </label>
-              <p className="newnet-ai__note">
-                Uma resposta por mensagem, com parágrafos na mesma bolha.
-                O envio automático exige o canal habilitado.
-              </p>
-            </section>
-          </div>
-          <section className="newnet-ai__channels" aria-labelledby="ai-canais">
-            <div className="newnet-ai__channel-text">
-              <h2 id="ai-canais">Conhecimento e canais</h2>
-              <p>Informações extras na base de conhecimento. Ações técnicas continuam internas.</p>
+            </Card>
+          </FormGrid>
+
+          <Card className="ap-glass-soft">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0">
+                <h2 className="text-base font-semibold">Conhecimento e canais</h2>
+                <p className="text-xs text-muted-foreground mt-1">
+                  Informações extras na base de conhecimento. Ações técnicas continuam internas.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {can('ai.knowledge.read') && (
+                  <Button variant="secondary" icon="book-open" onClick={() => navigate('/ia/conhecimento')}>
+                    Conhecimento
+                  </Button>
+                )}
+                {can('comm.connectchat.read') && (
+                  <Button variant="primary" icon="external-link" onClick={() => navigate('/connectchat/conversas')}>
+                    Abrir ConnectChat
+                  </Button>
+                )}
+                <Badge tone="neutral">WhatsApp · depois dos testes</Badge>
+              </div>
             </div>
-            <div className="newnet-ai__channel-actions">
-              {can('ai.knowledge.read') && (
-                <button type="button" onClick={() => navigate('/ia/conhecimento')}>Conhecimento</button>
-              )}
-              {can('comm.connectchat.read') && (
-                <button type="button" className="newnet-ai__primary" onClick={openConnectChat}
-                  >Abrir ConnectChat</button>
-              )}
-              <span className="newnet-ai__pending">WhatsApp · depois dos testes</span>
-            </div>
-          </section>
+          </Card>
         </>
       )}
-    </main>
+    </Screen>
   );
 }
