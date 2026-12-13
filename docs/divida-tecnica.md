@@ -144,8 +144,24 @@ Recomendação: (1) — resolve o desconforto sem abrir mão do reconhecimento.
 - **Config (não é débito, é operação):** o agente nativo do ConnectChat precisa ter as ferramentas ISP habilitadas em "O que o assistente pode fazer" — sem elas, a Nete vira um chat sem acesso ao IXC.
 - **Esforço:** M · **Dono:** backlog · **Sprint-alvo:** backlog
 
+### DT-007 🟠 Jornada de limpeza pós-v0.13.28 (frente ativa)
+
+- **Módulo:** transversal (`platform-admin` + `platform-api` + `docs/` + raiz)
+- **Risco:** acúmulo de descaso (arquivos gordos quebrando "um arquivo responde uma pergunta", componentes inline, lixo de dev na raiz, branches órfãs, docs desatualizados)
+- **Dono:** Robson · **Sprint-alvo:** v0.13.29 → v0.13.34+
+- **Fonte autoritativa:** [`docs/architecture/records/2026-12-13-auditoria-limpeza.md`](architecture/records/2026-12-13-auditoria-limpeza.md)
+
+Record com ordem de ataque priorizada por risco/custo:
+- v0.13.29 (faxina de raiz + branches + docs)
+- v0.13.30 (desmembrar Console.jsx 8-inline + AdministracaoInstalacao.jsx 7-inline)
+- v0.13.31 (top-5 páginas gordas restantes)
+- v0.13.32 (backend: quebrar `isp-tools.ts` 897 linhas em uma tool por arquivo)
+- v0.13.33 (Hub.jsx: preferir `linked_customer_name` sobre pushName) + painel diagnóstico WAHA
+- v0.13.34+ (backend monstros: `ixc.provider.ts` 1314, `connectchat-auto-responder.service.ts` 1100)
+
 ## Resolvidos
 
 | ID | Item | Resolvido em |
 |---|---|---|
+| — | Tela IA Studio > Configurações da IA era tela-piloto fora do DS (classes `newnet-ai__*` + cores hardcoded `#fff`/`#514be0` → cards brancos sem Liquid Glass). Reescrita usando `Screen`/`PageHeader`/`Card`/`Field`/`Select`/`Checkbox`/`Badge`/`Banner` do DS; `configuracoes-ia.css` apagado | v0.13.28 · 2026-12-13 |
 | — | `upgrade.sh` deixava o marcador de versão avançado após falha de build (bloqueava reaplicar) | v0.9.96 · 2026-07-25 |

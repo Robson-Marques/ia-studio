@@ -1,5 +1,22 @@
 # Changelog
 
+## [v0.13.29] - 2026-12-13 — Faxina de raiz + branches órfãs + abertura da frente de limpeza
+
+### faxina
+- `fix_sendmessage.mjs`, `fix_sendmessage.ps1`, `.sync-probe.txt` apagados da raiz do repo (scripts ad-hoc + probe de sync de novembro, zero referências no build).
+- Branches locais órfãs apagadas: `fix-v0.12.40` (já em tag v0.12.40) e `studio-workflow-sobre-v68` (já consolidada em main via v0.13.17+).
+- Remoto segue com só `main`; nada apagado do remoto nesta release.
+
+### documentação viva alinhada
+- Novo record `docs/architecture/records/2026-12-13-auditoria-limpeza.md` (`active`) — auditoria com inventário dos arquivos gordos do admin (top: FluxoCanvas 787, IncidenteEditor 639, Numeros 597, Usuarios 577), do api (top: ixc.provider 1314, connectchat-auto-responder 1100, isp-tools 897), dos top-5 arquivos com mais componentes inline (Console 8, AdministracaoInstalacao 7, Usuarios 4, ChatWindow 3, FluxoCanvas 3), e ordem de ataque v0.13.29 → v0.13.34+ priorizada por risco/custo.
+- RMME (`docs/architecture/index.md`): nova linha na tabela "Registros ativos" apontando pra `record.auditoria-limpeza`.
+- `docs/divida-tecnica.md`: DT-007 novo apontando pro record; entrada em Resolvidos pra v0.13.28 (tela Configurações da IA fora do DS, resolvida).
+
+### evidências
+- Zero código de produto tocado (puro housekeeping + docs).
+- Reset do inventário serve de base pra decidir a ordem real das próximas releases com o Robson.
+
+
 ## [v0.13.28] - 2026-12-13 — Configurações da IA ganha Liquid Glass (era tela-piloto fora do DS, cards sólidos escuros)
 
 ### bug visual: Liquid Glass sumia na tela "IA Studio > Configurações da IA"
