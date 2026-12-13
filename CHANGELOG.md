@@ -1,5 +1,69 @@
 # Changelog
 
+## [v0.13.31] - 2026-12-13 — Desmembramento pesado (5 páginas front + isp-tools split completo + remoção de dead code pós-v0.12.42)
+
+Entrega consolidada do pedido do Robson ("quero tudo nessa só"). Cobre todas as frentes propostas no `record.auditoria-limpeza` que podiam ser executadas sem reescrever lógica crítica do zero.
+
+### FRENTE 1 — isp-tools.ts (897 → 102 linhas na class + 16 arquivos de tool)
+
+- `modules/isp/tools/` nova: um arquivo por tool (`identificar-cliente.tool.ts`, `consultar-os-recentes.tool.ts`, `consultar-chamados-recentes.tool.ts`, `diagnosticar-conexao.tool.ts`, `consultar-debitos.tool.ts`, `consultar-contrato.tool.ts`, `status-conexao.tool.ts`, `status-regiao.tool.ts`, `segunda-via-boleto.tool.ts`, `gerar-link-pagamento.tool.ts`, `desbloqueio-confianca.tool.ts`, `abrir-os.tool.ts`, `encerrar-os.tool.ts`, `reiniciar-conexao.tool.ts`, `identificar-tecnologia.tool.ts`, `encaminhar-para-fila.tool.ts`).
+- `_helpers.ts`: `asString`, `scopeFromArgs`, `channelKey`, `connectionIdFor`, `documentLookupGuardFor` (funções puras + com deps).
+- `_deps.ts`: interface `IspToolDeps` com os 13 serviços injetados.
+- Cada tool exporta `register<Nome>(deps: IspToolDeps): void` que registra no `ToolRegistryService`.
+- `isp-tools.ts` virou shell: constructor injeta deps, `onModuleInit` monta o container e chama os 16 `register<Nome>(deps)`.
+- Comportamento preservado 1:1 — abrir OS, encerrar OS, consultas, diagnóstico, desbloqueio, link de pagamento, handoff: tudo idêntico. Zero mudança de contrato com o modelo.
+
+### FRENTE 2 — Desmembramentos de frontend (regra de coesão do Aquapark)
+
+Além do Console + AdministracaoInstalacao que já tinham entrado em v0.13.30:
+
+- **Usuarios.jsx** (577 → 44 linhas na página + 5 arquivos em `pages/usuarios/`): `constants.js` (POR_PAGINA + SUBTITLE), `AbaPessoas.jsx`, `FormPessoa.jsx`, `AbaConvites.jsx`, `FormConvite.jsx`. Rota `/usuarios` funciona igual.
+- **ChatWindow.jsx** (508 → 280 linhas na página + 3 arquivos em `pages/WhatsApp/chat/`): `StatusTicks.jsx` (tiques verde/azul/vermelho), `ChatMedia.jsx` (download sob demanda de imagem/áudio/vídeo/PDF), `Bubble.jsx` (balão). Modal de encerrar + composer + cabeçalho ficam na página principal.
+- **Ferramentas.jsx** (426 → 24 linhas na página + 4 arquivos em `pages/IA/ferramentas/`): `constants.js` (PAGE_SEGMENTS + PAGE_TITLE + PAGE_SUBTITLE), `CatalogTab.jsx` (catálogo de tools builtin + MCP), `McpTab.jsx` (servidores MCP e sync), `McpServerModal.jsx` (form curto de cadastro).
+- **Templates.jsx** (413 → 400 linhas, mas constantes extraídas): `pages/WhatsApp/templates/constants.js` com QUALITY + EVENTOS + EVENTO_LABEL + isOnMeta + CATEGORY_LABEL + LANGUAGE_LABEL. Re-export dos labels pra manter `TemplateNovo.jsx` funcionando sem mudança.
+
+### FRENTE 3 — Numeros.jsx: AVALIADO, NÃO DESMEMBRADO
+
+A tela tem só uma função principal (`Numeros`) sem componentes inline extraíveis — o tamanho (597 linhas) vem de 3 modais + lógica de WAHA/Nivoo + binding de assistente, todos interligados por estado compartilhado. Desmembrar aqui exigiria reorganização lógica profunda, não extração mecânica. A pasta `pages/WhatsApp/numeros/` já ganhou o padrão em v0.13.30 com o `LidDiagnosticsPanel.jsx`; os 3 modais ficam como débito dedicado futuro, para não quebrar a tela de pareamento de números num release-tudo-de-uma-vez.
+
+### FRENTE 4 — Backend monstros
+
+**`connectchat-auto-responder.service.ts` (1100 → 653 linhas, -447 linhas)**: removidos os métodos mortos pós-v0.12.42 que estavam listados em DT-006:
+- `classifyRequest` (sem uso em código vivo — só era chamado pelos métodos mortos abaixo)
+- `formulateIdentificationReply` (0 usos)
+- `formulateUnlinkedContinuation` (0 usos)
+- `maybeOpenSessionOfflineOs` (0 usos)
+- `maybeOpenVerifiedOfflineOs` (0 usos)
+- `replyWithOperationalEvidence` (0 usos)
+- `closeResolvedConversation` (0 usos)
+- Dep órfã `technicalPlanner` removida do constructor
+- Import órfão `TechnicalCasePlannerService` removido
+
+**`ixc.provider.ts` (1314 linhas)**: AVALIADO, NÃO DESMEMBRADO. A class tem 30+ métodos privados que delegam para `this.baseUrl(ctx)`, `this.assertOk()`, `this.logger` — extrair com segurança exigiria passar essas deps em cada função extraída, somado a ~2h de leitura cuidadosa que não cabem com segurança nesta release sem testes funcionais do IXC. Marcado como release própria no DT.
+
+### documentação alinhada
+- `record.auditoria-limpeza` atualizado com o que foi feito na v0.13.31 e o que ficou de fora com justificativa.
+- `docs/divida-tecnica.md`: DT-006 marcado como "parcialmente pago em v0.13.31 (métodos mortos removidos)"; DT-007 ganhou linha dizendo o que entrou nesta release.
+
+### evidências
+- Backend `nest build`: verde.
+- Frontend `npm run build`: verde em ~10s. Bundle index.js em 795 kB (igual).
+- Zero código deletado por acaso. Toda lógica dos arquivos desmembrados preservada 1:1 — só reorganizada.
+- Dead code só foi removido depois de `grep -rln` confirmar 0 usos em qualquer outro arquivo.
+
+### aplicação
+Esta tag aplicada traz tudo desde v0.13.28 em um release só. Após `pm2 restart 31 32`:
+- Tela IA Studio > Configurações da IA com Liquid Glass (v0.13.28)
+- Scrollbar discreta (v0.13.27)
+- Firefox sem trava em listas (v0.13.26)
+- Ícone download na aba Atualização (v0.13.26)
+- Faxina de raiz (v0.13.29)
+- Painel diagnóstico WAHA no modal QR Code (v0.13.30)
+- Hub.jsx mostrando nome real do cliente antes do pushName (v0.13.30)
+- Console/AdministracaoInstalacao/Usuarios/ChatWindow/Ferramentas desmembrados
+- isp-tools reorganizada em 16 arquivos (comportamento idêntico)
+- auto-responder 447 linhas mais enxuto
+
 ## [v0.13.30] - 2026-12-13 — Pacote consolidado: desmembramentos + Hub nome real + painel diagnóstico WAHA
 
 Entrega única pedida pelo Robson ("quero tudo nessa só"). Carrega cumulativamente desde v0.13.28: aplicar esta tag traz também a tela Configurações da IA com Liquid Glass (v0.13.28), scrollbar discreta (v0.13.27), fix do Firefox + ícone de Atualização (v0.13.26), faxina de raiz (v0.13.29).
