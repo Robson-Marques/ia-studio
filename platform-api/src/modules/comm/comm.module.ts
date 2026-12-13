@@ -21,6 +21,7 @@ import { WhatsappWahaPairingService } from './whatsapp/whatsapp-waha-pairing.ser
 import { WhatsappInboxController } from './whatsapp/whatsapp-inbox.controller';
 import { WhatsappTemplatesController } from './whatsapp/whatsapp-templates.controller';
 import { WhatsappNumbersController } from './whatsapp/whatsapp-numbers.controller';
+import { WhatsappDiagnosticsController } from './whatsapp/whatsapp-diagnostics.controller';
 import { WhatsappAssistantRepository } from './whatsapp/whatsapp-assistant.repository';
 import { WhatsappAssistantService } from './whatsapp/whatsapp-assistant.service';
 import { ConnectchatInboxService } from './connectchat/connectchat-inbox.service';
@@ -45,6 +46,7 @@ import { AttendanceAdminController } from './attendance/attendance-admin.control
     WhatsappInboxController,
     WhatsappTemplatesController,
     WhatsappNumbersController,
+    WhatsappDiagnosticsController,
     ConnectchatInboxController,
     AttendanceController,
     AttendanceAdminController,

@@ -86,10 +86,13 @@ export default function ConversasHub() {
     const waItems = waRows.map((c) => ({
       channel: 'whatsapp',
       id: c.id,
-      // Nome quando existe; sem nome, mostra o telefone (formatado se cabe BR/E.164,
-      // cru se for LID da WAHA). Último recurso: "não identificado".
-      name: c.contact_name || formatPhoneOrId(c.phone) || 'não identificado',
-      initials: contactInitials(c.contact_name, c.phone),
+      // Ordem de preferência: (1) nome REAL do cliente (vem do IXC quando a
+      // conversa foi vinculada), (2) pushName do WhatsApp (o que o próprio
+      // contato configurou — "adelsonramos", "jhon"), (3) telefone formatado
+      // se cabe BR/E.164 ou LID cru da WAHA, (4) "não identificado". O nome
+      // real sempre ganha porque é o que o atendente/operador reconhece.
+      name: c.linked_customer_name || c.contact_name || formatPhoneOrId(c.phone) || 'não identificado',
+      initials: contactInitials(c.linked_customer_name || c.contact_name, c.phone),
       preview: c.last_message || '',
       time: timeOf(c.last_message_at),
       unread: c.unread_count || 0,

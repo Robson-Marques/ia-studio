@@ -25,13 +25,7 @@ import { IncidentLookupService } from './incident-lookup.service';
 import { IspIncidentsService } from './isp-incidents.service';
 import { SCOPE_KEYS, ISP_QUEUE_SETTING_KEYS, IspQueueSetor } from './isp.constants';
 import { projectBoleto, projectChamado, projectOrdemServico, projectCliente, projectConexao, projectContrato, rows, limitBoletos } from './isp-projections';
-
-function asString(value: unknown, field: string): string {
-  if (typeof value !== 'string' || !value.trim()) {
-    throw new Error(`Parâmetro "${field}" obrigatório.`);
-  }
-  return value.trim();
-}
+import { asString } from './tools/_helpers';
 
 @Injectable()
 export class IspTools implements OnModuleInit {

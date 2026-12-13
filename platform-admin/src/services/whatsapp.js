@@ -368,3 +368,15 @@ export async function listAttendanceUsers() {
     return Array.isArray(data) ? data : [];
   } catch (err) { throw new Error(extractErrorMessage(err, 'Erro ao carregar usuários')); }
 }
+
+// Diagnóstico de captura de números (LID → telefone real pela WAHA).
+// Introduzidos na v0.13.30 — endpoint matching com whatsapp-diagnostics.controller.ts.
+export async function getLidDiagnostics(connectionId) {
+  try { const { data } = await api.get(`/comm/whatsapp/connections/${connectionId}/lid-diagnostics`); return data; }
+  catch (err) { throw new Error(extractErrorMessage(err, 'Erro ao consultar diagnóstico de captura de números')); }
+}
+
+export async function resolveLids(connectionId) {
+  try { const { data } = await api.post(`/comm/whatsapp/connections/${connectionId}/resolve-lids`); return data; }
+  catch (err) { throw new Error(extractErrorMessage(err, 'Erro ao resolver números de LIDs')); }
+}

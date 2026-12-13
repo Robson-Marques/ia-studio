@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ListScreen, Badge, Button, Modal, Field, Input, Select, Checkbox, ConfirmDialog, useToast } from '@/components/ds';
+import LidDiagnosticsPanel from './numeros/LidDiagnosticsPanel';
 import { usePermissions } from '../../hooks/usePermissions';
 import { formatDateTime } from '../../lib/format';
 import {
@@ -538,7 +539,7 @@ export default function Numeros() {
       open={!!pairing}
       onClose={() => { setPairing(null); setPairingState(null); }}
       title={pairing ? `QR Code — ${pairing.name}` : 'QR Code'}
-      maxWidth={520}
+      maxWidth={pairingState?.connected ? 720 : 520}
       footer={<div className="flex justify-end gap-2"><Button variant="secondary" onClick={() => { setPairing(null); setPairingState(null); }}>Fechar</Button>{!pairingState?.connected && <Button variant="primary" icon="refresh" loading={pairingBusy} onClick={renewQr}>Gerar novo QR</Button>}</div>}
     >
       <div className="space-y-4" style={{ textAlign: 'center' }}>
@@ -550,6 +551,11 @@ export default function Numeros() {
           <><p style={{ color: 'hsl(var(--muted-foreground))' }}>Preparando a sessão e o QR Code…</p><Badge tone="warning">{pairingState?.status || 'iniciando'}</Badge></>
         )}
       </div>
+      {pairing?.id && pairingState?.connected && (
+        <div className="mt-4" style={{ textAlign: 'left' }}>
+          <LidDiagnosticsPanel connectionId={pairing.id} />
+        </div>
+      )}
     </Modal>
 
     <Modal

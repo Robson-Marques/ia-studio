@@ -1,5 +1,48 @@
 # Changelog
 
+## [v0.13.30] - 2026-12-13 — Pacote consolidado: desmembramentos + Hub nome real + painel diagnóstico WAHA
+
+Entrega única pedida pelo Robson ("quero tudo nessa só"). Carrega cumulativamente desde v0.13.28: aplicar esta tag traz também a tela Configurações da IA com Liquid Glass (v0.13.28), scrollbar discreta (v0.13.27), fix do Firefox + ícone de Atualização (v0.13.26), faxina de raiz (v0.13.29).
+
+### desmembramentos de frontend (regra de coesão do Aquapark — "um arquivo responde uma pergunta")
+
+- **Console.jsx** (409 linhas → 60 na página + 6 arquivos em `pages/Desenvolvedor/console/`): `_shared.jsx` (Resposta + CampoConexao + Bancada + useRun), `AbaOperacao.jsx`, `AbaSql.jsx`, `AbaHttp.jsx`, `AbaIa.jsx`, `AbaFerramenta.jsx`. Componente default inalterado, rota `/desenvolvedor/bancada` funciona igual.
+- **AdministracaoInstalacao.jsx** (296 linhas → 25 na página + 4 arquivos em `pages/administracao-instalacao/`): `_helpers.js` (statusTone + isTemporaryRestartError + isSnapshotOperation + bytes), `_components.jsx` (Metric + Log + UpgradeLog + OperationLog + History), `Atualizacao.jsx` (lógica da aba Atualização), `Backups.jsx` (lógica da aba Backups). Rota `/administracao/instalacao` funciona igual.
+
+### Hub (Conversas) — nome REAL ganha prioridade sobre o pushName do WhatsApp
+
+- `pages/Conversas/Hub.jsx` linha 91: ordem nova é `linked_customer_name || contact_name || formatPhoneOrId(c.phone) || 'não identificado'`. O nome vinculado ao cliente do IXC (quando a conversa foi associada) vem primeiro; o pushName ("adelsonramos", "jhon") só aparece se não tem vínculo; depois o telefone formatado; por último "não identificado". O atendente/operador reconhece o cliente pelo nome real.
+- `contactInitials` também usa a mesma precedência pras iniciais do avatar.
+
+### painel de diagnóstico de captura de números (WAHA/LID) no painel
+
+- Backend novo: `WhatsappDiagnosticsController` com `GET /comm/whatsapp/connections/:id/lid-diagnostics` (read-only) e `POST /comm/whatsapp/connections/:id/resolve-lids` (dispara varredura on-demand). Usa `COMM_WHATSAPP_NUMBERS_READ` pra leitura e também `INTEGRATIONS_CONNECTIONS_WRITE` pra ação.
+- `WhatsappDataNormalizerService` ganhou métodos públicos `diagnoseConnection(connectionId)` e `resolveConnectionNow(connectionId)` retornando dados estruturados (`LidDiagnostics` / `LidResolutionResult`). O método privado `resolveLidPhonesForConnection` continua sendo chamado no boot — sem duplicação de lógica.
+- Query SQL nova: `countPendingLidChats` conta chats cujo phone ainda tem 14-20 dígitos (cara de LID), usando regexp no Postgres.
+- Frontend novo: `pages/WhatsApp/numeros/LidDiagnosticsPanel.jsx` — componente embutido no modal "QR Code" da página WhatsApp > Números, aparece quando o número está conectado. Mostra: badge verde/vermelho do Store NOWEB, contagem de chats ainda com LID, botão "Resolver agora" com feedback em toast (quantos chats atualizados, quantos mapeamentos a WAHA conhece). Banner vermelho explicativo quando Store está desligado — explica o procedimento de habilitar (recriar + re-QR), sem executar essa operação destrutiva automaticamente.
+- Serviço front: `getLidDiagnostics(connectionId)` e `resolveLids(connectionId)` em `services/whatsapp.js`.
+- Documentação viva: `platform-api/src/modules/comm/README.md` ganhou seção sobre o diagnóstico on-demand.
+
+### primeira extração parcial do isp-tools.ts
+
+- Helper `asString` movido para `modules/isp/tools/_helpers.ts`. Primeiro passo do split futuro.
+- Split por-tool (16 arquivos) adiado para v0.13.31 dedicada — refactor desse porte sem poder testar cada tool individualmente introduz bugs sutis (contexto de `this`, deps injetadas, ordem de registration). Melhor fazer com cuidado numa release dedicada.
+
+### documentação viva alinhada
+
+- `docs/architecture/records/2026-12-13-auditoria-limpeza.md` atualizado: seção de execução detalhando o que entrou na v0.13.30 e o que ficou pra v0.13.31+ (isp-tools split, top 5 páginas gordas, backend monstros).
+- RMME (`docs/architecture/index.md`): linha de `record.auditoria-limpeza` já criada na v0.13.29 permanece.
+
+### evidências
+- Backend: `nest build` verde.
+- Frontend: `npm run build` verde em ~8s. Bundle index.js em 795 kB (igual).
+- Zero código deletado por acaso. Toda lógica de Console / AdministracaoInstalacao preservada idêntica — só reorganizada em arquivos.
+- Comportamento de Hub: a lista agora mostra nome real quando há vínculo; antes sempre mostrava pushName/telefone.
+
+### aplicação
+Esta tag aplicada traz tudo desde v0.13.28 em um release só. Após `pm2 restart 31 32`, a tela IA Studio > Configurações da IA ganha Liquid Glass, a scrollbar fica discreta, Firefox não trava mais em listas grandes, Console/AdministracaoInstalacao continuam funcionando (agora desmembrados em arquivos), Hub mostra nome real do cliente quando existe, e o modal de QR Code dos números WAHA ganha a seção de diagnóstico de captura de números.
+
+
 ## [v0.13.29] - 2026-12-13 — Faxina de raiz + branches órfãs + abertura da frente de limpeza
 
 ### faxina

@@ -15,11 +15,30 @@
 //    banco — SEM camuflagem. Se o Store do NOWEB estiver desligado, nenhum LID é
 //    resolvido e o log explica por quê (`config.noweb.store.enabled` precisa ser
 //    true pra WAHA responder os endpoints de Lids/Contacts).
-import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
+//
+// A v0.13.30 expôs esses métodos como PÚBLICOS também, pra consumo direto do
+// painel via WhatsappDiagnosticsController — diagnóstico on-demand + conserto
+// em um clique, sem precisar logar no servidor.
+import { Injectable, Logger, NotFoundException, OnModuleInit } from '@nestjs/common';
 import { Connection } from '@prisma/client';
 import { PrismaService } from '../../../shared/prisma/prisma.service';
 import { SecretsService } from '../../integration/secrets/secrets.service';
 import { WahaRefs, getWahaSession, isWahaStoreEnabled, listWahaLidMappings, resolveWahaRuntime } from '../../../shared/integration/waha.client';
+
+/** O que o painel precisa saber sobre o estado da resolução de LIDs. */
+export interface LidDiagnostics {
+  connectionId: string;
+  storeEnabled: boolean | null; // null = sessão WAHA não encontrada
+  sessionFound: boolean;
+  totalChats: number;
+  pendingLidChats: number; // chats cujo phone ainda tem jeito de LID (14-20 dígitos)
+}
+
+/** O que a varredura on-demand retorna pro painel. */
+export interface LidResolutionResult extends LidDiagnostics {
+  mappingsCount: number; // quantos LID→pn a WAHA devolveu
+  updated: number; // quantos chats passaram de LID pra telefone real
+}
 
 @Injectable()
 export class WhatsappDataNormalizerService implements OnModuleInit {
@@ -86,6 +105,103 @@ export class WhatsappDataNormalizerService implements OnModuleInit {
     } catch (error) {
       this.logger.warn(`Varredura de LIDs falhou: ${(error as Error).message}`);
     }
+  }
+
+  // ─── Diagnóstico e conserto ON-DEMAND (consumidos pelo painel) ──────────
+  // Diferente dos métodos de boot acima, estes dois retornam dados estruturados
+  // em vez de só logar. São usados pelo WhatsappDiagnosticsController pra que o
+  // operador veja o estado do Store e dispare a varredura clicando um botão.
+
+  async diagnoseConnection(connectionId: string): Promise<LidDiagnostics> {
+    const connection = await this.prisma.connection.findUnique({
+      where: { id: connectionId },
+      select: { id: true, config: true, secret_id: true },
+    });
+    if (!connection) throw new NotFoundException(`Connection ${connectionId} não encontrada.`);
+    const refs = await this.refs(connection);
+    const totalChats = await this.prisma.whatsappChat.count({ where: { connection_id: connectionId } });
+    const pendingLidChats = await this.countPendingLidChats(connectionId);
+    if (!refs) {
+      return { connectionId, storeEnabled: null, sessionFound: false, totalChats, pendingLidChats };
+    }
+    const session = await getWahaSession(refs).catch(() => null);
+    if (!session) {
+      return { connectionId, storeEnabled: null, sessionFound: false, totalChats, pendingLidChats };
+    }
+    return {
+      connectionId,
+      storeEnabled: isWahaStoreEnabled(session),
+      sessionFound: true,
+      totalChats,
+      pendingLidChats,
+    };
+  }
+
+  async resolveConnectionNow(connectionId: string): Promise<LidResolutionResult> {
+    const connection = await this.prisma.connection.findUnique({
+      where: { id: connectionId },
+      select: { id: true, config: true, secret_id: true },
+    });
+    if (!connection) throw new NotFoundException(`Connection ${connectionId} não encontrada.`);
+    const refs = await this.refs(connection);
+    const totalChats = await this.prisma.whatsappChat.count({ where: { connection_id: connectionId } });
+    const empty = { connectionId, totalChats, mappingsCount: 0, updated: 0 };
+    if (!refs) {
+      const pendingLidChats = await this.countPendingLidChats(connectionId);
+      return { ...empty, storeEnabled: null, sessionFound: false, pendingLidChats };
+    }
+    const session = await getWahaSession(refs).catch(() => null);
+    if (!session) {
+      const pendingLidChats = await this.countPendingLidChats(connectionId);
+      return { ...empty, storeEnabled: null, sessionFound: false, pendingLidChats };
+    }
+    const storeEnabled = isWahaStoreEnabled(session);
+    if (!storeEnabled) {
+      const pendingLidChats = await this.countPendingLidChats(connectionId);
+      return { ...empty, storeEnabled: false, sessionFound: true, pendingLidChats };
+    }
+    const mappings = await listWahaLidMappings(refs);
+    const lidDigitsToPhone = new Map<string, string>();
+    for (const m of mappings) {
+      const lidDigits = m.lid.replace(/\D/g, '');
+      const pnDigits = m.pn.replace(/\D/g, '');
+      if (lidDigits && pnDigits) lidDigitsToPhone.set(lidDigits, pnDigits);
+    }
+    const candidates = await this.prisma.whatsappChat.findMany({
+      where: { connection_id: connectionId },
+      select: { id: true, phone: true },
+    });
+    let updated = 0;
+    for (const chat of candidates) {
+      const phoneDigits = (chat.phone || '').replace(/\D/g, '');
+      if (!phoneDigits) continue;
+      const realPhone = lidDigitsToPhone.get(phoneDigits);
+      if (!realPhone) continue;
+      if (realPhone === phoneDigits) continue;
+      await this.prisma.whatsappChat.update({ where: { id: chat.id }, data: { phone: realPhone } });
+      updated += 1;
+    }
+    const pendingLidChats = await this.countPendingLidChats(connectionId);
+    return {
+      connectionId,
+      storeEnabled: true,
+      sessionFound: true,
+      totalChats,
+      pendingLidChats,
+      mappingsCount: mappings.length,
+      updated,
+    };
+  }
+
+  /** Conta chats cujo `phone` ainda tem cara de LID (14-20 dígitos). */
+  private async countPendingLidChats(connectionId: string): Promise<number> {
+    const rows = await this.prisma.$queryRaw<Array<{ count: bigint }>>`
+      SELECT COUNT(*)::bigint AS count
+        FROM comm_whatsapp_chats
+       WHERE connection_id = ${connectionId}
+         AND length(regexp_replace(phone, '\\D', '', 'g')) BETWEEN 14 AND 20
+    `;
+    return Number(rows[0]?.count ?? 0);
   }
 
   private async resolveLidPhonesForConnection(connection: Pick<Connection, 'id' | 'config' | 'secret_id'>): Promise<void> {

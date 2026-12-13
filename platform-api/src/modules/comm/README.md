@@ -126,6 +126,17 @@ A doc oficial da WAHA (`how-to/receive-messages` e `how-to/contacts`) confirma: 
 
 **Dependência CRÍTICA:** no NOWEB a WAHA só responde os endpoints de Lids/Contacts quando `config.noweb.store.enabled=true` na sessão. `isWahaStoreEnabled(session)` detecta. Habilitar o Store exige recriar a sessão com a nova config e re-escanear o QR (uma vez por número).
 
+### Diagnóstico e varredura on-demand pelo painel (v0.13.30)
+
+Até a v0.13.29 o único jeito de saber se a resolução de LID estava rodando era `grep` nos logs do PM2 no servidor. A v0.13.30 expôs isso pro painel via `WhatsappDiagnosticsController`:
+
+- `GET /comm/whatsapp/connections/:id/lid-diagnostics` — devolve `{ connectionId, storeEnabled, sessionFound, totalChats, pendingLidChats }`. Read-only, só leitura.
+- `POST /comm/whatsapp/connections/:id/resolve-lids` — chama a varredura agora, retorna `{ ..., mappingsCount, updated }`. Exige `integrations.connections.write`.
+
+Consumidos pelo componente `LidDiagnosticsPanel` embutido no modal "QR Code" da página WhatsApp > Números (visível depois do número conectar). Quando o Store está desligado, o painel mostra banner vermelho explicando o procedimento de habilitar (recriar + re-QR), sem executar essa operação destrutiva automaticamente.
+
+Os métodos `diagnoseConnection(connectionId)` e `resolveConnectionNow(connectionId)` no `WhatsappDataNormalizerService` encapsulam a lógica — o boot continua chamando o `resolveLidPhonesForConnection` interno igual antes, o painel chama os novos. Sem duplicação.
+
 ## Rotinas de manutenção de dados (WhatsApp)
 
 **`WhatsappDataNormalizerService`** — `onModuleInit` (via `setImmediate`, não bloqueia boot). Duas rotinas aditivas, idempotentes:
