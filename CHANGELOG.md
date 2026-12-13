@@ -1,4 +1,22 @@
 # Changelog
+## [v0.13.27] - 2026-12-12 — Scrollbar discreta e integrada ao tema (eliminando o scroll "estranho" na barra de abas)
+
+### scrollbar bruta do browser aparecendo colada na barra de abas
+- Causa real do print: o `<main>` do appshell tem `overflow: auto` e o scrollbar nativo do browser aparece grudado no topo quando o conteúdo da página é longo (ex.: aba Atualização com versões disponíveis + histórico). Visualmente parecia "pertencer" à barra de abas e destoava do visual Liquid Glass.
+- Fix em `src/index.css`:
+  - Thumb **transparente em repouso** e **aparece só no hover** do próprio container scrollável (`*:hover::-webkit-scrollbar-thumb`). Zero elemento gráfico quando o usuário não está mexendo.
+  - Track **sempre transparente** (`::-webkit-scrollbar-track { background: transparent }`) — remove a faixa escura do `hsl(var(--popover))` que antes ficava permanente.
+  - Firefox: `scrollbar-width: thin` + `scrollbar-color` transparente em repouso e `muted-foreground` com 35% de opacidade no hover.
+  - Chrome/Edge (webkit): mesma lógica via `::-webkit-scrollbar*`, com transição suave de 180ms.
+  - Larguras padronizadas em 8px (bar) com border transparente de 2px pra ficar visualmente mais fina.
+- Resultado: ao parar o mouse em cima de uma área scrollável, o thumb aparece sutil; sair, some. Em repouso a interface não mostra scrollbar nenhum — some aquele traço fino vertical que grudava na barra de abas.
+- Zero impacto fora de CSS. Nenhum componente alterado.
+
+### evidências
+- `npm run build`: verde.
+- Único arquivo tocado: `src/index.css`.
+- Carrega também, cumulativamente, todos os fixes de v0.13.26 (Firefox backdrop-filter + ícone `download` na aba Atualização), caso você esteja aplicando direto da v0.13.25.
+
 ## [v0.13.26] - 2026-12-12 — Fix rolagem travando no Firefox (backdrop-filter em listas grandes) + ícone certo em Administração
 
 ### Firefox: scroll trava em tabelas grandes e no chat
