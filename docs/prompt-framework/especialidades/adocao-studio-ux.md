@@ -58,7 +58,7 @@ Pedido aprovado que envolva:
 
 ## Fontes obrigatórias, em ordem
 
-1. Regras do repositório IA Studio: [`AGENTS.md`](../../../AGENTS.md), [`CLAUDE.md`](../../../CLAUDE.md) e [`COMO-INTERAGIR`](../../../COMO-INTERAGIR-COM-ROBSON.md).
+1. Regras do repositório IA Studio: [`CLAUDE.md`](../../../CLAUDE.md) e [`COMO-INTERAGIR`](../../../COMO-INTERAGIR-COM-ROBSON.md). Este projeto não tem `AGENTS.md`.
 2. Regras do Studio UX (o artefato externo sendo adotado): `C:\Users\Flowspec\Documents\STUDIO-UX\CLAUDE.md`, `C:\Users\Flowspec\Documents\STUDIO-UX\docs\components\STUDIO_UX_COMPONENT_LIBRARY.md` (especialmente Grupo E — Modal/Dialog/ConfirmDialog e Grupo G — patterns), `C:\Users\Flowspec\Documents\STUDIO-UX\docs\patterns\STUDIO_UX_PATTERNS.md` (§18 AppShell, §19 PageHeader, §20 ListScreen, §21 Customize).
 3. Framework agnóstico de adoção: `C:\Users\Flowspec\Documents\STUDIO-WORKFLOW\shared\consuming-system-adoption.md`.
 4. **Histórico local da adoção** (crítico — este projeto já começou): [`docs/adocao-studio-ux.md`](../../adocao-studio-ux.md), [`ESTADO-e-handoff atual`](../../ESTADO-e-handoff.md), [`CHANGELOG`](../../../CHANGELOG.md) entrada `v0.9.79` (piloto isolado em `/studio-ux-demo`).

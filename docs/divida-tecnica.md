@@ -144,11 +144,11 @@ Recomendação: (1) — resolve o desconforto sem abrir mão do reconhecimento.
 - **Config (não é débito, é operação):** o agente nativo do ConnectChat precisa ter as ferramentas ISP habilitadas em "O que o assistente pode fazer" — sem elas, a Nete fica sem acesso às tools IXC.
 - **Esforço restante:** S · **Dono:** backlog · **Sprint-alvo:** a definir
 
-### DT-007 🟠 Jornada de limpeza pós-v0.13.28 (frente ativa)
+### DT-007 🟠 Jornada de limpeza e organização estrutural (frente ativa)
 
 - **Módulo:** transversal (`platform-admin` + `platform-api` + `docs/` + raiz)
 - **Risco:** acúmulo de descaso (arquivos gordos quebrando "um arquivo responde uma pergunta", componentes inline, lixo de dev na raiz, branches órfãs, docs desatualizados)
-- **Dono:** Robson · **Sprint-alvo:** v0.13.29 → v0.13.34+
+- **Dono:** Robson · **Sprint-alvo:** v0.13.29 → v0.13.35+
 - **Fonte autoritativa:** [`docs/architecture/records/2026-12-13-auditoria-limpeza.md`](architecture/records/2026-12-13-auditoria-limpeza.md)
 
 Execução confirmada:
@@ -156,8 +156,27 @@ Execução confirmada:
 - v0.13.30: split de Console e Administração da instalação; prioridade ao nome vinculado no Hub; diagnóstico WAHA/LID.
 - v0.13.31: split de `isp-tools`, extrações em Usuários/ChatWindow/Ferramentas/Templates e pagamento parcial de DT-006.
 - v0.13.32: correção do detector de versão, extração dos modais de Numeros e separação do transporte/helpers do IXC. A documentação viva foi alinhada ao comportamento final.
+- v0.13.33: remoção dos nove wrappers locais de UI sem importadores e de dois artefatos/documentos duplicados; build, gates e smoke passaram.
+- v0.13.34: remoção dos 48 exports sem callsites; contratos externos pendentes foram preservados; build, gates e smoke passaram.
+- v0.13.35: arquivo histórico organizado, instruções e links atualizados, fronteiras dos canais documentadas; README do Event Bus criado.
 
-Pendências sem release definida: revisar o fluxo de consentimento/retomada de DT-006 e auditar as demais telas do inventário histórico.
+Pendências: mover componentes e chamadas de atendimento compartilhado para fronteiras neutras em versão própria; revisar o fluxo de consentimento/retomada de DT-006 sem presumir que seja morto; avaliar os arquivos grandes restantes por responsabilidade, sem split mecânico por LOC.
+
+### DT-008 🟠 Hospedagem da página pública de pagamento ISP não confirmada
+
+- **Módulo:** `isp` + superfície pública que consome os links de pagamento
+- **Risco:** a ferramenta gera `/pagar/:token`, mas este checkout não tem essa rota/página; o link pode abrir uma página hospedada fora do IA Studio.
+- **Evidência:** `isp-payment-link.service.ts` gera a URL; `isp-payment-link.controller.ts` entrega os dados do token; `platform-admin/src/services/isp.js` mantém `getPublicPayment`, sem rota React correspondente.
+- **Ação:** localizar a aplicação que serve `/pagar/:token` ou definir a página pública correta; então validar a jornada completa sem remover endpoint ou wrapper.
+- **Dono:** Robson · **Sprint-alvo:** backlog · **Estado:** confirmar fronteira de hospedagem antes de alterar código.
+
+### DT-009 🟠 UI de autoria do assistente não cobre o contrato do backend
+
+- **Módulo:** `platform-admin` → IA
+- **Risco:** a tela atual configura o assistente nativo, mas não há superfície de autoria geral para preencher `roteiro` e `action_permissions`, embora a API e o runner suportem esses campos.
+- **Evidência:** `ConfiguracoesIA.jsx` usa `ensureNativeAgent`, `getAgent` e `updateAgent`; nenhum componente do painel edita `roteiro` ou `action_permissions`. A proposta antiga foi preservada em `docs/architecture/historico/spec-painel-assistente-humanizado-2026-07-09.md`.
+- **Ação:** tratar a autoria do agente como frente de produto própria, com contrato visual revisado e validação de criação/edição/publicação. Não reativar o checklist antigo como instrução de execução.
+- **Dono:** Robson · **Sprint-alvo:** backlog.
 
 ## Resolvidos
 

@@ -1,17 +1,17 @@
 # Framework de prompts — IA Studio
 
-> **Método (agnóstico) vive fora deste projeto**, em `C:\Users\Flowspec\Documents\STUDIO-WORKFLOW\` (paradigma `prompt-framework/v1`). Este projeto ainda não tem catálogo local — a estrutura fica pronta pra quando fizer sentido.
+> **Método (agnóstico) vive no checkout externo** `C:\Users\Flowspec\Documents\STUDIO-WORKFLOW\` (paradigma `prompt-framework/v1`). Este repositório mantém o catálogo e as especialidades específicas do IA Studio em `docs/prompt-framework/`; o método canônico não é copiado para cá. Os links relativos abaixo resolvem quando os dois checkouts ficam sob `C:\Users\Flowspec\Documents\`.
 
 ## Método comum (STUDIO-WORKFLOW)
 
 Leia sempre antes de qualquer pedido:
 
-- [`STUDIO-WORKFLOW\README.md`](../../../STUDIO-WORKFLOW/README.md) — porta de entrada.
-- [`STUDIO-WORKFLOW\framework.md`](../../../STUDIO-WORKFLOW/framework.md) — especificação normativa do paradigma (schema YAML, tipos, `extends`/`uses`, SemVer por ativo, ciclo de vida, template do ativo).
-- [`STUDIO-WORKFLOW\prompt-alinhamento.md`](../../../STUDIO-WORKFLOW/prompt-alinhamento.md) — `workflow.prompt-alignment@2.0.0`. Bloco a colar + formato do relatório.
-- [`STUDIO-WORKFLOW\shared\system-change-base.md`](../../../STUDIO-WORKFLOW/shared/system-change-base.md) — `workflow.system-change-base@1.1.0`. **Capability base** que toda especialidade local herda via `extends` direto ou derivado.
-- [`STUDIO-WORKFLOW\architecture-review.md`](../../../STUDIO-WORKFLOW/architecture-review.md) — ADR do paradigma.
-- [`STUDIO-WORKFLOW\COMO-INTERAGIR-COM-ROBSON.md`](../../../STUDIO-WORKFLOW/COMO-INTERAGIR-COM-ROBSON.md) — regras de comportamento com o Robson.
+- [`STUDIO-WORKFLOW\README.md`](../../../../STUDIO-WORKFLOW/README.md) — porta de entrada.
+- [`STUDIO-WORKFLOW\framework.md`](../../../../STUDIO-WORKFLOW/framework.md) — especificação normativa do paradigma (schema YAML, tipos, `extends`/`uses`, SemVer por ativo, ciclo de vida, template do ativo).
+- [`STUDIO-WORKFLOW\prompt-alinhamento.md`](../../../../STUDIO-WORKFLOW/prompt-alinhamento.md) — `workflow.prompt-alignment@3.0.0`; o Relatório de alinhamento é o plano, aplicado pelo gate **Fazer** da interface do Workflow.
+- [`STUDIO-WORKFLOW\shared\system-change-base.md`](../../../../STUDIO-WORKFLOW/shared/system-change-base.md) — `workflow.system-change-base@1.1.0`. **Capability base** que toda especialidade local herda via `extends` direto ou derivado.
+- [`STUDIO-WORKFLOW\architecture-review.md`](../../../../STUDIO-WORKFLOW/architecture-review.md) — ADR do paradigma.
+- [`STUDIO-WORKFLOW\COMO-INTERAGIR-COM-O-RESPONSAVEL.md`](../../../../STUDIO-WORKFLOW/COMO-INTERAGIR-COM-O-RESPONSAVEL.md) — regras de comportamento com o responsável.
 
 ## Específico do IA Studio (fica aqui)
 
@@ -34,4 +34,4 @@ Este framework governa **pedidos humanos de desenvolvimento** ao IA Studio (muda
 
 ## Versão consumida
 
-`STUDIO-WORKFLOW v3.0.0` (paradigma `prompt-framework/v1`).
+`STUDIO-WORKFLOW v3.0.0` e `workflow.prompt-alignment@3.0.0` (paradigma `prompt-framework/v1`).

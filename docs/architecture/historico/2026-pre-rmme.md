@@ -1,14 +1,10 @@
-# ESTADO DO TRABALHO — handoff entre sessões (LER PRIMEIRO)
+# Registro histórico — handoff de 2026-12-05
 
-> Este arquivo existe porque a memória do assistente é compactada em sessões
-> longas e ele perde o fio (principalmente rastreando versão). **A fonte da
-> verdade é o git + este doc, NUNCA a memória.** Toda sessão nova começa lendo:
-> (1) `git log --oneline -3` e `git tag --sort=-creatordate | head -20`,
-> (2) este arquivo, (3) `CLAUDE.md`, (4) `COMO-INTERAGIR-COM-ROBSON.md`,
-> (5) `CHANGELOG.md` (já cobre cada tag), (6) `docs/glossario-nete.md`.
-> Ao terminar uma frente, ATUALIZAR este arquivo.
->
-> Última atualização: 2026-12-05 — v0.13.7 (chat unificado + Liquid Glass + Visão de IA + resolução de LID + limpeza do histórico WhatsApp + performance).
+> Fotografia do estado em 2026-12-05 (v0.13.7), preservada para contexto. Este
+> texto não é instrução de sessão nem fonte do estado atual. Reancore pelo
+> [RMME vigente](../index.md), pelo change-record ativo e pelo README do módulo
+> afetado. O histórico abaixo pode conter planos e estados que já foram
+> concluídos, substituídos ou retirados.
 
 ## Frente em curso — Conversas unificadas, Liquid Glass, Visão de IA, resolução de LID (dezembro/2026)
 
@@ -294,7 +290,7 @@ integrada.
 
 Acceptance integrada — 2026-10-03: S5 consolidou os oito critérios do contrato,
 os gates S1–S4 e a prova do host em
-[`capabilities/saas-to-dedicated-s5-acceptance.md`](capabilities/saas-to-dedicated-s5-acceptance.md).
+[`capabilities/saas-to-dedicated-s5-acceptance.md`](../../capabilities/saas-to-dedicated-s5-acceptance.md).
 A Capability `ia-studio.capability.saas-to-dedicated-installation` está
 **`accepted`**. Novas vertentes (ISP ou outro segmento) exigem Capability e
 contrato próprios; não reabrem nem reutilizam o modelo SaaS aposentado.
@@ -333,7 +329,7 @@ restauração isolados com o novo mecanismo e confirmar que `ia-dev` não muda.
 ## Checkpoint S3 — Console SaaS → administração local
 
 S3 está **concluído**. A matriz de decisão e a evidência do corte estão em
-[`docs/capabilities/saas-to-dedicated-s3-console-matrix.md`](capabilities/saas-to-dedicated-s3-console-matrix.md): as funções operacionais de atualização,
+[`docs/capabilities/saas-to-dedicated-s3-console-matrix.md`](../../capabilities/saas-to-dedicated-s3-console-matrix.md): as funções operacionais de atualização,
 backup e restauração foram migradas para `platform-admin` em
 **Configurações → Administração da instalação**, com autorização local
 `system.maintain`; as superfícies comerciais e de plataforma foram removidas.
@@ -424,7 +420,7 @@ instâncias e a Acceptance integrada.
 Atualização de 2026-09-21 (Faxina de código e arquivos mortos — CONCLUÍDA):
 frente executada pela especialidade `ia-studio.system-cleanup@1.0.0`, em etapas,
 para o repo passar a representar só o que está em uso. Inventário read-only em
-[`docs/faxina/etapa-0-inventario.md`](faxina/etapa-0-inventario.md).
+[`docs/faxina/etapa-0-inventario.md`](../../faxina/historico/etapa-0-inventario-2026-09-21.md).
 - v0.11.16 — cria a especialidade + inventário Etapa 0 (catálogo local → 1.5.0
   na v0.11.17).
 - v0.11.17 (Etapa 1) — remove mortos por reachability: pastas-esqueleto SaaS
@@ -461,12 +457,12 @@ O modelo aprovado é uma instância independente por cliente, não SaaS
 multi-tenant. O Architecture Recovery concluiu que a base é suficiente para esta
 frente e materializou:
 
-- Baseline: [`docs/architecture-baseline.md`](architecture-baseline.md).
-- Decisão: [`docs/rfcs/RFC-001-conversao-saas-instalacao-dedicada.md`](rfcs/RFC-001-conversao-saas-instalacao-dedicada.md).
+- Baseline: [`docs/architecture-baseline.md`](../../architecture-baseline.md).
+- Decisão: [`docs/rfcs/RFC-001-conversao-saas-instalacao-dedicada.md`](../../rfcs/RFC-001-conversao-saas-instalacao-dedicada.md).
 - Capability Contract em estado **`in-progress`**:
-  [`docs/capabilities/saas-to-dedicated-installation.md`](capabilities/saas-to-dedicated-installation.md).
+  [`docs/capabilities/saas-to-dedicated-installation.md`](../../capabilities/saas-to-dedicated-installation.md).
 - Manifesto do corte atômico de S1:
-  [`docs/capabilities/saas-to-dedicated-s1-cut-manifest.md`](capabilities/saas-to-dedicated-s1-cut-manifest.md).
+  [`docs/capabilities/saas-to-dedicated-s1-cut-manifest.md`](../../capabilities/saas-to-dedicated-s1-cut-manifest.md).
 
 O primeiro slice técnico é **S1 — núcleo dedicado**: schema, auth, ACL, API e
 eventos deixam de depender de organização/workspace/ambiente. A decisão foi
@@ -660,7 +656,7 @@ ativo; não foram classificados como temporários. S1 e a Capability seguem
 ### 🎨 Adoção do Studio UX — onde está (2026-07-27)
 
 Frente de UI em curso, **paralela e independente** do backend/assistente acima. Estado completo em
-[`docs/adocao-studio-ux.md`](adocao-studio-ux.md) (documento vivo, com a tabela de regras do DS e as
+[`docs/adocao-studio-ux.md`](../../adocao-studio-ux.md) (documento vivo, com a tabela de regras do DS e as
 armadilhas). Resumo para re-ancorar:
 
 - **Casca `AppShell` + Dashboard** no DS desde a v0.9.80; toast global do DS desde a v0.9.84.
@@ -765,7 +761,7 @@ armadilhas). Resumo para re-ancorar:
 - **Onde o consumidor sai do DS, há lacuna do DS.** Método de descoberta que se provou: `<input>` cru,
   hex por faixa, `width: 100%`, nome de ícone inventado — cada contorno era um pedido. Renderam
   `Checkbox indeterminate`, `ProgressBar tone`, `Button block` e 2 glifos numa frente só (v1.2.37).
-- **Dívida técnica do produto agora tem casa própria:** [`docs/divida-tecnica.md`](divida-tecnica.md)
+- **Dívida técnica do produto agora tem casa própria:** [`docs/divida-tecnica.md`](../../divida-tecnica.md)
   (DT-001…DT-004). Critério do Robson (2026-07-25): **o que não é responsabilidade do DS sai do doc
   de adoção e vive na dívida técnica do IA Studio.** Abertos hoje: ajuda de variáveis no editor de
   template, assimetria `workflow`/`env`/`now` no template, `DELETE` de base de conhecimento,
@@ -884,30 +880,6 @@ login white-label. **Nada muda em produção até cadastrar endereço** (registr
 - `/console` no domínio único: se voltar a redirecionar, é o nginx do servidor sem o
   bloco `location /console/` (o `upgrade.sh` não toca no nginx — é edição no servidor).
 
-## 🔗 Mapa da documentação (o que ler e para quê)
+## Estado deste registro
 
-Regras e estado:
-- `CLAUDE.md` (raiz) — regra máxima (auto-carregada toda sessão). Inclui doc/código-vivos-sem-lixo, porte-não-reinvente-Aquapark e a regra do catálogo HSM nativo.
-- `COMO-INTERAGIR-COM-ROBSON.md` (raiz) — idioma, re-ancorar pós-compactação, docs vivos, deploy, governança de mudanças, tom de resposta.
-- `docs/ESTADO-e-handoff.md` (este) — índice do estado vigente para re-ancorar.
-- `CHANGELOG.md` — histórico por versão (a verdade do "o que roda", por tag).
-
-Arquitetura viva:
-- `docs/diretrizes-arquiteturais.md` — diretrizes que governam o desenho.
-- `docs/deploy-e-versionamento.md` — runbook de deploy/release/backup.
-- `platform-api/src/modules/isp/README.md` — contrato vivo da integração IXC e das tools ISP.
-- `docs/base-doc-e-portes-aquapark.md` — backlog do que ainda falta portar do Aquapark.
-- `docs/base-replicavel.md` — fronteira entre a referência Newnet e novas vertentes.
-
-Nete (RAG + comportamento):
-- `docs/glossario-nete.md` — **base viva de RAG** que a Nete consulta para agir com liberdade sem alucinar. REGRA: toda vez que mexe em código da Nete/ISP, alimenta o glossário na mesma mudança (Definição de Pronto). Cobre hoje: abertura de O.S., identificação da Nete no primeiro turno (regra de código), nunca gravar nome do business como contato, formatPhone com teto 13 dígitos, resolução LID → telefone, correção de dados em vez de fallback em leitura, exibição do contato (nome + telefone sempre), resolução retroativa de LID.
-- `docs/nete-base-comportamento.md` — base de comportamento da Nete (identidade, tom).
-- `docs/spec-assistente-isp-atendimento.md` — comportamento do assistente ISP (frentes 1–6; 1–5 feitas, falta a 6 = incidentes).
-
-Estado por módulo ("o que existe e como funciona hoje"):
-- READMEs em `platform-api/src/modules/*/README.md` (ai, isp, automation, comm, integration, system, dashboards, core, developer, devtools).
-
-Frente em andamento (andaimes — somem quando a frente conclui + é documentada no README/CLAUDE.md):
-- `docs/spec-painel-assistente-humanizado.md` — UI do editor do assistente (backlog de casca).
-
-Referência externa (porte-não-reinvente): `../aquapark/`.
+Este é um snapshot histórico do handoff de 2026-12-05, não o índice de leitura atual. Para reancoragem, use o [RMME](../index.md), o [índice curto de estado](../../ESTADO-e-handoff.md), o [change-record ativo](../records/2026-12-13-auditoria-limpeza.md) e o [índice deste arquivo histórico](README.md).

@@ -2,21 +2,21 @@
 schema: prompt-framework/v1
 id: ia-studio.specialty-catalog
 kind: shared
-version: 1.12.0
+version: 1.13.0
 status: released
 title: Catálogo de especialidades do IA Studio
 owners: [robson]
 reviewers: [robson]
-reviewed_at: "2026-10-05"
-released_at: "2026-10-05"
-change_reason: MINOR. Adiciona a especialidade de suporte técnico autônomo N2 da Nete.
+reviewed_at: "2026-12-14"
+released_at: "2026-12-14"
+change_reason: "MINOR. Atualiza a versão vigente do workflow.prompt-alignment para 3.0.0 e move a especialidade WhatsApp aposentada para o arquivo histórico."
 ---
 
 # Catálogo de especialidades do IA Studio
 
 ## Missão
 
-Definir quais especialidades existem no IA Studio, suas fronteiras e o arquivo que o alinhador (`workflow.prompt-alignment@2.1.0`) deve selecionar.
+Definir quais especialidades existem no IA Studio, suas fronteiras e o arquivo que o alinhador (`workflow.prompt-alignment@3.0.0`) deve selecionar.
 
 ## Regra de classificação
 
@@ -61,7 +61,7 @@ Estas responsabilidades **existem** no IA Studio mas ainda não têm especialida
 | 1.3.0 | released | Aprovado por Robson em 2026-09-18 | MINOR. Adiciona `ia-studio.dedicated-instance-operations@1.0.0` para S4: operação de instâncias dedicadas com recursos reais do host e isolamento entre produtos. |
 | 1.4.0 | released | Aprovado por Robson em 2026-09-21 | MINOR. Adiciona `ia-studio.system-cleanup@1.0.0` (faxina de código/arquivos mortos em etapas), criada por `workflow.specialty-creation@1.0.0` após o relatório de alinhamento da frente de faxina. |
 | 1.5.0 | released | Aprovado por Robson em 2026-09-21 | MINOR. Remove a linha morta `ia-studio.tenant-domains` (o arquivo `especialidades/tenant-domains.md` não existe e a tenancy multi-tenant foi retirada no dedicado). Achado na faxina Etapa 0; a entrada 1.1.0 fica no histórico como registro. |
-| 1.6.0 | released | Aprovado por Robson em 2026-09-30 | MINOR. Retira `ia-studio.whatsapp-connectors` do catálogo ativo: o contrato 1.0.0 mandava reintroduzir Baileys, QR, coexistência manual, metering e escopo SaaS, todos incompatíveis com a instalação dedicada. O arquivo é preservado apenas como registro aposentado. |
+| 1.6.0 | released | Aprovado por Robson em 2026-09-30 | MINOR. Retira `ia-studio.whatsapp-connectors` do catálogo ativo: o contrato 1.0.0 mandava reintroduzir Baileys, QR, coexistência manual, metering e escopo SaaS, todos incompatíveis com a instalação dedicada. O registro aposentado foi movido para [`historico/whatsapp-connectors-1.1.0-retired.md`](historico/whatsapp-connectors-1.1.0-retired.md). |
 | 1.7.0 | released | Aprovado por Robson em 2026-10-02 | MINOR. A especialidade de operações passa a apontar para `ia-studio.dedicated-instance-operations@2.0.0`: IA Studio é a base; operações governam aplicações de vertentes/repositórios independentes no mesmo host, não cópias irmãs do mesmo checkout. |
 | 1.8.0 | released | Aprovado por Robson em 2026-10-05 | MINOR. Adiciona `ia-studio.local-integrations-configuration@1.0.0`, criada após o alinhamento da remoção do Marketplace como etapa SaaS. |
 | 1.9.0 | released | Aprovado por Robson em 2026-10-05 | MINOR. Adiciona `ia-studio.assistant-ticket-analysis@1.0.0`, criada após o alinhamento da análise assistida de chamados IXC. |
@@ -69,3 +69,4 @@ Estas responsabilidades **existem** no IA Studio mas ainda não têm especialida
 | 1.11.0 | released | Aprovado por Robson em 2026-10-06 | MINOR. Adiciona `ia-studio.connectchat-channel@1.0.0`, criada após alinhamento aprovado para integrar o canal externo ConnectChat ao atendimento. |
 | 1.11.1 | released | Revisado em 2026-10-06 | PATCH. Atualiza `ia-studio.connectchat-channel@1.0.1`: URL, actor e timeout ficam na Connection; chave técnica no Secrets Manager. |
 | 1.12.0 | released | Aprovado por Robson em 2026-11-21 | MINOR. Adiciona `ia-studio.autonomous-technical-support@1.0.0` para governar o núcleo N2 persistente da Nete. |
+| 1.13.0 | released | Atualizado em 2026-12-14 | MINOR. Alinha o contrato ativo a `workflow.prompt-alignment@3.0.0`, corrige a referência ao checkout externo do Workflow e move a especialidade WhatsApp aposentada para `historico/`. |

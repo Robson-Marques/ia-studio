@@ -1,5 +1,12 @@
 # Especificação — Comportamento do Assistente ISP (atendimento WhatsApp)
 
+> **Spec de alinhamento de 2026-07-12, arquivada após reconciliação com o código.**
+> A lógica vigente está em `platform-api/src/modules/isp/README.md`,
+> `platform-api/src/modules/comm/README.md`, `platform-api/src/modules/ai/README.md`
+> e `docs/glossario-nete.md`. O comportamento do ConnectChat difere do handoff
+> WhatsApp e está descrito no README ISP. A página pública de pagamento ainda
+> tem localização de hospedagem a confirmar; veja DT-008.
+
 > Documento de ALINHAMENTO. Fonte da verdade do comportamento é o Robson — este doc
 > apenas registra o que ele definiu. Onde há decisão em aberto, está marcado
 > **[DECISÃO]**. Nada é implementado sem este doc travado.

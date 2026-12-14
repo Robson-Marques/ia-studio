@@ -1,5 +1,12 @@
 # Base do IA Studio via doc do Aquapark — regras amarradas + backlog de porte
 
+> **Backlog histórico de 2026-07-10; não é fonte de tarefas atual.** As regras
+> mantidas foram consolidadas em `CLAUDE.md`, `docs/diretrizes-arquiteturais.md`,
+> `docs/deploy-e-versionamento.md` e no [RMME](../index.md). O registro de Event
+> Bus fica em `platform-api/src/shared/events/README.md`; dívidas atuais ficam em
+> `docs/divida-tecnica.md`. State machines continuam sob o README do módulo
+> dono, para evitar um catálogo duplicado.
+
 > Origem: 10/07/2026. Decisão do Robson: o Aquapark já está à frente e tem as
 > regras bem amarradas na doc; o IA Studio reinventa e bate nos mesmos bugs
 > porque o CLAUDE.md dele é raso (71 linhas vs 1583 do Aquapark). Este documento

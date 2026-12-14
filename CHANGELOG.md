@@ -1,5 +1,12 @@
 # Changelog
 
+## [v0.13.35] - 2026-12-14 — Faxina estrutural: curadoria da documentação
+
+- Movidos documentos antigos para arquivos temáticos, preservando o conteúdo e marcando claramente o que é histórico; links relativos e apontadores para o RMME foram corrigidos.
+- Catálogo local de especialidades alinhado ao `workflow.prompt-alignment@3.0.0`; referências ao checkout externo do STUDIO-WORKFLOW agora apontam para o caminho correto.
+- README de `isp/` atualizado para descrever as responsabilidades e os contratos vigentes, incluindo os limites do handoff ConnectChat; o contrato do Event Bus ganhou sua própria fonte documental.
+- **Validação:** links relativos resolvidos em 87 arquivos Markdown; builds da API e do painel passaram; gates S1, S2 operacional, S3 e S4 passaram; preview HTTP `/` e `/conversas` e 78 assets JS/CSS responderam `200`; `git diff --check` passou.
+
 ## [v0.13.34] - 2026-12-14 — Faxina estrutural: exports sem consumidores
 
 - Removidos 48 exports sem callsites no repositório: helpers visuais, wrappers HTTP do painel, DTOs, helpers puros e um tipo compartilhado. Cada nome foi pesquisado no repositório inteiro antes da remoção.

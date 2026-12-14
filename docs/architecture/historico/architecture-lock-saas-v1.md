@@ -1,5 +1,10 @@
 # ARCHITECTURE_LOCK.md — Registro histórico do congelamento SaaS V1
 
+> **Arquivo histórico, sem autoridade normativa vigente.** Preservado para
+> registrar o congelamento SaaS de 02/07/2026. A arquitetura dedicada atual é
+> definida por [`docs/diretrizes-arquiteturais.md`](../../diretrizes-arquiteturais.md),
+> pelo RMME e pela Capability aceita de instalação dedicada.
+
 **Data do congelamento:** 02/07/2026 · **Status: arquivada e substituída pela arquitetura dedicada** · Autoridade: Robson (product owner)
 
 > Este arquivo preserva somente a fotografia do estado SaaS recuperado. A

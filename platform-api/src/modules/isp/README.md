@@ -149,6 +149,7 @@ chama a API do ERP direto e nunca sabe qual ERP está do outro lado**.
 | `segunda_via_boleto` | `financeiro.boleto_aberto` / `boleto_base64` | — |
 | `desbloqueio_confianca` | `cliente.desbloqueio` | ✅ requires_approval |
 | `abrir_os` | `os.cadastrar` (suprime OS se incidente ativo) | ✅ requires_approval |
+
 | `consultar_chamados_recentes` | `atendimento.listar_chamados_recentes` (somente IXC) | — |
 
 `consultar_chamados_recentes` é leitura limitada para o assistente analisar
@@ -164,6 +165,28 @@ Quando a instalação tem **mais de uma** conexão IXC, a escolha é do operador
 não do modelo: prioridade da Connection → tag/filial (`filial`) → `connection_id`
 explícito no contexto curado do workflow. Esses valores não fazem parte do
 schema exposto à IA.
+
+## Comportamento do assistente e fronteiras por canal
+
+As regras de diagnóstico e as ferramentas de negócio ISP são comuns; o runtime
+e o efeito do handoff dependem do canal. O texto de atendimento voltado ao
+cliente está no [glossário da Nete](../../../../docs/glossario-nete.md).
+
+| Capacidade | Estado atual | Fonte de verdade |
+|---|---|---|
+| Filas por setor | Configuração local para Suporte e Financeiro; nenhum ID é escolhido pelo modelo. | `isp.constants.ts`, `isp-os-config.service.ts` |
+| Handoff no WhatsApp | A ferramenta `encaminhar_para_fila` usa a fila configurada e `ChatAssignmentService.handoffToQueue`. | `tools/encaminhar-para-fila.tool.ts`, `comm/attendance/` |
+| Handoff no ConnectChat | A ferramenta grava `ai.connectchat.human_handoff.<conversationId>` e pausa respostas da Nete; o operador assume pela UI. A API externa não oferece atribuição a fila de setor. | `tools/encaminhar-para-fila.tool.ts`, `ai/connectchat/connectchat-auto-responder.service.ts` |
+| Desbloqueio por confiança | Tool disponível e sujeita à aprovação do perfil; o resultado do provider controla o que pode ser dito. | `tools/desbloqueio-confianca.tool.ts` |
+| Diagnóstico contrato→login | Determinístico; retorna a próxima escolha/etapa e não deixa o modelo deduzir os cadastros ativos. | `isp-diagnosis.service.ts` |
+| Link público de pagamento | API cria token e snapshot de boletos; a URL esperada termina em `/pagar/:token`. Este checkout não contém essa página e a hospedagem externa ainda precisa ser identificada. | `isp-payment-link.service.ts`; **DT-008** |
+| Alerta de incidente | Detecção cria/atualiza rascunho e alerta a equipe elegível; aviso aos clientes segue fluxo separado e requer decisão/publicação dos templates. | `isp-incidents.service.ts`, `isp-team-alert.service.ts`, `comm/README.md` |
+
+No WhatsApp, o listener `WhatsappAssistantResponderService` recebe
+`whatsapp.inbound.message`. No ConnectChat, o condutor consulta mensagens por
+polling e mantém um estado de handoff próprio por conversa. A UI de atendimento
+tem atribuição local nos dois canais, mas isso não cria uma fila externa para o
+ConnectChat.
 
 ## Caso técnico persistente da Nete
 

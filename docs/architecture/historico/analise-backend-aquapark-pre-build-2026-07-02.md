@@ -1,5 +1,10 @@
 # RELATÓRIO TÉCNICO: BACKEND AQUAPARK - ANÁLISE PARA REUTILIZAÇÃO
 
+> **Análise histórica pré-build (02/07/2026).** Foi preservada para explicar as
+> decisões iniciais de porte. Não descreve o estado atual nem é contrato de
+> arquitetura; consulte o [RMME](../index.md), os READMEs dos módulos e o
+> [registro de auditoria da limpeza](../records/2026-12-13-auditoria-limpeza.md).
+
 **Data:** 02/07/2026  
 **Escopo:** Exploração completa do backend NestJS/Prisma  
 **Objetivo:** Identificar módulos reutilizáveis para nova plataforma (WhatsApp/Meta, IA Studio, Auth/Usuários)

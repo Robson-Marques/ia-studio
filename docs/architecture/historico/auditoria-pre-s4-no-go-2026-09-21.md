@@ -1,5 +1,9 @@
 # Auditoria de prontidão — antes da prova operacional do S4
 
+> **Snapshot NO-GO de 2026-09-21, supersedido.** A correção de contrato e a
+> evidência final estão em [`docs/auditoria-pre-s4.md`](../../auditoria-pre-s4.md).
+> Este arquivo preserva apenas a fotografia anterior à correção.
+
 - **Data:** 2026-09-21
 - **Especialidade:** `ia-studio.dedicated-instance-operations@1.0.0` (via `workflow.prompt-alignment@2.4.0`)
 - **Capability:** `ia-studio.capability.saas-to-dedicated-installation` (estado `in-progress`)

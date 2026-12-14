@@ -1,5 +1,9 @@
 # Faxina — Etapa 0: inventário de código e arquivos mortos (read-only)
 
+> **Inventário histórico de 2026-09-21, supersedido.** Não use as contagens ou
+> classificações como plano atual. A revisão vigente é [Pente-fino estrutural
+> — Etapa 0, 2026-12-14](../etapa-0-inventario-2026-12-14.md).
+
 - **Data:** 2026-09-21
 - **Especialidade:** `ia-studio.system-cleanup@1.0.0`
 - **Natureza:** somente leitura. Nada foi removido nesta etapa. Este inventário é a base de decisão para as Etapas 1 (arquivos/módulos) e 2 (intra-código).

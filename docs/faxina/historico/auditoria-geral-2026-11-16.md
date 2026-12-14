@@ -1,5 +1,11 @@
 # Auditoria geral do IA Studio — 2026-11-16
 
+> **Retrato histórico, supersedido pelo inventário de 2026-12-14.** Não use as
+> propostas, contagens nem status deste relatório como backlog ativo. A fonte
+> atual é [Pente-fino estrutural](../etapa-0-inventario-2026-12-14.md); as
+> pendências que continuam válidas estão em `docs/divida-tecnica.md` e nos
+> records ativos do RMME.
+
 > Relatório de **auditoria somente leitura**. Nada foi apagado, movido ou alterado no projeto além deste arquivo.
 > Ele descreve o que existe, classifica e propõe um plano de faxina. Quem decide e executa a limpeza é o Robson, em outro trabalho, depois de aprovar o plano.
 > Este relatório é construído por partes: esta versão contém as seções 1 a 10.

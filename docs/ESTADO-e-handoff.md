@@ -33,7 +33,7 @@
 | Glossário da Nete (RAG; alimentado a cada mudança da Nete/ISP) | [`docs/glossario-nete.md`](glossario-nete.md) |
 | Dívida técnica conhecida | [`docs/divida-tecnica.md`](divida-tecnica.md) |
 | Validação comportamental da Nete | [`docs/agent-validation/`](agent-validation/) |
-| Faxinas, auditorias e backlog de portes do Aquapark | [`docs/base-doc-e-portes-aquapark.md`](base-doc-e-portes-aquapark.md); [`docs/faxina/`](faxina/) |
+| Faxina vigente e inventário estrutural | [`docs/faxina/etapa-0-inventario-2026-12-14.md`](faxina/etapa-0-inventario-2026-12-14.md); relatórios supersedidos em [`docs/faxina/historico/`](faxina/historico/); execução em [`record.auditoria-limpeza`](architecture/records/2026-12-13-auditoria-limpeza.md) |
 | Narrativa histórica pré-RMME (2026-07 a 2026-12-05) | [`docs/architecture/historico/2026-pre-rmme.md`](architecture/historico/2026-pre-rmme.md) |
 
 ## Regra de ouro — versionamento
@@ -48,8 +48,9 @@
 - Não é o histórico por versão: isso está no CHANGELOG.
 - Não é um registro de mudança em andamento: para isso, ver `docs/architecture/records/`.
 
-A narrativa pré-RMME (2026-07 → 2026-12-05) foi preservada integralmente em
+A narrativa pré-RMME (2026-07 → 2026-12-05) foi preservada em
 [`docs/architecture/historico/2026-pre-rmme.md`](architecture/historico/2026-pre-rmme.md)
-para consulta de contexto de decisões — não é mais editada. Este índice aqui
+para consulta de contexto de decisões — não é mais editada. O índice dos arquivos
+arquivados está em [`docs/architecture/historico/README.md`](architecture/historico/README.md). Este índice aqui
 sim é mantido vivo: quando uma fonte canônica mudar de lugar, atualizar a
 tabela acima.

@@ -96,8 +96,8 @@ Prioriza `contact_name` (pushName do WhatsApp — "adelsonramos", "jhon"), ignor
 Arquivos vivos checados:
 - `docs/divida-tecnica.md` (151 linhas) — precisa ser conferido contra o que foi resolvido em v0.13.17–v0.13.28
 - `docs/ESTADO-e-handoff.md` — precisa ganhar seção pós-v0.13.28 e abrir esta frente
-- `docs/base-doc-e-portes-aquapark.md` — backlog de porte do Aquapark; pode ter itens já feitos
-- `docs/faxina/auditoria-geral-2026-11-16.md` (391 linhas) — auditoria anterior, de novembro; comparar com achados atuais
+- `docs/architecture/historico/base-doc-e-portes-aquapark-2026-07-10.md` — backlog antigo de porte do Aquapark, preservado no histórico
+- `docs/faxina/historico/auditoria-geral-2026-11-16.md` — auditoria anterior, de novembro, preservada no histórico
 
 ## Execução
 
@@ -152,9 +152,20 @@ Também foram concluídas as extrações dos três modais de `Numeros.jsx` para 
 - **Validação:** `nest build` da API e `vite build` do painel passaram; os quatro gates de migração passaram. O smoke do preview compilado confirmou HTTP 200 no HTML e no bundle; o smoke do utilitário de criptografia confirmou encrypt/decrypt após a limpeza dos exports. `git diff --check` passou.
 - A remoção não alterou fluxo de produto, endpoints, schema ou payloads.
 
-### Pendências fora da v0.13.32
+### v0.13.35 — Etapa 3 documental (CONCLUÍDA)
+
+- Documentos supersedidos foram movidos para `docs/architecture/historico/`, `docs/faxina/historico/` e `docs/prompt-framework/historico/`, preservando o conteúdo e adicionando avisos de estado histórico. Nenhuma fonte histórica foi apagada nesta etapa.
+- A narrativa `2026-pre-rmme.md` deixou de se apresentar como “LER PRIMEIRO”: o RMME é a fonte atual, os links foram corrigidos e o mapa de documentos obsoleto foi substituído por apontadores atuais.
+- Os links do checkout STUDIO-WORKFLOW foram ajustados para a localização real sob `Documents/`; a especialidade local alinha-se à versão 3.0.0 do prompt-alignment. Um link para `AGENTS.md` inexistente foi removido.
+- O README do ISP registra as diferenças de atendimento/handoff por canal e pendências verificadas. O contrato do Event Bus ganhou um README com produtores, consumidores e fontes de payload.
+- O RMME, o índice de handoff, CLAUDE, inventário mais recente, dívida técnica e catálogo local foram atualizados para apontar para as fontes vigentes. Documentos antigos continuam consultáveis, sem competir com instruções ativas.
+- **Validação:** links relativos resolvidos em 87 arquivos Markdown; `git diff --check` sem erros; builds de `platform-api` e `platform-admin` aprovados; gates S1, S2 operacional, S3 e S4 aprovados. Smoke do preview: `/` e `/conversas` responderam HTTP 200, assim como os 78 assets JS/CSS.
+
+### Pendências estruturais após a v0.13.35
 
 - O código restante de `poll()` no `connectchat-auto-responder.service.ts` inclui fluxo de consentimento/retomada ainda chamado por `progressAuthenticatedLink`; confirmar comportamento antes de removê-lo.
+- Os cruzamentos compartilhados entre WhatsApp e ConnectChat no painel aguardam etapa de código própria: modal de transferência, serviço de equipes/filas/operadores, player de áudio e formatação de contato.
+- Os demais arquivos grandes listados no inventário seguem ativos; cada um exige leitura por responsabilidade antes de decidir se extrai componentes ou mantém estado junto. Tamanho isolado não é motivo para dividir.
 
 ## Pendências que NÃO são limpeza mas estão abertas
 
@@ -162,4 +173,4 @@ Também foram concluídas as extrações dos três modais de `Numeros.jsx` para 
 
 ## Estado deste record
 
-Aberto `active` em 13/12/2026. Fecha quando as frentes 1-6 acima estiverem aplicadas, OU quando o Robson declarar que a limpeza está onde ele quer (pode não ir até a 6 se o custo/benefício não compensar nos itens mais caros).
+Aberto `active` em 13/12/2026. As etapas 1–3 foram executadas em checkpoints v0.13.33–v0.13.35; a etapa 4 de fronteiras compartilhadas do painel segue para sua própria versão. A conclusão do record depende da validação final e da revisão dos itens restantes ou de declaração do Robson de que o escopo da limpeza chegou ao ponto desejado.

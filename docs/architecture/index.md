@@ -5,7 +5,7 @@ id: ia-studio.system-memory
 type: system-memory
 status: active
 updated_at: 2026-12-14
-# última atualização em 2026-12-14 (Etapa 0 do pente-fino estrutural após v0.13.32)
+# última atualização em 2026-12-14 (Etapa 3 documental do pente-fino estrutural, v0.13.35)
 policy_refs:
   - workflow.structural-documentation@1.0.0
   - project.source-of-truth
@@ -92,6 +92,7 @@ aplicação dedicada (`App.jsx`, `pages/`, `components/`, `context/`, `hooks/`,
 | `platform-api/src/modules/ai/connectchat/connectchat-link-history.ts` | Análise de flapping/instabilidade do login a partir das sessões `radacct` (janelas 24h/48h/7d) | Detecção de quedas/flapping registrada na OS (v0.12.68) |
 | `platform-api/src/modules/integration/registry/providers/ixc.provider.ts` + `platform-api/src/modules/integration/registry/providers/ixc/` | Provider IXC (orquestração, transporte HTTP e helpers puros) | Contrato real com o IXC (OS, conexão, radacct); URL/auth/resposta/redação em `_http.ts` |
 | `platform-api/src/modules/isp/isp-tools.ts` / `isp-projections.ts` | Tools ISP e projeções dos registros IXC | Campos expostos ao modelo; degradação graciosa |
+| `platform-api/src/shared/events/README.md` | Contrato do Event Bus e nomes estáticos de eventos | Relação produtor→consumidor; `event-envelope.ts` e `event-bus.service.ts` seguem autoritativos |
 | `platform-admin/src/pages/Conversas/Hub.jsx` | Hub unificado de Conversas (WhatsApp + ConnectChat) | Menu único `Conversas`; reusa as telas standalone de cada canal em modo embutido |
 | `platform-admin/src/pages/Conversas/AiViewModal.jsx` | Modal "O que a Nete fez nesta conversa" | Visão da IA reusada nos dois canais (botão no cabeçalho) |
 | `platform-api/src/modules/ai/connectchat/ai-conversation-view.controller.ts` | `GET /ai/conversations/{connectchat|whatsapp}/:id` | Projeção read-only do `AiTechnicalCase` por conversa (sem permissão nova — reusa a leitura de cada canal) |
@@ -124,7 +125,7 @@ aplicação dedicada (`App.jsx`, `pages/`, `components/`, `context/`, `hooks/`,
 
 | Record ID | Status | Escopo | Fonte autoritativa |
 |---|---|---|---|
-| `record.auditoria-limpeza` | `active` | v0.13.29–.34 concluídas; arquivos e exports sem consumidores removidos; curadoria de documentos históricos e links em andamento | [`records/2026-12-13-auditoria-limpeza.md`](records/2026-12-13-auditoria-limpeza.md) e [`docs/faxina/etapa-0-inventario-2026-12-14.md`](../faxina/etapa-0-inventario-2026-12-14.md) |
+| `record.auditoria-limpeza` | `active` | v0.13.29–.35: faxina de código e curadoria documental concluídas; etapa de fronteiras compartilhadas do painel ainda em execução | [`records/2026-12-13-auditoria-limpeza.md`](records/2026-12-13-auditoria-limpeza.md) e [`docs/faxina/etapa-0-inventario-2026-12-14.md`](../faxina/etapa-0-inventario-2026-12-14.md) |
 | `record.frente-conversas-unificadas` | `active` | Frente de Conversas (chat unificado, Visão da IA, atendimento ConnectChat, resolução de LID, limpeza do histórico WhatsApp) — v0.12.74 a v0.13.9 | [`records/2026-12-11-frente-conversas-unificadas.md`](records/2026-12-11-frente-conversas-unificadas.md) |
 | `record.git-hygiene-2026-12` | `concluded` | Diagnóstico de 44 branches remotas + execução das 3 fases: 39 branches em tag apagadas, `main` avançada para `v0.13.10`, 6 órfãs apagadas. Remote ficou com 2 branches (`main` e `studio-workflow-sobre-v68`) | [`records/2026-12-11-git-hygiene.md`](records/2026-12-11-git-hygiene.md) |
 | `record.enxugamento-handoff` | `concluded` | `ESTADO-e-handoff.md` virou índice curto; narrativa pré-RMME preservada em `historico/2026-pre-rmme.md` | [`records/2026-12-11-enxugamento-handoff.md`](records/2026-12-11-enxugamento-handoff.md) |

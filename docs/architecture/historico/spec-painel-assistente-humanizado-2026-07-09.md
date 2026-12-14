@@ -1,5 +1,11 @@
 # Spec — Humanizar o painel do assistente (porta do Aquapark)
 
+> **Plano histórico de 2026-07-09, supersedido como checklist ativo.** A revisão
+> de 2026-12-14 constatou que o painel atual expõe apenas a configuração do
+> assistente nativo; não há UI de autoria para `roteiro` nem
+> `action_permissions`. O backlog remanescente está em DT-009. Use o RMME e os
+> contratos de módulo para o estado implementado.
+
 > Origem: 09/07/2026. Robson achou o painel de IA confuso; referência são os
 > prints do Aquapark em `aquapark-api/public/help-media/ia-studio-*`.
 > Prioridade escolhida: **painel intuitivo primeiro** (a IA responder no

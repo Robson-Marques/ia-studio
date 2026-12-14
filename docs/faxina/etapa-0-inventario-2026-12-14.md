@@ -5,7 +5,7 @@
 - **Especialidade:** ia-studio.system-cleanup@1.0.0
 **Natureza:** a Etapa 0 foi read-only. Este registro também acompanha a execução aprovada da Etapa 1, sem transformar o inventário histórico em instrução ativa.
 
-Este inventário atualiza as evidências da [Etapa 0 de 2026-09-21](etapa-0-inventario.md). As decisões sobre Gemini/Ollama e o provider Baileys foram executadas desde então; as conclusões antigas de reachability não devem ser aplicadas sem esta revisão.
+Este inventário atualiza as evidências da [Etapa 0 histórica de 2026-09-21](historico/etapa-0-inventario-2026-09-21.md). As decisões sobre Gemini/Ollama e o provider Baileys foram executadas desde então; as conclusões antigas de reachability não devem ser aplicadas sem esta revisão.
 
 ## 1. Método e limite
 
@@ -77,24 +77,25 @@ Esses três casos não são “lixo” até o contrato ser reconciliado com o pr
 
 ## 5. Documentação: manter história sem deixar instrução velha ativa
 
-O repositório tem 83 arquivos Markdown rastreados. A busca por links relativos encontrou 16 destinos inexistentes:
+O inventário de abertura encontrou 83 arquivos Markdown rastreados e 16 destinos relativos inexistentes. Na revisão desta etapa há 88 arquivos Markdown; a checagem final confirmou que todos os links relativos resolvem.
 
 - nove links antigos em docs/architecture/historico/2026-pre-rmme.md, preservado como narrativa histórica;
-- seis links para STUDIO-WORKFLOW em docs/prompt-framework/README.md, cujo caminho relativo sobe um nível a menos que a localização real do workflow;
+- seis links para STUDIO-WORKFLOW em docs/prompt-framework/README.md, cujo caminho relativo sobe um nível a menos; um deles também usava o nome antigo de um arquivo do Workflow;
 - um link para AGENTS.md em docs/prompt-framework/especialidades/adocao-studio-ux.md; esse arquivo não existe na raiz do projeto.
 
 | Documento | Evidência de drift | Destino proposto |
 |---|---|---|
-| docs/faxina/auditoria-geral-2026-11-16.md | Relata platform-console como parte do sistema; diz que documentos que existem hoje não existem; considera catalog.seed.ts morto; afirma que não havia Git e indica RELATORIO-ANALISE-E-ARQUITETURA.md como contrato vivo, mas esse arquivo não existe no repositório. | Manter como retrato histórico, marcar explicitamente como supersedido e apontar para este inventário. Não usar suas propostas antigas como plano atual. |
-| docs/architecture/historico/2026-pre-rmme.md | Já está no arquivo histórico, mas o título diz “LER PRIMEIRO”, ainda dita um protocolo de sessão antigo e contém nove links quebrados após a mudança de pasta. | Manter a narrativa; substituir a instrução inicial por aviso de histórico somente e corrigir/remover os links obsoletos. |
-| ARCHITECTURE_LOCK.md | Registro SaaS aposentado ainda está na raiz. A Capability aceita diz que ele é somente histórico e não tem autoridade normativa. | Mover para docs/architecture/historico/ e atualizar o link do Architecture Baseline. Preservar como história, não como regra ativa. |
-| ANEXO-ANALISE-BACKEND-AQUAPARK.md | Análise pré-build de 1.424 linhas na raiz, sem consumidor de produto encontrado. Traz contexto histórico único da análise Aquapark. | Mover para docs/architecture/historico/ com título/data históricos. Não apagar enquanto esse contexto não for condensado ou considerado dispensável. |
-| docs/base-doc-e-portes-aquapark.md | CLAUDE.md ainda o aponta como backlog ativo, mas ele diz que docs/divida-tecnica.md precisa ser criado quando o arquivo existe e mistura tarefas concluídas com pendências antigas. | Conferir cada pendência contra a base atual; migrar apenas as pendências reais para docs/divida-tecnica.md ou record ativo; depois marcar e mover este documento para histórico. |
-| docs/spec-assistente-isp-atendimento.md | A tabela chama de “novas” capacidades que já têm código para diagnóstico, handoff, link de pagamento e alerta de incidente. ConnectChat ainda tem regra de handoff diferente, então o texto não é substituível por uma simples marca “concluído”. | Atualizar o contrato vivo do módulo ISP e registrar as diferenças por canal; guardar esta spec como histórico supersedido depois. |
-| docs/spec-painel-assistente-humanizado.md | Descreve roteiro estruturado como plano futuro; o backend já tem agent-roteiro.ts e o runner já compila o roteiro. action_permissions ainda requer conferência da UI antes de fechar o backlog. | Conferir cada fatia contra UI/API atual; mover somente os itens já encerrados para histórico e manter pendências reais no record certo. |
-| docs/prompt-framework/especialidades/whatsapp-connectors.md | status: retired, mas continua na pasta cujo README orienta escolher especialidades ativas. O catálogo já registra aposentadoria. | Mover para uma pasta de histórico/retiradas do prompt framework e ajustar o link de histórico do catálogo. Preservar decisão; não selecionar como task ativa. |
+| docs/faxina/historico/auditoria-geral-2026-11-16.md | Relata estado anterior à conversão dedicada e tem propostas já concluídas ou refutadas. | Movido para o arquivo histórico e marcado como supersedido; não é backlog ativo. |
+| docs/architecture/historico/2026-pre-rmme.md | Narrativa preservada, mas o título ainda dizia “LER PRIMEIRO”, reproduzia protocolo de sessão antigo e tinha nove links quebrados. | Aviso de histórico aplicado; os links foram corrigidos e o mapa antigo substituído pelo RMME atual. |
+| docs/prompt-framework/README.md | Os links externos tinham caminho curto e um alvo com nome de arquivo obsoleto. | Caminhos ajustados para o checkout em `Documents/` e o link foi atualizado para `COMO-INTERAGIR-COM-O-RESPONSAVEL.md`. |
+| docs/architecture/historico/architecture-lock-saas-v1.md | Registro SaaS aposentado; a Capability aceita diz que ele não tem autoridade normativa. | Movido para o histórico e linkado pelo Architecture Baseline; não governa arquitetura atual. |
+| docs/architecture/historico/analise-backend-aquapark-pre-build-2026-07-02.md | Análise pré-build de 1.424 linhas, sem consumidor de produto; preserva contexto histórico único. | Movida para o arquivo histórico e marcada como estudo antigo; não apagar. |
+| docs/architecture/historico/base-doc-e-portes-aquapark-2026-07-10.md | Backlog dizia que várias regras e a dívida técnica ainda precisavam ser criadas; já existem fontes canônicas. | Movido para o arquivo histórico. Regras foram reconciliadas com CLAUDE/RMME/operations; Event Bus ganhou README; pendências reais estão em DT-008/009. |
+| docs/architecture/historico/spec-assistente-isp-atendimento-2026-07-12.md | A tabela chama de “novas” capacidades já implementadas; o handoff ConnectChat difere da fila WhatsApp. | Contrato vivo do módulo ISP atualizado por canal; spec arquivada com ponteiro e o estado da página pública ficou em DT-008. |
+| docs/architecture/historico/spec-painel-assistente-humanizado-2026-07-09.md | Especificação antiga; `roteiro` existe no backend, mas a UI de autoria e `action_permissions` não existem no painel atual. | Spec arquivada como fotografia; o backlog remanescente de autoria foi registrado em DT-009. |
+| docs/prompt-framework/historico/whatsapp-connectors-1.1.0-retired.md | Contrato `retired` fora de compatibilidade com a instalação dedicada, mas ainda ficava na pasta de especialidades selecionáveis. | Movido para `historico/`; o catálogo ativo continua sem selecioná-lo e aponta para o registro aposentado. |
 | Claude outputs/etapa-0-inventario-faxina.md | Cópia de docs/faxina/etapa-0-inventario.md, com uma linha de status a menos. | **Excluída na Etapa 1**; a versão canônica fica em docs/faxina/. |
-| Claude outputs/auditoria-pre-s4.md | Snapshot de 2026-09-21, NO-GO antes da correção; docs/auditoria-pre-s4.md é a revisão de 2026-10-02 com a evidência final. | Arquivar como fotografia supersedida ou excluir após confirmar que a revisão final conserva toda a evidência histórica necessária. |
+| docs/architecture/historico/auditoria-pre-s4-no-go-2026-09-21.md | Snapshot NO-GO de 2026-09-21, anterior à correção; `docs/auditoria-pre-s4.md` é a evidência final de 2026-10-02. | Movido e marcado como fotografia supersedida; a evidência anterior foi preservada. |
 | Claude outputs/faxina-api-build.tgz | Snapshot compactado de build/fonte sem referência no repositório. | **Excluído na Etapa 1**; era artefato gerado, não documentação nem fonte. |
 
 A Etapa 0 de setembro e a auditoria de novembro continuam úteis para entender as decisões da época, mas precisam de rótulo “histórico/supersedido” para não competir com código, RMME e registros atuais.
@@ -109,13 +110,14 @@ A separação principal já existe:
 
 Não recomendo renomear comm para chat nem criar uma pasta channels vazia só por antecipação. comm é o guarda-chuva correto para WhatsApp, ConnectChat, e-mail e canais futuros; cada canal pode continuar como irmão e o atendimento compartilhado pode ficar neutro.
 
-Há três cruzamentos concretos para a próxima fatia estrutural:
+Há quatro cruzamentos concretos para a próxima fatia estrutural:
 
-1. pages/WhatsApp/TransferModal.jsx é usado tanto por WhatsApp quanto ConnectChat. Ele busca usuários, filas e equipes compartilhadas por meio de services/whatsapp.js, embora os endpoints sejam /comm/attendance/*.
-2. pages/Conversas/Hub.jsx importa formatPhoneOrId e contactInitials de pages/WhatsApp/whatsapp.constants.js, mesmo sendo helpers também usados para o canal ConnectChat.
-3. O comentário de comm.module.ts e o título de comm/README.md chamam o módulo de “Comunicação WhatsApp”, embora ele registre também ConnectChat, e-mail e atendimento.
+1. `pages/WhatsApp/TransferModal.jsx` é usado tanto por WhatsApp quanto ConnectChat. Ele busca usuários, filas e equipes compartilhadas por meio de `services/whatsapp.js`, embora os endpoints sejam `/comm/attendance/*`.
+2. `pages/Conversas/Hub.jsx` importa `formatPhoneOrId` e `contactInitials` de `pages/WhatsApp/whatsapp.constants.js`, mesmo sendo helpers também usados para ConnectChat.
+3. `AudioPlayer` está em `pages/WhatsApp/` mas é importado pelo ConnectChat.
+4. O comentário de `comm.module.ts` e o título/introdução de `comm/README.md` chamam o módulo de “Comunicação WhatsApp”, embora ele registre também ConnectChat, e-mail e atendimento.
 
-Refatoração coesa proposta: pôr o modal compartilhado em pages/Conversas/, mover consultas de equipes/filas/usuários para services/attendance.js, e colocar formatação de contato em helper neutro. Manter envio, templates, números e sessão em cada serviço/canal. Atualizar README e RMME na mesma mudança.
+Refatoração coesa proposta: pôr o modal compartilhado em `pages/Conversas/`, mover consultas de equipes/filas/usuários para `services/attendance.js`, colocar formatação de contato em helper neutro e mover o player de áudio compartilhado. Manter envio, templates, números e sessão em cada serviço/canal. Atualizar READMEs e RMME na mesma mudança.
 
 ## 7. Arquivos grandes restantes: candidatos a revisão por responsabilidade
 
@@ -137,8 +139,8 @@ Numeros.jsx está em 516 linhas após a extração dos três modais na v0.13.32.
 
 1. **Etapa 1 — concluída no checkpoint v0.13.33:** os nove wrappers locais sem consumidores, a cópia de inventário e o snapshot compactado foram removidos. `platform-api` e `platform-admin` compilaram; os quatro gates passaram; o smoke HTTP do painel está registrado no change record.
 2. **Etapa 2 — concluída no checkpoint v0.13.34:** 48 exports removidos após a busca final no repositório; DTOs e imports órfãos incluídos; contratos de pagamento/HSM preservados.
-3. **Etapa 3 — em execução:** organizar documentos históricos, corrigir links quebrados e retirar instruções supersedidas das áreas ativas, preservando contexto útil em `historico/`.
-4. Fazer a refatoração neutra de attendance/chat como mudança independente da remoção de dead code.
-5. Fazer IXC e auto-responder em registros/release próprios, sem misturar mudança de comportamento com movimentação de responsabilidade.
+3. **Etapa 3 — concluída na v0.13.35:** documentos supersedidos movidos para arquivos temáticos, links e instruções antigas corrigidos, e pendências reais transferidas para records/dívida técnica.
+4. **Etapa 4 — próxima versão própria:** reorganizar os cruzamentos compartilhados entre canais, sem alterar rotas, endpoints ou payloads.
+5. Numeros e transporte/helpers IXC tiveram extrações em v0.13.32; qualquer split adicional dos arquivos grandes restantes exige revisão de responsabilidade e validação própria, não decisão por linhas.
 
-Os itens excluídos na Etapa 1 foram expressamente autorizados pelo proprietário. Os motores dormentes do inventário antigo já têm decisão do proprietário e permanecem removidos; o WAHA NOWEB continua ativo.
+Os itens excluídos na Etapa 1 foram expressamente autorizados pelo proprietário. Os motores dormentes do inventário antigo já têm decisão do proprietário e permanecem removidos; o WAHA NOWEB continua ativo. A etapa documental v0.13.35 foi verificada: 87 arquivos Markdown sem links quebrados, builds da API e do painel, quatro gates S1–S4 e smoke HTTP de `/`, `/conversas` e 78 assets JS/CSS com resposta 200.
