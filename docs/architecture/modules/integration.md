@@ -1,0 +1,52 @@
+---
+schema: prompt-framework/v1
+id: ia-studio.module.integration
+type: module-record
+status: active
+policy_refs:
+  - workflow.structural-documentation@1.0.0
+  - project.source-of-truth
+updated_at: 2026-12-14
+---
+
+# Módulo Integration
+
+## Responsabilidade e limite
+
+Mantém Provider Registry, catálogo, Connections, Secrets Manager e Storage
+Manager. Um Provider descreve um tipo de integração; cada Connection é uma
+instância local configurada. O módulo não é dono de dados de negócio.
+
+## Entradas e saídas
+
+- Entradas: configuração local, credenciais do cofre e chamadas de módulos consumidores.
+- Saídas: operações de Provider, descoberta, health, logs de integração e arquivos.
+
+## Dependências e consumidores
+
+- Dependências: `core/` para permissões/auditoria e Prisma para persistência local.
+- Consumidores: `ai/`, `comm/`, `isp/`, `automation/` e `devtools/`.
+
+## Contratos, invariantes e dados
+
+- Contrato detalhado: [README do Integration Manager](../../../platform-api/src/modules/integration/README.md).
+- `IProvider` é a interface única; o Registry é o único resolvedor por chave.
+- Secrets são cifrados e não são devolvidos em respostas ou logs; Connections
+  mudam de estado e não têm operação de exclusão.
+
+## Arquivos-fonte autoritativos
+
+| Caminho | Responsabilidade curta | Autoridade |
+|---|---|---|
+| `platform-api/src/modules/integration/integration.module.ts` | Composição do módulo | Dependências e exports |
+| `platform-api/src/shared/integration/provider.interface.ts` | Contrato `IProvider` e contexto | API entre integração e consumidores |
+| `platform-api/src/modules/integration/registry/providers/ixc.provider.ts` e `providers/ixc/` | Fachada IXC e operações por domínio | Operações e transporte IXC |
+| `platform-api/src/modules/integration/README.md` | Contratos e submódulos | Descrição detalhada vigente |
+
+## Comandos, testes e riscos
+
+- Comando de compilação: `pnpm --dir platform-api build`.
+- Specs locais: nenhum arquivo `*.spec.ts` sob `modules/integration/` foi
+  encontrado no inventário desta revisão.
+- Riscos/lacunas: comportamento externo do IXC depende de uma conexão real; não
+  foi exercitado por esta compilação estrutural.

@@ -135,34 +135,6 @@ O efeito colateral é que, no tema escuro, o painel fica escuro e a conversa con
 
 Recomendação: (1) — resolve o desconforto sem abrir mão do reconhecimento.
 
-### DT-006 🟡 Fluxo legado do ConnectChat (parcialmente pago em v0.13.31)
-
-- **Módulo:** `ai/connectchat/connectchat-auto-responder.service.ts` (+ specs da pasta)
-- **Risco:** manutenção — a virada para atendimento por intenção (v0.12.42) deixou métodos antigos sem chamadas no fluxo atual.
-- **Removido em v0.13.31:** `classifyRequest`, `formulateIdentificationReply`, `formulateUnlinkedContinuation`, `maybeOpenSessionOfflineOs`, `maybeOpenVerifiedOfflineOs`, `replyWithOperationalEvidence` e `closeResolvedConversation`, além da injeção/import de `TechnicalCasePlannerService` que ficou sem uso. O diff da release removeu 449 linhas.
-- **Ainda precisa de revisão de uso:** `progressAuthenticatedLink` e o bloco de consentimento/retomada em `poll()` continuam presentes e conectados entre si. Não devem ser chamados de código morto sem rastrear o fluxo completo. Também falta verificar se os helpers e specs citados no inventário original têm consumidores fora deste service.
-- **Config (não é débito, é operação):** o agente nativo do ConnectChat precisa ter as ferramentas ISP habilitadas em "O que o assistente pode fazer" — sem elas, a Nete fica sem acesso às tools IXC.
-- **Esforço restante:** S · **Dono:** backlog · **Sprint-alvo:** a definir
-
-### DT-007 🟠 Jornada de limpeza e organização estrutural (frente ativa)
-
-- **Módulo:** transversal (`platform-admin` + `platform-api` + `docs/` + raiz)
-- **Risco:** acúmulo de descaso (arquivos gordos quebrando "um arquivo responde uma pergunta", componentes inline, lixo de dev na raiz, branches órfãs, docs desatualizados)
-- **Dono:** Robson · **Sprint-alvo:** v0.13.29 → v0.13.36+
-- **Fonte autoritativa:** [`docs/architecture/records/2026-12-13-auditoria-limpeza.md`](architecture/records/2026-12-13-auditoria-limpeza.md)
-
-Execução confirmada:
-- v0.13.29: faxina de raiz e branches órfãs.
-- v0.13.30: split de Console e Administração da instalação; prioridade ao nome vinculado no Hub; diagnóstico WAHA/LID.
-- v0.13.31: split de `isp-tools`, extrações em Usuários/ChatWindow/Ferramentas/Templates e pagamento parcial de DT-006.
-- v0.13.32: correção do detector de versão, extração dos modais de Numeros e separação do transporte/helpers do IXC. A documentação viva foi alinhada ao comportamento final.
-- v0.13.33: remoção dos nove wrappers locais de UI sem importadores e de dois artefatos/documentos duplicados; build, gates e smoke passaram.
-- v0.13.34: remoção dos 48 exports sem callsites; contratos externos pendentes foram preservados; build, gates e smoke passaram.
-- v0.13.35: arquivo histórico organizado, instruções e links atualizados, fronteiras dos canais documentadas; README do Event Bus criado.
-- v0.13.36: modal/serviço de atendimento, cadastro de equipes/filas, player de áudio e formatação de contato movidos para fronteiras neutras de Conversas; os canais mantêm suas próprias operações.
-
-Pendências: revisar o fluxo de consentimento/retomada de DT-006 sem presumir que seja morto; avaliar os arquivos grandes restantes por responsabilidade, sem split mecânico por LOC.
-
 ### DT-008 🟠 Hospedagem da página pública de pagamento ISP não confirmada
 
 - **Módulo:** `isp` + superfície pública que consome os links de pagamento
@@ -183,5 +155,7 @@ Pendências: revisar o fluxo de consentimento/retomada de DT-006 sem presumir qu
 
 | ID | Item | Resolvido em |
 |---|---|---|
+| DT-006 | Revisão do ConnectChat pós-v0.12.42: métodos sem chamadas removidos; cursor, vínculo autenticado, resposta e formatação separados. O consentimento/retomada foi rastreado até as APIs de pedido/prova e permanece ativo. | v0.13.37 · 2026-12-14 |
+| DT-007 | Jornada de limpeza estrutural e documental concluída; inventário revisado por responsabilidade, sem candidatos de limpeza deixados como pendência. | v0.13.37 · 2026-12-14 |
 | — | Tela IA Studio > Configurações da IA era tela-piloto fora do DS (classes `newnet-ai__*` + cores hardcoded `#fff`/`#514be0` → cards brancos sem Liquid Glass). Reescrita usando `Screen`/`PageHeader`/`Card`/`Field`/`Select`/`Checkbox`/`Badge`/`Banner` do DS; `configuracoes-ia.css` apagado | v0.13.28 · 2026-12-13 |
 | — | `upgrade.sh` deixava o marcador de versão avançado após falha de build (bloqueava reaplicar) | v0.9.96 · 2026-07-25 |

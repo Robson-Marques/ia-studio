@@ -20,3 +20,12 @@ deve ser escondida no modal compartilhado. Leia também o contrato do módulo em
 [`platform-api/src/modules/comm/README.md`](../../../../platform-api/src/modules/comm/README.md)
 e o estado do atendimento no
 [`RMME`](../../../../docs/architecture/index.md).
+
+## Apresentação específica do ConnectChat
+
+`../ConnectChat/Conversas.jsx` mantém polling, seleção da conversa, envio e
+ações de atendimento do canal. `../ConnectChat/MessageAttachment.jsx` busca e
+apresenta mídia sob demanda; `../ConnectChat/conversation.helpers.js` contém merge/ordenação,
+recibos e rótulos puros. O anexo continua na pasta do canal porque depende do
+endpoint e dos tipos de mídia do ConnectChat; somente o `AudioPlayer` é comum e
+fica em `Conversas/components/`.

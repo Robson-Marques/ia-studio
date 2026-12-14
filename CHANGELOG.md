@@ -1,5 +1,15 @@
 # Changelog
 
+## [v0.13.37] - 2026-12-14 — Revisão estrutural por responsabilidade e documentação completa
+
+- **IXC:** `IxcProvider` virou fachada `IProvider` (1148 → 295 linhas). Cliente, cobrança, conectividade, OS, tickets e operações de tabela ficam em classes por domínio; transporte, helpers e constantes continuam isolados. O contrato público, filtros e redação foram preservados.
+- **ConnectChat:** o auto-responder passou de 651 para 400 linhas desde a base v0.13.32. Cursor, vínculo autenticado, resposta e formatação agora têm fronteiras próprias; o fluxo de consentimento/retomada foi rastreado e preservado. DT-006 foi encerrada.
+- **Painel:** `FluxoCanvas` (787 → 610), `FluxoEditor` (562 → 443), `IncidenteEditor` (639 → 402), `AberturaChamado` (571 → 250), `ConnectChat/Conversas` (552 → 485) e `Layout` (387 → 162) foram divididos por responsabilidade. Os estados e contratos de página ficaram nos orquestradores.
+- **Retidos após revisão:** `Numeros.jsx` continua com uma função principal e sem componentes inline; seus três modais já vivem em arquivos próprios. `Templates.jsx` permanece como página coesa, com constantes extraídas.
+- **Documentação:** inventário, RMME, dívida técnica e handoff foram atualizados; foram criados registros curtos para os dez módulos conforme o Studio Workflow. A auditoria de limpeza e DT-007 foram encerradas. Documentos supersedidos permanecem em `historico/`, fora das fontes ativas.
+- Nenhum endpoint, schema, permissão, payload ou fluxo de produto foi alterado nesta revisão.
+- **Validação:** `nest build` da API e `vite build` do painel passaram; gates S1, S2 operacional, S3 e S4 passaram; links relativos resolvidos em 133 arquivos Markdown; preview compilado respondeu HTTP 200 em `/` e `/conversas` e nos 80 assets JS/CSS; `git diff --check` passou. S4 é validação estática; host com duas aplicações independentes não foi usado nesta mudança, que não altera isolamento/infraestrutura. Nenhum teste de comportamento foi solicitado nem executado.
+
 ## [v0.13.36] - 2026-12-14 — Conversas: atendimento neutro compartilhado
 
 - O modal de transferência, o cadastro de equipes/filas, o player de áudio e a formatação de contato foram movidos para fronteiras neutras em `Conversas/`.

@@ -1,83 +1,16 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Avatar, Badge, Button, ConfirmDialog, EmptyState, Field, IconButton, Input, Modal, Select, useToast } from '@/components/ds';
-import { claimConnectchat, closeConnectchatAttendance, getConnectchatAttachment, getConnectchatTyping, listConnectchatConversations, listConnectchatMessages, markConnectchatDelivered, markConnectchatRead, releaseConnectchat, reopenConnectchatAttendance, resetConnectchatAiContext, sendConnectchatAttachment, sendConnectchatMediaUrl, sendConnectchatMessage, setConnectchatTyping, transferConnectchat, unlinkConnectchatCustomer } from '../../services/connectchat';
+import { claimConnectchat, closeConnectchatAttendance, getConnectchatTyping, listConnectchatConversations, listConnectchatMessages, markConnectchatDelivered, markConnectchatRead, releaseConnectchat, reopenConnectchatAttendance, resetConnectchatAiContext, sendConnectchatAttachment, sendConnectchatMediaUrl, sendConnectchatMessage, setConnectchatTyping, transferConnectchat, unlinkConnectchatCustomer } from '../../services/connectchat';
 import { usePermissions } from '../../hooks/usePermissions';
 import { useAuth } from '../../context/AuthContext';
-import AudioPlayer from '../Conversas/components/AudioPlayer';
 import TransferModal from '../Conversas/TransferModal';
 import TimelineModal from './TimelineModal';
 import AiViewModal from '../Conversas/AiViewModal';
+import MessageAttachment from './MessageAttachment';
+import { attachmentKind, attachmentLabel, labelForConversation, mergeMessages, messageId, presenceCopy, receiptMark } from './conversation.helpers';
 
 const POLL_MS = 5000;
 const TYPING_POLL_MS = 1500;
-
-function presenceCopy(activity) {
-  if (activity === 'recording_audio') return 'Cliente está gravando um áudio…';
-  if (activity === 'recording_video') return 'Cliente está gravando um vídeo…';
-  return 'Cliente está digitando…';
-}
-
-function labelForConversation(conversation) {
-  if (conversation.customerDisplayName) return conversation.customerDisplayName;
-  return conversation.businessContact?.displayName ?? 'Cliente em identificação';
-}
-
-function messageId() {
-  return globalThis.crypto?.randomUUID?.() ?? `ystudio-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-}
-
-function mergeMessages(current, incoming) {
-  const byId = new Map(current.map((message) => [message.id, message]));
-  incoming.forEach((message) => byId.set(message.id, message));
-  return [...byId.values()].sort((a, b) => Number(a.serverSequence) - Number(b.serverSequence));
-}
-
-function receiptMark(message) {
-  if (message.senderKind !== 'BUSINESS') return null;
-  const receipt = message.receipts?.find((item) => item.participantKind === 'CUSTOMER');
-  if (receipt?.readAt) return { label: 'Lida pelo cliente', color: '#42ff7a', glyph: '✓✓' };
-  if (receipt?.deliveredAt) return { label: 'Entregue ao cliente', color: '#d3d8e2', glyph: '✓✓' };
-  return { label: 'Enviada ao ConnectChat', color: '#d3d8e2', glyph: '✓' };
-}
-
-function attachmentKind(file) {
-  if (file.type.startsWith('image/')) return 'IMAGE';
-  if (file.type.startsWith('audio/')) return 'AUDIO';
-  if (file.type.startsWith('video/')) return 'VIDEO';
-  return 'DOCUMENT';
-}
-
-function attachmentLabel(attachment) {
-  return attachment.kind === 'AUDIO' ? 'Áudio' : attachment.kind === 'VIDEO' ? 'Vídeo' : attachment.kind === 'IMAGE' ? 'Imagem' : 'Documento';
-}
-
-function MessageAttachment({ attachment }) {
-  const [asset, setAsset] = useState(null);
-  const [error, setError] = useState('');
-
-  useEffect(() => {
-    let alive = true;
-    let url = '';
-    getConnectchatAttachment(attachment.id)
-      .then((content) => {
-        url = content.url;
-        if (alive) setAsset(content);
-        else URL.revokeObjectURL(content.url);
-      })
-      .catch((err) => { if (alive) setError(err.message); });
-    return () => {
-      alive = false;
-      if (url) URL.revokeObjectURL(url);
-    };
-  }, [attachment.id]);
-
-  if (error) return <p style={{ margin: '8px 0 0', fontSize: 12, color: 'hsl(var(--muted-foreground))' }}>Não foi possível abrir {attachmentLabel(attachment).toLowerCase()}.</p>;
-  if (!asset) return <p style={{ margin: '8px 0 0', fontSize: 12, color: 'hsl(var(--muted-foreground))' }}>Carregando {attachmentLabel(attachment).toLowerCase()}…</p>;
-  if (attachment.kind === 'IMAGE') return <img src={asset.url} alt={attachment.originalName} style={{ display: 'block', maxWidth: '100%', maxHeight: 320, marginTop: '8px', borderRadius: '6px' }} />;
-  if (attachment.kind === 'VIDEO') return <video src={asset.url} controls playsInline preload="metadata" style={{ display: 'block', width: '100%', maxHeight: 360, marginTop: '8px', borderRadius: '6px', background: 'hsl(var(--popover))' }} />;
-  if (attachment.kind === 'AUDIO') return <div style={{ marginTop: '8px' }}><AudioPlayer src={asset.url} /></div>;
-  return <a href={asset.url} download={attachment.originalName} style={{ display: 'block', marginTop: '8px', color: 'inherit', fontSize: 13, fontWeight: 700 }}>📎 {attachment.originalName}</a>;
-}
 
 // `embedded`/`selectedConversationId`: quando o hub de Conversas usa esta tela como
 // painel de detalhe (lista unificada à esquerda), escondemos a lista daqui e abrimos

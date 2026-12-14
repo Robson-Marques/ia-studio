@@ -44,3 +44,20 @@ O nó `AGENT` aparece automaticamente em `automation/workflows/nodes/catalog`.
 ## Nete — identificação no primeiro turno (regra de código)
 
 `ConnectchatAutoResponderService.sendReply` prepende `Eu sou a Nete, da Newnet.` quando for a PRIMEIRA resposta da Nete na conversa (sinal: `ai.connectchat.last_answer.<id>` ainda não existe em settings) e o texto gerado pelo modelo não menciona "Nete" (case-insensitive). Evita o vazamento clássico em que o modelo escolhia só "Bom dia, <nome>! Como posso ajudar?" e não se apresentava. Humanização do corpo preservada; identificação não depende do modelo obedecer prompt.
+
+## ConnectChat — limites do auto-responder
+
+`connectchat-auto-responder.service.ts` coordena o polling e a execução do agente.
+As responsabilidades com estado ou efeitos externos ficam separadas:
+
+| Arquivo | Responsabilidade |
+|---|---|
+| `connectchat-auto-responder-cursor.service.ts` | Cursor por conversa, checkpoint, claim e conclusão transacional. |
+| `connectchat-authenticated-link.service.ts` | Pedido e acompanhamento do vínculo autenticado; só continua para a mesma identidade e referência IXC após a aprovação/prova da PWA. |
+| `connectchat-auto-responder-reply.service.ts` | Supressão de eco, identificação obrigatória no primeiro turno e envio pelo inbox. |
+| `connectchat-response-format.ts` | Funções puras para detectar resposta repetida e formatar frases. |
+
+O caminho de consentimento e retomada em `poll()` é comportamento ativo, não
+código legado: validar cliente e identidade, concluir o pedido autenticado,
+esperar o estado de vínculo e só então retomar a resposta. `DT-006` registra a
+remoção dos métodos realmente sem chamadas e a preservação deste fluxo.

@@ -7,7 +7,7 @@ planos, licenças ou consumo SaaS.
 
 ## Stack
 
-- React 18 + Vite 5;
+- React 19 + Vite 5;
 - Studio UX (`@studio-ux-ds/{tokens,components,icons,react}`);
 - Tailwind 3, React Router e Axios.
 

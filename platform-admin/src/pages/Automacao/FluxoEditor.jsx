@@ -6,12 +6,14 @@ import {
   publishWorkflow, unpublishWorkflow,
 } from '../../services/automation';
 import { usePermissions } from '../../hooks/usePermissions';
-import { NODE_CATEGORY_ORDER } from './automation.constants';
+
 import WorkflowStatusBadge from './WorkflowStatusBadge';
 import NodeInspector from './editor/NodeInspector';
 import TriggerEditor from './editor/TriggerEditor';
 import VersionsModal from './editor/VersionsModal';
 import ExecuteDrawer from './editor/ExecuteDrawer';
+import NodePaletteModal from './editor/NodePaletteModal';
+import { graphToSteps, stepsToGraph, normalizeTrigger, edgeOptionsFor, normalizeWhen } from './editor/flow-graph';
 
 // Automação/FluxoEditor — o fluxo como LISTA vertical de passos. Migrado pro DS
 // na v0.10.2. (O canvas é a rota `/automacao/fluxos/:id`; esta é a `/lista`, e as
@@ -438,125 +440,4 @@ export default function FluxoEditor() {
       <ExecuteDrawer open={executeOpen} onClose={() => setExecuteOpen(false)} workflow={workflow} />
     </Screen>
   );
-}
-
-// Escolher o tipo do passo: leitura + escolha, sem campo → Modal.
-function NodePaletteModal({ open, onClose, catalog, onPick }) {
-  const grouped = useMemo(() => {
-    const map = new Map();
-    for (const def of catalog) {
-      if (!map.has(def.category)) map.set(def.category, []);
-      map.get(def.category).push(def);
-    }
-    return [...map.entries()].sort(
-      (a, b) => NODE_CATEGORY_ORDER.indexOf(a[0]) - NODE_CATEGORY_ORDER.indexOf(b[0]),
-    );
-  }, [catalog]);
-
-  return (
-    <Modal open={open} onClose={onClose} title="O que este passo deve fazer?" maxWidth={760}>
-      <div className="space-y-4">
-        {grouped.map(([category, defs]) => (
-          <div key={category}>
-            <p
-              style={{
-                fontSize: 10, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.06em',
-                margin: '0 0 6px', color: 'hsl(var(--muted-foreground))',
-              }}
-            >
-              {category}
-            </p>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-              {defs.map((def) => (
-                <button
-                  key={def.type}
-                  type="button"
-                  className="text-left"
-                  style={{
-                    borderRadius: 8, padding: 12, minHeight: 44, cursor: 'pointer',
-                    border: '1px solid hsl(var(--border))',
-                    background: 'transparent', font: 'inherit',
-                  }}
-                  onClick={() => onPick(def)}
-                >
-                  <p style={{ fontSize: 14, fontWeight: 500, margin: 0, color: 'hsl(var(--foreground))' }}>{def.label}</p>
-                  <p style={{ fontSize: 11, margin: '2px 0 0', color: 'hsl(var(--muted-foreground))' }}>{def.description}</p>
-                </button>
-              ))}
-            </div>
-          </div>
-        ))}
-        {!grouped.length && (
-          <EmptyState icon="settings" title="Nenhum passo disponível" description="O catálogo de passos não respondeu — recarregue a tela." />
-        )}
-      </div>
-    </Modal>
-  );
-}
-
-// ─── Conversão grafo ↔ lista vertical ────────────────────────
-
-function graphToSteps(rawGraph) {
-  const graph = rawGraph || { nodes: [], edges: [] };
-  const nodes = Array.isArray(graph.nodes) ? graph.nodes : [];
-  const edges = Array.isArray(graph.edges) ? graph.edges : [];
-  if (!nodes.length) return [];
-
-  const byId = new Map(nodes.map((n) => [n.id, n]));
-  const hasIncoming = new Set(edges.map((e) => e.to));
-  const start = nodes.find((n) => String(n.type || '').startsWith('TRIGGER_'))
-    || nodes.find((n) => !hasIncoming.has(n.id))
-    || nodes[0];
-
-  const ordered = [];
-  const seen = new Set();
-  let current = start;
-  while (current && !seen.has(current.id)) {
-    seen.add(current.id);
-    const edge = edges.find((e) => e.from === current.id);
-    ordered.push({ ...current, next_when: edge?.when || '' });
-    current = edge ? byId.get(edge.to) : null;
-  }
-  // Nós fora da cadeia principal (grafos vindos do import) entram no fim.
-  for (const n of nodes) {
-    if (!seen.has(n.id)) ordered.push({ ...n, next_when: '' });
-  }
-  return ordered;
-}
-
-function stepsToGraph(steps) {
-  return {
-    nodes: steps.map(({ next_when, ...node }) => node),
-    edges: steps.slice(0, -1).map((step, i) => ({
-      from: step.id,
-      to: steps[i + 1].id,
-      ...(step.next_when ? { when: step.next_when } : {}),
-    })),
-  };
-}
-
-function normalizeTrigger(raw) {
-  const t = raw || {};
-  return { type: t.type || 'manual', event: t.event, schedule: t.schedule };
-}
-
-function edgeOptionsFor(definition) {
-  const outputs = definition?.outputs || ['success', 'error'];
-  const LABELS = {
-    success: 'der certo',
-    error: 'der erro',
-    true: 'a condição for verdadeira',
-    false: 'a condição for falsa',
-  };
-  const opts = [{ value: '', label: 'der certo (padrão)' }];
-  for (const o of outputs) {
-    if (o === 'success') continue;
-    opts.push({ value: o, label: LABELS[o] || o });
-  }
-  return opts;
-}
-
-function normalizeWhen(when, definition) {
-  const valid = new Set(['', ...(definition?.outputs || [])]);
-  return valid.has(when) ? when : '';
 }

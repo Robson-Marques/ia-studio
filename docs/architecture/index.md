@@ -5,7 +5,7 @@ id: ia-studio.system-memory
 type: system-memory
 status: active
 updated_at: 2026-12-14
-# última atualização em 2026-12-14 (Etapa 4 de fronteiras compartilhadas, v0.13.36)
+# última atualização em 2026-12-14 (pente-fino estrutural concluído, v0.13.37)
 policy_refs:
   - workflow.structural-documentation@1.0.0
   - project.source-of-truth
@@ -31,7 +31,7 @@ policy_refs:
 - **Baseline:** [`docs/architecture-baseline.md`](../architecture-baseline.md) —
   suficiência estrutural recuperada; Capability de conversão SaaS→dedicada
   **`accepted`**.
-- **Blueprint:** ainda não adotado (ver Lacunas).
+- **Blueprint:** não adotado; o Baseline recuperado atende ao sistema existente. Não há decisão de adoção aberta.
 
 ## Protocolo obrigatório de leitura (reancoragem)
 
@@ -41,7 +41,7 @@ No início de todo trabalho, e de novo após compactação/retomada, ler nesta o
 1. regras do projeto — [`CLAUDE.md`](../../CLAUDE.md) e `COMO-INTERAGIR-COM-ROBSON.md`;
 2. este RMME;
 3. o `change-record` ativo correspondente em [`records/`](records/), se o trabalho já estiver em andamento;
-4. o README do módulo afetado (ver Mapa de módulos);
+4. o registro curto do módulo em `docs/architecture/modules/` (ver Mapa de módulos), seguido pelo README detalhado em `platform-api/src/modules/<slug>/README.md`;
 5. contratos e invariantes relacionados ([`diretrizes-arquiteturais.md`](../diretrizes-arquiteturais.md));
 6. consumidores e integrações relacionadas;
 7. arquivos-fonte autoritativos, testes e docs de operação.
@@ -58,24 +58,24 @@ providers só via Provider Registry; segredos só via Secrets Manager.
 
 | ID | Responsabilidade | Documento autoritativo | Consumidores |
 |---|---|---|---|
-| `ia-studio.module.ai` | Assistentes/agentes, runner, RAG, revisão de conteúdo, análise de atendimento e o condutor ConnectChat (Nete) | [`modules/ai/README.md`](../../platform-api/src/modules/ai/README.md) | automation; exposto ao painel |
-| `ia-studio.module.comm` | WhatsApp (Central Nivoo oficial + WAHA por QR), e-mail, templates HSM, inbox e atendimento | [`modules/comm/README.md`](../../platform-api/src/modules/comm/README.md) | ai; automation; painel |
-| `ia-studio.module.integration` | Provider Registry (`IProvider`), Secrets Manager, Storage Manager, Integration Manager e conexões | [`modules/integration/README.md`](../../platform-api/src/modules/integration/README.md) | ai; comm; isp; automation |
-| `ia-studio.module.isp` | Integração IXC (ERP da Newnet): tools ISP, incidentes, config de O.S., projeções | [`modules/isp/README.md`](../../platform-api/src/modules/isp/README.md) | ai (Nete); painel |
-| `ia-studio.module.automation` | Motor de fluxos/automação orientado a eventos | [`modules/automation/README.md`](../../platform-api/src/modules/automation/README.md) | painel |
-| `ia-studio.module.system` | Settings, versão/atualização, backup, feature flags | [`modules/system/README.md`](../../platform-api/src/modules/system/README.md) | todos; painel |
-| `ia-studio.module.developer` | Ferramentas de desenvolvedor / API keys locais | [`modules/developer/README.md`](../../platform-api/src/modules/developer/README.md) | painel |
-| `ia-studio.module.core` | Identidade e governança locais: usuários, perfis (ACL), auth, convites, settings, feature flags, auditoria, seed | [`modules/core/README.md`](../../platform-api/src/modules/core/README.md) | todos |
-| `ia-studio.module.dashboards` | Visão consolidada read-only (agregações; diretriz 34) | [`modules/dashboards/README.md`](../../platform-api/src/modules/dashboards/README.md) | painel |
-| `ia-studio.module.devtools` | Console do Desenvolvedor (Postman interno, via Integration Manager) | [`modules/devtools/README.md`](../../platform-api/src/modules/devtools/README.md) | painel |
+| `ia-studio.module.ai` | Assistentes/agentes, runner, RAG, revisão de conteúdo, análise de atendimento e o condutor ConnectChat (Nete) | [`modules/ai.md`](modules/ai.md) | automation; ISP; devtools; painel |
+| `ia-studio.module.comm` | WhatsApp (Central Nivoo oficial + WAHA por QR), ConnectChat, e-mail, templates e atendimento | [`modules/comm.md`](modules/comm.md) | ai; automation; painel |
+| `ia-studio.module.integration` | Provider Registry (`IProvider`), Secrets Manager, Storage Manager, Integration Manager e conexões | [`modules/integration.md`](modules/integration.md) | ai; comm; isp; automation; devtools |
+| `ia-studio.module.isp` | Integração IXC (ERP da Newnet): tools ISP, incidentes, configuração de O.S. e projeções | [`modules/isp.md`](modules/isp.md) | ai (Nete); painel |
+| `ia-studio.module.automation` | Motor de fluxos/automação orientado a eventos | [`modules/automation.md`](modules/automation.md) | painel; módulos produtores de eventos |
+| `ia-studio.module.system` | Versão/atualização, backup, restauração e operação local | [`modules/system.md`](modules/system.md) | painel; operador local |
+| `ia-studio.module.developer` | Developer Center, API Keys e Public API versionada | [`modules/developer.md`](modules/developer.md) | painel; clientes externos autorizados |
+| `ia-studio.module.core` | Identidade e governança locais: usuários, perfis (ACL), auth, convites, settings, flags e auditoria | [`modules/core.md`](modules/core.md) | todos |
+| `ia-studio.module.dashboards` | Visão consolidada read-only por agregações | [`modules/dashboards.md`](modules/dashboards.md) | painel |
+| `ia-studio.module.devtools` | Bancada de diagnóstico via Connections, providers, IA e tools | [`modules/devtools.md`](modules/devtools.md) | painel |
 
-Painel: `platform-admin/` (React 18 + Vite + Tailwind) — superfície única da
+Painel: `platform-admin/` (React 19 + Vite + Tailwind) — superfície única da
 aplicação dedicada (`App.jsx`, `pages/`, `components/`, `context/`, `hooks/`,
 `services/`, `lib/`). Não há `platform-console/` (aposentado).
 
-> Registros de módulo canônicos (`docs/architecture/modules/<slug>.md`) ainda não
-> foram criados; por ora o README de cada módulo é a fonte autoritativa. Promovê-los
-> é etapa futura (ver Lacunas).
+Os dez registros de módulo em `docs/architecture/modules/` são mapas curtos de
+responsabilidade, dependências, consumidores e fontes. Os READMEs de cada módulo
+continuam sendo a documentação detalhada dos contratos e operações.
 
 ## Arquivos-fonte autoritativos de entrada
 
@@ -84,13 +84,13 @@ aplicação dedicada (`App.jsx`, `pages/`, `components/`, `context/`, `hooks/`,
 | `platform-api/prisma/schema.prisma` | Modelo de dados | Fonte única da verdade do schema; `db push` no upgrade, sem `--accept-data-loss` |
 | `CLAUDE.md` | Regra máxima do projeto | Princípios, proibições (SaaS), UX, ACL, templates HSM, governança |
 | `docs/diretrizes-arquiteturais.md` | Diretrizes arquiteturais | Invariantes (Event Bus, broker, providers, secrets, camadas de API) |
-| `platform-api/src/modules/ai/connectchat/connectchat-auto-responder.service.ts` | Laço de atendimento da Nete (poll 5s) + preparo do agente | Fronteira do condutor ConnectChat; tools nativas; temperatura |
+| `platform-api/src/modules/ai/connectchat/connectchat-auto-responder.service.ts` + `connectchat-auto-responder-{cursor,reply}.service.ts`, `connectchat-authenticated-link.service.ts`, `connectchat-response-format.ts` | Poll/orquestração, cursor, consentimento/vínculo, envio e formatação de resposta separados por responsabilidade | Consentimento autenticado e retomada permanecem ativos; métodos sem chamadas removidos |
 | `platform-api/src/modules/ai/connectchat/connectchat-diagnosis.ts` | Diagnóstico determinístico da conduta | O que a Nete afirma/conduz a partir do estado |
 | `platform-api/src/modules/ai/connectchat/connectchat-attendance-protocol.ts` | Identidade e princípios do atendimento | Saudação, grounding, interpretar-não-copiar |
 | `platform-api/src/modules/ai/connectchat/connectchat-recent-history.ts` | Histórico recente literal/datado (OS+chamados) | Classificação de resolução e filtro de ruído/teste |
 | `platform-api/src/modules/ai/connectchat/connectchat-support-context.service.ts` | Contexto verificado (contratos, acessos, incidentes, radacct) | Dados de suporte que alimentam o diagnóstico |
 | `platform-api/src/modules/ai/connectchat/connectchat-link-history.ts` | Análise de flapping/instabilidade do login a partir das sessões `radacct` (janelas 24h/48h/7d) | Detecção de quedas/flapping registrada na OS (v0.12.68) |
-| `platform-api/src/modules/integration/registry/providers/ixc.provider.ts` + `platform-api/src/modules/integration/registry/providers/ixc/` | Provider IXC (orquestração, transporte HTTP e helpers puros) | Contrato real com o IXC (OS, conexão, radacct); URL/auth/resposta/redação em `_http.ts` |
+| `platform-api/src/modules/integration/registry/providers/ixc.provider.ts` + `providers/ixc/` | Fachada `IProvider`; operações em classes de cliente, cobrança, conectividade, OS e tickets, mais transporte/helpers | Contrato IXC; `_http.ts` mantém URL/auth/resposta/redação e `_constants.ts` reúne operações/tabelas |
 | `platform-api/src/modules/isp/isp-tools.ts` / `isp-projections.ts` | Tools ISP e projeções dos registros IXC | Campos expostos ao modelo; degradação graciosa |
 | `platform-api/src/shared/events/README.md` | Contrato do Event Bus e nomes estáticos de eventos | Relação produtor→consumidor; `event-envelope.ts` e `event-bus.service.ts` seguem autoritativos |
 | `platform-admin/src/pages/Conversas/Hub.jsx` | Hub unificado de Conversas (WhatsApp + ConnectChat) | Menu único `Conversas`; reusa as telas standalone de cada canal em modo embutido |
@@ -99,6 +99,12 @@ aplicação dedicada (`App.jsx`, `pages/`, `components/`, `context/`, `hooks/`,
 | `platform-admin/src/lib/contact-format.js` | Formatação neutra de contato | Telefone plausível, apresentação sem ID falso e iniciais para os dois canais |
 | `platform-admin/src/pages/Conversas/components/AudioPlayer.jsx` | UI de áudio compartilhada | Player reutilizado pelo ConnectChat e pelas telas/composer do WhatsApp |
 | `platform-admin/src/pages/Conversas/AiViewModal.jsx` | Modal "O que a Nete fez nesta conversa" | Visão da IA reusada nos dois canais (botão no cabeçalho) |
+| `platform-admin/src/pages/ConnectChat/Conversas.jsx` + `MessageAttachment.jsx` + `conversation.helpers.js` | Estado e operações da tela do ConnectChat; apresentação de anexos; helpers puros de mensagens | Transporte e tipos de mídia continuam no serviço/página do canal |
+| `platform-admin/src/components/Layout/Layout.jsx` + `Layout/navigation.js` | Casca do painel e navegação declarativa | AppShell, menu filtrado por permissão, rotas sem moldura e breadcrumbs |
+| `platform-admin/src/pages/Automacao/FluxoCanvas.jsx` + `Automacao/canvas/` | Orquestração do editor visual; nó, trilho e transformação do grafo em módulos próprios | Catálogo de nós e estado do editor compartilhados com a vista em lista |
+| `platform-admin/src/pages/Automacao/FluxoEditor.jsx` + `Automacao/editor/NodePaletteModal.jsx` + `editor/flow-graph.js` | Editor em lista, modal de catálogo e conversão/normalização do grafo | Contrato comum `{ nodes, edges }` preservado entre as duas vistas |
+| `platform-admin/src/pages/ISP/IncidenteEditor.jsx` + `ISP/incident/AfetadosTab.jsx` | Dados/formulário principal e aba independente de afetados/disparo | Operações e permissões do módulo ISP |
+| `platform-admin/src/pages/ISP/AberturaChamado.jsx` + `ISP/AberturaChamado/` | Carregamento/salvamento e seis componentes, um por configuração independente | Cada cartão mantém seu endpoint e sua ação de salvar |
 | `platform-api/src/modules/ai/connectchat/ai-conversation-view.controller.ts` | `GET /ai/conversations/{connectchat|whatsapp}/:id` | Projeção read-only do `AiTechnicalCase` por conversa (sem permissão nova — reusa a leitura de cada canal) |
 | `platform-api/src/modules/comm/connectchat/connectchat-attendance.service.ts` | Atendimento do ConnectChat espelhando o WhatsApp | Regras de assumir/liberar/transferir/encerrar/reabrir sobre `comm_connectchat_attendance` e `comm_connectchat_attendance_events` (tabelas aditivas) |
 | `platform-api/src/modules/comm/whatsapp/whatsapp-data-normalizer.service.ts` | Normalização de dados no boot (correção da raiz, não fallback em leitura) | Apaga `contact_name` igual ao `display_name` do business; resolve LID→telefone retroativamente via `listWahaLidMappings` |
@@ -129,18 +135,28 @@ aplicação dedicada (`App.jsx`, `pages/`, `components/`, `context/`, `hooks/`,
 
 | Record ID | Status | Escopo | Fonte autoritativa |
 |---|---|---|---|
-| `record.auditoria-limpeza` | `active` | v0.13.29–.36: faxina, curadoria documental e fronteiras de Conversas concluídas; arquivos grandes restantes aguardam revisão por responsabilidade | [`records/2026-12-13-auditoria-limpeza.md`](records/2026-12-13-auditoria-limpeza.md) e [`docs/faxina/etapa-0-inventario-2026-12-14.md`](../faxina/etapa-0-inventario-2026-12-14.md) |
 | `record.frente-conversas-unificadas` | `active` | Frente de Conversas (chat unificado, Visão da IA, atendimento ConnectChat, resolução de LID, limpeza do histórico WhatsApp) — v0.12.74 a v0.13.9 | [`records/2026-12-11-frente-conversas-unificadas.md`](records/2026-12-11-frente-conversas-unificadas.md) |
-| `record.git-hygiene-2026-12` | `concluded` | Diagnóstico de 44 branches remotas + execução das 3 fases: 39 branches em tag apagadas, `main` avançada para `v0.13.10`, 6 órfãs apagadas. Remote ficou com 2 branches (`main` e `studio-workflow-sobre-v68`) | [`records/2026-12-11-git-hygiene.md`](records/2026-12-11-git-hygiene.md) |
-| `record.enxugamento-handoff` | `concluded` | `ESTADO-e-handoff.md` virou índice curto; narrativa pré-RMME preservada em `historico/2026-pre-rmme.md` | [`records/2026-12-11-enxugamento-handoff.md`](records/2026-12-11-enxugamento-handoff.md) |
 | `record.agent-validation-nete` | `active` | Base de `workflow.agent-validation@1.0.0` para a Nete: scorecard + 3 cenários iniciais; próxima leva = rodadas reais | [`records/2026-12-11-agent-validation-nete.md`](records/2026-12-11-agent-validation-nete.md) |
-| `record.contraste-dark-wcag-aa` | `superseded` | Revisão de contraste anterior (v0.13.12/v0.13.13) — tocou nos tokens `--ap-*` que o painel não consumia visualmente; sem efeito. Substituído pelo record abaixo | [`records/2026-12-11-contraste-dark-wcag-aa.md`](records/2026-12-11-contraste-dark-wcag-aa.md) |
-| `record.limpeza-aquapark-design-system` | `concluded` | Remoção total do sistema paralelo `--ap-*` (Aquapark). Painel passa a ter **um único design system** (`--su-*`, Studio UI / Liquid Glass). Textos reais corrigidos: sólidos AA; scrim das surfaces vítreas subido pra garantir legibilidade sobre a imagem de fundo; 6 páginas refatoradas; script atualizado | [`records/2026-12-11-limpeza-aquapark-design-system.md`](records/2026-12-11-limpeza-aquapark-design-system.md) |
-| `record.adocao-studio-workflow` | `concluded` | Adoção do Studio Workflow (RMME + contrato operacional + READMEs de módulo; frentes 1, 2 e 3 concluídas) — frente 4 (`agent-validation`) migrada para plano próprio e iniciada no record acima | [`records/2026-12-03-adocao-rmme.md`](records/2026-12-03-adocao-rmme.md) |
-| Capability `saas-to-dedicated-installation` | `accepted` | Conversão SaaS→instalação dedicada | [`docs/capabilities/saas-to-dedicated-installation.md`](../capabilities/saas-to-dedicated-installation.md) |
-| Capability `nete-autonomous-technical-support` | `in-progress` | Nete como suporte técnico N2 | [`docs/capabilities/nete-autonomous-technical-support.md`](../capabilities/nete-autonomous-technical-support.md) |
-| Capability `ixc-ticket-analysis` | `in-progress` | Análise delimitada de chamados IXC | [`docs/capabilities/ixc-ticket-analysis.md`](../capabilities/ixc-ticket-analysis.md) |
 | Frente WhatsApp (Central Nivoo + WAHA) | validação em host | Canal WhatsApp | [`platform-api/src/modules/comm/README.md`](../../platform-api/src/modules/comm/README.md) |
+
+## Registros concluídos ou supersedidos
+
+| Record ID | Status | Escopo | Fonte autoritativa |
+|---|---|---|---|
+| `record.auditoria-limpeza` | `concluded` | Faxina, remoção confirmada, organização documental e revisão estrutural concluídas em v0.13.29–v0.13.37 | [`records/2026-12-13-auditoria-limpeza.md`](records/2026-12-13-auditoria-limpeza.md) e [`../faxina/etapa-0-inventario-2026-12-14.md`](../faxina/etapa-0-inventario-2026-12-14.md) |
+| `record.git-hygiene-2026-12` | `concluded` | Diagnóstico de 44 branches remotas + execução das 3 fases: 39 branches em tag apagadas, `main` avançada para `v0.13.10`, 6 órfãs apagadas | [`records/2026-12-11-git-hygiene.md`](records/2026-12-11-git-hygiene.md) |
+| `record.enxugamento-handoff` | `concluded` | `ESTADO-e-handoff.md` virou índice curto; narrativa pré-RMME preservada em `historico/2026-pre-rmme.md` | [`records/2026-12-11-enxugamento-handoff.md`](records/2026-12-11-enxugamento-handoff.md) |
+| `record.contraste-dark-wcag-aa` | `superseded` | Revisão de contraste anterior, substituída pela remoção do Aquapark | [`records/2026-12-11-contraste-dark-wcag-aa.md`](records/2026-12-11-contraste-dark-wcag-aa.md) |
+| `record.limpeza-aquapark-design-system` | `concluded` | Sistema paralelo `--ap-*` removido; Studio UI / Liquid Glass é a fonte única de tokens | [`records/2026-12-11-limpeza-aquapark-design-system.md`](records/2026-12-11-limpeza-aquapark-design-system.md) |
+| `record.adocao-studio-workflow` | `concluded` | RMME, contrato operacional e READMEs de módulo adotados | [`records/2026-12-03-adocao-rmme.md`](records/2026-12-03-adocao-rmme.md) |
+
+## Capabilities
+
+| Capability | Estado | Fonte |
+|---|---|---|
+| `saas-to-dedicated-installation` | `accepted` | [`docs/capabilities/saas-to-dedicated-installation.md`](../capabilities/saas-to-dedicated-installation.md) |
+| `nete-autonomous-technical-support` | `in-progress` | [`docs/capabilities/nete-autonomous-technical-support.md`](../capabilities/nete-autonomous-technical-support.md) |
+| `ixc-ticket-analysis` | `in-progress` | [`docs/capabilities/ixc-ticket-analysis.md`](../capabilities/ixc-ticket-analysis.md) |
 
 Índice curto: [`docs/ESTADO-e-handoff.md`](../ESTADO-e-handoff.md) — aponta pro RMME, pros records, pro CHANGELOG e pro histórico; não é estado. A narrativa pré-RMME (2026-07 → 2026-12-05) foi preservada em [`docs/architecture/historico/2026-pre-rmme.md`](historico/2026-pre-rmme.md) — read-only, consultável.
 
@@ -149,6 +165,5 @@ aplicação dedicada (`App.jsx`, `pages/`, `components/`, `context/`, `hooks/`,
 - **Store do NOWEB (WAHA) desligado na sessão da Newnet** — enquanto `config.noweb.store.enabled=true` não for aplicado na sessão (exige recriar + re-escanear QR, uma vez por número), os endpoints de Lids/Contacts não respondem e o telefone real dos LIDs é inatingível pela API. Limitação documentada em `how-to/engines/noweb`. Código já pronto para reaproveitar quando habilitar. Decisão operacional do Robson pendente.
 - **Telemetria do Store no painel** — não existe hoje; operador não vê por connection: `engine`, `store_enabled`, qtd de mapeamentos LID→telefone. Propor em plano próprio quando for o momento.
 - **Rodadas dinâmicas de agent-validation da Nete** — base criada em `docs/agent-validation/` (scorecard + 5 cenários). Primeira rodada executada: cenário 03 em modo `regression` estático (`runs/2026-12-11-03-identificacao-primeiro-turno.md`, resultado pass). Próxima leva: rodada **dinâmica** (envio real em instância Newnet com inspeção da mensagem enviada). Cenário **03b** (identificação no primeiro turno no WhatsApp) continua lacuna: a regra determinística de prepend existe só no `sendReply` do ConnectChat; o caminho do WhatsApp depende de prompt. Antes do cenário 03b, portar a regra para o envio WhatsApp.
-- **Registros de módulo canônicos** (`docs/architecture/modules/<slug>.md`) não existem; hoje o README de cada módulo faz esse papel. Todos os 10 módulos têm README. Promoção futura, em plano próprio.
-- **Architecture Blueprint** não adotado (`architecture-blueprint` é material do workflow, não instanciado no projeto).
+- **Architecture Blueprint:** não instanciado porque o sistema existente usa o Architecture Baseline recuperado. Não há decisão de adoção aberta; o estado fica registrado para evitar assumir um Blueprint inexistente.
 - **Node não pinado** (`engines.node`/`.nvmrc` ausentes) — runtime do servidor não verificável pelo repo; registrado em [`docs/operations/index.md`](../operations/index.md).

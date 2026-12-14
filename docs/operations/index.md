@@ -31,7 +31,7 @@ workspace nem cliente dentro da aplicação.
 
 | Item | Declaração | Fonte |
 |---|---|---|
-| Stack e versões | NestJS 10 + Fastify + Prisma (API); React 18 + Vite + Tailwind (painel); PostgreSQL + pgvector; Redis; BullMQ; PM2; Nginx. **Node: não pinado** (ver Lacunas) | `CLAUDE.md`, `platform-api/package.json`, `platform-admin/package.json` |
+| Stack e versões | NestJS 10 + Fastify + Prisma (API); React 19 + Vite 5 + Tailwind (painel); PostgreSQL + pgvector; Redis; BullMQ; PM2; Nginx. **Node: não pinado** (ver Lacunas) | `CLAUDE.md`, `platform-api/package.json`, `platform-admin/package.json` |
 | Dependências do sistema | Debian (root, sem sudo); PostgreSQL (porta do cluster descoberta, não fixa 5432); Redis; Nginx; Node/npm; certbot (Let's Encrypt); extensão `pgvector` garantida pelo administrador do cluster | [`deploy-e-versionamento.md`](../deploy-e-versionamento.md), `scripts/install-dedicated.sh` |
 | Dependências da aplicação | manifestos npm das duas apps; registry privado `@studio-ux-ds` exige `--gitlab-token` no build do painel | `scripts/install-dedicated.sh`, `scripts/README.md` |
 | Configuração | `/etc/iastudio/apps/<app-id>.env`, carregado por `dotenv/config` no bootstrap; segredos só via Secrets Manager (AES-256-GCM), nunca no `.env` em texto nem no chat. Exemplo sem segredos: [`platform-api/.env.example`](../../platform-api/.env.example) | `platform-api/src/main.ts`, `platform-api/.env.example` |

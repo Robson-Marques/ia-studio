@@ -4,206 +4,29 @@ import React, {
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   ReactFlow, ReactFlowProvider, Background, Controls, MiniMap,
-  Handle, Position, addEdge, applyNodeChanges, applyEdgeChanges, useReactFlow,
+  addEdge, applyNodeChanges, applyEdgeChanges, useReactFlow,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
-import { Screen, PageHeader, Badge, Button, IconButton, SegmentedControl, Modal, ConfirmDialog, Field, Input, useToast, Spinner, DSIcon } from '@/components/ds';
+import { Screen, PageHeader, Badge, Button, IconButton, SegmentedControl, Modal, ConfirmDialog, Field, Input, useToast, Spinner } from '@/components/ds';
 import {
   getWorkflow, getNodesCatalog, saveWorkflowVersion, listWorkflowVersions,
   exportWorkflow, publishWorkflow, unpublishWorkflow,
 } from '../../services/automation';
 import { usePermissions } from '../../hooks/usePermissions';
 import { NODE_CATEGORY_ORDER } from './automation.constants';
+import { NODE_TYPES } from './canvas/StudioNode';
+import CollapsedRail from './canvas/CollapsedRail';
+import { graphToFlow, flowToGraph, normalizeTrigger, groupByCategory } from './canvas/flow-graph';
 import WorkflowStatusBadge from './WorkflowStatusBadge';
 import TriggerEditor from './editor/TriggerEditor';
 import VersionsModal from './editor/VersionsModal';
 import ExecuteDrawer from './editor/ExecuteDrawer';
 import { NodeFields, useNodeFieldRefs } from './editor/NodeFields';
 
-// Automação/FluxoCanvas — o fluxo desenhado (React Flow). Migrado pro DS na
-// v0.10.4. Consome o MESMO grafo `{nodes,edges}` do editor em lista; a posição de
-// cada passo mora em `config.__pos`.
-//
-// Decisões desta frente:
-//
-//  · **O painel de propriedades continua FIXO à direita** (recolhível), não virou
-//    Drawer. É o padrão *inspetor* na sua forma persistente (`DESKTOP` §6): num
-//    canvas, cobrir o desenho enquanto se configura um nó tira justamente o que
-//    se precisa ver — as ligações dele. O Drawer fica com o editor em lista, onde
-//    não há desenho atrás para preservar.
-//  · **Os campos do passo agora são compartilhados** (`editor/NodeFields`). Havia
-//    dois renderizadores do mesmo catálogo declarativo, e eles já tinham
-//    divergido: o tipo `agent` existia aqui e não na lista — lá o campo
-//    "Assistente" caía num input de texto pedindo o id na mão.
-//  · **As duas vistas passam a ter as mesmas ações** (decisão do Robson): o
-//    alternador Canvas/Lista, Gatilho, Exportar, Versões, Rodar agora,
-//    Ligar/Desligar e Salvar versão. Antes só o canvas ligava/desligava o fluxo —
-//    quem estivesse na lista tinha de descobrir que a ação existia na outra tela.
-//  · **Desligar agora pede confirmação.** Rodava direto no clique, sem
-//    ConfirmDialog — e é ação que muda estado (para os gatilhos de um fluxo em
-//    produção). Os 5 patrasques valem para ela como para publicar.
-//  · A **paleta** e os trilhos recolhidos seguem escritos aqui: são infra de
-//    canvas/node-editor, que o DS ainda não cobre (está no audit dele como zona
-//    cinzenta). Usam tokens `--su-*`, não cor crua.
-
-// Rótulos amigáveis das saídas (handles) — o id do handle = nome do output.
-const OUTPUT_LABELS = {
-  success: '', // saída padrão não precisa de rótulo
-  error: 'erro',
-  true: 'verdadeiro',
-  false: 'falso',
-};
-const outputLabel = (out) => (out in OUTPUT_LABELS ? OUTPUT_LABELS[out] : out);
-
-// ─── Nó custom ───────────────────────────────────────────────
-function StudioNode({ data, selected }) {
-  const def = data.definition;
-  const outputs = def?.outputs?.length ? def.outputs : ['success'];
-  const isTrigger = def?.kind === 'trigger';
-  const category = def?.category;
-  return (
-    <div style={{
-      minWidth: 150, maxWidth: 230, borderRadius: 10, padding: '8px 12px',
-      background: 'hsl(var(--card))', color: 'hsl(var(--foreground))',
-      border: `2px solid ${selected ? 'hsl(var(--primary))' : 'hsl(var(--border))'}`,
-      fontSize: 12, boxShadow: '0 1px 3px rgba(0,0,0,0.12)',
-    }}>
-      {!isTrigger && <Handle type="target" position={Position.Left} style={{ background: 'hsl(var(--border))' }} />}
-      {category && (
-        <div style={{ fontSize: 9, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.4, color: 'hsl(var(--muted-foreground))' }}>
-          {category}
-        </div>
-      )}
-      <div style={{ fontWeight: 700, fontSize: 12, color: 'hsl(var(--foreground))' }} className="truncate">
-        {data.name || def?.label || 'Passo'}
-      </div>
-      {/* Descrição amigável em vez do tipo técnico cru (ex.: era "AGENT"). */}
-      {def?.description && (
-        <div style={{ color: 'hsl(var(--muted-foreground))', fontSize: 10, lineHeight: 1.25 }} className="line-clamp-2">
-          {def.description}
-        </div>
-      )}
-      {outputs.map((out, i) => (
-        <Handle
-          key={out} type="source" id={out} position={Position.Right}
-          style={{
-            background: out === 'error' ? 'hsl(var(--destructive))' : 'hsl(var(--border))',
-            top: `${((i + 1) * 100) / (outputs.length + 1)}%`,
-          }}
-        />
-      ))}
-      {outputs.some((o) => outputLabel(o)) && (
-        <div style={{ position: 'absolute', right: -4, top: 0, bottom: 0, display: 'flex', flexDirection: 'column', justifyContent: 'space-around', pointerEvents: 'none' }}>
-          {outputs.map((o) => (
-            <span key={o} style={{ fontSize: 8, color: o === 'error' ? 'hsl(var(--destructive))' : 'hsl(var(--muted-foreground))', transform: 'translateX(100%)', paddingLeft: 6, whiteSpace: 'nowrap' }}>
-              {outputLabel(o)}
-            </span>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-const NODE_TYPES = { studioNode: StudioNode };
-
-// ─── Conversão grafo JSON ↔ React Flow ───────────────────────
-function graphToFlow(rawGraph, defsByType) {
-  const graph = rawGraph || { nodes: [], edges: [] };
-  const nodes = Array.isArray(graph.nodes) ? graph.nodes : [];
-  const edges = Array.isArray(graph.edges) ? graph.edges : [];
-
-  const rfNodes = nodes.map((n, i) => {
-    const pos = n.config?.__pos;
-    return {
-      id: n.id,
-      type: 'studioNode',
-      position: pos && typeof pos.x === 'number' ? pos : { x: 160, y: 80 + i * 110 },
-      data: {
-        name: n.name || defsByType[n.type]?.label || n.type,
-        nodeType: n.type,
-        config: stripPos(n.config),
-        definition: defsByType[n.type] || { type: n.type, label: n.name || n.type, outputs: ['success'], kind: 'action' },
-      },
-    };
-  });
-
-  const rfEdges = edges.map((e, i) => ({
-    id: e.id || `e_${e.from}_${e.to}_${i}`,
-    source: e.from,
-    target: e.to,
-    // 'when' vira o handle de saída (success = handle padrão).
-    sourceHandle: e.when || 'success',
-    type: 'default',
-  }));
-
-  return { rfNodes, rfEdges };
-}
-
-function flowToGraph(rfNodes, rfEdges) {
-  return {
-    nodes: rfNodes.map((n) => ({
-      id: n.id,
-      type: n.data.nodeType,
-      name: n.data.name,
-      config: { ...(n.data.config || {}), __pos: { x: Math.round(n.position.x), y: Math.round(n.position.y) } },
-    })),
-    edges: rfEdges.map((e) => ({
-      from: e.source,
-      to: e.target,
-      ...(e.sourceHandle && e.sourceHandle !== 'success' ? { when: e.sourceHandle } : {}),
-    })),
-  };
-}
-
-function stripPos(config) {
-  const { __pos, ...rest } = config || {};
-  return rest;
-}
-
-function normalizeTrigger(raw) {
-  const t = raw || {};
-  return { type: t.type || 'manual', event: t.event, schedule: t.schedule };
-}
-
-// Trilho do painel recolhido — clique para abrir de volta.
-// `icon` é o NOME do glifo no catálogo do DS (string), não um componente. Passar
-// componente obrigava o consumidor a importar ícone de outra biblioteca só pra
-// ter algo pra passar — e foi por aí que duas famílias de desenho entraram no
-// canvas (corrigido na adoção do DS v1.2.41).
-function CollapsedRail({ side, icon, label, onExpand }) {
-  return (
-    <button
-      type="button"
-      onClick={onExpand}
-      title={`Abrir ${label.toLowerCase()}`}
-      aria-label={`Abrir ${label.toLowerCase()}`}
-      style={{
-        width: 34, background: 'hsl(var(--card))',
-        [side === 'left' ? 'borderRight' : 'borderLeft']: '1px solid hsl(var(--border))',
-        display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8,
-        paddingTop: 10, cursor: 'pointer', color: 'hsl(var(--muted-foreground))',
-        border: 'none', font: 'inherit',
-      }}
-    >
-      <DSIcon name={icon} size="sm" />
-      <span style={{ writingMode: 'vertical-rl', fontSize: 10, textTransform: 'uppercase', letterSpacing: '.08em' }}>
-        {label}
-      </span>
-    </button>
-  );
-}
-
-function groupByCategory(catalog) {
-  const map = new Map();
-  for (const def of catalog) {
-    if (!map.has(def.category)) map.set(def.category, []);
-    map.get(def.category).push(def);
-  }
-  return [...map.entries()].sort(
-    (a, b) => NODE_CATEGORY_ORDER.indexOf(a[0]) - NODE_CATEGORY_ORDER.indexOf(b[0]),
-  );
-}
+// Canvas do editor de fluxos. Compartilha o mesmo grafo com a vista em lista;
+// mantém o painel de propriedades fixo ao lado do desenho e reutiliza NodeFields.
+// A configuração de nó, a conversão do grafo e o trilho recolhido ficam em
+// módulos próprios; este arquivo coordena o estado e as ações da tela.
 
 // ─── Canvas interno (dentro do ReactFlowProvider) ────────────
 function FluxoCanvasInner() {

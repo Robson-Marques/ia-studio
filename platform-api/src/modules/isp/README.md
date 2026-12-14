@@ -19,14 +19,14 @@ conexão.
 | `cliente.planos` | `cliente_contrato` |
 | `cliente.acesso` | `radusuarios` (campo `online` S/N) |
 | `cliente.desbloqueio` | rota `desbloqueio_confianca` (id do contrato) |
-| `financeiro.boleto_aberto` | `fn_areceber` status `A`, vencimento asc, 1 registro |
-| `financeiro.boleto_aberto_todos` | `fn_areceber` status `A` |
+| `financeiro.boleto_aberto` | `fn_areceber` liberado (`S`), status diferente de cancelado (`C`) e recebido (`R`), vencimento asc, 1 registro |
+| `financeiro.boleto_aberto_todos` | Mesma regra de aberto, até 100 registros |
 | `financeiro.historico` | `fn_areceber` do cliente (desc) |
 | `financeiro.boleto_base64` | rota `get_boleto` (base64) |
 | `conectividade.listar_com_status` | `radusuarios` + lote de `cliente` (nome/telefone) |
-| `os.cadastrar` | insert em `su_oss_chamado` (exige `id_assunto`) |
+| `os.cadastrar` | Cria `su_ticket` com assunto/processo; o workflow OpaSuite abre a OS `su_oss_chamado` |
 | `atendimento.listar_chamados_recentes` | até 5 `su_ticket` do cliente, por id desc; não infere encerramento por status ou data ausente |
-| `atendimento.listar_setor` | `su_oss_setor` |
+| `atendimento.listar_setor` | `su_ticket_setor` (departamentos ativos do atendimento) |
 | `atendimento.listar_motivo_atendimento` | `su_oss_assunto` |
 
 > **Verificação:** todas as operações do IXC foram exercitadas contra uma base
@@ -65,12 +65,15 @@ qualquer tabela do IXC (`ixc.listar`, `ixc.inserir`, `ixc.editar`, `ixc.excluir`
 para nós de workflow e casos fora do escopo ISP. Elas não são usadas pelas tools
 do agente.
 
-O `IxcProvider` mantém a orquestração das operações de domínio. O transporte
-HTTP e a redação das linhas lidas ficam em
-`integration/registry/providers/ixc/_http.ts`; os helpers sem estado ficam em
-`integration/registry/providers/ixc/_helpers.ts`. Toda listagem passa pela
-redação de campos sensíveis antes de retornar ao chamador. Essa separação não
-altera os nomes das operações nem os payloads públicos do provider.
+`IxcProvider` é a fachada do contrato `IProvider`: mantém metadata, health,
+dispatch de `execute` e descoberta de recursos. As operações ficam agrupadas
+por domínio em `integration/registry/providers/ixc/`: clientes/acesso,
+cobrança, conectividade, ordens de serviço, tickets, transporte e listagem. As
+classes recebem `ProviderContext` e token em cada chamada; não guardam estado da
+conexão. `_http.ts` centraliza URL, autenticação, resposta e redação; `_helpers.ts`
+mantém funções puras; `_constants.ts` reúne tabelas e operações permitidas.
+Toda listagem passa pela redação de campos sensíveis antes de retornar ao
+chamador. Nomes de operações e payloads públicos permanecem iguais.
 
 ## Componentes
 

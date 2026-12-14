@@ -39,7 +39,7 @@ Templates. A plataforma NUNCA é dona de dados de negócio.
 ├── docs/                    # specs, diretrizes, checkpoints
 ├── scripts/                 # install/uninstall/upgrade/backup (fase final)
 ├── platform-api/            # NestJS 10 + Fastify + Prisma (monolito modular + workers)
-└── platform-admin/          # React 18 + Vite + Tailwind — PAINEL DA APLICAÇÃO DEDICADA
+└── platform-admin/          # React 19 + Vite + Tailwind — PAINEL DA APLICAÇÃO DEDICADA
 ```
 
 O antigo `platform-console/` foi aposentado no S3 da Capability dedicada. Não

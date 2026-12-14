@@ -6,7 +6,7 @@
 import { createHash, randomUUID } from 'crypto';
 import { Injectable, Logger } from '@nestjs/common';
 import { Interval } from '@nestjs/schedule';
-import { AiAgent, Prisma } from '@prisma/client';
+import { AiAgent } from '@prisma/client';
 import { PrismaService } from '../../../shared/prisma/prisma.service';
 import { ConnectchatConversation, ConnectchatMessage } from '../../../shared/integration/connectchat.client';
 import { ConnectchatInboxService } from '../../comm/connectchat/connectchat-inbox.service';
@@ -15,6 +15,10 @@ import { AgentRunnerService } from '../agents/agent-runner.service';
 import { AgentsRepository } from '../agents/agents.repository';
 import { parseConversation } from '../agents/agent-conversation';
 import { ConnectchatSupportContextService, IdentifiedOperationalSnapshot } from './connectchat-support-context.service';
+import { ConnectchatAutoResponderCursorService } from './connectchat-auto-responder-cursor.service';
+import { ConnectchatAuthenticatedLinkService } from './connectchat-authenticated-link.service';
+import { ConnectchatAutoResponderReplyService } from './connectchat-auto-responder-reply.service';
+import { breakSentences } from './connectchat-response-format';
 import { buildAttendanceProtocol } from './connectchat-attendance-protocol';
 import { buildDiagnosis } from './connectchat-diagnosis';
 import { extractSubscriberDocument, redactSubscriberDocuments } from './subscriber-document';
@@ -34,13 +38,6 @@ import {
   decideTechnicalGovernance,
   shouldInterruptTechnicalExperiment,
 } from './technical-case-governance';
-
-type Cursor = {
-  sequence: string;
-  inflight?: string;
-  lease?: number;
-  claim?: string;
-};
 
 @Injectable()
 export class ConnectchatAutoResponderService {
@@ -66,6 +63,9 @@ export class ConnectchatAutoResponderService {
     private readonly runner: AgentRunnerService,
     private readonly inbox: ConnectchatInboxService,
     private readonly prisma: PrismaService,
+    private readonly cursor: ConnectchatAutoResponderCursorService,
+    private readonly authenticatedLink: ConnectchatAuthenticatedLinkService,
+    private readonly replyService: ConnectchatAutoResponderReplyService,
     private readonly support: ConnectchatSupportContextService,
     private readonly toolRegistry: ToolRegistryService,
     private readonly toolsRepository: ToolsRepository,
@@ -173,10 +173,10 @@ export class ConnectchatAutoResponderService {
             && (pending.requestIdentity === undefined
               || pending.requestIdentity === conversation.globalIdentityId)
             && pending.resumed !== true) {
-            await this.respond(agent, conversation, typeof pending.reason === 'string' ? pending.reason : '');
+            await this.respond(agent, conversation);
             // Retomada sÃ³ apÃ³s checkpoint; nÃ£o processar o mesmo turno duas vezes.
             const resumeCursor = await this.settings.getValue(`ai.connectchat.resume.${conversation.id}`);
-            if (BigInt(this.state(resumeCursor).sequence) >= BigInt(conversation.lastSequence)) {
+            if (BigInt(this.cursor.state(resumeCursor).sequence) >= BigInt(conversation.lastSequence)) {
               await this.settings.set(pendingKey, { ...pending, resumed: true, linkedAt: new Date().toISOString() });
             }
           } else {
@@ -189,7 +189,7 @@ export class ConnectchatAutoResponderService {
               const current = currentRaw && typeof currentRaw === 'object' && !Array.isArray(currentRaw)
                 ? currentRaw as Record<string, unknown> : {};
               if (current.consent === true) {
-                await this.progressAuthenticatedLink(conversation, pendingKey, current);
+                await this.authenticatedLink.progressAuthenticatedLink(conversation, pendingKey, current);
               }
             }
           }
@@ -199,118 +199,6 @@ export class ConnectchatAutoResponderService {
       this.logger.warn(`ConnectChat IA: ${(error as Error).message}`);
     } finally {
       this.polling = false;
-    }
-  }
-
-  /**
-   * A Nete inicia o pedido; o ASSINANTE aprova na sessÃ£o da PWA. Nenhum
-   * operador, CPF isolado ou resposta de texto pode substituir a prova.
-   * `purpose` Ã© parametrizado porque o enum efetivo Ã© da API ConnectChat,
-   * nÃ£o devemos adivinhÃ¡-lo no serviÃ§o consumidor.
-   */
-  private async progressAuthenticatedLink(
-    conversation: ConnectchatConversation,
-    key: string,
-    pending: Record<string, unknown>,
-  ): Promise<void> {
-    // Ativar somente depois de validar que a aprovaÃ§Ã£o da PWA comprova
-    // titularidade/representaÃ§Ã£o do cadastro IXC correspondente.
-    if (process.env['CONNECTCHAT_AI_LINKING'] !== 'on') return;
-    if (!conversation.globalIdentityId || conversation.status !== 'OPEN') return;
-    if (conversation.businessContact?.status === 'CUSTOMER'
-      && conversation.businessContact.linkStatus === 'ACTIVE') return;
-    const customerId = pending.customerId;
-    const connectionId = pending.connectionId;
-    if (typeof customerId !== 'string' || !/^[1-9]\d*$/.test(customerId)
-      || typeof connectionId !== 'string' || !/^[0-9a-f-]{36}$/i.test(connectionId)) return;
-
-    const now = Date.now();
-    if (typeof pending.nextAttemptAt === 'number' && pending.nextAttemptAt > now) return;
-    const ref = `ixc:${connectionId}:${customerId}`;
-    const existing = typeof pending.requestId === 'string' ? pending.requestId : null;
-    if (!existing) {
-      // Repetir somente com a MESMA chave idempotente, durante a validade
-      // original do pedido. ApÃ³s trÃªs tentativas, encerrar sem vincular.
-      const attempts = typeof pending.requestAttempts === 'number' ? pending.requestAttempts : 0;
-      const firstAt = typeof pending.requestFirstAttemptAt === 'number'
-        ? pending.requestFirstAttemptAt : now;
-      if (attempts >= 3 || now - firstAt >= 600000) return;
-      // InstalaÃ§Ãµes podem admitir finalidades diferentes. A configuraÃ§Ã£o Ã©
-      // uma decisÃ£o explÃ­cita do operador de instalaÃ§Ã£o, nÃ£o de cada chat.
-      const rawPurpose = await this.settings.getValue('ai.connectchat.link_purpose');
-      const purpose = typeof rawPurpose === 'string' ? rawPurpose.trim()
-        : rawPurpose && typeof rawPurpose === 'object' && !Array.isArray(rawPurpose)
-          ? String((rawPurpose as Record<string, unknown>).value ?? '').trim() : '';
-      if (!purpose) {
-        this.logger.warn('ConnectChat: finalidade ai.connectchat.link_purpose ausente; vÃ­nculo automÃ¡tico nÃ£o iniciado.');
-        await this.settings.set(key, { ...pending, nextAttemptAt: now + 300000 });
-        return;
-      }
-      const attemptState = {
-        ...pending, requestAttempts: attempts + 1,
-        requestFirstAttemptAt: firstAt, nextAttemptAt: now + 60000,
-      };
-      // Persistir ANTES da requisiÃ§Ã£o para que outras execuÃ§Ãµes observem
-      // o avanÃ§o mesmo quando houver timeout ou erro de transporte.
-      await this.settings.set(key, attemptState);
-      try {
-        const requestKey = createHash('sha256').update(`newnet-link:${conversation.id}:${conversation.globalIdentityId}:${ref}:${String(pending.requestedAt ?? '')}`).digest('hex');
-        const response = await this.inbox.createAuthenticatedLinkRequest(conversation.id, ref, purpose, requestKey, conversation.globalIdentityId);
-        const value = response && typeof response === 'object' ? response as Record<string, unknown> : {};
-        const record = (input: unknown): Record<string, unknown> =>
-          input && typeof input === 'object' && !Array.isArray(input)
-            ? input as Record<string, unknown> : {};
-        const candidates = [
-          value.id, value.requestId, value.linkRequestId,
-          record(value.request).id, record(value.linkRequest).id,
-          record(value.data).id, record(record(value.data).request).id,
-        ];
-        const requestId = candidates.find((id) =>
-          typeof id === 'string' && /^[A-Za-z0-9_-]{8,120}$/.test(id)) as string | undefined;
-        if (typeof requestId !== 'string' || !/^[A-Za-z0-9_-]{8,120}$/.test(requestId)) {
-          this.logger.warn('ConnectChat: resposta de criaÃ§Ã£o do vÃ­nculo sem ID de pedido reconhecÃ­vel.');
-          await this.settings.set(key, { ...attemptState, nextAttemptAt: now + 60000 });
-          return;
-        }
-        await this.settings.set(key, {
-          ...attemptState, requestId, requestIdentity: conversation.globalIdentityId,
-          requestCreatedAt: firstAt, nextAttemptAt: now + 15000,
-        });
-        const token = createHash('sha256').update(`newnet-link-request:${conversation.id}:${requestId}`).digest('hex').slice(0, 32);
-        await this.inbox.sendAgentMessage(conversation.id,
-          'Enviei um pedido de confirmacao de vinculo. Confirme na sua area de acesso para seguirmos.',
-          `newnet-link-request-${token}`);
-      } catch (error) {
-        this.logger.warn(`ConnectChat vÃ­nculo: ${(error as Error).message}`);
-        await this.settings.set(key, { ...attemptState, nextAttemptAt: now + 60000 });
-      }
-      return;
-    }
-
-    // Pedido jÃ¡ consumido com sucesso: observar a mudanÃ§a de estado no
-    // ConnectChat, sem fazer POST de conclusÃ£o a cada minuto.
-    if (typeof pending.completedAt === 'number') return;
-    // NUNCA concluir pedido emitido para outra identidade ou outro cliente.
-    if (pending.requestIdentity !== conversation.globalIdentityId) return;
-    if (!/^[A-Za-z0-9_-]{8,120}$/.test(existing)) return;
-    const createdAt = typeof pending.requestCreatedAt === 'number' ? pending.requestCreatedAt : 0;
-    if (!createdAt || now - createdAt > 600000) {
-      // A expiraÃ§Ã£o exige NOVA autorizaÃ§Ã£o. NÃ£o reutilizar um pedido antigo
-      // mesmo que a API tenha devolvido o mesmo identificador apÃ³s retry.
-      await this.settings.set(key, {
-        ...pending, requestId: null, consent: null,
-        nextAttemptAt: null, expired: true,
-      });
-      return;
-    }
-    try {
-      await this.inbox.completeAuthenticatedLinkRequest(conversation.id, existing, conversation.globalIdentityId);
-      await this.settings.set(key, { ...pending, completedAt: now, nextAttemptAt: now + 60000 });
-      // O estado autenticado ACTIVE/CUSTOMER Ã© verificado no prÃ³ximo poll.
-    } catch {
-      // Pedido ainda nÃ£o aprovado, expirado ou indisponÃ­vel.
-      // NÃ£o forÃ§ar, nÃ£o tentar vÃ­nculo direto, nÃ£o bloquear servidor com polling.
-      await this.settings.set(key, { ...pending, nextAttemptAt: now + 15000 });
     }
   }
 
@@ -370,144 +258,6 @@ export class ConnectchatAutoResponderService {
     return typeof recog.scopeId === 'string' ? `${base}:customer:${recog.scopeId}` : base;
   }
 
-  private state(raw: unknown): Cursor {
-    const row = raw && typeof raw === 'object' && !Array.isArray(raw)
-      ? raw as Record<string, unknown> : {};
-    return {
-      sequence: typeof row.sequence === 'string' && /^\d+$/.test(row.sequence) ? row.sequence : '0',
-      inflight: typeof row.inflight === 'string' ? row.inflight : undefined,
-      lease: typeof row.lease === 'number' ? row.lease : undefined,
-      claim: typeof row.claim === 'string' ? row.claim : undefined,
-    };
-  }
-
-  private async checkpoint(key: string, sequence: string): Promise<void> {
-    await this.prisma.systemSetting.upsert({
-      where: { key },
-      create: { key, value: { sequence } },
-      update: { value: { sequence } },
-    });
-  }
-
-  // Serializa todos os workers atravÃ©s de advisory lock + cursor com lease.
-  // NÃ£o usa lock de memÃ³ria como garantia de deduplicaÃ§Ã£o.
-  private async claim(key: string, sequence: string, claim: string): Promise<boolean> {
-    return this.prisma.$transaction(async (tx) => {
-      const lock = await tx.$queryRaw<Array<{ acquired: boolean }>>`SELECT pg_try_advisory_xact_lock(hashtext(${key}), 7236) AS acquired`;
-      if (!lock[0]?.acquired) return false;
-      const row = await tx.systemSetting.findUnique({ where: { key } });
-      const current = this.state(row?.value);
-      if (BigInt(current.sequence) >= BigInt(sequence)) return false;
-      if (current.lease && current.lease > Date.now()) return false;
-      const value = { ...current, inflight: sequence, lease: Date.now() + 180000, claim };
-      await tx.systemSetting.upsert({
-        where: { key },
-        create: { key, value: value as Prisma.InputJsonValue },
-        update: { value: value as Prisma.InputJsonValue },
-      });
-      return true;
-    });
-  }
-
-  private async complete(key: string, sequence: string, claim: string): Promise<void> {
-    await this.prisma.$transaction(async (tx) => {
-      const lock = await tx.$queryRaw<Array<{ acquired: boolean }>>`SELECT pg_advisory_xact_lock(hashtext(${key}), 7236)::text AS acquired`;
-      void lock;
-      const row = await tx.systemSetting.findUnique({ where: { key } });
-      const current = this.state(row?.value);
-      if (current.claim !== claim) return;
-      const resolved = BigInt(sequence) > BigInt(current.sequence) ? sequence : current.sequence;
-      await tx.systemSetting.update({ where: { key }, data: { value: { sequence: resolved } } });
-    });
-  }
-
-  /** Bloqueia eco da mesma resposta, inclusive com pequenas trocas de palavras. */
-  private isRepeat(answer: string, previous: ConnectchatMessage[]): boolean {
-    const tokens = (text: string) => new Set(text.toLowerCase().normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9\s]/g, ' ')
-      .split(/\s+/).filter((part) => part.length > 2));
-    const a = tokens(answer);
-    if (a.size < 4) return false;
-    return previous.filter((m) => m.senderKind === 'BUSINESS' && !!m.body)
-      .slice(-4).some((m) => {
-        const b = tokens(m.body);
-        const common = [...a].filter((word) => b.has(word)).length;
-        const overlap = common / Math.max(a.size, b.size, 1);
-        return overlap >= 0.82;
-      });
-  }
-
-
-  private async sendReply(
-    conversationId: string,
-    answer: string,
-    token: string,
-    key: string,
-    sequence: string,
-    claim: string,
-  ): Promise<boolean> {
-    const lastKey = 'ai.connectchat.last_answer.' + conversationId;
-    const raw = await this.settings.getValue(lastKey);
-    const neverRepliedBefore = raw === null || raw === undefined;
-    const last = raw && typeof raw === 'object' && !Array.isArray(raw)
-      ? raw as Record<string, unknown> : {};
-    const lastAnswer = typeof last.answer === 'string' ? last.answer : '';
-    const lastAt = typeof last.at === 'number' ? last.at : 0;
-    const now = Date.now();
-
-    const stale = now - lastAt > 10 * 60 * 1000;
-    const same = this.isRepeatAnswer(answer, lastAnswer);
-
-    if (!stale && same) {
-      await this.complete(key, sequence, claim).catch(() => undefined);
-      this.logger.warn('ConnectChat eco bloqueado para conversa ' + conversationId + ': resposta repetida suprimida.');
-      return false;
-    }
-
-    // Regra de código (não de prompt): a PRIMEIRA mensagem da Nete numa conversa
-    // precisa identificar quem está respondendo — o modelo tem liberdade de
-    // redigir o corpo, mas a identificação não é opcional. Se faltar, o código
-    // prepende uma linha curta; se o modelo já se apresentou (menciona "Nete"),
-    // não duplicamos. "Primeiro turno" = nunca houve resposta da Nete nessa
-    // conversa (lastKey nunca foi gravado). Ver print 05/12: cliente identificado
-    // recebia só "Bom dia, Alan!" sem apresentação — vazamento de obrigação em
-    // instrução de prompt.
-    const enforced = (neverRepliedBefore && !/\bNete\b/i.test(answer))
-      ? `Eu sou a Nete, da Newnet. ${answer}`
-      : answer;
-
-    await this.settings.set(lastKey, { answer: enforced, at: now });
-    await this.inbox.sendAgentMessage(conversationId, enforced, token);
-    return true;
-  }
-
-  private isRepeatAnswer(a: string, b: string): boolean {
-    if (!a || !b) return false;
-    const tokens = (text: string) => new Set(text.toLowerCase().normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9\s]/g, ' ')
-      .split(/\s+/).filter((part) => part.length > 2));
-    const ta = tokens(a);
-    const tb = tokens(b);
-    if (ta.size < 4 || tb.size < 4) return false;
-    const common = [...ta].filter((w) => tb.has(w)).length;
-    return common / Math.max(ta.size, tb.size, 1) >= 0.80;
-  }
-
-  // Leitura em chat: uma frase por linha. Determinístico e conservador — só
-  // quebra após . ! ? seguido de espaço e início de nova frase (maiúscula/acento
-  // /aspas). NÃO quebra decimais, IP, hora (18:35), CPF nem valores (R$ 89,90).
-  // Garante o resultado independentemente de o modelo ter formatado ou não.
-  private breakSentences(text: string): string {
-    if (!text) return text;
-    return text
-      .replace(/\r\n/g, '\n')
-      .split('\n')
-      .map((para) => para.replace(/([.!?])\s+(?=[A-ZÀ-ÖØ-Þ"'])/g, '$1\n').replace(/[ \t]+$/g, ''))
-      .join('\n')
-      .replace(/\n{3,}/g, '\n\n')
-      .trim();
-  }
-
   // ─── Atendimento orientado a INTENÇÃO (Nete / ConnectChat) ──────────────
   // O agente CONDUZ: entende a intenção, usa as ferramentas ISP e responde de
   // forma humana e variável. A IDENTIDADE/princípios da Nete vivem em
@@ -517,13 +267,12 @@ export class ConnectchatAutoResponderService {
   // infra), dado sensível escopado pela conexão verificada. Aqui NÃO há máquina de
   // estados de atendimento: só o encanamento do canal (cursor/claim/debounce/dedup)
   // e a montagem de protocolo + diagnóstico como instruções do atendimento.
-  private async respond(agent: AiAgent, conversation: ConnectchatConversation, resumeReason?: string): Promise<void> {
-    void resumeReason;
+  private async respond(agent: AiAgent, conversation: ConnectchatConversation): Promise<void> {
     const sequence = conversation.lastSequence;
     if (!/^\d+$/.test(sequence) || BigInt(sequence) === 0n) return;
     const key = `ai.connectchat.cursor.${conversation.id}`;
     const raw = await this.settings.getValue(key);
-    const current = this.state(raw);
+    const current = this.cursor.state(raw);
     if (BigInt(current.sequence) >= BigInt(sequence)) return;
 
     // Fronteira de reset: o operador pode limpar o contexto local da conversa.
@@ -540,14 +289,14 @@ export class ConnectchatAutoResponderService {
     const last = windowMessages.at(-1);
     if (!last || last.serverSequence !== sequence) return;
     if (last.senderKind !== 'CUSTOMER' || !last.body?.trim()) {
-      await this.checkpoint(key, sequence);
+      await this.cursor.checkpoint(key, sequence);
       return;
     }
     const createdAt = Date.parse(last.createdAt);
     if (!Number.isFinite(createdAt)) return;
     // Ignora o passado anterior à subida do serviço, mas responde o 1º contato novo.
     if (!raw && createdAt < this.bootTime - 2000) {
-      await this.checkpoint(key, sequence);
+      await this.cursor.checkpoint(key, sequence);
       return;
     }
     // Debounce: junta o bloco de mensagens seguidas antes de responder.
@@ -555,7 +304,7 @@ export class ConnectchatAutoResponderService {
     if (Date.now() - createdAt < delay) return;
 
     const claim = randomUUID();
-    if (!(await this.claim(key, sequence, claim))) return;
+    if (!(await this.cursor.claim(key, sequence, claim))) return;
 
     try {
       const context = await this.inbox.contextForAgentPreview(conversation.id);
@@ -563,7 +312,7 @@ export class ConnectchatAutoResponderService {
         && BigInt(m.serverSequence) > boundarySequence);
       const newest = messages.at(-1);
       if (!newest || newest.serverSequence !== sequence || newest.senderKind !== 'CUSTOMER') {
-        await this.complete(key, sequence, claim);
+        await this.cursor.complete(key, sequence, claim);
         return;
       }
 
@@ -631,21 +380,21 @@ export class ConnectchatAutoResponderService {
       // A inferência pode demorar: revalida a conversa antes de enviar.
       const fresh = await this.inbox.contextForAgentPreview(conversation.id);
       if (fresh.conversation.status !== 'OPEN' || fresh.conversation.lastSequence !== sequence) {
-        await this.complete(key, sequence, claim);
+        await this.cursor.complete(key, sequence, claim);
         return;
       }
 
       const output = result.status === 'COMPLETED' && typeof result.output === 'string'
         ? result.output.trim() : '';
-      const reply = this.breakSentences(output
+      const reply = breakSentences(output
         || 'Tive uma dificuldade técnica aqui agora para concluir. Vou acionar um atendente para seguir com você.');
       const token = createHash('sha256')
         .update(`newnet-agent:${conversation.id}:${sequence}`).digest('hex').slice(0, 32);
-      await this.sendReply(conversation.id, reply, `newnet-agent-${token}`, key, sequence, claim);
-      await this.complete(key, sequence, claim);
+      await this.replyService.sendReply(conversation.id, reply, `newnet-agent-${token}`, key, sequence, claim);
+      await this.cursor.complete(key, sequence, claim);
     } catch (error) {
       this.logger.warn(`Resposta ConnectChat ${conversation.id}: ${(error as Error).message}`);
-      await this.complete(key, sequence, claim).catch(() => undefined);
+      await this.cursor.complete(key, sequence, claim).catch(() => undefined);
     }
   }
 }

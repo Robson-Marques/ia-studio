@@ -3,7 +3,7 @@
 - **Data:** 2026-12-14
 - **Base:** v0.13.32, commit 3538a71
 - **Especialidade:** ia-studio.system-cleanup@1.0.0
-**Natureza:** a Etapa 0 foi read-only. Este registro também acompanha a execução aprovada da Etapa 1, sem transformar o inventário histórico em instrução ativa.
+**Natureza:** a Etapa 0 foi read-only. Este registro acompanha as etapas executadas até a v0.13.37 e mantém as decisões históricas como evidência, não como instruções ativas.
 
 Este inventário atualiza as evidências da [Etapa 0 histórica de 2026-09-21](historico/etapa-0-inventario-2026-09-21.md). As decisões sobre Gemini/Ollama e o provider Baileys foram executadas desde então; as conclusões antigas de reachability não devem ser aplicadas sem esta revisão.
 
@@ -119,28 +119,33 @@ Os cruzamentos observados foram corrigidos na v0.13.36:
 
 Envio, templates, números e sessão continuam em cada serviço/canal. README de Conversas, README do módulo e RMME foram atualizados na mesma mudança.
 
-## 7. Arquivos grandes restantes: candidatos a revisão por responsabilidade
+## 7. Arquivos grandes revisados e destino por responsabilidade
 
-Tamanho é um sinal para inspeção, não critério suficiente para separar. Os arquivos abaixo seguem ativos e não são itens de exclusão.
+Os valores comparam o inventário da v0.13.32 à árvore final desta revisão. Volume foi usado para localizar candidatos; cada decisão foi tomada pela fronteira e pelos consumidores.
 
-| Área | Arquivo | Linhas | Direção da revisão |
+| Área | Arquivo | v0.13.32 → atual | Resultado |
 |---|---|---:|---|
-| API | integration/registry/providers/ixc.provider.ts | 1148 | Há grupos claros de cliente/acesso, financeiro, conectividade/histórico e ordens de serviço. Planejar extração por domínio mantendo IProvider como fachada; fazer em slices testáveis. |
-| API | ai/connectchat/connectchat-auto-responder.service.ts | 651 | Avaliar fronteiras entre polling/cursor, progresso de vínculo e composição/envio de respostas; manter o serviço como orquestrador se essas partes forem separadas. |
-| Painel | Automacao/FluxoCanvas.jsx | 787 | Revisar componentes locais do canvas e configuração do grafo; não extrair o estado central sem necessidade. |
-| Painel | ISP/IncidenteEditor.jsx | 639 | Separar tabs/partes de formulário somente quando cada uma tiver fronteira e estado próprios. |
-| Painel | ISP/AberturaChamado.jsx | 571 | Mapear responsabilidades; o tamanho sozinho não diz que há componentes independentes. |
-| Painel | Automacao/FluxoEditor.jsx | 562 | Revisar o modal de catálogo e a edição do fluxo como fronteiras separadas. |
-| Painel | ConnectChat/Conversas.jsx | 552 | Separar anexos/visualização se a UI compartilhada justificar; manter comportamento do canal ConnectChat isolado. |
+| API | `integration/registry/providers/ixc.provider.ts` | 1148 → 295 | Fachada `IProvider`; seis classes por domínio e módulos de transporte/helpers/constants. |
+| API | `ai/connectchat/connectchat-auto-responder.service.ts` | 651 → 400 | Orquestra polling; cursor, vínculo autenticado, resposta e formatação têm arquivos próprios. Métodos mortos removidos em v0.13.31; consentimento/retomada verificados como ativos. |
+| Painel | `Automacao/FluxoCanvas.jsx` | 787 → 610 | Nó, trilho recolhido e transformação do grafo separados; estado da tela preservado. |
+| Painel | `ISP/IncidenteEditor.jsx` | 639 → 402 | Aba independente de afetados extraída; estado de edição permanece na página. |
+| Painel | `ISP/AberturaChamado.jsx` | 571 → 250 | Seis cartões separados por responsabilidade; carregamento e salvamento permanecem no orquestrador. |
+| Painel | `Automacao/FluxoEditor.jsx` | 562 → 443 | Paleta e conversões do grafo separadas; estado da edição permanece na página. |
+| Painel | `ConnectChat/Conversas.jsx` | 552 → 485 | Apresentação de anexos e helpers puros separados; transporte segue no canal. |
+| Painel | `components/Layout/Layout.jsx` | 387 → 162 | Menu, rotas sem moldura e breadcrumbs foram para `Layout/navigation.js`. |
 
-Numeros.jsx está em 516 linhas após a extração dos três modais na v0.13.32. O corpo da página mantém os estados compartilhados; não está classificado como split mecânico. isp-tools.ts ficou com 102 linhas após o split por ferramenta. O IxcProvider, ao contrário, ainda é o maior backend e pede uma frente própria depois da revisão do contrato de extração.
+**Decisões de retenção após leitura:** `Numeros.jsx` permanece em 516 linhas, com uma função principal e sem componentes inline; seus três modais já foram extraídos para `pages/WhatsApp/numeros/`. `Templates.jsx` permanece coeso em 379 linhas, com uma função de página, sem componentes inline e constantes extraídas. `isp-tools.ts` ficou em 105 linhas após a separação de uma tool por arquivo em v0.13.31. Outros splits já concluídos (Console, Administração da instalação, Usuários, ChatWindow e Ferramentas) estão registrados nas entradas históricas v0.13.30–v0.13.32.
 
-## 8. Próximos gates
+Não restou candidato de limpeza deste inventário sem remoção, revisão estrutural ou decisão explícita de retenção.
 
-1. **Etapa 1 — concluída no checkpoint v0.13.33:** os nove wrappers locais sem consumidores, a cópia de inventário e o snapshot compactado foram removidos. `platform-api` e `platform-admin` compilaram; os quatro gates passaram; o smoke HTTP do painel está registrado no change record.
-2. **Etapa 2 — concluída no checkpoint v0.13.34:** 48 exports removidos após a busca final no repositório; DTOs e imports órfãos incluídos; contratos de pagamento/HSM preservados.
-3. **Etapa 3 — concluída na v0.13.35:** documentos supersedidos movidos para arquivos temáticos, links e instruções antigas corrigidos, e pendências reais transferidas para records/dívida técnica.
-4. **Etapa 4 — concluída na v0.13.36:** UI/serviços/helpers compartilhados de atendimento separados dos módulos de canal; rotas e contratos preservados.
-5. Numeros e transporte/helpers IXC tiveram extrações em v0.13.32; qualquer split adicional dos arquivos grandes restantes exige revisão de responsabilidade e validação própria, não decisão por linhas.
+## 8. Etapas e validação final
 
-Os itens excluídos na Etapa 1 foram expressamente autorizados pelo proprietário. Os motores dormentes do inventário antigo já têm decisão do proprietário e permanecem removidos; o WAHA NOWEB continua ativo. A documentação v0.13.35 passou nos builds, gates e smoke descritos no record. A v0.13.36 passou em `nest build`, `vite build`, gates S1–S4, checagem de links relativos nos 88 Markdown e smoke HTTP de `/`, `/conversas` e 80 assets JS/CSS; `git diff --check` também passou.
+1. **Etapa 1 — v0.13.33:** wrappers sem importadores e artefatos gerados removidos após prova de reachability.
+2. **Etapa 2 — v0.13.34:** 48 exports sem consumidor removidos após busca no repositório; contratos de pagamento/HSM preservados.
+3. **Etapa 3 — v0.13.35:** documentos supersedidos arquivados, links corrigidos e fontes atuais apontadas.
+4. **Etapa 4 — v0.13.36:** atendimento compartilhado separado dos canais; endpoints e permissões preservados.
+5. **Etapa 5 — v0.13.37:** IXC, auto-responder ConnectChat e páginas do painel revisados por responsabilidade; dez registros de módulo criados e RMME atualizado.
+
+**Validação final da v0.13.37:** `nest build` da API e `vite build` do painel passaram; gates S1, S2 operacional, S3 e S4 passaram; todos os links relativos resolvem nos 133 arquivos Markdown; `/` e `/conversas` responderam HTTP 200 no preview e os 80 assets JS/CSS também; `git diff --check` passou. S4 é estático e não substitui host de coabitação, que não foi alterado nesta faxina. Nenhum teste de comportamento foi solicitado ou executado.
+
+Os motores dormentes removidos anteriormente tinham decisão expressa do proprietário; o motor WAHA NOWEB permanece ativo. A operação de QR/PM2 da produção e as dívidas de produto DT-001..005/008/009 não são pendências desta faxina e continuam identificadas em suas fontes próprias.

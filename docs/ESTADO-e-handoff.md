@@ -12,7 +12,7 @@
 > 1. [`CLAUDE.md`](../CLAUDE.md) e [`COMO-INTERAGIR-COM-ROBSON.md`](../COMO-INTERAGIR-COM-ROBSON.md) — regras do projeto e do dono;
 > 2. [`docs/architecture/index.md`](architecture/index.md) — RMME (identidade, módulos, arquivos autoritativos, contratos, operação, registros ativos, lacunas);
 > 3. O registro ativo correspondente em [`docs/architecture/records/`](architecture/records/), se o trabalho já estiver em andamento;
-> 4. O README do módulo afetado em `platform-api/src/modules/<slug>/README.md`;
+> 4. O registro do módulo em `docs/architecture/modules/<slug>.md`, seguido pelo README detalhado em `platform-api/src/modules/<slug>/README.md`;
 > 5. Contratos e invariantes em [`docs/diretrizes-arquiteturais.md`](diretrizes-arquiteturais.md);
 > 6. O glossário da Nete ([`docs/glossario-nete.md`](glossario-nete.md)) quando tocar na Nete ou na vertical ISP;
 > 7. Arquivos-fonte autoritativos, testes e docs de operação.
@@ -22,6 +22,7 @@
 | O que | Onde |
 |---|---|
 | Identidade, mapa de módulos, arquivos autoritativos, contratos, lacunas | [`docs/architecture/index.md`](architecture/index.md) (RMME) |
+| Registros curtos dos dez módulos e suas fontes | [`docs/architecture/modules/`](architecture/modules/) |
 | Operação (instalação, atualização, backup, saúde, porta, rollback) | [`docs/operations/index.md`](operations/index.md) + [`docs/deploy-e-versionamento.md`](deploy-e-versionamento.md) |
 | Histórico por versão (uma entrada por tag) | [`CHANGELOG.md`](../CHANGELOG.md) |
 | Registros de mudança ativos e concluídos | [`docs/architecture/records/`](architecture/records/) |
@@ -33,7 +34,7 @@
 | Glossário da Nete (RAG; alimentado a cada mudança da Nete/ISP) | [`docs/glossario-nete.md`](glossario-nete.md) |
 | Dívida técnica conhecida | [`docs/divida-tecnica.md`](divida-tecnica.md) |
 | Validação comportamental da Nete | [`docs/agent-validation/`](agent-validation/) |
-| Faxina vigente e inventário estrutural | [`docs/faxina/etapa-0-inventario-2026-12-14.md`](faxina/etapa-0-inventario-2026-12-14.md); relatórios supersedidos em [`docs/faxina/historico/`](faxina/historico/); execução em [`record.auditoria-limpeza`](architecture/records/2026-12-13-auditoria-limpeza.md) |
+| Resultado da faxina estrutural e inventário de abertura | [`docs/faxina/etapa-0-inventario-2026-12-14.md`](faxina/etapa-0-inventario-2026-12-14.md); execução concluída em [`record.auditoria-limpeza`](architecture/records/2026-12-13-auditoria-limpeza.md); relatórios antigos em [`docs/faxina/historico/`](faxina/historico/) |
 | Narrativa histórica pré-RMME (2026-07 a 2026-12-05) | [`docs/architecture/historico/2026-pre-rmme.md`](architecture/historico/2026-pre-rmme.md) |
 
 ## Regra de ouro — versionamento

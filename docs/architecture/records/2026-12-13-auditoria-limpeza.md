@@ -1,9 +1,10 @@
 ---
 record_id: record.auditoria-limpeza
 type: change-record
-status: active
+status: concluded
 created_at: 2026-12-13
 updated_at: 2026-12-14
+concluded_at: 2026-12-14
 contract: workflow.cleanup-audit@1.0.0
 opened: 2026-12-13
 policy_refs:
@@ -18,9 +19,9 @@ rmme: docs/architecture/index.md
 
 ## Objetivo
 
-Registrar o inventário inicial, as frentes executadas nas releases seguintes e o que permanece pendente. As contagens das tabelas abaixo são do inventário de abertura e não devem ser lidas como métricas atuais depois dos refactors.
+Registrar o inventário inicial, executar as frentes aprovadas e concluir a revisão de cada candidato por responsabilidade. As contagens das tabelas de achados são o inventário de abertura; a seção final registra o estado após as extrações.
 
-O inventário read-only atualizado após v0.13.32 está em [Etapa 0 — pente-fino estrutural](../../faxina/etapa-0-inventario-2026-12-14.md). Ele revalida itens antigos, registra exports sem consumidores encontrados, separa arquivo morto de drift de contrato, e propõe a próxima organização do atendimento compartilhado. Nenhuma remoção foi feita nessa etapa.
+O inventário de abertura e as evidências de reachability ficam em [Etapa 0 — pente-fino estrutural](../../faxina/etapa-0-inventario-2026-12-14.md). A seção 7 desse documento foi atualizada com o resultado final, sem apagar as evidências históricas das etapas anteriores.
 
 ## Achados
 
@@ -169,15 +170,20 @@ Também foram concluídas as extrações dos três modais de `Numeros.jsx` para 
 - Rotas legadas, endpoints, payloads e permissões foram preservados.
 - **Validação:** links relativos resolvidos em 88 arquivos Markdown; `nest build` da API e `vite build` do painel passaram; gates S1, S2 operacional, S3 e S4 passaram. Smoke do preview: `/` e `/conversas` responderam HTTP 200, assim como os 80 assets JS/CSS; `git diff --check` passou.
 
-### Pendências estruturais após a v0.13.36
+### v0.13.37 — Revisão final por responsabilidade (CONCLUÍDA)
 
-- Os demais arquivos grandes listados no inventário seguem ativos; cada um exige leitura por responsabilidade antes de decidir se extrai componentes ou mantém estado junto. Tamanho isolado não é motivo para dividir.
-- O código restante de `poll()` no `connectchat-auto-responder.service.ts` inclui fluxo de consentimento/retomada ainda chamado por `progressAuthenticatedLink`; confirmar comportamento antes de removê-lo.
+- **IXC:** `IxcProvider` ficou como fachada `IProvider` (1148 → 295 linhas após a extração de transporte/helpers já feita em v0.13.32). Cliente/acesso, cobrança, conectividade, OS, tickets e listagem agora têm classes próprias em `providers/ixc/`, com `ProviderContext` e token explícitos. Operações, filtros, redação, rotas e payloads permaneceram iguais.
+- **ConnectChat:** a leitura rastreou o consentimento até `createAuthenticatedLinkRequest`/`completeAuthenticatedLinkRequest`, que validam conversa, identidade, referência IXC e prova da PWA. `poll()` mantém a verificação de vínculo e retomada; o fluxo não é código morto. Cursor, vínculo, envio e formatação foram movidos para serviços/helpers próprios. O helper `isRepeat` sem referências e o argumento `resumeReason` que não alterava o resultado foram removidos.
+- **Painel:** `FluxoCanvas` (787 → 610) separa nó, trilho e conversão do grafo; `FluxoEditor` (562 → 443) separa paleta e conversões; `IncidenteEditor` (639 → 402) separa a aba Afetados; `AberturaChamado` (571 → 250) separa seis cartões por responsabilidade/endpoint; `ConnectChat/Conversas` (552 → 485) separa anexos e helpers de mensagens.
+- **Retidos após revisão:** `Numeros.jsx` (516 linhas) fica como uma tela principal, sem componentes inline, conforme decisão do Robson; os três modais já estão separados desde v0.13.32. `Templates.jsx` tem uma função de página e não tem componentes inline; suas constantes já foram extraídas. O estado central das telas de fluxo/conversa continua junto do respectivo orquestrador.
+- **Documentação:** README de AI, ISP e Conversas, RMME, dívida técnica, inventário e changelog agora descrevem os limites finais. DT-006 e DT-007 foram encerrados.
+- **Documentação estrutural:** existem agora registros curtos para os dez módulos no caminho canônico `docs/architecture/modules/`; o RMME aponta para cada um e mantém os READMEs como fontes detalhadas.
+- **Validação:** `nest build` direto da API e `vite build` do painel passaram. Os gates S1, S2 operacional, S3 e S4 passaram; a aprovação do S4 é estática e não incluiu ensaio de host com duas aplicações independentes, pois esta mudança não alterou o isolamento. Todos os links relativos resolvem nos 133 arquivos Markdown; `/` e `/conversas` responderam HTTP 200 no preview e os 80 assets JS/CSS também; `git diff --check` passou. Nenhum teste de comportamento foi solicitado nem executado.
 
 ## Pendências que NÃO são limpeza mas estão abertas
 
-- **WAHA/LID**: sessão da Newnet foi parada, apagada e recriada com `noweb.store.enabled=true` + `fullSync=true` em 13/12/2026 — mas o celular do 0800 não está com o Robson hoje. Aguarda ele escanear o QR no dia 14/12 e rodar `pm2 restart 31` para que a varredura retroativa confirme os 10 LIDs sendo resolvidos. O painel de diagnóstico (entregue na v0.13.30) agora mostra o estado da resolução visível.
+- **WAHA/LID (operação de produção):** validar o Store retroativo ainda exige escanear o QR no telefone do número e reiniciar o processo PM2 da instância. Essa ação externa não faz parte desta auditoria de código; o painel de diagnóstico da v0.13.30 mostra o estado da resolução.
 
 ## Estado deste record
 
-Aberto `active` em 13/12/2026. As etapas 1–3 foram executadas em v0.13.33–v0.13.35 e a etapa 4 em v0.13.36. A conclusão do record depende da revisão dos arquivos grandes restantes ou de declaração do Robson de que o escopo da limpeza chegou ao ponto desejado.
+Concluído em 14/12/2026 após a v0.13.37. Não restam candidatos estruturais ou documentais desta auditoria sem revisão, correção ou decisão registrada. A validação operacional de QR/PM2 permanece identificada separadamente como ação de produção, sem bloquear a conclusão da limpeza.
