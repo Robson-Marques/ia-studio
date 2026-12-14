@@ -137,4 +137,14 @@ preservados.
 
 Cada repositório de vertente possui seu próprio histórico e tags. Uma tag é
 criada somente após commit e validação dos gates; a aplicação da tag no host é
-uma ação explícita pelo painel local. Nunca reutilize uma tag existente.
+uma ação explícita pelo painel local. Nunca reutilize nem mova uma tag existente:
+cada release deve ter sua própria tag apontando para o commit daquela versão.
+Se tags antigas já apontarem para o mesmo commit, o `VersionService` trata como
+instalada a maior tag semver válida que aponta para o `HEAD`; não use a saída
+única de `git describe --exact-match` como versão quando há várias tags no commit.
+
+Fluxo de publicação: atualizar `CHANGELOG.md` e a documentação viva, validar,
+criar o commit da release e enviá-lo para `main` (diretamente ou via PR aprovado);
+depois criar uma tag anotada nova nesse commit e enviar a tag ao `origin`. O
+painel de **Configurações → Administração da instalação → Verificar versões**
+busca tags remotas; alterações sem commit e tag não chegam ao atualizador.

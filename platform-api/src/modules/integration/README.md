@@ -23,7 +23,10 @@ Plataforma de integrações do IA Studio — diretrizes 1, 2, 5, 21, 43, 48, 51,
   - **ixc** (ERP): contrato ISP e operações genéricas com Basic Auth. A extensão
     de leitura `atendimento.listar_chamados_recentes` retorna no máximo cinco
     `su_ticket` do cliente, em ordem decrescente, para uma tool ISP projetar ao
-    assistente; não grava nem oferece busca livre ao modelo.
+    assistente; não grava nem oferece busca livre ao modelo. O provider principal
+    orquestra as operações; `providers/ixc/_http.ts` concentra URL, token, HTTP,
+    validação de resposta e redação; `providers/ixc/_helpers.ts` contém helpers
+    puros de argumentos, filtros e rótulos.
   - **openai / anthropic** (AI): health = GET `/v1/models` com a API Key; `discover` lista modelos.
   - **postgresql** (DATABASE): health via socket TCP (`require('net')`) — sem driver `pg` nesta fase.
   - **smtp / s3**: health stub OK (validação de configuração; handshake real nas Fases 7 / Storage).

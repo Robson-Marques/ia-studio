@@ -4,8 +4,8 @@
 id: ia-studio.system-memory
 type: system-memory
 status: active
-updated_at: 2026-12-11
-# última atualização em 2026-12-11 (agent-validation + contraste dark/light WCAG AA)
+updated_at: 2026-12-13
+# última atualização em 2026-12-13 (updater reconhece tags duplicadas; Numeros e IXC documentados)
 policy_refs:
   - workflow.structural-documentation@1.0.0
   - project.source-of-truth
@@ -90,7 +90,7 @@ aplicação dedicada (`App.jsx`, `pages/`, `components/`, `context/`, `hooks/`,
 | `platform-api/src/modules/ai/connectchat/connectchat-recent-history.ts` | Histórico recente literal/datado (OS+chamados) | Classificação de resolução e filtro de ruído/teste |
 | `platform-api/src/modules/ai/connectchat/connectchat-support-context.service.ts` | Contexto verificado (contratos, acessos, incidentes, radacct) | Dados de suporte que alimentam o diagnóstico |
 | `platform-api/src/modules/ai/connectchat/connectchat-link-history.ts` | Análise de flapping/instabilidade do login a partir das sessões `radacct` (janelas 24h/48h/7d) | Detecção de quedas/flapping registrada na OS (v0.12.68) |
-| `platform-api/src/modules/integration/registry/providers/ixc.provider.ts` | Provider IXC (listar/executar operações) | Contrato real com o IXC (OS, conexão, radacct) |
+| `platform-api/src/modules/integration/registry/providers/ixc.provider.ts` + `platform-api/src/modules/integration/registry/providers/ixc/` | Provider IXC (orquestração, transporte HTTP e helpers puros) | Contrato real com o IXC (OS, conexão, radacct); URL/auth/resposta/redação em `_http.ts` |
 | `platform-api/src/modules/isp/isp-tools.ts` / `isp-projections.ts` | Tools ISP e projeções dos registros IXC | Campos expostos ao modelo; degradação graciosa |
 | `platform-admin/src/pages/Conversas/Hub.jsx` | Hub unificado de Conversas (WhatsApp + ConnectChat) | Menu único `Conversas`; reusa as telas standalone de cada canal em modo embutido |
 | `platform-admin/src/pages/Conversas/AiViewModal.jsx` | Modal "O que a Nete fez nesta conversa" | Visão da IA reusada nos dois canais (botão no cabeçalho) |
@@ -98,6 +98,7 @@ aplicação dedicada (`App.jsx`, `pages/`, `components/`, `context/`, `hooks/`,
 | `platform-api/src/modules/comm/connectchat/connectchat-attendance.service.ts` | Atendimento do ConnectChat espelhando o WhatsApp | Regras de assumir/liberar/transferir/encerrar/reabrir sobre `comm_connectchat_attendance` e `comm_connectchat_attendance_events` (tabelas aditivas) |
 | `platform-api/src/modules/comm/whatsapp/whatsapp-data-normalizer.service.ts` | Normalização de dados no boot (correção da raiz, não fallback em leitura) | Apaga `contact_name` igual ao `display_name` do business; resolve LID→telefone retroativamente via `listWahaLidMappings` |
 | `platform-api/src/modules/comm/whatsapp/whatsapp-history-wipe.service.ts` | Limpeza do histórico WhatsApp (execução única) | Flag `system.wipe_whatsapp_history_v0_13_7` em settings garante idempotência |
+| `platform-api/src/modules/system/version.service.ts` | Resolução da versão instalada e tags disponíveis | Busca tags remotas, resolve tags múltiplas no `HEAD`, aplica filtro de linha e ancestralidade |
 | `platform-admin/src/theme/liquid-glass.css` | **Design system único** (`--su-*`) — cores dark, Liquid Glass, imagem de fundo, tokens de texto (sólidos AA) e superfícies (scrim calibrado) | Única fonte de tokens de cor. Mudanças de contraste/legibilidade vivem aqui, nunca hardcoded |
 | `platform-admin/src/ui/ui.css` | Tokens estruturais do Studio UI — espaço, raio, tipografia, z-index, duração, utilitários `.su-surface-*` | Única fonte de tokens estruturais |
 | `platform-admin/src/index.css` | Classes semânticas globais (`.btn-*`, `.input`, `.select`, `.sidebar-*`, `.table-*`, `.badge-*`, `.ap-glass*`) consumindo apenas `--su-*` | Nenhum token próprio; só consome o design system único |
@@ -123,7 +124,7 @@ aplicação dedicada (`App.jsx`, `pages/`, `components/`, `context/`, `hooks/`,
 
 | Record ID | Status | Escopo | Fonte autoritativa |
 |---|---|---|---|
-| `record.auditoria-limpeza` | `active` | Jornada de limpeza pós-v0.13.28: arquivos gordos, componentes inline, lixo na raiz, branches órfãs, alinhamento de docs. Ordem de ataque v0.13.29→v0.13.34+ priorizada por risco/custo | [`records/2026-12-13-auditoria-limpeza.md`](records/2026-12-13-auditoria-limpeza.md) |
+| `record.auditoria-limpeza` | `active` | v0.13.29–.32: faxina, refactors, correção do detector de versão e extrações Numeros/IXC; fluxo residual de DT-006 e demais telas seguem como backlog separado | [`records/2026-12-13-auditoria-limpeza.md`](records/2026-12-13-auditoria-limpeza.md) |
 | `record.frente-conversas-unificadas` | `active` | Frente de Conversas (chat unificado, Visão da IA, atendimento ConnectChat, resolução de LID, limpeza do histórico WhatsApp) — v0.12.74 a v0.13.9 | [`records/2026-12-11-frente-conversas-unificadas.md`](records/2026-12-11-frente-conversas-unificadas.md) |
 | `record.git-hygiene-2026-12` | `concluded` | Diagnóstico de 44 branches remotas + execução das 3 fases: 39 branches em tag apagadas, `main` avançada para `v0.13.10`, 6 órfãs apagadas. Remote ficou com 2 branches (`main` e `studio-workflow-sobre-v68`) | [`records/2026-12-11-git-hygiene.md`](records/2026-12-11-git-hygiene.md) |
 | `record.enxugamento-handoff` | `concluded` | `ESTADO-e-handoff.md` virou índice curto; narrativa pré-RMME preservada em `historico/2026-pre-rmme.md` | [`records/2026-12-11-enxugamento-handoff.md`](records/2026-12-11-enxugamento-handoff.md) |

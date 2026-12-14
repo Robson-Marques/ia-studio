@@ -1,11 +1,11 @@
 // Leitura de versao (Fase 8): versao atual + tags git disponiveis maiores que
 // a atual. Cache de 5 min (a tela de Atualizacao consulta com frequencia).
 //
-// Versao atual: prioriza a tag apontada pelo HEAD (git describe --tags), com
-// fallback para o primeiro cabecalho "## vX.Y.Z" do CHANGELOG.md.
+// Versao atual: maior tag semver válida apontada pelo HEAD (pode haver várias
+// tags no mesmo commit); fallback para git describe e depois CHANGELOG.md.
 //
-// Tags: `git fetch --tags` no remoto ANTES de `git tag --list`. Sem o fetch, o
-// clone de /opt/iastudio so enxerga as tags que existiam na instalacao e a tela
+// Tags: `git fetch --tags` no remoto ANTES de resolver a versao/ler tags. Sem o
+// fetch, o clone de /opt/iastudio so enxerga as tags que existiam na instalacao e a tela
 // dizia "Instancia atualizada" pra sempre. O fetch e best-effort: sem rede ou
 // sem credencial, cai nas tags locais (a tela degrada, nao quebra).
 //
@@ -48,9 +48,9 @@ export class VersionService {
     if (!force && this.cache && Date.now() - this.cache.at < CACHE_TTL_MS) {
       return this.cache.info;
     }
+    const remoteSynced = await this.fetchTags();
     const expectedMajor = await this.readExpectedMajor();
     const current = await this.readCurrentVersion(expectedMajor);
-    const remoteSynced = await this.fetchTags();
     const tags = await this.readTags(expectedMajor);
     const newer = tags
       .filter((t) => (current ? this.compare(t, current) > 0 : true))
@@ -106,19 +106,9 @@ export class VersionService {
   }
 
   private async readCurrentVersion(expectedMajor: number | null): Promise<string | null> {
-    // 1) Tag exata do HEAD (git describe). So aceita se casar com vX.Y.Z E for da
-    //    linha de versao deste sistema — uma tag de outro sistema no HEAD e' ignorada.
-    try {
-      const { stdout } = await exec('git', ['describe', '--tags', '--exact-match'], { cwd: appDir() });
-      const tag = stdout.trim();
-      if (TAG_REGEX.test(tag) && this.isOwnLine(tag, expectedMajor)) return tag;
-    } catch {
-      // HEAD nao aponta exatamente numa tag — segue pro fallback.
-    }
-    // Pode existir mais de uma tag no mesmo commit (incluindo tags antigas
-    // fora do padrão). git describe --exact-match escolhe apenas uma delas.
-    // Consultar TODAS as tags do HEAD antes de recorrer ao CHANGELOG impede
-    // que uma tag não-semver faça a versão instalada regredir no painel.
+    // Mais de uma release pode apontar para o mesmo commit. `git describe`
+    // escolhe só uma delas (e pode escolher a mais antiga); a versão instalada
+    // deve ser a maior tag semver válida que aponta exatamente para o HEAD.
     try {
       const { stdout } = await exec('git', ['tag', '--points-at', 'HEAD'], { cwd: appDir() });
       const exactTags = stdout.split('\n').map((tag) => tag.trim())
@@ -127,6 +117,15 @@ export class VersionService {
       if (exactTags[0]) return exactTags[0];
     } catch (e) {
       this.logger.warn(`Falha ao consultar tags do HEAD: ${(e as Error).message}`);
+    }
+    // Tag exata legada como fallback se a consulta acima não retornar uma
+    // versão semver da linha deste sistema.
+    try {
+      const { stdout } = await exec('git', ['describe', '--tags', '--exact-match'], { cwd: appDir() });
+      const tag = stdout.trim();
+      if (TAG_REGEX.test(tag) && this.isOwnLine(tag, expectedMajor)) return tag;
+    } catch {
+      // HEAD não aponta para uma tag; segue para o CHANGELOG.
     }
     // 2) Fallback: primeiro "## vX.Y.Z" do CHANGELOG.md (sempre deste sistema).
     try {

@@ -10,7 +10,7 @@ opened: 2026-12-13
 
 ## Objetivo
 
-Levantar, mapear e priorizar tudo que viola o CLAUDE.md, está morto, está gordo demais, ou quebra o workflow — sem atacar nada ainda. A ordem de ataque é decidida pelo Robson na próxima iteração, respeitando a regra "1 frente por vez, checkpoint, sem pilhar".
+Registrar o inventário inicial, as frentes executadas nas releases seguintes e o que permanece pendente. As contagens das tabelas abaixo são do inventário de abertura e não devem ser lidas como métricas atuais depois dos refactors.
 
 ## Achados
 
@@ -109,30 +109,26 @@ Robson pediu "quero tudo dentro da release única". Entregue nesta release:
 - **`isp-tools.ts` — primeira extração parcial**: helper `asString` movido pra `modules/isp/tools/_helpers.ts`. Split por-tool fica como v0.13.31 dedicada (ver abaixo).
 - Documentação viva: `comm/README.md` ganhou seção sobre o diagnóstico on-demand.
 
-### v0.13.31 — Split por tool do `isp-tools.ts` (897 linhas; PRÓXIMA)
+### v0.13.31 — Split de ISP tools, páginas e dead code (CONCLUÍDO)
 
-Decisão deliberada de NÃO fazer na v0.13.30: o arquivo tem 16 tools, cada uma com schema + handler + 5 helpers privados + 13 serviços injetados via constructor. Refactor desse porte sem poder testar cada tool individualmente introduz bugs sutis (`this` perdido, deps não injetadas, ordem de registration). Em validação, qualquer break trava teste manual da Nete.
+- **`isp-tools.ts`** foi dividido em 16 registradores de tool, `_deps.ts` e `_helpers.ts`; a class principal ficou como composição do container. Os nomes e contratos das tools permaneceram iguais.
+- **Páginas:** `Usuarios.jsx`, `ChatWindow.jsx` e `Ferramentas.jsx` tiveram componentes extraídos; `Templates.jsx` teve constantes extraídas.
+- **`Numeros.jsx` permaneceu sem desmembramento.** O componente principal concentra os estados dos modais; a extração mecânica exigiria refactor de lógica. O `LidDiagnosticsPanel` de v0.13.30 segue em `pages/WhatsApp/numeros/`.
+- **`connectchat-auto-responder.service.ts`** perdeu os métodos mortos listados em DT-006 e a dependência `technicalPlanner`. O diff da release removeu 449 linhas; o fluxo de consentimento/retomada restante em `poll()` não foi removido e precisa ser avaliado pelo seu uso antes de ser classificado como código morto.
+- **`ixc.provider.ts` permaneceu inteiro.** A extração de transporte/helpers foi adiada para uma frente própria, preservando os limites de `this.baseUrl`, `this.assertOk()` e `this.logger`.
+- A documentação viva foi alinhada nesta revisão. A divisão de `isp-tools` não alterou o contrato público das tools; o glossário da Nete não precisou de mudança semântica.
 
-Plano: criar `modules/isp/tools/_deps.ts` (interface `IspToolDeps`) + um arquivo por tool em `modules/isp/tools/<key>.tool.ts`. Cada arquivo exporta `function register<Nome>(deps: IspToolDeps): void`. O `IspTools.onModuleInit()` vira só uma sequência de 16 chamadas `register<Nome>(deps)`.
+### v0.13.32 — Correção do atualizador + extrações de Numeros e IXC (CONCLUÍDA)
 
-Alinhar com `docs/glossario-nete.md` na mesma release (regra do CLAUDE.md: toda mudança na Nete/ISP alimenta o glossário).
+As tags `v0.13.28` a `v0.13.31` estão apontando para o mesmo commit. `git describe --exact-match` escolhe uma delas (neste caso, `v0.13.28`), então a tela continuava anunciando as três tags seguintes depois de concluir a atualização para `.31`. A correção busca tags antes da leitura e seleciona a maior tag semver válida que aponta para o `HEAD`.
 
-### v0.13.32+ — Top 5 páginas gordas restantes (PRÓXIMA)
+Também foram concluídas as extrações dos três modais de `Numeros.jsx` para `pages/WhatsApp/numeros/` e a separação do transporte HTTP/helpers puros do `ixc.provider.ts` em `providers/ixc/`. A página e o provider mantêm a lógica de domínio; callbacks, redação de respostas IXC e diagnóstico LID foram preservados. No snapshot v0.13.31 do repositório, os arquivos passaram de 603 para 516 linhas (`Numeros.jsx`) e de 1314 para 1148 (`ixc.provider.ts`). O changelog registra que esses README/índices não foram incluídos no commit da v0.13.31 e os alinha nesta versão.
 
-Não entraram na v0.13.30 pelo mesmo motivo do isp-tools: refactor grande sem teste individual arrisca quebrar tela por tela. Candidatos, em ordem de densidade de componentes inline:
+**Validação desta frente:** `git diff --check` e compilação TypeScript focada nos arquivos de versão e IXC passaram. O build completo da API ainda encontra tipos `ConnectchatAttendance` ausentes no Prisma Client gerado dos módulos ConnectChat, fora dos arquivos alterados; o build do painel não foi executado porque as dependências do `platform-admin` não estão disponíveis neste checkout. Não foram alterados schema ou payloads públicos.
 
-- `pages/Usuarios.jsx` (577 linhas, 4 componentes inline)
-- `pages/WhatsApp/ChatWindow.jsx` (508 linhas, 3 componentes inline)
-- `pages/WhatsApp/Numeros.jsx` (597 linhas — nasceu assim; a v0.13.30 já começou o padrão com a pasta `numeros/`)
-- `pages/IA/Ferramentas.jsx` (426 linhas)
-- `pages/WhatsApp/Templates.jsx` (413 linhas)
+### Pendências fora da v0.13.32
 
-Uma por release se o Robson preferir conferir uma a uma, ou tudo numa release única se autorizar explícito.
-
-### v0.13.33+ — Backend monstros (ADIADOS, próprios records)
-
-- `modules/integration/registry/providers/ixc.provider.ts` (1314 linhas) — provider do ERP, contratos HTTP sensíveis. Record próprio.
-- `modules/ai/connectchat/connectchat-auto-responder.service.ts` (1100 linhas) — já tem DT-006 no `divida-tecnica.md` descrevendo os métodos específicos a remover (máquina de estado inerte pós-v0.12.42).
+- O código restante de `poll()` no `connectchat-auto-responder.service.ts` inclui fluxo de consentimento/retomada ainda chamado por `progressAuthenticatedLink`; confirmar comportamento antes de removê-lo.
 
 ## Pendências que NÃO são limpeza mas estão abertas
 

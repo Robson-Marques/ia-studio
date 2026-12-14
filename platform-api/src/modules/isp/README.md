@@ -65,6 +65,13 @@ qualquer tabela do IXC (`ixc.listar`, `ixc.inserir`, `ixc.editar`, `ixc.excluir`
 para nós de workflow e casos fora do escopo ISP. Elas não são usadas pelas tools
 do agente.
 
+O `IxcProvider` mantém a orquestração das operações de domínio. O transporte
+HTTP e a redação das linhas lidas ficam em
+`integration/registry/providers/ixc/_http.ts`; os helpers sem estado ficam em
+`integration/registry/providers/ixc/_helpers.ts`. Toda listagem passa pela
+redação de campos sensíveis antes de retornar ao chamador. Essa separação não
+altera os nomes das operações nem os payloads públicos do provider.
+
 ## Componentes
 
 | Arquivo | Responsabilidade |

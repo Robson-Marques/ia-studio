@@ -1,6 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ListScreen, Badge, Button, Modal, Field, Input, Select, Checkbox, ConfirmDialog, useToast } from '@/components/ds';
-import LidDiagnosticsPanel from './numeros/LidDiagnosticsPanel';
+import { ListScreen, Badge, Button, ConfirmDialog, useToast } from '@/components/ds';
+import AssistantBindingModal from './numeros/AssistantBindingModal';
+import NivooSetupModal from './numeros/NivooSetupModal';
+import PairingQrModal from './numeros/PairingQrModal';
+import { STATUS_LABEL } from './numeros/constants';
 import { usePermissions } from '../../hooks/usePermissions';
 import { formatDateTime } from '../../lib/format';
 import {
@@ -15,17 +18,8 @@ import { statusToTone } from '../../lib/tone';
 
 // WhatsApp/Números — Meta oficial pela Central Nivoo e sessões WAHA por QR.
 // Reúne onboarding, situação, histórico, assistente e desconexão.
-
-const STATUS_LABEL = {
-  ACTIVE: { label: 'Ativa', variant: 'green' },
-  DISABLED: { label: 'Desativada', variant: 'gray' },
-  MAINTENANCE: { label: 'Manutenção', variant: 'yellow' },
-  TOKEN_EXPIRED: { label: 'Token expirado', variant: 'red' },
-  ERROR: { label: 'Erro', variant: 'red' },
-  RECONNECTING: { label: 'Reconectando', variant: 'yellow' },
-  SYNCING: { label: 'Sincronizando', variant: 'blue' },
-  PENDING_AUTH: { label: 'Aguardando autenticação', variant: 'yellow' },
-};
+// Os modais de configuração, pareamento e vínculo vivem em `numeros/`; estado
+// e operações continuam aqui para preservar o fluxo da página.
 
 export default function Numeros() {
   const toast = useToast();
@@ -472,58 +466,19 @@ export default function Numeros() {
       onConfirm={confirmDisconnect}
     />
 
-    <Modal
+    <NivooSetupModal
       open={setupOpen}
       onClose={() => (savingSetup ? null : setSetupOpen(false))}
-      title="Configuração da Central Nivoo"
-      maxWidth={560}
-      footer={
-        <div className="flex items-center gap-2" style={{ justifyContent: 'flex-end', width: '100%' }}>
-          <Button variant="secondary" disabled={savingSetup} onClick={() => setSetupOpen(false)}>Cancelar</Button>
-          <Button variant="primary" loading={savingSetup} onClick={saveSetup}>Salvar e validar</Button>
-        </div>
-      }
-    >
-      <div className="space-y-4">
-        <p style={{ fontSize: 13, color: 'hsl(var(--muted-foreground))', margin: 0 }}>
-          Esta etapa apenas identifica o IA Studio perante a Central. Depois de validada, o botão
-          “Conectar número” abre diretamente a autenticação da Meta na Central Nivoo.
-        </p>
-        <Field label="Identificador da instalação" required hint="O mesmo installation_id cadastrado em Plataforma → Consumidores integradores na Central.">
-          <Input
-            value={setupInstallationId}
-            onChange={(e) => setSetupInstallationId(e.target.value)}
-            name="nivoo-installation-id"
-            autoComplete="off"
-          />
-        </Field>
-        <Field label="Origem HTTPS do painel" required hint="Somente a origem exata, sem caminho. Ex.: https://painel.exemplo.com.br">
-          <Input
-            type="url"
-            value={setupOrigin}
-            onChange={(e) => setSetupOrigin(e.target.value)}
-            name="nivoo-consumer-origin"
-            autoComplete="url"
-          />
-        </Field>
-        <Field
-          label="Chave interna do consumidor"
-          required={!setup.configured}
-          hint={setup.configured ? 'Deixe em branco para manter a chave já cifrada no cofre.' : 'A chave fica cifrada no cofre e não volta para o navegador.'}
-        >
-          <Input
-            type="password"
-            value={setupKey}
-            onChange={(e) => setSetupKey(e.target.value)}
-            name="nivoo-internal-key"
-            autoComplete="new-password"
-          />
-        </Field>
-        {setup.configured && setup.last_health_ok === false && setup.status_detail && (
-          <p style={{ fontSize: 12, color: 'hsl(var(--destructive))', margin: 0 }}>{setup.status_detail}</p>
-        )}
-      </div>
-    </Modal>
+      setup={setup}
+      saving={savingSetup}
+      installationId={setupInstallationId}
+      onInstallationIdChange={setSetupInstallationId}
+      origin={setupOrigin}
+      onOriginChange={setSetupOrigin}
+      keyValue={setupKey}
+      onKeyChange={setSetupKey}
+      onSave={saveSetup}
+    />
 
     <ConfirmDialog
       open={wahaConfirmOpen}
@@ -535,69 +490,27 @@ export default function Numeros() {
       confirmLabel="Continuar e mostrar QR Code"
     />
 
-    <Modal
-      open={!!pairing}
+    <PairingQrModal
+      pairing={pairing}
+      pairingState={pairingState}
+      busy={pairingBusy}
       onClose={() => { setPairing(null); setPairingState(null); }}
-      title={pairing ? `QR Code — ${pairing.name}` : 'QR Code'}
-      maxWidth={pairingState?.connected ? 720 : 520}
-      footer={<div className="flex justify-end gap-2"><Button variant="secondary" onClick={() => { setPairing(null); setPairingState(null); }}>Fechar</Button>{!pairingState?.connected && <Button variant="primary" icon="refresh" loading={pairingBusy} onClick={renewQr}>Gerar novo QR</Button>}</div>}
-    >
-      <div className="space-y-4" style={{ textAlign: 'center' }}>
-        {pairingState?.connected ? (
-          <><Badge tone="success">Conectado</Badge><p style={{ color: 'hsl(var(--muted-foreground))' }}>O número já está ativo e pode receber mensagens na Central de Atendimento.</p></>
-        ) : pairingState?.qr ? (
-          <><p style={{ margin: 0 }}>No WhatsApp do celular, abra <strong>Aparelhos conectados</strong> e leia este código.</p><div style={{ background: '#fff', padding: 12, display: 'inline-block', borderRadius: '10px' }}><img src={pairingState.qr} alt="QR Code para conectar o WhatsApp" style={{ width: 280, height: 280, display: 'block' }} /></div><Badge tone="warning">Aguardando leitura</Badge></>
-        ) : (
-          <><p style={{ color: 'hsl(var(--muted-foreground))' }}>Preparando a sessão e o QR Code…</p><Badge tone="warning">{pairingState?.status || 'iniciando'}</Badge></>
-        )}
-      </div>
-      {pairing?.id && pairingState?.connected && (
-        <div className="mt-4" style={{ textAlign: 'left' }}>
-          <LidDiagnosticsPanel connectionId={pairing.id} />
-        </div>
-      )}
-    </Modal>
+      onRenew={renewQr}
+    />
 
-    <Modal
-      open={!!modalNumber}
+    <AssistantBindingModal
+      modalNumber={modalNumber}
+      binding={modalNumber ? bindings[modalNumber.id] : null}
+      agents={agents}
+      agentId={mAgentId}
+      onAgentChange={setMAgentId}
+      enabled={mEnabled}
+      onEnabledChange={setMEnabled}
+      saving={savingBind}
       onClose={() => (savingBind ? null : setModalNumber(null))}
-      title={modalNumber ? `Assistente de ${modalNumber.name}` : 'Assistente do número'}
-      maxWidth={520}
-      footer={
-        <div className="flex items-center gap-2" style={{ justifyContent: 'space-between', width: '100%' }}>
-          <span>
-            {modalNumber && bindings[modalNumber.id] && (
-              <Button variant="ghost" icon="trash" disabled={savingBind} onClick={removeAssistant}>
-                Desvincular
-              </Button>
-            )}
-          </span>
-          <span className="flex items-center gap-2">
-            <Button variant="secondary" disabled={savingBind} onClick={() => setModalNumber(null)}>Cancelar</Button>
-            <Button variant="primary" loading={savingBind} onClick={saveAssistant}>Salvar</Button>
-          </span>
-        </div>
-      }
-    >
-      <div className="space-y-4">
-        <p style={{ fontSize: 13, color: 'hsl(var(--muted-foreground))', margin: 0 }}>
-          Este assistente atende sozinho as mensagens deste número. O comportamento (responder
-          automaticamente, tempo de espera, parágrafos) é configurado no próprio assistente, em IA → Assistentes → “Como conversa”.
-        </p>
-        <Field label="Assistente">
-          <Select value={mAgentId} onChange={(e) => setMAgentId(e.target.value)}>
-            <option value="">Escolha um assistente…</option>
-            {agents.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-          </Select>
-        </Field>
-        <Checkbox
-          id="bind-enabled"
-          label="Atendimento automático ligado (desmarque para pausar sem desvincular)"
-          checked={mEnabled}
-          onChange={(e) => setMEnabled(e.target.checked)}
-        />
-      </div>
-    </Modal>
+      onRemove={removeAssistant}
+      onSave={saveAssistant}
+    />
     </>
   );
 }

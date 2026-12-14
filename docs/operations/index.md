@@ -4,7 +4,7 @@
 id: ia-studio.delivery-contract
 type: operations-index
 status: active
-updated_at: 2026-12-03
+updated_at: 2026-12-13
 policy_refs:
   - workflow.software-delivery-contract@1.0.0
   - workflow.structural-documentation@1.0.0
@@ -59,13 +59,18 @@ e §"Contrato de uma aplicação instalada"). Resumo:
 Operação normal pelo painel em **Configurações → Administração da instalação**
 (dispara `upgrade.sh`, log persistido). Garantias:
 
-1. identifica origem→destino; só oferece tag **descendente** da instalada (tag maior de outra branch é ignorada);
+1. busca tags remotas antes de resolver a versão instalada; se várias tags válidas apontarem para o mesmo `HEAD`, considera instalada a maior semver da linha do CHANGELOG; só oferece tag **descendente** da instalada (tag maior de outra branch é ignorada);
 2. cria backup próprio **antes** do build;
 3. `prisma db push` **sem** `--accept-data-loss` — recusa perda e falha de forma explícita; passo idempotente `SCHEMA_HOUSEKEEPING` prepara objetos antes do push;
 4. compila e reinicia **somente** os processos da própria aplicação; valida saúde;
 5. **fail-safe:** build/migração falha → a aplicação permanece na revisão anterior (sem fallback silencioso nem reversão destrutiva automática);
 6. **limite de rollback declarado:** rollback não desfaz migração destrutiva por mágica; o backup pré-upgrade + `restore-full.sh` são o caminho de recuperação/roll-forward;
 7. coordenação de release com o ConnectChat (`/opt/connectchat-newnet`): mesma tag, backup cifrado, migrações, rebuild de containers, conclui só após `GET /v1/health` saudável — bancos/segredos/processos seguem separados.
+
+As tags são imutáveis e cada release deve receber uma tag nova. O fetch pode
+falhar sem bloquear a tela: nesse caso o endpoint usa as tags locais e informa
+`remote_synced=false`. Detalhes de release e recuperação estão no
+[`deploy-e-versionamento.md`](../deploy-e-versionamento.md).
 
 Uso manual excepcional: `scripts/upgrade.sh --to <tag> --upgrade-id <uuid> --repo-path /opt/<app-id>`.
 

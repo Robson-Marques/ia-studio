@@ -1,5 +1,13 @@
 # Changelog
 
+## [v0.13.32] - 2026-12-13 — Correção do atualizador + extrações de Numeros e IXC
+
+- O atualizador agora busca as tags remotas antes de resolver a versão instalada e escolhe a maior tag semver válida apontada pelo `HEAD`.
+- Corrige o caso das tags `v0.13.28` a `v0.13.31` no mesmo commit: `git describe --exact-match` escolhia `.28`, então o painel continuava oferecendo `.29`, `.30` e `.31` mesmo após o upgrade bem-sucedido para `.31`.
+- **`Numeros.jsx` (603 → 516 linhas):** os modais de configuração Nivoo, QR Code e vínculo do assistente foram movidos para componentes próprios; `STATUS_LABEL` foi extraído para `numeros/constants.js`. Estado e operações continuam na página, e o diagnóstico WAHA/LID permanece dentro do modal de QR.
+- **`ixc.provider.ts` (1314 → 1148 linhas):** transporte HTTP e helpers puros foram separados em `ixc/_http.ts` e `ixc/_helpers.ts`. A listagem continua redigindo campos sensíveis antes de retornar os dados, e nenhuma operação ou payload público foi alterado.
+- Auditoria e dívida técnica foram alinhadas. A entrada histórica da v0.13.31 dizia que esses docs tinham sido atualizados, mas não foram incluídos naquele commit; a v0.13.31 permanece intacta.
+
 ## [v0.13.31] - 2026-12-13 — Desmembramento pesado (5 páginas front + isp-tools split completo + remoção de dead code pós-v0.12.42)
 
 Entrega consolidada do pedido do Robson ("quero tudo nessa só"). Cobre todas as frentes propostas no `record.auditoria-limpeza` que podiam ser executadas sem reescrever lógica crítica do zero.

@@ -27,30 +27,26 @@ import {
   ProviderContext,
   ProviderMetadata,
 } from '../../../../shared/integration/provider.interface';
-import { httpRequest } from '../../../../shared/integration/http.util';
 import {
   IxcGridFilter,
   IxcListParams,
-  basicAuthHeader,
   buildGridParam,
   chunk,
   cpfCnpjCandidates,
   IN_CHUNK_SIZE,
-  extractRegistros,
   findPixEmv,
-  isValidIxcToken,
   isYes,
   ixcErrorMessage,
   phoneCandidates,
-  redactRow,
   PHONE_FIELDS,
   FIBRA_TABLE,
   SCOPE_GEO_CLIENTE,
   SCOPE_GEO_RADUSUARIOS,
   SCOPE_TO_FIBRA,
   SCOPE_TO_RADUSUARIOS,
-  ZERO_MEANS_UNSET,
 } from './ixc.helpers';
+import { agoraIxc, eqFilter, firstLabel, payloadFromArgs, scopeFilters, strArg } from './ixc/_helpers';
+import { ixcCallListar, ixcList, ixcRawList, ixcToken, ixcWrite } from './ixc/_http';
 
 // Tabelas do IXC usadas pelo contrato canonico.
 const T = {
@@ -180,13 +176,13 @@ export class IxcProvider extends BaseProvider {
   async health(ctx: ProviderContext): Promise<HealthResult> {
     let token: string;
     try {
-      token = await this.token(ctx);
+      token = await ixcToken(ctx);
     } catch (e) {
       return { ok: false, detail: (e as Error).message, checks: { credentials: false } };
     }
     try {
       // Chamada mais leve possivel que exercita auth + rota: 1 cliente.
-      const res = await this.rawList(ctx, token, T.cliente, { rp: '1', sortname: 'cliente.id' }, 8_000);
+      const res = await ixcRawList(ctx, token, T.cliente, { rp: '1', sortname: 'cliente.id' }, 8_000);
       if (res.status === 401 || res.status === 403) {
         return {
           ok: false,
@@ -220,42 +216,42 @@ export class IxcProvider extends BaseProvider {
       );
     }
     const args = params && typeof params === 'object' ? (params as Record<string, unknown>) : {};
-    const token = await this.token(ctx);
+    const token = await ixcToken(ctx);
 
     switch (operation as Operation) {
       case 'cliente.dados':
-        return { data: await this.findClientes(ctx, token, this.str(args, 'cpf', true)) };
+        return { data: await this.findClientes(ctx, token, strArg(args, 'cpf', true)) };
 
       case 'cliente.identificacao':
-        return { data: await this.customerIdentification(ctx, token, this.str(args, 'customerId', true)!) };
+        return { data: await this.customerIdentification(ctx, token, strArg(args, 'customerId', true)!) };
 
       case 'cliente.por_telefone':
-        return { data: await this.findClientesPorTelefone(ctx, token, this.str(args, 'telefone', true)!) };
+        return { data: await this.findClientesPorTelefone(ctx, token, strArg(args, 'telefone', true)!) };
 
       case 'cliente.planos': {
-        const id = await this.clienteId(ctx, token, this.str(args, 'cpf', true));
-        return { data: await this.list(ctx, token, T.contrato, this.eq(`${T.contrato}.id_cliente`, id, `${T.contrato}.id`)) };
+        const id = await this.clienteId(ctx, token, strArg(args, 'cpf', true));
+        return { data: await ixcList(ctx, token, T.contrato, eqFilter(`${T.contrato}.id_cliente`, id, `${T.contrato}.id`)) };
       }
 
       case 'cliente.acesso':
         return { data: await this.acesso(ctx, token, args) };
 
       case 'cliente.desbloqueio':
-        return this.desbloqueio(ctx, token, this.str(args, 'cpf', true));
+        return this.desbloqueio(ctx, token, strArg(args, 'cpf', true));
 
       case 'financeiro.boleto_aberto': {
-        const abertos = await this.boletosAbertos(ctx, token, this.str(args, 'cpf', true), '1');
+        const abertos = await this.boletosAbertos(ctx, token, strArg(args, 'cpf', true), '1');
         return { data: abertos };
       }
 
       case 'financeiro.boleto_aberto_todos':
-        return { data: await this.boletosAbertos(ctx, token, this.str(args, 'cpf', true), '100') };
+        return { data: await this.boletosAbertos(ctx, token, strArg(args, 'cpf', true), '100') };
 
       case 'financeiro.historico': {
-        const id = await this.clienteId(ctx, token, this.str(args, 'cpf', true));
+        const id = await this.clienteId(ctx, token, strArg(args, 'cpf', true));
         return {
-          data: await this.list(ctx, token, T.areceber, {
-            ...this.eq(`${T.areceber}.id_cliente`, id, `${T.areceber}.id`),
+          data: await ixcList(ctx, token, T.areceber, {
+            ...eqFilter(`${T.areceber}.id_cliente`, id, `${T.areceber}.id`),
             rp: '50',
             sortorder: 'desc',
           }),
@@ -263,10 +259,10 @@ export class IxcProvider extends BaseProvider {
       }
 
       case 'financeiro.boleto_base64':
-        return this.boletoPdf(ctx, token, this.str(args, 'cpf', true));
+        return this.boletoPdf(ctx, token, strArg(args, 'cpf', true));
 
       case 'financeiro.boleto_pix':
-        return { data: await this.boletosPix(ctx, token, this.str(args, 'cpf', true)) };
+        return { data: await this.boletosPix(ctx, token, strArg(args, 'cpf', true)) };
 
       case 'conectividade.listar_com_status':
         return { data: await this.conectividade(ctx, token, args) };
@@ -299,42 +295,42 @@ export class IxcProvider extends BaseProvider {
         return { data: await this.chamadosRecentes(ctx, token, args) };
 
       case 'atendimento.listar_setor':
-        return { data: await this.list(ctx, token, T.ticketSetor, { rp: '200', sortname: `${T.ticketSetor}.id` }) };
+        return { data: await ixcList(ctx, token, T.ticketSetor, { rp: '200', sortname: `${T.ticketSetor}.id` }) };
 
       case 'atendimento.listar_motivo_atendimento':
-        return { data: await this.list(ctx, token, T.osAssunto, { rp: '200', sortname: `${T.osAssunto}.id` }) };
+        return { data: await ixcList(ctx, token, T.osAssunto, { rp: '200', sortname: `${T.osAssunto}.id` }) };
 
       // ─── Genericas ────────────────────────────────────
       case 'ixc.listar': {
-        const tabela = this.str(args, 'tabela', true)!;
+        const tabela = strArg(args, 'tabela', true)!;
         const listParams: IxcListParams = {
-          qtype: this.str(args, 'qtype'),
-          query: this.str(args, 'query'),
-          oper: this.str(args, 'oper'),
-          page: this.str(args, 'page') ?? '1',
-          rp: this.str(args, 'rp') ?? '50',
-          sortname: this.str(args, 'sortname') ?? `${tabela}.id`,
-          sortorder: this.str(args, 'sortorder') === 'desc' ? 'desc' : 'asc',
+          qtype: strArg(args, 'qtype'),
+          query: strArg(args, 'query'),
+          oper: strArg(args, 'oper'),
+          page: strArg(args, 'page') ?? '1',
+          rp: strArg(args, 'rp') ?? '50',
+          sortname: strArg(args, 'sortname') ?? `${tabela}.id`,
+          sortorder: strArg(args, 'sortorder') === 'desc' ? 'desc' : 'asc',
         };
         const grid = args['grid_param'];
         if (Array.isArray(grid)) listParams.grid_param = buildGridParam(grid as IxcGridFilter[]);
         else if (typeof grid === 'string' && grid.trim()) listParams.grid_param = grid;
-        return { data: await this.list(ctx, token, tabela, listParams) };
+        return { data: await ixcList(ctx, token, tabela, listParams) };
       }
 
       case 'ixc.inserir':
-        return this.write(ctx, token, 'POST', this.str(args, 'tabela', true)!, this.payload(args));
+        return ixcWrite(ctx, token, 'POST', strArg(args, 'tabela', true)!, payloadFromArgs(args));
 
       case 'ixc.editar': {
-        const tabela = this.str(args, 'tabela', true)!;
-        const id = this.str(args, 'id', true)!;
-        return this.write(ctx, token, 'PUT', `${tabela}/${id}`, this.payload(args));
+        const tabela = strArg(args, 'tabela', true)!;
+        const id = strArg(args, 'id', true)!;
+        return ixcWrite(ctx, token, 'PUT', `${tabela}/${id}`, payloadFromArgs(args));
       }
 
       case 'ixc.excluir': {
-        const tabela = this.str(args, 'tabela', true)!;
-        const id = this.str(args, 'id', true)!;
-        return this.write(ctx, token, 'DELETE', `${tabela}/${id}`, undefined);
+        const tabela = strArg(args, 'tabela', true)!;
+        const id = strArg(args, 'id', true)!;
+        return ixcWrite(ctx, token, 'DELETE', `${tabela}/${id}`, undefined);
       }
       default:
         throw new BadRequestException(`Operação "${operation}" sem implementação no provider IXC.`);
@@ -344,7 +340,7 @@ export class IxcProvider extends BaseProvider {
   // ─── Discover ───────────────────────────────────────
 
   async discover(ctx: ProviderContext): Promise<DiscoveryResult> {
-    const token = await this.token(ctx);
+    const token = await ixcToken(ctx);
     const resources: DiscoveredResource[] = [];
     // A ordem dos rotulos e POR TABELA: em `vd_contratos` o rotulo que o
     // operador ve na tela do IXC (coluna "Plano") e `nome`, nao `descricao`.
@@ -381,10 +377,10 @@ export class IxcProvider extends BaseProvider {
    *      (endereco de cadastro, herdado pelos logins com bairro vazio).
    */
   private async resolveLogins(ctx: ProviderContext, token: string, args: Record<string, unknown>): Promise<Record<string, unknown>[]> {
-    const base = this.scopeFilters(args, SCOPE_TO_RADUSUARIOS);
-    const fibra = this.scopeFilters(args, SCOPE_TO_FIBRA);
-    const geoRad = this.scopeFilters(args, SCOPE_GEO_RADUSUARIOS);
-    const geoCli = this.scopeFilters(args, SCOPE_GEO_CLIENTE);
+    const base = scopeFilters(args, SCOPE_TO_RADUSUARIOS);
+    const fibra = scopeFilters(args, SCOPE_TO_FIBRA);
+    const geoRad = scopeFilters(args, SCOPE_GEO_RADUSUARIOS);
+    const geoCli = scopeFilters(args, SCOPE_GEO_CLIENTE);
     if (base.length === 0 && fibra.length === 0 && geoRad.length === 0) {
       throw new BadRequestException(
         'Informe ao menos um filtro de escopo. Do mais preciso ao menos: porta_pon, id_cto, id_olt, vlan, bairro.',
@@ -452,7 +448,7 @@ export class IxcProvider extends BaseProvider {
   /** Busca o cliente por CPF/CNPJ tentando os formatos aceitos pela base. */
   private async findClientes(ctx: ProviderContext, token: string, cpf?: string): Promise<Record<string, unknown>[]> {
     for (const candidate of cpfCnpjCandidates(cpf!)) {
-      const rows = await this.list(ctx, token, T.cliente, {
+      const rows = await ixcList(ctx, token, T.cliente, {
         qtype: `${T.cliente}.cnpj_cpf`,
         query: candidate,
         oper: '=',
@@ -468,11 +464,11 @@ export class IxcProvider extends BaseProvider {
 
   /** Projeção mínima por id do ERP, usada somente para identificar um atendimento já vinculado. */
   private async customerIdentification(ctx: ProviderContext, token: string, customerId: string): Promise<Record<string, string>[]> {
-    const rows = await this.list(ctx, token, T.cliente, this.eq(`${T.cliente}.id`, customerId, `${T.cliente}.id`));
+    const rows = await ixcList(ctx, token, T.cliente, eqFilter(`${T.cliente}.id`, customerId, `${T.cliente}.id`));
     return rows.slice(0, 1).flatMap((row) => {
-      const id = this.str(row, 'id');
-      const name = this.firstLabel(row, ['razao', 'fantasia']);
-      const document = this.str(row, 'cnpj_cpf');
+      const id = strArg(row, 'id');
+      const name = firstLabel(row, ['razao', 'fantasia']);
+      const document = strArg(row, 'cnpj_cpf');
       return id && name ? [{ id, name, ...(document ? { document } : {}) }] : [];
     });
   }
@@ -486,7 +482,7 @@ export class IxcProvider extends BaseProvider {
   private async findClientesPorTelefone(ctx: ProviderContext, token: string, telefone: string): Promise<Record<string, unknown>[]> {
     for (const candidate of phoneCandidates(telefone)) {
       for (const field of PHONE_FIELDS) {
-        const rows = await this.list(ctx, token, T.cliente, {
+        const rows = await ixcList(ctx, token, T.cliente, {
           qtype: `${T.cliente}.${field}`,
           query: candidate,
           oper: '=',
@@ -519,8 +515,8 @@ export class IxcProvider extends BaseProvider {
     idCliente: string,
   ): Promise<Record<string, unknown>> {
     if (!/^[1-9]\d*$/.test(idCliente)) throw new BadRequestException('Cliente IXC inválido.');
-    const rows = await this.list(ctx, token, T.cliente,
-      this.eq(`${T.cliente}.id`, idCliente, `${T.cliente}.id`));
+    const rows = await ixcList(ctx, token, T.cliente,
+      eqFilter(`${T.cliente}.id`, idCliente, `${T.cliente}.id`));
     const row = rows[0];
     if (!row || String(row['id'] ?? '') !== idCliente) {
       throw new BadRequestException('Cliente IXC não encontrado pelo vínculo confirmado.');
@@ -534,17 +530,17 @@ export class IxcProvider extends BaseProvider {
 
   /** Status de conexao do cliente (Radius). Aceita cpf OU login PPPoE. */
   private async acesso(ctx: ProviderContext, token: string, args: Record<string, unknown>): Promise<Record<string, unknown>[]> {
-    const login = this.str(args, 'login');
-    const cpf = this.str(args, 'cpf');
+    const login = strArg(args, 'login');
+    const cpf = strArg(args, 'cpf');
     let params: IxcListParams;
     if (login) {
-      params = this.eq(`${T.radusuarios}.login`, login, `${T.radusuarios}.id`);
+      params = eqFilter(`${T.radusuarios}.login`, login, `${T.radusuarios}.id`);
     } else if (cpf) {
-      params = this.eq(`${T.radusuarios}.id_cliente`, await this.clienteId(ctx, token, cpf), `${T.radusuarios}.id`);
+      params = eqFilter(`${T.radusuarios}.id_cliente`, await this.clienteId(ctx, token, cpf), `${T.radusuarios}.id`);
     } else {
       throw new BadRequestException('Informe cpf ou login.');
     }
-    const rows = await this.list(ctx, token, T.radusuarios, { ...params, rp: '20' });
+    const rows = await ixcList(ctx, token, T.radusuarios, { ...params, rp: '20' });
     return rows.map((r) => ({ ...r, online: isYes(r['online']), status: isYes(r['online']) ? 'Online' : 'Offline' }));
   }
 
@@ -567,7 +563,7 @@ export class IxcProvider extends BaseProvider {
     const col = /^\d+$/.test(v) ? `${T.radusuarios}.id` : `${T.radusuarios}.login`;
     const filters: IxcGridFilter[] = [{ TB: col, OP: '=', P: v }];
     if (idCliente) filters.push({ TB: `${T.radusuarios}.id_cliente`, OP: '=', P: idCliente });
-    const rows = await this.list(ctx, token, T.radusuarios, {
+    const rows = await ixcList(ctx, token, T.radusuarios, {
       page: '1',
       rp: '2',
       sortname: `${T.radusuarios}.id`,
@@ -602,8 +598,8 @@ export class IxcProvider extends BaseProvider {
    */
   private async desbloqueio(ctx: ProviderContext, token: string, cpf?: string): Promise<unknown> {
     const clienteId = await this.clienteId(ctx, token, cpf);
-    const contratos = await this.list(ctx, token, T.contrato, {
-      ...this.eq(`${T.contrato}.id_cliente`, clienteId, `${T.contrato}.id`),
+    const contratos = await ixcList(ctx, token, T.contrato, {
+      ...eqFilter(`${T.contrato}.id_cliente`, clienteId, `${T.contrato}.id`),
       rp: '20',
     });
     const ativos = contratos.filter((c) => String(c['status'] ?? '').toUpperCase() === 'A');
@@ -621,7 +617,7 @@ export class IxcProvider extends BaseProvider {
     // Rota dedicada, chamada no modo LISTAR (header `ixcsoft: listar`), nao como
     // insert: o exemplo oficial em PHP usa `$api->get('desbloqueio_confianca',
     // ['id' => <id_contrato>])`, e `get()` do WebserviceClient e o modo listar.
-    return this.callListar(ctx, token, 'desbloqueio_confianca', { id: contratoId });
+    return ixcCallListar(ctx, token, 'desbloqueio_confianca', { id: contratoId });
   }
 
   /**
@@ -634,7 +630,7 @@ export class IxcProvider extends BaseProvider {
    */
   private async boletosAbertos(ctx: ProviderContext, token: string, cpf: string | undefined, rp: string): Promise<Record<string, unknown>[]> {
     const clienteId = await this.clienteId(ctx, token, cpf);
-    return this.list(ctx, token, T.areceber, {
+    return ixcList(ctx, token, T.areceber, {
       page: '1',
       rp,
       sortname: `${T.areceber}.data_vencimento`,
@@ -653,7 +649,7 @@ export class IxcProvider extends BaseProvider {
     const abertos = await this.boletosAbertos(ctx, token, cpf, '1');
     const boletoId = abertos[0]?.['id'];
     if (!boletoId) throw new BadRequestException('Nenhum boleto em aberto para este cliente no IXC.');
-    return this.write(ctx, token, 'POST', 'get_boleto', {
+    return ixcWrite(ctx, token, 'POST', 'get_boleto', {
       boletos: String(boletoId),
       juros: 'S',
       multa: 'S',
@@ -677,7 +673,7 @@ export class IxcProvider extends BaseProvider {
     const out: Record<string, unknown>[] = [];
     for (const id of ids) {
       try {
-        const resp = await this.write(ctx, token, 'POST', 'get_boleto', {
+        const resp = await ixcWrite(ctx, token, 'POST', 'get_boleto', {
           boletos: id,
           juros: 'N',
           multa: 'N',
@@ -709,7 +705,7 @@ export class IxcProvider extends BaseProvider {
     const clientes: Record<string, unknown>[] = [];
     for (const lote of chunk(ids, IN_CHUNK_SIZE)) {
       clientes.push(
-        ...(await this.list(ctx, token, T.cliente, {
+        ...(await ixcList(ctx, token, T.cliente, {
           qtype: `${T.cliente}.id`,
           query: lote.join(','),
           oper: 'IN',
@@ -748,12 +744,12 @@ export class IxcProvider extends BaseProvider {
     token: string,
     args: Record<string, unknown>,
   ): Promise<Record<string, unknown>[]> {
-    let idCliente = this.str(args, 'id_cliente');
+    let idCliente = strArg(args, 'id_cliente');
     if (!idCliente) {
-      const cliente = await this.clienteRow(ctx, token, this.str(args, 'cpf', true)!);
+      const cliente = await this.clienteRow(ctx, token, strArg(args, 'cpf', true)!);
       idCliente = String(cliente['id']);
     }
-    const rows = await this.list(ctx, token, T.os, {
+    const rows = await ixcList(ctx, token, T.os, {
       qtype: `${T.os}.id_cliente`,
       query: String(idCliente),
       oper: '=',
@@ -763,7 +759,7 @@ export class IxcProvider extends BaseProvider {
     });
     // id_login da OS e o id NUMERICO de radusuarios — resolve o nome do login
     // pro id, senao o filtro nunca casa (nome != id) e a anti-dup nao funciona.
-    const login = (await this.resolveLogin(ctx, token, this.str(args, 'id_login'), String(idCliente)))?.id;
+    const login = (await this.resolveLogin(ctx, token, strArg(args, 'id_login'), String(idCliente)))?.id;
     // Anti-dup por LOGIN (quando informado): uma OS aberta para aquela conexao.
     // O escopo por setor saiu porque a OS agora nasce do atendimento (su_ticket) —
     // o setor do ticket (su_ticket_setor) nao e o `setor` da OS (empresa_setor),
@@ -785,12 +781,12 @@ export class IxcProvider extends BaseProvider {
     token: string,
     args: Record<string, unknown>,
   ): Promise<Record<string, unknown>[]> {
-    let idCliente = this.str(args, 'id_cliente');
+    let idCliente = strArg(args, 'id_cliente');
     if (!idCliente) {
-      const cliente = await this.clienteRow(ctx, token, this.str(args, 'cpf', true)!);
+      const cliente = await this.clienteRow(ctx, token, strArg(args, 'cpf', true)!);
       idCliente = String(cliente['id']);
     }
-    const records = await this.list(ctx, token, T.os, {
+    const records = await ixcList(ctx, token, T.os, {
       qtype: `${T.os}.id_cliente`,
       query: String(idCliente),
       oper: '=',
@@ -812,17 +808,17 @@ export class IxcProvider extends BaseProvider {
     records: Record<string, unknown>[],
   ): Promise<Record<string, unknown>[]> {
     const names = new Map<string, string>();
-    const setorIds = [...new Set(records.map((row) => this.str(row, 'setor'))
+    const setorIds = [...new Set(records.map((row) => strArg(row, 'setor'))
       .filter((value): value is string => !!value && /^\d+$/.test(value)))];
 
     await Promise.all(setorIds.map(async (id) => {
       try {
-        const setorRows = await this.list(ctx, token, T.osSetor, {
+        const setorRows = await ixcList(ctx, token, T.osSetor, {
           qtype: `${T.osSetor}.id`, query: id, oper: '=', rp: '1',
           sortname: `${T.osSetor}.id`, sortorder: 'asc',
         });
         const row = setorRows[0];
-        const name = row && (this.str(row, 'setor') ?? this.str(row, 'nome') ?? this.str(row, 'descricao'));
+        const name = row && (strArg(row, 'setor') ?? strArg(row, 'nome') ?? strArg(row, 'descricao'));
         if (name && !/^\d+$/.test(name)) names.set(id, name);
       } catch (error) {
         this.logger.warn(`IXC: nome do setor técnico ${id} indisponível: ${(error as Error).message}`);
@@ -830,13 +826,13 @@ export class IxcProvider extends BaseProvider {
     }));
 
     return records.map((row) => {
-      const direct = this.str(row, 'equipe_tecnica')
-        ?? this.str(row, 'equipe_nome')
-        ?? this.str(row, 'equipe')
-        ?? this.str(row, 'setor_nome')
-        ?? this.str(row, 'nome_setor')
-        ?? this.str(row, 'setor_descricao');
-      const setor = this.str(row, 'setor');
+      const direct = strArg(row, 'equipe_tecnica')
+        ?? strArg(row, 'equipe_nome')
+        ?? strArg(row, 'equipe')
+        ?? strArg(row, 'setor_nome')
+        ?? strArg(row, 'nome_setor')
+        ?? strArg(row, 'setor_descricao');
+      const setor = strArg(row, 'setor');
       const name = direct ?? (setor && !/^\d+$/.test(setor) ? setor : undefined) ?? (setor ? names.get(setor) : undefined);
       return name ? { ...row, equipe_tecnica: name } : row;
     });
@@ -854,9 +850,9 @@ export class IxcProvider extends BaseProvider {
     token: string,
     args: Record<string, unknown>,
   ): Promise<Record<string, unknown>[]> {
-    const login = this.str(args, 'login');
+    const login = strArg(args, 'login');
     if (!login) return [];
-    return this.list(ctx, token, T.radacct, {
+    return ixcList(ctx, token, T.radacct, {
       qtype: `${T.radacct}.username`,
       query: login,
       oper: '=',
@@ -885,12 +881,12 @@ export class IxcProvider extends BaseProvider {
     token: string,
     args: Record<string, unknown>,
   ): Promise<Record<string, unknown>[]> {
-    let idCliente = this.str(args, 'id_cliente');
+    let idCliente = strArg(args, 'id_cliente');
     if (!idCliente) {
-      const cliente = await this.clienteRow(ctx, token, this.str(args, 'cpf', true)!);
+      const cliente = await this.clienteRow(ctx, token, strArg(args, 'cpf', true)!);
       idCliente = String(cliente['id']);
     }
-    return this.list(ctx, token, T.ticket, {
+    return ixcList(ctx, token, T.ticket, {
       qtype: `${T.ticket}.id_cliente`,
       query: idCliente,
       oper: '=',
@@ -909,17 +905,17 @@ export class IxcProvider extends BaseProvider {
    * da config; `extra` sobrescreve qualquer campo do ticket.
    */
   private async abrirAtendimento(ctx: ProviderContext, token: string, args: Record<string, unknown>): Promise<unknown> {
-    const idCliente = this.str(args, 'id_cliente');
+    const idCliente = strArg(args, 'id_cliente');
     const cliente = idCliente
       ? await this.clienteRowById(ctx, token, idCliente)
-      : await this.clienteRow(ctx, token, this.str(args, 'cpf', true));
-    const assunto = this.str(args, 'id_assunto') ?? this.str(args, 'motivo');
-    const setor = this.str(args, 'setor'); // id_ticket_setor (departamento)
+      : await this.clienteRow(ctx, token, strArg(args, 'cpf', true));
+    const assunto = strArg(args, 'id_assunto') ?? strArg(args, 'motivo');
+    const setor = strArg(args, 'setor'); // id_ticket_setor (departamento)
     // Conexao: id_login NUMERICO + contrato do login + se tem endereco proprio.
-    const conexao = await this.resolveLogin(ctx, token, this.str(args, 'id_login'), String(cliente['id']));
+    const conexao = await this.resolveLogin(ctx, token, strArg(args, 'id_login'), String(cliente['id']));
     const login = conexao?.id;
     // id_contrato: o passado (se numerico) OU o contrato do proprio login.
-    const idContratoArg = this.str(args, 'id_contrato');
+    const idContratoArg = strArg(args, 'id_contrato');
     const idContrato = idContratoArg && /^\d+$/.test(idContratoArg) ? idContratoArg : conexao?.idContrato;
     if (!assunto) {
       throw new BadRequestException(
@@ -931,11 +927,11 @@ export class IxcProvider extends BaseProvider {
         'Informe "setor" (departamento do atendimento) — obrigatório. Os departamentos vêm do Descobrir recursos da conexão.',
       );
     }
-    const idFilial = this.str(args, 'id_filial') ?? this.str(cliente, 'filial_id');
+    const idFilial = strArg(args, 'id_filial') ?? strArg(cliente, 'filial_id');
     if (!idFilial) {
       throw new BadRequestException('Cliente sem filial no cadastro do IXC — informe "id_filial".');
     }
-    const descricao = this.str(args, 'descricao', true)!;
+    const descricao = strArg(args, 'descricao', true)!;
     // O assunto obriga um processo ("Obrigar processo no atendimento"=Sim). Via API
     // o IXC exige `id_wfl_processo` explicito ("Por favor preencha um processo!") —
     // e o processo que abre a OS e o configurado NO PROPRIO assunto (`id_processo`,
@@ -971,7 +967,7 @@ export class IxcProvider extends BaseProvider {
       ...(idContrato ? { id_contrato: idContrato } : {}),
       ...(args['extra'] && typeof args['extra'] === 'object' ? (args['extra'] as Record<string, unknown>) : {}),
     };
-    return this.write(ctx, token, 'POST', T.ticket, body);
+    return ixcWrite(ctx, token, 'POST', T.ticket, body);
   }
 
   /**
@@ -981,7 +977,7 @@ export class IxcProvider extends BaseProvider {
    */
   private async gerarProtocolo(ctx: ProviderContext, token: string): Promise<string | undefined> {
     try {
-      const res = (await this.callListar(ctx, token, 'gerar_protocolo_atendimento', {})) as unknown;
+      const res = (await ixcCallListar(ctx, token, 'gerar_protocolo_atendimento', {})) as unknown;
       if (typeof res === 'string') return res.trim() || undefined;
       if (res && typeof res === 'object') {
         const o = res as Record<string, unknown>;
@@ -1005,7 +1001,7 @@ export class IxcProvider extends BaseProvider {
     // "Departamento destino" (a intermitência observada). Repete a leitura quando a
     // lista vier vazia — o assunto/processo em si é estável.
     for (let tentativa = 0; tentativa < 3; tentativa++) {
-      const rows = await this.list(ctx, token, T.osAssunto, this.eq(`${T.osAssunto}.id`, idAssunto, `${T.osAssunto}.id`));
+      const rows = await ixcList(ctx, token, T.osAssunto, eqFilter(`${T.osAssunto}.id`, idAssunto, `${T.osAssunto}.id`));
       if (rows.length > 0) {
         const p = rows[0]['id_processo'];
         const v = p === undefined || p === null ? '' : String(p);
@@ -1034,7 +1030,7 @@ export class IxcProvider extends BaseProvider {
     const rp = params.rp ?? String(PAGE_SIZE);
     const out: Record<string, unknown>[] = [];
     for (let page = 1; page <= MAX_PAGES; page++) {
-      const rows = await this.list(ctx, token, tabela, { ...params, page: String(page), rp });
+      const rows = await ixcList(ctx, token, tabela, { ...params, page: String(page), rp });
       out.push(...rows);
       if (rows.length < Number(rp)) return out;
     }
@@ -1043,87 +1039,17 @@ export class IxcProvider extends BaseProvider {
   }
 
   /**
-   * Listagem (POST + header `ixcsoft: listar`). Devolve as linhas ja extraidas e
-   * REDIGIDAS. A redacao mora aqui, no ponto unico por onde toda leitura passa —
-   * incluir uma operacao nova nao reintroduz o vazamento de senha por esquecimento.
-   */
-  private async list(ctx: ProviderContext, token: string, tabela: string, params: IxcListParams): Promise<Record<string, unknown>[]> {
-    const res = await this.rawList(ctx, token, tabela, params, 20_000);
-    this.assertOk(res.status, res.data, tabela);
-    return extractRegistros(res.data).map(redactRow);
-  }
-
-  private rawList(ctx: ProviderContext, token: string, tabela: string, params: IxcListParams, timeoutMs: number) {
-    return httpRequest(`${this.baseUrl(ctx)}/${tabela}`, {
-      method: 'POST',
-      headers: { Authorization: basicAuthHeader(token), ixcsoft: 'listar' },
-      body: params,
-      timeoutMs,
-    });
-  }
-
-  /**
-   * Rota dedicada chamada no modo LISTAR (`ixcsoft: listar`) — nao e tabela e
-   * nao devolve `registros`. Ex.: `desbloqueio_confianca`. Devolve o corpo cru.
-   */
-  private async callListar(
-    ctx: ProviderContext,
-    token: string,
-    path: string,
-    body: Record<string, unknown>,
-  ): Promise<unknown> {
-    const res = await httpRequest(`${this.baseUrl(ctx)}/${path}`, {
-      method: 'POST',
-      headers: { Authorization: basicAuthHeader(token), ixcsoft: 'listar' },
-      body,
-      timeoutMs: 25_000,
-    });
-    this.assertOk(res.status, res.data, path);
-    return res.data;
-  }
-
-  /** Escrita (insert/update/delete e rotas dedicadas) — SEM o header `ixcsoft`. */
-  private async write(
-    ctx: ProviderContext,
-    token: string,
-    method: 'POST' | 'PUT' | 'DELETE',
-    path: string,
-    body: Record<string, unknown> | undefined,
-  ): Promise<unknown> {
-    const res = await httpRequest(`${this.baseUrl(ctx)}/${path}`, {
-      method,
-      headers: { Authorization: basicAuthHeader(token) },
-      ...(body !== undefined ? { body } : {}),
-      timeoutMs: 25_000,
-    });
-    this.assertOk(res.status, res.data, path);
-    return res.data;
-  }
-
-  /** Data/hora atual no padrão do IXC: DD/MM/AAAA HH:mm:ss (America/Sao_Paulo). */
-  private agoraIxc(): string {
-    const fmt = new Intl.DateTimeFormat('pt-BR', {
-      timeZone: 'America/Sao_Paulo',
-      day: '2-digit', month: '2-digit', year: 'numeric',
-      hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false,
-    });
-    const p: Record<string, string> = {};
-    for (const part of fmt.formatToParts(new Date())) p[part.type] = part.value;
-    return `${p.day}/${p.month}/${p.year} ${p.hour}:${p.minute}:${p.second}`;
-  }
-
-  /**
    * Encerra (finaliza) uma O.S. pelo endpoint dedicado `su_oss_chamado_fechar`.
    * `finaliza_processo: 'S'` finaliza o workflow; `status: 'F'` marca como finalizada.
    * O id da O.S. (`id_chamado`) vem de os.listar_abertas — a IA não o escolhe sozinha.
    */
   private async encerrarOs(ctx: ProviderContext, token: string, args: Record<string, unknown>): Promise<unknown> {
-    const idChamado = this.str(args, 'id_chamado') ?? this.str(args, 'id_os') ?? this.str(args, 'id');
+    const idChamado = strArg(args, 'id_chamado') ?? strArg(args, 'id_os') ?? strArg(args, 'id');
     if (!idChamado) throw new BadRequestException('Informe "id_chamado" (id da O.S. a encerrar).');
-    const agora = this.agoraIxc();
-    const mensagem = this.str(args, 'mensagem') ?? 'Encerrada pelo atendimento: cliente confirmou a normalização.';
-    const idTecnico = this.str(args, 'id_tecnico');
-    const idSetor = this.str(args, 'id_setor') ?? this.str(args, 'setor');
+    const agora = agoraIxc();
+    const mensagem = strArg(args, 'mensagem') ?? 'Encerrada pelo atendimento: cliente confirmou a normalização.';
+    const idTecnico = strArg(args, 'id_tecnico');
+    const idSetor = strArg(args, 'id_setor') ?? strArg(args, 'setor');
     // Pré-requisito do workflow IXC: quando há técnico/setor curados, coloca a O.S.
     // em ANÁLISE antes de finalizar. Best-effort: se já estiver assumida/em análise,
     // a análise falha e segue para o fechamento (que é a etapa autoritativa).
@@ -1134,60 +1060,60 @@ export class IxcProvider extends BaseProvider {
     }
     const body: Record<string, unknown> = {
       id_chamado: idChamado,
-      data_inicio: this.str(args, 'data_inicio') ?? agora,
-      data_final: this.str(args, 'data_final') ?? agora,
+      data_inicio: strArg(args, 'data_inicio') ?? agora,
+      data_final: strArg(args, 'data_final') ?? agora,
       mensagem,
       gera_comissao: 'N',
       finaliza_processo: 'S',
       status: 'F',
       ...(idTecnico ? { id_tecnico: idTecnico } : {}),
-      ...(this.str(args, 'id_su_diagnostico') ? { id_su_diagnostico: this.str(args, 'id_su_diagnostico') } : {}),
+      ...(strArg(args, 'id_su_diagnostico') ? { id_su_diagnostico: strArg(args, 'id_su_diagnostico') } : {}),
     };
-    return this.write(ctx, token, 'POST', 'su_oss_chamado_fechar', body);
+    return ixcWrite(ctx, token, 'POST', 'su_oss_chamado_fechar', body);
   }
 
   /** Coloca a O.S. em ANÁLISE (status 'AN'). Requer técnico e setor curados (infra). */
   private async analisarOs(ctx: ProviderContext, token: string, args: Record<string, unknown>): Promise<unknown> {
-    const idChamado = this.str(args, 'id_chamado') ?? this.str(args, 'id_os') ?? this.str(args, 'id');
-    const idSetor = this.str(args, 'id_setor') ?? this.str(args, 'setor');
-    const idTecnico = this.str(args, 'id_tecnico');
+    const idChamado = strArg(args, 'id_chamado') ?? strArg(args, 'id_os') ?? strArg(args, 'id');
+    const idSetor = strArg(args, 'id_setor') ?? strArg(args, 'setor');
+    const idTecnico = strArg(args, 'id_tecnico');
     if (!idChamado || !idSetor || !idTecnico) {
       throw new BadRequestException('Para analisar a O.S. informe id_chamado, id_setor e id_tecnico.');
     }
-    const agora = this.agoraIxc();
+    const agora = agoraIxc();
     const body: Record<string, unknown> = {
       id_setor: idSetor,
       id_chamado: idChamado,
       status: 'AN',
       id_tecnico: idTecnico,
-      mensagem: this.str(args, 'mensagem') ?? 'Em análise pelo atendimento.',
-      data_inicio: this.str(args, 'data_inicio') ?? agora,
-      data_final: this.str(args, 'data_final') ?? agora,
+      mensagem: strArg(args, 'mensagem') ?? 'Em análise pelo atendimento.',
+      data_inicio: strArg(args, 'data_inicio') ?? agora,
+      data_final: strArg(args, 'data_final') ?? agora,
     };
-    return this.write(ctx, token, 'POST', 'su_oss_chamado_analisar', body);
+    return ixcWrite(ctx, token, 'POST', 'su_oss_chamado_analisar', body);
   }
 
   /** Força a reconexão do login (desconecta no concentrador). id do login OU cpf. */
   private async desconectarCliente(ctx: ProviderContext, token: string, args: Record<string, unknown>): Promise<unknown> {
-    const idArg = this.str(args, 'id_login') ?? this.str(args, 'id') ?? this.str(args, 'login');
+    const idArg = strArg(args, 'id_login') ?? strArg(args, 'id') ?? strArg(args, 'login');
     let loginId = idArg && /^\d+$/.test(idArg) ? idArg : undefined;
     if (!loginId) {
-      const idCliente = this.str(args, 'id_cliente')
-        ?? (this.str(args, 'cpf') ? String((await this.clienteRow(ctx, token, this.str(args, 'cpf')))['id']) : undefined);
+      const idCliente = strArg(args, 'id_cliente')
+        ?? (strArg(args, 'cpf') ? String((await this.clienteRow(ctx, token, strArg(args, 'cpf')))['id']) : undefined);
       const login = await this.resolveLogin(ctx, token, idArg, idCliente);
       loginId = login?.id;
     }
     if (!loginId) throw new BadRequestException('Login não localizado para desconectar.');
-    return this.callListar(ctx, token, 'desconectar_clientes', { id: loginId });
+    return ixcCallListar(ctx, token, 'desconectar_clientes', { id: loginId });
   }
 
   /** Identifica a tecnologia de acesso do login: fibra (está na tabela de fibra) ou rádio. */
   private async tecnologiaCliente(ctx: ProviderContext, token: string, args: Record<string, unknown>): Promise<unknown> {
-    const idCliente = this.str(args, 'id_cliente')
-      ?? (this.str(args, 'cpf') ? String((await this.clienteRow(ctx, token, this.str(args, 'cpf')))['id']) : undefined);
-    const login = await this.resolveLogin(ctx, token, this.str(args, 'id_login') ?? this.str(args, 'login'), idCliente);
+    const idCliente = strArg(args, 'id_cliente')
+      ?? (strArg(args, 'cpf') ? String((await this.clienteRow(ctx, token, strArg(args, 'cpf')))['id']) : undefined);
+    const login = await this.resolveLogin(ctx, token, strArg(args, 'id_login') ?? strArg(args, 'login'), idCliente);
     if (!login) return { tecnologia: 'desconhecida', fibra: false, motivo: 'Login não localizado.' };
-    const rows = await this.list(ctx, token, FIBRA_TABLE, {
+    const rows = await ixcList(ctx, token, FIBRA_TABLE, {
       qtype: `${FIBRA_TABLE}.id_login`,
       query: login.id,
       oper: '=',
@@ -1199,86 +1125,6 @@ export class IxcProvider extends BaseProvider {
     return { tecnologia: fibra ? 'fibra' : 'radio', fibra, id_login: login.id };
   }
 
-  // ─── Helpers ────────────────────────────────────────
-
-  private baseUrl(ctx: ProviderContext): string {
-    const config = (ctx.connection.config ?? {}) as Record<string, unknown>;
-    const raw = typeof config['base_url'] === 'string' ? (config['base_url'] as string) : '';
-    if (!raw) throw new BadRequestException('Conexão IXC sem URL configurada.');
-    // Tolerante: o usuario pode colar com ou sem /webservice/v1.
-    const host = raw.trim().replace(/\/+$/, '').replace(/\/webservice\/v1$/i, '');
-    return `${host}/webservice/v1`;
-  }
-
-  private async token(ctx: ProviderContext): Promise<string> {
-    const token = await ctx.secrets.get('token');
-    if (!token) throw new BadRequestException('Token do IXC ausente no Cofre de Segredos.');
-    if (!isValidIxcToken(token)) {
-      throw new BadRequestException('Token do IXC inválido: use o formato "id:chave" (ex.: 7:ca9baa3b...), copiado do IXC.');
-    }
-    return token.trim();
-  }
-
-  /** Erro HTTP ou envelope `{type:'error'}` → BadRequest com a mensagem do IXC. */
-  private assertOk(status: number, raw: unknown, path: string): void {
-    const err = ixcErrorMessage(raw);
-    if (err) throw new BadRequestException(`IXC (${path}): ${err}`);
-    if (status === 401 || status === 403) {
-      throw new BadRequestException(`IXC recusou o token (HTTP ${status}). Verifique o token e as "Redes permitidas" do usuário.`);
-    }
-    if (status === 404) {
-      throw new BadRequestException(`IXC não encontrou a rota "${path}" (HTTP 404). Confira o nome da tabela.`);
-    }
-    if (status < 200 || status >= 300) {
-      throw new BadRequestException(`IXC respondeu HTTP ${status} em "${path}".`);
-    }
-  }
-
-  private str(args: Record<string, unknown>, key: string, required = false): string | undefined {
-    const value = args[key];
-    if (typeof value === 'string' && value.trim()) return value.trim();
-    if (typeof value === 'number') return String(value);
-    if (required) throw new BadRequestException(`Parâmetro "${key}" obrigatório.`);
-    return undefined;
-  }
-
-  /**
-   * Converte as chaves de escopo presentes em `args` nos filtros da tabela dada.
-   * Recusa `"0"` nas chaves em que isso significa "não configurado" no IXC:
-   * como filtro casaria com TODOS os logins, e o escopo de um incidente vira a
-   * lista do disparo em massa por WhatsApp. Slot 0 e PON 0 existem — por isso a
-   * recusa e por chave (ZERO_MEANS_UNSET), nao universal.
-   */
-  private scopeFilters(args: Record<string, unknown>, map: Record<string, string>): IxcGridFilter[] {
-    const filters: IxcGridFilter[] = [];
-    for (const [scopeKey, column] of Object.entries(map)) {
-      const value = args[scopeKey];
-      if (typeof value !== 'string' || !value.trim()) continue;
-      const trimmed = value.trim();
-      if (trimmed === '0' && ZERO_MEANS_UNSET.has(scopeKey)) {
-        throw new BadRequestException(
-          `Filtro de escopo "${scopeKey}" com valor "0": no IXC isso significa "não configurado" e casaria com todos os clientes. Use um escopo real (porta_pon, id_cto ou id_olt).`,
-        );
-      }
-      filters.push({ TB: column, OP: '=', P: trimmed });
-    }
-    return filters;
-  }
-
-  /** Atalho pro filtro simples de igualdade. */
-  private eq(field: string, value: string, sortname: string): IxcListParams {
-    return { qtype: field, query: value, oper: '=', page: '1', rp: '50', sortname, sortorder: 'asc' };
-  }
-
-  /** Corpo do insert/update: `dados` explicito, ou os args menos os de controle. */
-  private payload(args: Record<string, unknown>): Record<string, unknown> {
-    if (args['dados'] && typeof args['dados'] === 'object') return args['dados'] as Record<string, unknown>;
-    const rest: Record<string, unknown> = { ...args };
-    delete rest['tabela'];
-    delete rest['id'];
-    return rest;
-  }
-
   private async discoverList(
     ctx: ProviderContext,
     token: string,
@@ -1287,10 +1133,10 @@ export class IxcProvider extends BaseProvider {
     labelKeys: string[],
   ): Promise<DiscoveredResource[]> {
     try {
-      const rows = await this.list(ctx, token, tabela, { page: '1', rp: '200', sortname: `${tabela}.id`, sortorder: 'asc' });
+      const rows = await ixcList(ctx, token, tabela, { page: '1', rp: '200', sortname: `${tabela}.id`, sortorder: 'asc' });
       return rows.map((row, i) => {
         const id = String(row['id'] ?? i);
-        const name = this.firstLabel(row, labelKeys) ?? `(sem nome) #${id}`;
+        const name = firstLabel(row, labelKeys) ?? `(sem nome) #${id}`;
         return { kind, id, name, meta: row };
       });
     } catch {
@@ -1299,16 +1145,4 @@ export class IxcProvider extends BaseProvider {
     }
   }
 
-  /**
-   * Primeiro rotulo NAO-VAZIO da linha, na ordem pedida. `??` nao serve aqui:
-   * o IXC devolve "" (string vazia) nos campos nao preenchidos, e "" passa
-   * pelo nullish — foi por isso que planos sem `descricao` apareciam em branco.
-   */
-  private firstLabel(row: Record<string, unknown>, keys: string[]): string | undefined {
-    for (const key of keys) {
-      const value = row[key];
-      if (typeof value === 'string' && value.trim()) return value.trim();
-    }
-    return undefined;
-  }
 }

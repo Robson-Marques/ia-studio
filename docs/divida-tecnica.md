@@ -135,14 +135,14 @@ O efeito colateral é que, no tema escuro, o painel fica escuro e a conversa con
 
 Recomendação: (1) — resolve o desconforto sem abrir mão do reconhecimento.
 
-### DT-006 🟡 Fluxo morto do ConnectChat a remover (pós-virada para intenção)
+### DT-006 🟡 Fluxo legado do ConnectChat (parcialmente pago em v0.13.31)
 
 - **Módulo:** `ai/connectchat/connectchat-auto-responder.service.ts` (+ specs da pasta)
-- **Risco:** lixo/manutenção — a virada para atendimento por intenção (v0.12.42) tornou o `respond()` orientado ao AgentRunner; a máquina de estados antiga ficou INERTE no arquivo (não é mais chamada), mas ainda ocupa ~700 linhas e mantém imports/injeções órfãos.
-- **A remover num sweep dedicado (arquivo-por-arquivo, 1 por vez):** métodos `classifyRequest`, `formulateIdentificationReply`, `formulateUnlinkedContinuation`, `maybeOpenSessionOfflineOs`, `maybeOpenVerifiedOfflineOs`, `replyWithOperationalEvidence`, `closeResolvedConversation`, `progressAuthenticatedLink` e a lógica de consent/resume dentro de `poll()`; depois enxugar o construtor (support/toolRegistry/toolsRepository/approvalPolicy/technicalCases/technicalPlanner que sobrarem sem uso) e os imports órfãos; avaliar aposentar os helpers hoje só-deste-fluxo (`customer-dialogue`, `technical-case-governance`, `billing-response`, `technical-conversation-state` e specs correlatas) se nada mais os usar.
-- **Por que não foi junto:** manter o diff da v0.13.0 pequeno e seguro (o build é no servidor via tag, sem compilador local). `noUnusedLocals` está OFF, então o código inerte compila; remover é limpeza, não correção.
-- **Config (não é débito, é operação):** o agente nativo do ConnectChat precisa ter as ferramentas ISP habilitadas em "O que o assistente pode fazer" — sem elas, a Nete vira um chat sem acesso ao IXC.
-- **Esforço:** M · **Dono:** backlog · **Sprint-alvo:** backlog
+- **Risco:** manutenção — a virada para atendimento por intenção (v0.12.42) deixou métodos antigos sem chamadas no fluxo atual.
+- **Removido em v0.13.31:** `classifyRequest`, `formulateIdentificationReply`, `formulateUnlinkedContinuation`, `maybeOpenSessionOfflineOs`, `maybeOpenVerifiedOfflineOs`, `replyWithOperationalEvidence` e `closeResolvedConversation`, além da injeção/import de `TechnicalCasePlannerService` que ficou sem uso. O diff da release removeu 449 linhas.
+- **Ainda precisa de revisão de uso:** `progressAuthenticatedLink` e o bloco de consentimento/retomada em `poll()` continuam presentes e conectados entre si. Não devem ser chamados de código morto sem rastrear o fluxo completo. Também falta verificar se os helpers e specs citados no inventário original têm consumidores fora deste service.
+- **Config (não é débito, é operação):** o agente nativo do ConnectChat precisa ter as ferramentas ISP habilitadas em "O que o assistente pode fazer" — sem elas, a Nete fica sem acesso às tools IXC.
+- **Esforço restante:** S · **Dono:** backlog · **Sprint-alvo:** a definir
 
 ### DT-007 🟠 Jornada de limpeza pós-v0.13.28 (frente ativa)
 
@@ -151,13 +151,13 @@ Recomendação: (1) — resolve o desconforto sem abrir mão do reconhecimento.
 - **Dono:** Robson · **Sprint-alvo:** v0.13.29 → v0.13.34+
 - **Fonte autoritativa:** [`docs/architecture/records/2026-12-13-auditoria-limpeza.md`](architecture/records/2026-12-13-auditoria-limpeza.md)
 
-Record com ordem de ataque priorizada por risco/custo:
-- v0.13.29 (faxina de raiz + branches + docs)
-- v0.13.30 (desmembrar Console.jsx 8-inline + AdministracaoInstalacao.jsx 7-inline)
-- v0.13.31 (top-5 páginas gordas restantes)
-- v0.13.32 (backend: quebrar `isp-tools.ts` 897 linhas em uma tool por arquivo)
-- v0.13.33 (Hub.jsx: preferir `linked_customer_name` sobre pushName) + painel diagnóstico WAHA
-- v0.13.34+ (backend monstros: `ixc.provider.ts` 1314, `connectchat-auto-responder.service.ts` 1100)
+Execução confirmada:
+- v0.13.29: faxina de raiz e branches órfãs.
+- v0.13.30: split de Console e Administração da instalação; prioridade ao nome vinculado no Hub; diagnóstico WAHA/LID.
+- v0.13.31: split de `isp-tools`, extrações em Usuários/ChatWindow/Ferramentas/Templates e pagamento parcial de DT-006.
+- v0.13.32: correção do detector de versão, extração dos modais de Numeros e separação do transporte/helpers do IXC. A documentação viva foi alinhada ao comportamento final.
+
+Pendências sem release definida: revisar o fluxo de consentimento/retomada de DT-006 e auditar as demais telas do inventário histórico.
 
 ## Resolvidos
 
