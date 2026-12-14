@@ -3,7 +3,7 @@
 - **Data:** 2026-12-14
 - **Base:** v0.13.32, commit 3538a71
 - **Especialidade:** ia-studio.system-cleanup@1.0.0
-**Natureza:** inventário estático. Nenhum arquivo de produto foi removido, movido ou alterado nesta etapa.
+**Natureza:** a Etapa 0 foi read-only. Este registro também acompanha a execução aprovada da Etapa 1, sem transformar o inventário histórico em instrução ativa.
 
 Este inventário atualiza as evidências da [Etapa 0 de 2026-09-21](etapa-0-inventario.md). As decisões sobre Gemini/Ollama e o provider Baileys foram executadas desde então; as conclusões antigas de reachability não devem ser aplicadas sem esta revisão.
 
@@ -18,13 +18,15 @@ O mapa encontrou 382 arquivos-fonte na API (371 alcançáveis) e 237 no painel (
 
 O percurso considera imports/exports estáticos, imports dinâmicos com caminho literal e require literal. Ele não prova sozinho a inexistência de consumo por reflexão, comandos externos, conteúdo do banco ou páginas servidas fora deste repositório. Por isso, itens com contrato/documentação ou consumidor externo possível ficam em “confirmar”, não em “excluir”.
 
-O checkout não tem node_modules em platform-api nem platform-admin. Nenhum build, teste, gate ou smoke foi executado nesta etapa de inventário.
+Na Etapa 0, o checkout não tinha `node_modules` em `platform-api` nem `platform-admin`; nenhum build, teste, gate ou smoke foi executado naquele inventário.
+
+Durante a validação da Etapa 1, o gate S3 encontrou apenas imports internos de pages/Desenvolvedor/console/. A tela ativa é /desenvolvedor/bancada, não a superfície SaaS removida. O filtro do gate foi estreitado para ignorar somente a página e a pasta dessa bancada; os scans de plataforma-console e /console/ continuam ativos no restante do código.
 
 ## 2. Arquivos sem caminho de importação vivo
 
 | Item | Evidência | Classificação proposta |
 |---|---|---|
-| platform-admin/src/components/ui/dropdown-menu.jsx, form.jsx, popover.jsx, progress.jsx, scroll-area.jsx, separator.jsx, skeleton.jsx, tabs.jsx e tooltip.jsx | Os nove arquivos não são alcançáveis de main.jsx nem têm importador na árvore do painel. São wrappers locais de UI sem uso. | **Excluir de verdade**, após aprovação do inventário. |
+| platform-admin/src/components/ui/dropdown-menu.jsx, form.jsx, popover.jsx, progress.jsx, scroll-area.jsx, separator.jsx, skeleton.jsx, tabs.jsx e tooltip.jsx | Os nove arquivos não são alcançáveis de main.jsx nem têm importador na árvore do painel. São wrappers locais de UI sem uso. | **Excluídos na Etapa 1**, após aprovação do inventário; builds e gates passaram. |
 | platform-api/src/modules/comm/whatsapp/template-catalog/template-actions.ts | Sem caminho de importação nem chamador de código. Porém CLAUDE.md e o comentário de schema.prisma ainda dizem que resolveButtonUrl é o resolvedor obrigatório de botões HSM. | **Não excluir ainda.** Resolver o drift do contrato HSM primeiro: conectar o fluxo real ou retirar a regra obsoleta. |
 
 ## 3. Exports sem consumidor encontrado
@@ -91,9 +93,9 @@ O repositório tem 83 arquivos Markdown rastreados. A busca por links relativos 
 | docs/spec-assistente-isp-atendimento.md | A tabela chama de “novas” capacidades que já têm código para diagnóstico, handoff, link de pagamento e alerta de incidente. ConnectChat ainda tem regra de handoff diferente, então o texto não é substituível por uma simples marca “concluído”. | Atualizar o contrato vivo do módulo ISP e registrar as diferenças por canal; guardar esta spec como histórico supersedido depois. |
 | docs/spec-painel-assistente-humanizado.md | Descreve roteiro estruturado como plano futuro; o backend já tem agent-roteiro.ts e o runner já compila o roteiro. action_permissions ainda requer conferência da UI antes de fechar o backlog. | Conferir cada fatia contra UI/API atual; mover somente os itens já encerrados para histórico e manter pendências reais no record certo. |
 | docs/prompt-framework/especialidades/whatsapp-connectors.md | status: retired, mas continua na pasta cujo README orienta escolher especialidades ativas. O catálogo já registra aposentadoria. | Mover para uma pasta de histórico/retiradas do prompt framework e ajustar o link de histórico do catálogo. Preservar decisão; não selecionar como task ativa. |
-| Claude outputs/etapa-0-inventario-faxina.md | Cópia de docs/faxina/etapa-0-inventario.md, com uma linha de status a menos. | Excluir a cópia depois da aprovação; a versão canônica fica em docs/faxina/. |
+| Claude outputs/etapa-0-inventario-faxina.md | Cópia de docs/faxina/etapa-0-inventario.md, com uma linha de status a menos. | **Excluída na Etapa 1**; a versão canônica fica em docs/faxina/. |
 | Claude outputs/auditoria-pre-s4.md | Snapshot de 2026-09-21, NO-GO antes da correção; docs/auditoria-pre-s4.md é a revisão de 2026-10-02 com a evidência final. | Arquivar como fotografia supersedida ou excluir após confirmar que a revisão final conserva toda a evidência histórica necessária. |
-| Claude outputs/faxina-api-build.tgz | Snapshot compactado de build/fonte sem referência no repositório. | Excluir como artefato gerado após aprovação; não é documentação nem fonte. |
+| Claude outputs/faxina-api-build.tgz | Snapshot compactado de build/fonte sem referência no repositório. | **Excluído na Etapa 1**; era artefato gerado, não documentação nem fonte. |
 
 A Etapa 0 de setembro e a auditoria de novembro continuam úteis para entender as decisões da época, mas precisam de rótulo “histórico/supersedido” para não competir com código, RMME e registros atuais.
 
@@ -133,10 +135,10 @@ Numeros.jsx está em 516 linhas após a extração dos três modais na v0.13.32.
 
 ## 8. Próximos gates
 
-1. Revisar e aprovar este inventário.
-2. Em uma primeira mudança de limpeza, remover somente arquivos/exports que receberem aprovação e cuja busca final confirme o inventário.
-3. Rodar build da API, build do painel, os quatro gates de migração e smoke da área tocada antes do checkpoint. Como as dependências não estão instaladas neste checkout, esta capacidade de validação precisa ser preparada ou executada no ambiente autorizado.
+1. **Etapa 1 — concluída no checkpoint v0.13.33:** os nove wrappers locais sem consumidores, a cópia de inventário e o snapshot compactado foram removidos. `platform-api` e `platform-admin` compilaram; os quatro gates passaram; o smoke HTTP do painel está registrado no change record.
+2. **Etapa 2 — em execução:** revalidar cada callsite e remover somente os exports aprovados que continuam sem consumidores; preservar os contratos HSM e de pagamento pendentes.
+3. Organizar documentação histórica e corrigir links/drifts em etapa própria, mantendo decisões e evidências ainda úteis.
 4. Fazer a refatoração neutra de attendance/chat como mudança independente da remoção de dead code.
 5. Fazer IXC e auto-responder em registros/release próprios, sem misturar mudança de comportamento com movimentação de responsabilidade.
 
-Não há remoção autorizada nesta etapa. Os motores dormentes do inventário antigo já têm decisão do proprietário e permanecem removidos; o WAHA NOWEB continua ativo.
+Os itens excluídos na Etapa 1 foram expressamente autorizados pelo proprietário. Os motores dormentes do inventário antigo já têm decisão do proprietário e permanecem removidos; o WAHA NOWEB continua ativo.

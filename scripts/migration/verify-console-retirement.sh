@@ -18,8 +18,13 @@ fi
 
 # Código em execução não pode conservar a superfície antiga. Documentos de
 # recuperação/RFC/matriz ficam fora deste gate por registrarem a decisão.
+# A bancada interna de Desenvolvedor tem a rota /desenvolvedor/bancada e uma
+# pasta de componentes chamada console/. Ela não é a aplicação/vhost Console
+# SaaS aposentada; excluímos somente essa área da busca pelo caminho antigo.
 if rg -n -i 'platform-console|/console/' platform-api/src platform-admin/src scripts \
-  -g '!scripts/migration/verify-*.sh'; then
+  -g '!scripts/migration/verify-*.sh' \
+  -g '!platform-admin/src/pages/Desenvolvedor/Console.jsx' \
+  -g '!platform-admin/src/pages/Desenvolvedor/console/**'; then
   fail 'referência ativa ao Console ou ao vhost /console/ encontrada.'
 fi
 

@@ -136,6 +136,14 @@ Também foram concluídas as extrações dos três modais de `Numeros.jsx` para 
 
 **Validação desta frente:** `git diff --check` e compilação TypeScript focada nos arquivos de versão e IXC passaram. O build completo da API ainda encontra tipos `ConnectchatAttendance` ausentes no Prisma Client gerado dos módulos ConnectChat, fora dos arquivos alterados; o build do painel não foi executado porque as dependências do `platform-admin` não estão disponíveis neste checkout. Não foram alterados schema ou payloads públicos.
 
+### v0.13.33 — Etapa 1 da faxina estrutural (CONCLUÍDA)
+
+- Removidos os nove wrappers locais de UI que não tinham importadores nem caminho de reachability desde `platform-admin/src/main.jsx`.
+- Excluídos a cópia não canônica do inventário em `Claude outputs/` e o arquivo `.tgz` gerado, sem referência no repositório.
+- O gate S3 inicialmente apontou imports da bancada ativa de desenvolvimento. A verificação foi ajustada para ignorar somente `pages/Desenvolvedor/Console.jsx` e `pages/Desenvolvedor/console/**`; os checks de `/console/` restantes e de `platform-console` continuam ativos.
+- **Validação:** `nest build` da API passou; `vite build` do painel passou; `verify-dedicated-cut.sh --check`, `verify-operational-dedicated.sh`, `verify-console-retirement.sh` e `verify-instance-isolation.sh` passaram. O preview compilado do painel respondeu HTTP 200 no smoke local. `git diff --check` passou.
+- Nenhuma rota, permissão, schema, payload público ou comportamento de produto foi alterado. A próxima etapa remove apenas símbolos exportados após nova busca por referências.
+
 ### Pendências fora da v0.13.32
 
 - O código restante de `poll()` no `connectchat-auto-responder.service.ts` inclui fluxo de consentimento/retomada ainda chamado por `progressAuthenticatedLink`; confirmar comportamento antes de removê-lo.

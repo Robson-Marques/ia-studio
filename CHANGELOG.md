@@ -1,5 +1,12 @@
 # Changelog
 
+## [v0.13.33] - 2026-12-14 — Faxina estrutural: arquivos locais sem consumidores
+
+- Removidos nove wrappers de UI locais sem caminho de importação a partir da entrada do painel.
+- Excluídos o inventário duplicado em `Claude outputs/` e o snapshot compactado de build sem uso; a documentação canônica e as fontes permanecem em seus locais ativos.
+- Ajustado o gate de retirada do Console para não confundir a bancada ativa de desenvolvimento (`pages/Desenvolvedor/console/`) com a superfície SaaS aposentada. O gate continua verificando o restante das referências `/console/` e `platform-console`.
+- Validação: `nest build` da API e `vite build` do painel passaram; os quatro gates de migração passaram; smoke HTTP do preview do painel retornou 200 e carregou o HTML compilado. Nenhum contrato de produto ou schema foi alterado.
+
 ## [v0.13.32] - 2026-12-13 — Correção do atualizador + extrações de Numeros e IXC
 
 - O atualizador agora busca as tags remotas antes de resolver a versão instalada e escolhe a maior tag semver válida apontada pelo `HEAD`.
