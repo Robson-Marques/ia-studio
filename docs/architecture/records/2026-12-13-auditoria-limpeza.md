@@ -1,7 +1,15 @@
 ---
+record_id: record.auditoria-limpeza
+type: change-record
 status: active
+created_at: 2026-12-13
+updated_at: 2026-12-14
 contract: workflow.cleanup-audit@1.0.0
 opened: 2026-12-13
+policy_refs:
+  - ia-studio.system-cleanup@1.0.0
+  - workflow.structural-documentation@1.0.0
+rmme: docs/architecture/index.md
 ---
 
 # Auditoria — jornada de limpeza (pós v0.13.28)
@@ -11,6 +19,8 @@ opened: 2026-12-13
 ## Objetivo
 
 Registrar o inventário inicial, as frentes executadas nas releases seguintes e o que permanece pendente. As contagens das tabelas abaixo são do inventário de abertura e não devem ser lidas como métricas atuais depois dos refactors.
+
+O inventário read-only atualizado após v0.13.32 está em [Etapa 0 — pente-fino estrutural](../../faxina/etapa-0-inventario-2026-12-14.md). Ele revalida itens antigos, registra exports sem consumidores encontrados, separa arquivo morto de drift de contrato, e propõe a próxima organização do atendimento compartilhado. Nenhuma remoção foi feita nessa etapa.
 
 ## Achados
 

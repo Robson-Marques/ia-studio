@@ -1,0 +1,142 @@
+# Pente-fino estrutural — Etapa 0: inventário read-only
+
+- **Data:** 2026-12-14
+- **Base:** v0.13.32, commit 3538a71
+- **Especialidade:** ia-studio.system-cleanup@1.0.0
+**Natureza:** inventário estático. Nenhum arquivo de produto foi removido, movido ou alterado nesta etapa.
+
+Este inventário atualiza as evidências da [Etapa 0 de 2026-09-21](etapa-0-inventario.md). As decisões sobre Gemini/Ollama e o provider Baileys foram executadas desde então; as conclusões antigas de reachability não devem ser aplicadas sem esta revisão.
+
+## 1. Método e limite
+
+Foi percorrido o grafo de imports literais a partir das entradas:
+
+- API: platform-api/src/main.ts e platform-api/src/worker.ts;
+- painel: platform-admin/src/main.jsx.
+
+O mapa encontrou 382 arquivos-fonte na API (371 alcançáveis) e 237 no painel (228 alcançáveis). Foram excluídos da contagem de órfãos os arquivos de teste. Também foi feita uma busca lexical de exports declarados contra os arquivos-fonte e Markdown rastreados pelo Git.
+
+O percurso considera imports/exports estáticos, imports dinâmicos com caminho literal e require literal. Ele não prova sozinho a inexistência de consumo por reflexão, comandos externos, conteúdo do banco ou páginas servidas fora deste repositório. Por isso, itens com contrato/documentação ou consumidor externo possível ficam em “confirmar”, não em “excluir”.
+
+O checkout não tem node_modules em platform-api nem platform-admin. Nenhum build, teste, gate ou smoke foi executado nesta etapa de inventário.
+
+## 2. Arquivos sem caminho de importação vivo
+
+| Item | Evidência | Classificação proposta |
+|---|---|---|
+| platform-admin/src/components/ui/dropdown-menu.jsx, form.jsx, popover.jsx, progress.jsx, scroll-area.jsx, separator.jsx, skeleton.jsx, tabs.jsx e tooltip.jsx | Os nove arquivos não são alcançáveis de main.jsx nem têm importador na árvore do painel. São wrappers locais de UI sem uso. | **Excluir de verdade**, após aprovação do inventário. |
+| platform-api/src/modules/comm/whatsapp/template-catalog/template-actions.ts | Sem caminho de importação nem chamador de código. Porém CLAUDE.md e o comentário de schema.prisma ainda dizem que resolveButtonUrl é o resolvedor obrigatório de botões HSM. | **Não excluir ainda.** Resolver o drift do contrato HSM primeiro: conectar o fluxo real ou retirar a regra obsoleta. |
+
+## 3. Exports sem consumidor encontrado
+
+Foram encontrados 52 exports cujo identificador só aparece na declaração dentro dos arquivos-fonte e Markdown rastreados. Isso é evidência para revisão de símbolo, não autorização para apagar o endpoint ou a classe inteira.
+
+| Arquivo | Símbolos sem uso encontrado |
+|---|---|
+| platform-admin/src/lib/format.js | formatCurrency, formatLimit |
+| platform-admin/src/pages/IA/ia.constants.js | RUN_STATUS, AGENT_MODELS, PERSONA_TONES, PERSONA_EMOJIS, PERSONA_BREVITY, PROVIDER_KINDS, formatUsd, formatTokens |
+| platform-admin/src/pages/Integracoes/integration.constants.js | categoryLabel |
+| platform-admin/src/pages/WhatsApp/whatsapp.constants.js | MESSAGING_LIMIT_LABEL |
+| platform-admin/src/services/ai.js | createAgent, listAgentVersions, saveAgentVersion, publishAgent, listAgentRuns, executeAgent, getCostsSummary, listBudgets, createBudget, updateBudget, simulateCost, listCollaborations, createCollaboration, listContentReviews, reviewAgentContent, exportContentReview |
+| platform-admin/src/services/automation.js | updateWorkflow, renderAutomationTemplate, markNotificationRead, markAllNotificationsRead |
+| platform-admin/src/services/connectchat.js | getConnectchatAgentBinding, setConnectchatAgentBinding, previewConnectchatAgent, requestConnectchatCustomerLink, completeConnectchatCustomerLink |
+| platform-admin/src/services/integrations.js | listCodexModels |
+| platform-admin/src/services/isp.js | listDispatches é candidato. getPublicPayment fica **em confirmar** porque o serviço e a API pública continuam ativos, mas não há página ou rota /pagar/:token no painel deste repositório. A página pode ser hospedada fora dele. |
+| platform-api/src/modules/ai/knowledge/dto/knowledge.dtos.ts | KnowledgeIdsDto |
+| platform-api/src/modules/ai/memory/dto/memory.dtos.ts | WriteMemoryEntryDto |
+| platform-api/src/modules/ai/providers/pricing.ts | guessKindByModel |
+| platform-api/src/modules/integration/registry/providers/ixc.helpers.ts | ixcDateTime |
+| platform-api/src/shared/audit/request-context.ts | getRequestActor, getRequestMeta |
+| platform-api/src/shared/crypto/crypto.util.ts | isEncrypted, maskSecret |
+| platform-api/src/shared/permissions.constants.ts | PermissionKey |
+
+Os exports acima sem contrato conhecido são candidatos a remoção intra-código depois da aprovação e de uma conferência final de callsites. Não remover os itens relacionados a pagamentos ou templates enquanto a localização dos consumidores públicos e o contrato HSM não forem esclarecidos.
+
+### Drift documental ligado a helpers
+
+- CLAUDE.md cita isValidPhone e phoneVariants como helpers do WhatsApp; nenhum consumidor de código foi encontrado.
+- CLAUDE.md e schema.prisma descrevem resolveButtonUrl como obrigatório; não há importador de código para o arquivo template-actions.ts.
+- A API e a ferramenta de pagamento geram link público /pagar/:token. O painel não tem rota/página com esse caminho, embora services/isp.js ainda exporte getPublicPayment. Confirmar se a página pertence a uma aplicação externa antes de alterar qualquer parte.
+
+Esses três casos não são “lixo” até o contrato ser reconciliado com o produto e com a instalação.
+
+## 4. Revisão das conclusões da Etapa 0 antiga
+
+| Conclusão antiga | Evidência atual | Decisão |
+|---|---|---|
+| As pastas vazias de billing, licensing, organizations, workspaces e ai/costs continuam na árvore. | Nenhuma das pastas vazias listadas foi encontrada no checkout atual. | Não há remoção a fazer. Atualizar a nota histórica. |
+| services/account.js está órfão. | O arquivo não existe mais. | Já removido; não reaplicar a ação. |
+| template-catalog/catalog.seed.ts está órfão. | Há imports em whatsapp-templates.repository.ts, isp-os-config.service.ts e isp-dispatch.service.ts. | **Ativo. Manter.** |
+| update-provider-definition.dto.ts está órfão. | O arquivo não existe mais. | Já removido; não reaplicar a ação. |
+| Gemini/Ollama e os providers WhatsApp Baileys antigos aguardam decisão. | Os arquivos dos providers Gemini/Ollama e whatsapp-baileys não estão na árvore atual; a decisão de removê-los foi registrada e executada nas versões v0.11.17–v0.11.20. | Decisão anterior continua valendo. |
+| “Baileys” está fora do produto. | O motor WAHA NOWEB usa Baileys e segue documentado como caminho operacional ativo em comm/README.md. | Não confundir o motor NOWEB da WAHA com os antigos providers Baileys. Manter o motor ativo. |
+| PaginaPagamento.jsx é uma tela SaaS morta. | O arquivo não existe; o backend de link de pagamento ISP ainda tem controller, serviço, ferramenta, configuração e endpoint público. | Não apagar o backend. Confirmar se a interface pública é externa ou se a rota está faltando. |
+| tenant-domains ainda aponta para um arquivo ausente no catálogo ativo. | A entrada foi retirada do catálogo ativo; só consta no histórico de versões do catálogo. | Não recriar nem voltar a linha ativa. |
+
+## 5. Documentação: manter história sem deixar instrução velha ativa
+
+O repositório tem 83 arquivos Markdown rastreados. A busca por links relativos encontrou 16 destinos inexistentes:
+
+- nove links antigos em docs/architecture/historico/2026-pre-rmme.md, preservado como narrativa histórica;
+- seis links para STUDIO-WORKFLOW em docs/prompt-framework/README.md, cujo caminho relativo sobe um nível a menos que a localização real do workflow;
+- um link para AGENTS.md em docs/prompt-framework/especialidades/adocao-studio-ux.md; esse arquivo não existe na raiz do projeto.
+
+| Documento | Evidência de drift | Destino proposto |
+|---|---|---|
+| docs/faxina/auditoria-geral-2026-11-16.md | Relata platform-console como parte do sistema; diz que documentos que existem hoje não existem; considera catalog.seed.ts morto; afirma que não havia Git e indica RELATORIO-ANALISE-E-ARQUITETURA.md como contrato vivo, mas esse arquivo não existe no repositório. | Manter como retrato histórico, marcar explicitamente como supersedido e apontar para este inventário. Não usar suas propostas antigas como plano atual. |
+| docs/architecture/historico/2026-pre-rmme.md | Já está no arquivo histórico, mas o título diz “LER PRIMEIRO”, ainda dita um protocolo de sessão antigo e contém nove links quebrados após a mudança de pasta. | Manter a narrativa; substituir a instrução inicial por aviso de histórico somente e corrigir/remover os links obsoletos. |
+| ARCHITECTURE_LOCK.md | Registro SaaS aposentado ainda está na raiz. A Capability aceita diz que ele é somente histórico e não tem autoridade normativa. | Mover para docs/architecture/historico/ e atualizar o link do Architecture Baseline. Preservar como história, não como regra ativa. |
+| ANEXO-ANALISE-BACKEND-AQUAPARK.md | Análise pré-build de 1.424 linhas na raiz, sem consumidor de produto encontrado. Traz contexto histórico único da análise Aquapark. | Mover para docs/architecture/historico/ com título/data históricos. Não apagar enquanto esse contexto não for condensado ou considerado dispensável. |
+| docs/base-doc-e-portes-aquapark.md | CLAUDE.md ainda o aponta como backlog ativo, mas ele diz que docs/divida-tecnica.md precisa ser criado quando o arquivo existe e mistura tarefas concluídas com pendências antigas. | Conferir cada pendência contra a base atual; migrar apenas as pendências reais para docs/divida-tecnica.md ou record ativo; depois marcar e mover este documento para histórico. |
+| docs/spec-assistente-isp-atendimento.md | A tabela chama de “novas” capacidades que já têm código para diagnóstico, handoff, link de pagamento e alerta de incidente. ConnectChat ainda tem regra de handoff diferente, então o texto não é substituível por uma simples marca “concluído”. | Atualizar o contrato vivo do módulo ISP e registrar as diferenças por canal; guardar esta spec como histórico supersedido depois. |
+| docs/spec-painel-assistente-humanizado.md | Descreve roteiro estruturado como plano futuro; o backend já tem agent-roteiro.ts e o runner já compila o roteiro. action_permissions ainda requer conferência da UI antes de fechar o backlog. | Conferir cada fatia contra UI/API atual; mover somente os itens já encerrados para histórico e manter pendências reais no record certo. |
+| docs/prompt-framework/especialidades/whatsapp-connectors.md | status: retired, mas continua na pasta cujo README orienta escolher especialidades ativas. O catálogo já registra aposentadoria. | Mover para uma pasta de histórico/retiradas do prompt framework e ajustar o link de histórico do catálogo. Preservar decisão; não selecionar como task ativa. |
+| Claude outputs/etapa-0-inventario-faxina.md | Cópia de docs/faxina/etapa-0-inventario.md, com uma linha de status a menos. | Excluir a cópia depois da aprovação; a versão canônica fica em docs/faxina/. |
+| Claude outputs/auditoria-pre-s4.md | Snapshot de 2026-09-21, NO-GO antes da correção; docs/auditoria-pre-s4.md é a revisão de 2026-10-02 com a evidência final. | Arquivar como fotografia supersedida ou excluir após confirmar que a revisão final conserva toda a evidência histórica necessária. |
+| Claude outputs/faxina-api-build.tgz | Snapshot compactado de build/fonte sem referência no repositório. | Excluir como artefato gerado após aprovação; não é documentação nem fonte. |
+
+A Etapa 0 de setembro e a auditoria de novembro continuam úteis para entender as decisões da época, mas precisam de rótulo “histórico/supersedido” para não competir com código, RMME e registros atuais.
+
+## 6. Fronteiras de canais: estado real e acoplamentos
+
+A separação principal já existe:
+
+- backend: comm/whatsapp, comm/connectchat e comm/attendance;
+- painel: páginas WhatsApp e ConnectChat separadas, com páginas Conversas como hub;
+- conexões e serviços específicos continuam em whatsapp.js e connectchat.js.
+
+Não recomendo renomear comm para chat nem criar uma pasta channels vazia só por antecipação. comm é o guarda-chuva correto para WhatsApp, ConnectChat, e-mail e canais futuros; cada canal pode continuar como irmão e o atendimento compartilhado pode ficar neutro.
+
+Há três cruzamentos concretos para a próxima fatia estrutural:
+
+1. pages/WhatsApp/TransferModal.jsx é usado tanto por WhatsApp quanto ConnectChat. Ele busca usuários, filas e equipes compartilhadas por meio de services/whatsapp.js, embora os endpoints sejam /comm/attendance/*.
+2. pages/Conversas/Hub.jsx importa formatPhoneOrId e contactInitials de pages/WhatsApp/whatsapp.constants.js, mesmo sendo helpers também usados para o canal ConnectChat.
+3. O comentário de comm.module.ts e o título de comm/README.md chamam o módulo de “Comunicação WhatsApp”, embora ele registre também ConnectChat, e-mail e atendimento.
+
+Refatoração coesa proposta: pôr o modal compartilhado em pages/Conversas/, mover consultas de equipes/filas/usuários para services/attendance.js, e colocar formatação de contato em helper neutro. Manter envio, templates, números e sessão em cada serviço/canal. Atualizar README e RMME na mesma mudança.
+
+## 7. Arquivos grandes restantes: candidatos a revisão por responsabilidade
+
+Tamanho é um sinal para inspeção, não critério suficiente para separar. Os arquivos abaixo seguem ativos e não são itens de exclusão.
+
+| Área | Arquivo | Linhas | Direção da revisão |
+|---|---|---:|---|
+| API | integration/registry/providers/ixc.provider.ts | 1148 | Há grupos claros de cliente/acesso, financeiro, conectividade/histórico e ordens de serviço. Planejar extração por domínio mantendo IProvider como fachada; fazer em slices testáveis. |
+| API | ai/connectchat/connectchat-auto-responder.service.ts | 651 | Avaliar fronteiras entre polling/cursor, progresso de vínculo e composição/envio de respostas; manter o serviço como orquestrador se essas partes forem separadas. |
+| Painel | Automacao/FluxoCanvas.jsx | 787 | Revisar componentes locais do canvas e configuração do grafo; não extrair o estado central sem necessidade. |
+| Painel | ISP/IncidenteEditor.jsx | 639 | Separar tabs/partes de formulário somente quando cada uma tiver fronteira e estado próprios. |
+| Painel | ISP/AberturaChamado.jsx | 571 | Mapear responsabilidades; o tamanho sozinho não diz que há componentes independentes. |
+| Painel | Automacao/FluxoEditor.jsx | 562 | Revisar o modal de catálogo e a edição do fluxo como fronteiras separadas. |
+| Painel | ConnectChat/Conversas.jsx | 552 | Separar anexos/visualização se a UI compartilhada justificar; manter comportamento do canal ConnectChat isolado. |
+
+Numeros.jsx está em 516 linhas após a extração dos três modais na v0.13.32. O corpo da página mantém os estados compartilhados; não está classificado como split mecânico. isp-tools.ts ficou com 102 linhas após o split por ferramenta. O IxcProvider, ao contrário, ainda é o maior backend e pede uma frente própria depois da revisão do contrato de extração.
+
+## 8. Próximos gates
+
+1. Revisar e aprovar este inventário.
+2. Em uma primeira mudança de limpeza, remover somente arquivos/exports que receberem aprovação e cuja busca final confirme o inventário.
+3. Rodar build da API, build do painel, os quatro gates de migração e smoke da área tocada antes do checkpoint. Como as dependências não estão instaladas neste checkout, esta capacidade de validação precisa ser preparada ou executada no ambiente autorizado.
+4. Fazer a refatoração neutra de attendance/chat como mudança independente da remoção de dead code.
+5. Fazer IXC e auto-responder em registros/release próprios, sem misturar mudança de comportamento com movimentação de responsabilidade.
+
+Não há remoção autorizada nesta etapa. Os motores dormentes do inventário antigo já têm decisão do proprietário e permanecem removidos; o WAHA NOWEB continua ativo.

@@ -4,8 +4,8 @@
 id: ia-studio.system-memory
 type: system-memory
 status: active
-updated_at: 2026-12-13
-# última atualização em 2026-12-13 (updater reconhece tags duplicadas; Numeros e IXC documentados)
+updated_at: 2026-12-14
+# última atualização em 2026-12-14 (Etapa 0 do pente-fino estrutural após v0.13.32)
 policy_refs:
   - workflow.structural-documentation@1.0.0
   - project.source-of-truth
@@ -124,7 +124,7 @@ aplicação dedicada (`App.jsx`, `pages/`, `components/`, `context/`, `hooks/`,
 
 | Record ID | Status | Escopo | Fonte autoritativa |
 |---|---|---|---|
-| `record.auditoria-limpeza` | `active` | v0.13.29–.32: faxina, refactors, correção do detector de versão e extrações Numeros/IXC; fluxo residual de DT-006 e demais telas seguem como backlog separado | [`records/2026-12-13-auditoria-limpeza.md`](records/2026-12-13-auditoria-limpeza.md) |
+| `record.auditoria-limpeza` | `active` | v0.13.29–.32 concluídas; inventário read-only atualizado em 2026-12-14 com reachability de código, revisão documental e fronteiras WhatsApp/ConnectChat | [`records/2026-12-13-auditoria-limpeza.md`](records/2026-12-13-auditoria-limpeza.md) e [`docs/faxina/etapa-0-inventario-2026-12-14.md`](../faxina/etapa-0-inventario-2026-12-14.md) |
 | `record.frente-conversas-unificadas` | `active` | Frente de Conversas (chat unificado, Visão da IA, atendimento ConnectChat, resolução de LID, limpeza do histórico WhatsApp) — v0.12.74 a v0.13.9 | [`records/2026-12-11-frente-conversas-unificadas.md`](records/2026-12-11-frente-conversas-unificadas.md) |
 | `record.git-hygiene-2026-12` | `concluded` | Diagnóstico de 44 branches remotas + execução das 3 fases: 39 branches em tag apagadas, `main` avançada para `v0.13.10`, 6 órfãs apagadas. Remote ficou com 2 branches (`main` e `studio-workflow-sobre-v68`) | [`records/2026-12-11-git-hygiene.md`](records/2026-12-11-git-hygiene.md) |
 | `record.enxugamento-handoff` | `concluded` | `ESTADO-e-handoff.md` virou índice curto; narrativa pré-RMME preservada em `historico/2026-pre-rmme.md` | [`records/2026-12-11-enxugamento-handoff.md`](records/2026-12-11-enxugamento-handoff.md) |
