@@ -148,7 +148,7 @@ Recomendação: (1) — resolve o desconforto sem abrir mão do reconhecimento.
 
 - **Módulo:** transversal (`platform-admin` + `platform-api` + `docs/` + raiz)
 - **Risco:** acúmulo de descaso (arquivos gordos quebrando "um arquivo responde uma pergunta", componentes inline, lixo de dev na raiz, branches órfãs, docs desatualizados)
-- **Dono:** Robson · **Sprint-alvo:** v0.13.29 → v0.13.35+
+- **Dono:** Robson · **Sprint-alvo:** v0.13.29 → v0.13.36+
 - **Fonte autoritativa:** [`docs/architecture/records/2026-12-13-auditoria-limpeza.md`](architecture/records/2026-12-13-auditoria-limpeza.md)
 
 Execução confirmada:
@@ -159,8 +159,9 @@ Execução confirmada:
 - v0.13.33: remoção dos nove wrappers locais de UI sem importadores e de dois artefatos/documentos duplicados; build, gates e smoke passaram.
 - v0.13.34: remoção dos 48 exports sem callsites; contratos externos pendentes foram preservados; build, gates e smoke passaram.
 - v0.13.35: arquivo histórico organizado, instruções e links atualizados, fronteiras dos canais documentadas; README do Event Bus criado.
+- v0.13.36: modal/serviço de atendimento, cadastro de equipes/filas, player de áudio e formatação de contato movidos para fronteiras neutras de Conversas; os canais mantêm suas próprias operações.
 
-Pendências: mover componentes e chamadas de atendimento compartilhado para fronteiras neutras em versão própria; revisar o fluxo de consentimento/retomada de DT-006 sem presumir que seja morto; avaliar os arquivos grandes restantes por responsabilidade, sem split mecânico por LOC.
+Pendências: revisar o fluxo de consentimento/retomada de DT-006 sem presumir que seja morto; avaliar os arquivos grandes restantes por responsabilidade, sem split mecânico por LOC.
 
 ### DT-008 🟠 Hospedagem da página pública de pagamento ISP não confirmada
 

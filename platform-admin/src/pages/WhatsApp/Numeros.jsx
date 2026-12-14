@@ -13,7 +13,7 @@ import {
   getCentralSetup, configureCentralSetup, startCentralOnboarding, getCentralOnboardingSession, disconnectCentralNumber,
 } from '../../services/whatsapp';
 import { listAgents } from '../../services/ai';
-import { formatPhone } from './whatsapp.constants';
+import { formatPhone } from '../../lib/contact-format';
 import { statusToTone } from '../../lib/tone';
 
 // WhatsApp/Números — Meta oficial pela Central Nivoo e sessões WAHA por QR.

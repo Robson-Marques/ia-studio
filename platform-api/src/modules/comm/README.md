@@ -1,4 +1,9 @@
-# Comunicação WhatsApp — Meta oficial + WAHA por QR Code
+# Comunicação e canais — `comm/`
+
+`comm/` é o módulo guarda-chuva de comunicação. Os canais têm pastas e
+integrações próprias; atribuição, equipes e filas ficam no submódulo neutro
+`attendance/`. Este README é a entrada comum e as seções abaixo documentam em
+detalhe WhatsApp e ConnectChat.
 
 O método oficial usa a API integradora da Central Nivoo, que opera a Meta Cloud API. O contrato externo é `CONTRATO-CONSUMO-REMOTO-WHATSAPP.md` v2.6.0, mantido no projeto `PARA-SERVIDOR-INTEGRADOR/whatsapp-central/docs`; o IA Studio não recebe webhook nem guarda token Meta direto. Como segunda opção, o módulo oferece **WAHA não oficial**, com várias sessões por QR Code. O container e a chave técnica da WAHA pertencem à infraestrutura local da instalação; cada Connection guarda apenas seu segredo HMAC cifrado e sua sessão independente.
 
@@ -82,8 +87,14 @@ Services: `ConnectchatAttendanceService` (claim/release/transfer/close/reopen +
 banco). O `ConnectchatInboxService.listConversations` anexa `attendance` em cada
 conversa para o inbox/hub filtrar sem round-trips.
 
-Equipes e Filas são GERAIS (não exclusivas de WhatsApp): o `TransferModal` do
-WhatsApp foi parametrizado com uma prop `onTransfer` opcional e é reusado aqui.
+Equipes, filas e operadores pertencem ao atendimento compartilhado. No painel,
+o cadastro fica em `platform-admin/src/pages/Conversas/atendimento/`, as
+consultas em `platform-admin/src/services/attendance.js` e o
+`platform-admin/src/pages/Conversas/TransferModal.jsx` coleta o destino e o
+motivo. Cada canal injeta sua própria ação de transferência; o componente comum
+não importa serviço de WhatsApp nem conhece endpoints de canal. As rotas
+legadas de administração continuam em `/whatsapp/equipes` e `/whatsapp/filas`
+para preservar os endereços existentes.
 
 ### Mídia por endereço público no ConnectChat
 
@@ -148,7 +159,7 @@ Os métodos `diagnoseConnection(connectionId)` e `resolveConnectionNow(connectio
 
 ## Exibição de contato no front (sem fallback)
 
-- `platform-admin/src/pages/WhatsApp/whatsapp.constants.js`:
+- `platform-admin/src/lib/contact-format.js` (compartilhado pelos dois canais):
   - `formatPhone(phone)` — formata BR (55 + 10/11 dígitos) ou E.164 entre 10 e 13 dígitos; fora disso devolve `null`.
   - `formatPhoneOrId(phone)` — `formatPhone(phone) || ''`. Nunca mostra "ID" ou "+id" cru.
 - Regra de nome (ChatList, ChatWindow, Hub): `contact_name || formatPhone(phone) || 'não identificado'`. Nome em cima, telefone embaixo — como o próprio WhatsApp mostra. Quando o LID é resolvido pela varredura, o telefone real aparece sozinho.

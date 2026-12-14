@@ -110,14 +110,14 @@ A separação principal já existe:
 
 Não recomendo renomear comm para chat nem criar uma pasta channels vazia só por antecipação. comm é o guarda-chuva correto para WhatsApp, ConnectChat, e-mail e canais futuros; cada canal pode continuar como irmão e o atendimento compartilhado pode ficar neutro.
 
-Há quatro cruzamentos concretos para a próxima fatia estrutural:
+Os cruzamentos observados foram corrigidos na v0.13.36:
 
-1. `pages/WhatsApp/TransferModal.jsx` é usado tanto por WhatsApp quanto ConnectChat. Ele busca usuários, filas e equipes compartilhadas por meio de `services/whatsapp.js`, embora os endpoints sejam `/comm/attendance/*`.
-2. `pages/Conversas/Hub.jsx` importa `formatPhoneOrId` e `contactInitials` de `pages/WhatsApp/whatsapp.constants.js`, mesmo sendo helpers também usados para ConnectChat.
-3. `AudioPlayer` está em `pages/WhatsApp/` mas é importado pelo ConnectChat.
-4. O comentário de `comm.module.ts` e o título/introdução de `comm/README.md` chamam o módulo de “Comunicação WhatsApp”, embora ele registre também ConnectChat, e-mail e atendimento.
+1. `TransferModal` e os formulários de equipes/filas ficam em `pages/Conversas/`; `services/attendance.js` contém as chamadas neutras `/comm/attendance/*`. A página que usa o modal injeta a operação específica do canal. As URLs legadas de cadastro foram preservadas.
+2. `formatPhone`, `formatPhoneOrId` e `contactInitials` ficam em `platform-admin/src/lib/contact-format.js`; o Hub não importa mais constantes de WhatsApp.
+3. `AudioPlayer` foi movido para `pages/Conversas/components/` porque era importado pelo ConnectChat e pelo WhatsApp.
+4. O comentário de `comm.module.ts` e o título/introdução de `comm/README.md` agora descrevem Comunicação como guarda-chuva, com canais e atendimento compartilhado.
 
-Refatoração coesa proposta: pôr o modal compartilhado em `pages/Conversas/`, mover consultas de equipes/filas/usuários para `services/attendance.js`, colocar formatação de contato em helper neutro e mover o player de áudio compartilhado. Manter envio, templates, números e sessão em cada serviço/canal. Atualizar READMEs e RMME na mesma mudança.
+Envio, templates, números e sessão continuam em cada serviço/canal. README de Conversas, README do módulo e RMME foram atualizados na mesma mudança.
 
 ## 7. Arquivos grandes restantes: candidatos a revisão por responsabilidade
 
@@ -140,7 +140,7 @@ Numeros.jsx está em 516 linhas após a extração dos três modais na v0.13.32.
 1. **Etapa 1 — concluída no checkpoint v0.13.33:** os nove wrappers locais sem consumidores, a cópia de inventário e o snapshot compactado foram removidos. `platform-api` e `platform-admin` compilaram; os quatro gates passaram; o smoke HTTP do painel está registrado no change record.
 2. **Etapa 2 — concluída no checkpoint v0.13.34:** 48 exports removidos após a busca final no repositório; DTOs e imports órfãos incluídos; contratos de pagamento/HSM preservados.
 3. **Etapa 3 — concluída na v0.13.35:** documentos supersedidos movidos para arquivos temáticos, links e instruções antigas corrigidos, e pendências reais transferidas para records/dívida técnica.
-4. **Etapa 4 — próxima versão própria:** reorganizar os cruzamentos compartilhados entre canais, sem alterar rotas, endpoints ou payloads.
+4. **Etapa 4 — concluída na v0.13.36:** UI/serviços/helpers compartilhados de atendimento separados dos módulos de canal; rotas e contratos preservados.
 5. Numeros e transporte/helpers IXC tiveram extrações em v0.13.32; qualquer split adicional dos arquivos grandes restantes exige revisão de responsabilidade e validação própria, não decisão por linhas.
 
-Os itens excluídos na Etapa 1 foram expressamente autorizados pelo proprietário. Os motores dormentes do inventário antigo já têm decisão do proprietário e permanecem removidos; o WAHA NOWEB continua ativo. A etapa documental v0.13.35 foi verificada: 87 arquivos Markdown sem links quebrados, builds da API e do painel, quatro gates S1–S4 e smoke HTTP de `/`, `/conversas` e 78 assets JS/CSS com resposta 200.
+Os itens excluídos na Etapa 1 foram expressamente autorizados pelo proprietário. Os motores dormentes do inventário antigo já têm decisão do proprietário e permanecem removidos; o WAHA NOWEB continua ativo. A documentação v0.13.35 passou nos builds, gates e smoke descritos no record. A v0.13.36 passou em `nest build`, `vite build`, gates S1–S4, checagem de links relativos nos 88 Markdown e smoke HTTP de `/`, `/conversas` e 80 assets JS/CSS; `git diff --check` também passou.

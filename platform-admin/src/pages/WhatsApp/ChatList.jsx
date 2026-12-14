@@ -1,6 +1,7 @@
 import React from 'react';
 import { Tabs, Input, Select, Badge, EmptyState, Avatar, DSIcon, Spinner } from '@/components/ds';
-import { ATTENDANCE_STATUS, CHAT_TABS, contactInitials, formatPhoneOrId } from './whatsapp.constants';
+import { ATTENDANCE_STATUS, CHAT_TABS } from './whatsapp.constants';
+import { contactInitials, formatPhoneOrId } from '../../lib/contact-format';
 import { statusToTone } from '../../lib/tone';
 
 // WhatsApp/ChatList — a coluna de conversas. Migrada pro DS na v0.10.9.

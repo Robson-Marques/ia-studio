@@ -3,8 +3,8 @@ import { Avatar, Badge, Button, ConfirmDialog, EmptyState, Field, IconButton, In
 import { claimConnectchat, closeConnectchatAttendance, getConnectchatAttachment, getConnectchatTyping, listConnectchatConversations, listConnectchatMessages, markConnectchatDelivered, markConnectchatRead, releaseConnectchat, reopenConnectchatAttendance, resetConnectchatAiContext, sendConnectchatAttachment, sendConnectchatMediaUrl, sendConnectchatMessage, setConnectchatTyping, transferConnectchat, unlinkConnectchatCustomer } from '../../services/connectchat';
 import { usePermissions } from '../../hooks/usePermissions';
 import { useAuth } from '../../context/AuthContext';
-import AudioPlayer from '../WhatsApp/AudioPlayer';
-import TransferModal from '../WhatsApp/TransferModal';
+import AudioPlayer from '../Conversas/components/AudioPlayer';
+import TransferModal from '../Conversas/TransferModal';
 import TimelineModal from './TimelineModal';
 import AiViewModal from '../Conversas/AiViewModal';
 

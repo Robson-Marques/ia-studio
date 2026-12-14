@@ -47,8 +47,11 @@ selecionar, o detalhe do canal é renderizado em modo embutido: `<WhatsappConver
 embedded selectedChatId>` e `<ConnectchatConversas embedded selectedConversationId>`.
 As telas standalone de cada canal continuam intactas e acessíveis.
 
-Equipes e Filas é menu geral (fora do WhatsApp). Templates e Números continuam
-no WhatsApp. A configuração do ConnectChat (actor, URL, key) fica em
+Equipes e Filas é menu geral (fora do WhatsApp), implementado em
+`src/pages/Conversas/atendimento/` e alimentado por `src/services/attendance.js`.
+O modal compartilhado de transferência (`src/pages/Conversas/TransferModal.jsx`)
+recebe do canal a ação específica; equipes, filas e operadores vêm do serviço
+neutro. Templates e Números continuam no WhatsApp. A configuração do ConnectChat (actor, URL, key) fica em
 Integrações → Conexões → ConnectChat.
 
 ## Liquid Glass
@@ -65,11 +68,16 @@ animação spring de abertura foi removida na v0.13.7 (entrada instantânea).
 
 ## Exibição de contato (sem fallback)
 
-`src/pages/WhatsApp/whatsapp.constants.js` define `formatPhone` (BR ou E.164
-10-13 dígitos; `null` fora disso) e `formatPhoneOrId` (`formatPhone(phone)
-|| ''`). ChatList, ChatWindow e Hub seguem o padrão: `contact_name ||
+`src/lib/contact-format.js` define `formatPhone` (BR ou E.164 10-13 dígitos;
+`null` fora disso), `formatPhoneOrId` (`formatPhone(phone) || ''`) e
+`contactInitials`. ChatList, ChatWindow e Hub seguem o padrão: `contact_name ||
 formatPhone(phone) || 'não identificado'` — nome em cima, telefone embaixo,
 como o próprio WhatsApp mostra. Nunca "ID xxx" nem "+id" cru.
+
+O player de áudio compartilhado fica em
+`src/pages/Conversas/components/AudioPlayer.jsx`; a apresentação específica do
+canal fica com cada página de conversa. As fronteiras e os responsáveis ficam
+em [`src/pages/Conversas/README.md`](src/pages/Conversas/README.md).
 
 ## Visão de IA por conversa
 

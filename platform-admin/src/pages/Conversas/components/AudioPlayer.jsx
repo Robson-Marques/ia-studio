@@ -1,4 +1,4 @@
-// Player de áudio customizado pra mensagens de WhatsApp — barra de progresso
+// Player compartilhado de áudio das conversas — barra de progresso
 // + tempo. Resolve a duração via AudioContext porque o <audio> devolve
 // Infinity/NaN pra blobs do MediaRecorder.
 // Portado do Aquapark. Os glifos de tocar/pausar vêm do DS (v1.2.41) — antes

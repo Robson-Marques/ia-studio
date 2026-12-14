@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { DSIcon, Spinner, useToast } from '@/components/ds';
 import { downloadChatMedia } from '../../../services/whatsapp';
-import AudioPlayer from '../AudioPlayer';
+import AudioPlayer from '../../Conversas/components/AudioPlayer';
 import PdfThumbnail from '../PdfThumbnail';
 import VideoPlayer from '../VideoPlayer';
 

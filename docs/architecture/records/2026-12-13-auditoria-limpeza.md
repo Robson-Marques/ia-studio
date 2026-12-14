@@ -161,11 +161,18 @@ Também foram concluídas as extrações dos três modais de `Numeros.jsx` para 
 - O RMME, o índice de handoff, CLAUDE, inventário mais recente, dívida técnica e catálogo local foram atualizados para apontar para as fontes vigentes. Documentos antigos continuam consultáveis, sem competir com instruções ativas.
 - **Validação:** links relativos resolvidos em 87 arquivos Markdown; `git diff --check` sem erros; builds de `platform-api` e `platform-admin` aprovados; gates S1, S2 operacional, S3 e S4 aprovados. Smoke do preview: `/` e `/conversas` responderam HTTP 200, assim como os 78 assets JS/CSS.
 
-### Pendências estruturais após a v0.13.35
+### v0.13.36 — Etapa 4: fronteira neutra de Conversas (CONCLUÍDA)
 
-- O código restante de `poll()` no `connectchat-auto-responder.service.ts` inclui fluxo de consentimento/retomada ainda chamado por `progressAuthenticatedLink`; confirmar comportamento antes de removê-lo.
-- Os cruzamentos compartilhados entre WhatsApp e ConnectChat no painel aguardam etapa de código própria: modal de transferência, serviço de equipes/filas/operadores, player de áudio e formatação de contato.
+- Modal de transferência e cadastro de equipes/filas foram movidos para `platform-admin/src/pages/Conversas/`; `services/attendance.js` centraliza as consultas a pessoas, filas e equipes. Cada página de canal injeta sua operação de transferência.
+- Player de áudio e formatação de contato foram movidos para helpers/componentes neutros, eliminando imports do ConnectChat para dentro da pasta WhatsApp.
+- `comm.module.ts`, README do módulo, README do painel e RMME agora descrevem a fronteira: comunicação é o guarda-chuva; os canais mantêm seus serviços e operações específicas.
+- Rotas legadas, endpoints, payloads e permissões foram preservados.
+- **Validação:** links relativos resolvidos em 88 arquivos Markdown; `nest build` da API e `vite build` do painel passaram; gates S1, S2 operacional, S3 e S4 passaram. Smoke do preview: `/` e `/conversas` responderam HTTP 200, assim como os 80 assets JS/CSS; `git diff --check` passou.
+
+### Pendências estruturais após a v0.13.36
+
 - Os demais arquivos grandes listados no inventário seguem ativos; cada um exige leitura por responsabilidade antes de decidir se extrai componentes ou mantém estado junto. Tamanho isolado não é motivo para dividir.
+- O código restante de `poll()` no `connectchat-auto-responder.service.ts` inclui fluxo de consentimento/retomada ainda chamado por `progressAuthenticatedLink`; confirmar comportamento antes de removê-lo.
 
 ## Pendências que NÃO são limpeza mas estão abertas
 
@@ -173,4 +180,4 @@ Também foram concluídas as extrações dos três modais de `Numeros.jsx` para 
 
 ## Estado deste record
 
-Aberto `active` em 13/12/2026. As etapas 1–3 foram executadas em checkpoints v0.13.33–v0.13.35; a etapa 4 de fronteiras compartilhadas do painel segue para sua própria versão. A conclusão do record depende da validação final e da revisão dos itens restantes ou de declaração do Robson de que o escopo da limpeza chegou ao ponto desejado.
+Aberto `active` em 13/12/2026. As etapas 1–3 foram executadas em v0.13.33–v0.13.35 e a etapa 4 em v0.13.36. A conclusão do record depende da revisão dos arquivos grandes restantes ou de declaração do Robson de que o escopo da limpeza chegou ao ponto desejado.

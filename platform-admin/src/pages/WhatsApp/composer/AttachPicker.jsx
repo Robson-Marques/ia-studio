@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { Button, IconButton, Input, DSIcon } from '@/components/ds';
-import AudioPlayer from '../AudioPlayer';
+import AudioPlayer from '../../Conversas/components/AudioPlayer';
 
 // Anexo do composer (v0.10.9): o botão “+”, o menu com Galeria/Câmera/Documento,
 // os três inputs de arquivo e a prévia do que foi escolhido.

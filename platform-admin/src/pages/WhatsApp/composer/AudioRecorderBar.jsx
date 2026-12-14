@@ -1,6 +1,6 @@
 import React from 'react';
 import { Button, IconButton, DSIcon } from '@/components/ds';
-import AudioPlayer from '../AudioPlayer';
+import AudioPlayer from '../../Conversas/components/AudioPlayer';
 import { fmtTime } from './useAudioRecorder';
 
 // A barra de gravação de áudio do composer (v0.10.9).

@@ -1,5 +1,12 @@
 # Changelog
 
+## [v0.13.36] - 2026-12-14 — Conversas: atendimento neutro compartilhado
+
+- O modal de transferência, o cadastro de equipes/filas, o player de áudio e a formatação de contato foram movidos para fronteiras neutras em `Conversas/`.
+- As chamadas `/comm/attendance/*` agora ficam em `services/attendance.js`; WhatsApp e ConnectChat continuam fornecendo suas operações de transferência específicas. Rotas públicas, endpoints, payloads e permissões foram preservados.
+- READMEs do módulo `comm`, do painel e o RMME registram os novos limites entre componentes compartilhados e canais.
+- **Validação:** API (`nest build`) e painel (`vite build`) passaram; gates S1, S2 operacional, S3 e S4 passaram; links relativos conferidos em 88 arquivos Markdown; preview compilado respondeu HTTP 200 em `/` e `/conversas` e nos 80 assets JS/CSS; `git diff --check` passou.
+
 ## [v0.13.35] - 2026-12-14 — Faxina estrutural: curadoria da documentação
 
 - Movidos documentos antigos para arquivos temáticos, preservando o conteúdo e marcando claramente o que é histórico; links relativos e apontadores para o RMME foram corrigidos.

@@ -1,5 +1,5 @@
-// Comunicação WhatsApp: Meta oficial via Central Nivoo + WAHA por QR Code,
-// com inbox e atendimento compartilhados. Ver README.md deste diretório.
+// Comunicação: canais separados por provider/pasta, com atendimento compartilhado.
+// Contratos e fronteiras estão no README.md deste diretório.
 import { Module } from '@nestjs/common';
 import { IntegrationModule } from '../integration/integration.module';
 

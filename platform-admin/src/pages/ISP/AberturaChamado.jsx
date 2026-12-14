@@ -8,7 +8,7 @@ import {
   getPlantaoConfig, savePlantaoConfig,
   getEncerramentoTecnico, saveEncerramentoTecnico,
 } from '../../services/isp';
-import { listQueues, listTeams } from '../../services/whatsapp';
+import { listQueues, listTeams } from '../../services/attendance';
 import { usePermissions } from '../../hooks/usePermissions';
 
 // ISP/AberturaChamado — 2ª tela da família ISP migrada pro DS (v0.9.92).

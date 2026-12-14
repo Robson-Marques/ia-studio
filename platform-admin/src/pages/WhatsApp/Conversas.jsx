@@ -2,12 +2,12 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Button, EmptyState, useToast } from '@/components/ds';
 import { useAuth } from '../../context/AuthContext';
 import {
-  getChat, getChatCounts, getChatWindow, getWhatsappScope, listChats, listMessages,
+  getChat, getChatCounts, getChatWindow, getWhatsappScope, listChats, listMessages, transferChat,
   listTemplates, markChatRead,
 } from '../../services/whatsapp';
 import ChatList, { ChatTabs } from './ChatList';
 import ChatWindow from './ChatWindow';
-import TransferModal from './TransferModal';
+import TransferModal from '../Conversas/TransferModal';
 import TimelineModal from './TimelineModal';
 import AiViewModal from '../Conversas/AiViewModal';
 
@@ -203,9 +203,9 @@ export default function Conversas({ embedded = false, selectedChatId = null }) {
       {selected && (
         <TransferModal
           open={transferOpen}
-          chat={selected}
           onClose={() => setTransferOpen(false)}
           onDone={() => { setTransferOpen(false); refreshAll(); }}
+          onTransfer={(target) => transferChat(selected.id, target)}
         />
       )}
       {selected && (

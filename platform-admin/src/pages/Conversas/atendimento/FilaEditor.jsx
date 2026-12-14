@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { FormScreen, FormGrid, Field, Input, Select, useToast } from '@/components/ds';
-import { usePermissions } from '../../hooks/usePermissions';
-import { createQueue, listQueues, listTeams, updateQueue } from '../../services/whatsapp';
+import { usePermissions } from '../../../hooks/usePermissions';
+import { createQueue, listQueues, listTeams, updateQueue } from '../../../services/attendance';
 
-// WhatsApp/FilaEditor — uma fila de atendimento (v0.10.9).
+// Administração de atendimento — uma fila (v0.10.9).
 //
 // Rotas: `/whatsapp/filas/nova` e `/whatsapp/filas/:id`. Os campos são curtos e
 // caberiam num Modal pela regra do DS — virou rota por **consistência com a

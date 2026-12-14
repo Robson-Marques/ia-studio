@@ -3,7 +3,7 @@ import { Avatar, Badge, EmptyState, Spinner } from '@/components/ds';
 import { usePermissions } from '../../hooks/usePermissions';
 import { useAuth } from '../../context/AuthContext';
 import { listChats } from '../../services/whatsapp';
-import { formatPhoneOrId, contactInitials } from '../WhatsApp/whatsapp.constants';
+import { formatPhoneOrId, contactInitials } from '../../lib/contact-format';
 import { listConnectchatConversations } from '../../services/connectchat';
 import WhatsappConversas from '../WhatsApp/Conversas';
 import ConnectchatConversas from '../ConnectChat/Conversas';

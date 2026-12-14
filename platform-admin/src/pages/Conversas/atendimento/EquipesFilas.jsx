@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ListScreen, Badge, Button, ConfirmDialog, useToast } from '@/components/ds';
-import { usePermissions } from '../../hooks/usePermissions';
-import { listQueues, listTeams, updateQueue, updateTeam } from '../../services/whatsapp';
+import { usePermissions } from '../../../hooks/usePermissions';
+import { listQueues, listTeams, updateQueue, updateTeam } from '../../../services/attendance';
 
-// WhatsApp/EquipesFilas — quem atende (equipes) e onde a conversa espera (filas).
+// Administração de atendimento — quem atende (equipes) e onde a conversa espera (filas).
 // Migrada pro DS na v0.10.9.
 //
 // Decisões de composição:

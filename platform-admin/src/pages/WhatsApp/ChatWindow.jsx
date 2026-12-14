@@ -4,7 +4,8 @@ import { usePermissions } from '../../hooks/usePermissions';
 import {
   claimChat, releaseChat, closeChat, reopenChat, unlinkCustomer,
 } from '../../services/whatsapp';
-import { ATTENDANCE_STATUS, contactInitials, formatPhoneOrId } from './whatsapp.constants';
+import { ATTENDANCE_STATUS } from './whatsapp.constants';
+import { contactInitials, formatPhoneOrId } from '../../lib/contact-format';
 import MessageComposer from './MessageComposer';
 import { statusToTone } from '../../lib/tone';
 import Bubble from './chat/Bubble';

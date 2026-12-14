@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Modal, Tabs, Field, Input, Select, Button, useToast } from '@/components/ds';
-import { listAttendanceUsers, listQueues, listTeams, transferChat } from '../../services/whatsapp';
+import { listAttendanceUsers, listQueues, listTeams } from '../../services/attendance';
 
-// WhatsApp/TransferModal — passar a conversa para outra pessoa, fila ou equipe.
+// Modal neutro para transferir uma conversa a pessoa, fila ou equipe.
 // Migrado pro DS na v0.10.9. Segue Modal: campos de resposta curta (abas + select
 // + um campo de motivo), nenhum texto longo.
 
@@ -14,10 +14,9 @@ const TARGET_TABS = [
 
 const LABEL = { user: 'Quem vai atender', queue: 'Para qual fila', team: 'Para qual equipe' };
 
-// `onTransfer(target)` opcional: quando passado (ex.: ConnectChat), é ele que executa
-// a transferência, em vez do `transferChat` do WhatsApp. As listas (pessoas/filas/
-// equipes) são gerais (atendimento), então servem os dois canais.
-export default function TransferModal({ open, chat, onClose, onDone, onTransfer }) {
+// O canal fornece sua ação de transferência; o modal só consulta listas neutras
+// de atendimento e coleta o destino/motivo.
+export default function TransferModal({ open, onClose, onDone, onTransfer }) {
   const toast = useToast();
   const [tab, setTab] = useState('user');
   const [users, setUsers] = useState([]);
@@ -43,8 +42,7 @@ export default function TransferModal({ open, chat, onClose, onDone, onTransfer 
     setSaving(true);
     try {
       const target = { type: tab, id: targetId, reason: reason || undefined };
-      if (onTransfer) await onTransfer(target);
-      else await transferChat(chat.id, target);
+      await onTransfer(target);
       toast.success('Conversa transferida.');
       onDone();
     } catch (err) {
@@ -92,11 +90,11 @@ export default function TransferModal({ open, chat, onClose, onDone, onTransfer 
           <p style={{ fontSize: 12, margin: 0, color: 'hsl(var(--warning))' }}>
             {tab === 'user'
               ? 'Ninguém com permissão de atendimento além de você.'
-              : 'Nada cadastrado ainda — crie em WhatsApp → Equipes e Filas.'}
+              : 'Nada cadastrado ainda — peça a um administrador para cadastrar uma equipe ou fila.'}
           </p>
         )}
 
-        <Field label="Motivo" hint="Opcional. Fica registrado no histórico da conversa.">
+        <Field label="Motivo" hint="Opcional.">
           <Input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} />
         </Field>
       </div>
