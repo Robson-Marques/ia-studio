@@ -124,7 +124,7 @@ aplicação dedicada (`App.jsx`, `pages/`, `components/`, `context/`, `hooks/`,
 
 | Record ID | Status | Escopo | Fonte autoritativa |
 |---|---|---|---|
-| `record.auditoria-limpeza` | `active` | v0.13.29–.33 concluídas; inventário atualizado, arquivos sem consumidores removidos e limpeza de exports/documentação em andamento | [`records/2026-12-13-auditoria-limpeza.md`](records/2026-12-13-auditoria-limpeza.md) e [`docs/faxina/etapa-0-inventario-2026-12-14.md`](../faxina/etapa-0-inventario-2026-12-14.md) |
+| `record.auditoria-limpeza` | `active` | v0.13.29–.34 concluídas; arquivos e exports sem consumidores removidos; curadoria de documentos históricos e links em andamento | [`records/2026-12-13-auditoria-limpeza.md`](records/2026-12-13-auditoria-limpeza.md) e [`docs/faxina/etapa-0-inventario-2026-12-14.md`](../faxina/etapa-0-inventario-2026-12-14.md) |
 | `record.frente-conversas-unificadas` | `active` | Frente de Conversas (chat unificado, Visão da IA, atendimento ConnectChat, resolução de LID, limpeza do histórico WhatsApp) — v0.12.74 a v0.13.9 | [`records/2026-12-11-frente-conversas-unificadas.md`](records/2026-12-11-frente-conversas-unificadas.md) |
 | `record.git-hygiene-2026-12` | `concluded` | Diagnóstico de 44 branches remotas + execução das 3 fases: 39 branches em tag apagadas, `main` avançada para `v0.13.10`, 6 órfãs apagadas. Remote ficou com 2 branches (`main` e `studio-workflow-sobre-v68`) | [`records/2026-12-11-git-hygiene.md`](records/2026-12-11-git-hygiene.md) |
 | `record.enxugamento-handoff` | `concluded` | `ESTADO-e-handoff.md` virou índice curto; narrativa pré-RMME preservada em `historico/2026-pre-rmme.md` | [`records/2026-12-11-enxugamento-handoff.md`](records/2026-12-11-enxugamento-handoff.md) |

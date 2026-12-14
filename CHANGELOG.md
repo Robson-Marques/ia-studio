@@ -1,5 +1,12 @@
 # Changelog
 
+## [v0.13.34] - 2026-12-14 — Faxina estrutural: exports sem consumidores
+
+- Removidos 48 exports sem callsites no repositório: helpers visuais, wrappers HTTP do painel, DTOs, helpers puros e um tipo compartilhado. Cada nome foi pesquisado no repositório inteiro antes da remoção.
+- Preservados os endpoints do backend, `getPublicPayment`, o contrato de botões HSM e os helpers de telefone citados pela documentação; nenhum schema ou payload foi alterado.
+- Imports de validação que ficaram órfãos com a remoção dos dois DTOs também foram retirados.
+- Validação: `nest build` da API e `vite build` do painel passaram; os quatro gates de migração passaram; smoke do preview compilado do painel e do utilitário de criptografia da API passaram.
+
 ## [v0.13.33] - 2026-12-14 — Faxina estrutural: arquivos locais sem consumidores
 
 - Removidos nove wrappers de UI locais sem caminho de importação a partir da entrada do painel.

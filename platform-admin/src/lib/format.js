@@ -19,14 +19,3 @@ export function formatNumber(value) {
   if (value == null) return '—';
   return Number(value).toLocaleString('pt-BR');
 }
-
-export function formatCurrency(value) {
-  if (value == null) return '—';
-  return Number(value).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-}
-
-// Formata limite: null/undefined = ilimitado.
-export function formatLimit(value) {
-  if (value == null || value === '') return 'Ilimitado';
-  return formatNumber(value);
-}

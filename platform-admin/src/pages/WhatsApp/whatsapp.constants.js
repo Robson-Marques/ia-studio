@@ -27,15 +27,6 @@ export const QUALITY = {
   UNKNOWN: { label: 'Desconhecida', variant: 'gray' },
 };
 
-export const MESSAGING_LIMIT_LABEL = {
-  TIER_50: '50 conversas/dia',
-  TIER_250: '250 conversas/dia',
-  TIER_1K: '1 mil conversas/dia',
-  TIER_10K: '10 mil conversas/dia',
-  TIER_100K: '100 mil conversas/dia',
-  TIER_UNLIMITED: 'Ilimitado',
-};
-
 export const CHAT_TABS = [
   { id: 'mine',       label: 'Minhas',          perm: 'comm.whatsapp.view.assigned' },
   { id: 'unassigned', label: 'Aguardando',      perm: 'comm.whatsapp.view.unassigned' },

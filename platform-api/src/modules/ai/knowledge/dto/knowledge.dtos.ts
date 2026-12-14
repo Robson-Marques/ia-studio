@@ -1,6 +1,5 @@
 // DTOs de conhecimento (class-validator — sem any).
 import {
-  IsArray,
   IsBoolean,
   IsInt,
   IsOptional,
@@ -111,10 +110,4 @@ export class QueryKnowledgeDto {
   @IsInt()
   @Min(1)
   top_k?: number;
-}
-
-export class KnowledgeIdsDto {
-  @IsArray()
-  @IsString({ each: true })
-  base_ids!: string[];
 }

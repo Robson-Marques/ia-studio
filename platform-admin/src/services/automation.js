@@ -24,13 +24,6 @@ export async function createWorkflow(body) {
   } catch (err) { throw new Error(extractErrorMessage(err, 'Erro ao criar fluxo')); }
 }
 
-export async function updateWorkflow(id, body) {
-  try {
-    const { data } = await api.patch(`/automation/workflows/${id}`, body);
-    return data;
-  } catch (err) { throw new Error(extractErrorMessage(err, 'Erro ao atualizar fluxo')); }
-}
-
 export async function archiveWorkflow(id) {
   try {
     const { data } = await api.post(`/automation/workflows/${id}/archive`);
@@ -212,13 +205,6 @@ export async function deleteAutomationTemplate(id) {
   } catch (err) { throw new Error(extractErrorMessage(err, 'Erro ao excluir template')); }
 }
 
-export async function renderAutomationTemplate(id, data) {
-  try {
-    const { data: out } = await api.post(`/automation/templates/${id}/render`, { data });
-    return out;
-  } catch (err) { throw new Error(extractErrorMessage(err, 'Erro ao renderizar template')); }
-}
-
 // ─── Eventos (Event Bus) ─────────────────────────────────────
 
 export async function listEvents(params = {}) {
@@ -242,20 +228,6 @@ export async function getNotificationsInbox(take = 20) {
     const { data } = await api.get('/automation/notifications/inbox', { params: { take } });
     return data; // { items, unread }
   } catch (err) { throw new Error(extractErrorMessage(err, 'Erro ao carregar notificações')); }
-}
-
-export async function markNotificationRead(id) {
-  try {
-    const { data } = await api.post(`/automation/notifications/inbox/${id}/read`);
-    return data;
-  } catch (err) { throw new Error(extractErrorMessage(err, 'Erro ao marcar como lida')); }
-}
-
-export async function markAllNotificationsRead() {
-  try {
-    const { data } = await api.post('/automation/notifications/inbox/read-all');
-    return data;
-  } catch (err) { throw new Error(extractErrorMessage(err, 'Erro ao marcar todas como lidas')); }
 }
 
 export async function getNotificationsLog(params = {}) {

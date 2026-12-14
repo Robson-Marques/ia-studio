@@ -2,7 +2,6 @@
 import {
   IsBoolean,
   IsInt,
-  IsObject,
   IsOptional,
   IsString,
   MaxLength,
@@ -59,21 +58,4 @@ export class UpdateMemoryProfileDto {
   @IsOptional()
   @IsBoolean()
   is_active?: boolean;
-}
-
-export class WriteMemoryEntryDto {
-  @IsString()
-  scope_key!: string;
-
-  @IsString()
-  @MaxLength(200)
-  key!: string;
-
-  @IsObject()
-  value!: Record<string, unknown>;
-
-  @IsOptional()
-  @IsInt()
-  @Min(1)
-  ttl_seconds?: number;
 }

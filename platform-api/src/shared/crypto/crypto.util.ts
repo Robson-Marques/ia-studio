@@ -51,16 +51,3 @@ export function decrypt(value: string): string {
   decipher.setAuthTag(tag);
   return Buffer.concat([decipher.update(data), decipher.final()]).toString('utf8');
 }
-
-/** Diz se o valor JA esta cifrado (evita dupla-criptografia no re-save). */
-export function isEncrypted(value: string): boolean {
-  if (typeof value !== 'string') return false;
-  const p = value.split(':');
-  return p[0] === PREFIX && p.length === 4;
-}
-
-/** Mascara segredo para exibicao: "abcd****wxyz". */
-export function maskSecret(value: string): string {
-  if (!value || value.length < 8) return '***';
-  return `${value.slice(0, 4)}${'*'.repeat(Math.max(3, value.length - 8))}${value.slice(-4)}`;
-}

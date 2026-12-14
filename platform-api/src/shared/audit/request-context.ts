@@ -18,16 +18,6 @@ export interface RequestStore {
 
 export const requestStorage = new AsyncLocalStorage<RequestStore>();
 
-export function getRequestActor(): RequestActor | undefined {
-  return requestStorage.getStore()?.actor;
-}
-
-export function getRequestMeta(): { ip?: string; userAgent?: string } | undefined {
-  const s = requestStorage.getStore();
-  if (!s) return undefined;
-  return { ip: s.ip, userAgent: s.userAgent };
-}
-
 export function getRequestStore(): RequestStore | undefined {
   return requestStorage.getStore();
 }

@@ -111,7 +111,6 @@ export const PERMISSIONS = {
   DEVELOPER_APIKEYS_MANAGE: 'developer.apikeys.manage',
 } as const;
 
-export type PermissionKey = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
 
 export const ALL_PERMISSIONS: string[] = Object.values(PERMISSIONS);
 

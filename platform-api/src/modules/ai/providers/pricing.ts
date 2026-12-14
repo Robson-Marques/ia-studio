@@ -1,8 +1,6 @@
 // Tabela de precos por modelo (USD por 1k tokens) — DADO editavel (diretriz 39).
 // Usada pelo LlmProviderService pra calcular cost_usd de cada run. Preco
 // desconhecido = 0 (nao estima custo pra modelo fora da tabela).
-import { AiProviderKind } from '@prisma/client';
-
 export interface ModelPrice {
   /** USD por 1.000 tokens de prompt. */
   prompt: number;
@@ -51,11 +49,4 @@ export function computeCost(model: string, promptTokens: number, completionToken
   const cost = (promptTokens / 1000) * price.prompt + (completionTokens / 1000) * price.completion;
   // Evita ruido de ponto flutuante (6 casas = fracao de centavo).
   return Math.round(cost * 1_000_000) / 1_000_000;
-}
-
-/** Kind default do provider por model (heuristica pro simulador de custo). */
-export function guessKindByModel(model: string): AiProviderKind {
-  const m = model.toLowerCase();
-  if (m.startsWith('claude')) return AiProviderKind.ANTHROPIC;
-  return AiProviderKind.OPENAI;
 }

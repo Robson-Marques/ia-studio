@@ -185,10 +185,3 @@ export async function dispatchIncident(id, body) {
     return data;
   } catch (err) { throw new Error(extractErrorMessage(err, 'Erro ao disparar informativo')); }
 }
-
-export async function listDispatches(id) {
-  try {
-    const { data } = await api.get(`/isp/incidents/${id}/dispatches`);
-    return normalizeList(data);
-  } catch (err) { throw new Error(extractErrorMessage(err, 'Erro ao carregar disparos')); }
-}

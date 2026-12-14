@@ -84,10 +84,6 @@ export function statusMeta(status) {
   return STATUS_META[status] || { label: status, tone: 'neutral' };
 }
 
-export function categoryLabel(category) {
-  return CATEGORY_LABELS[category] || category;
-}
-
 // Nome amigável do conector a partir da chave, quando o catálogo local ainda não
 // respondeu (ixc → Ixc, whatsapp-nivoo → WhatsApp Nivoo). Melhor um nome
 // aproximado do que a chave crua na tela (P11).

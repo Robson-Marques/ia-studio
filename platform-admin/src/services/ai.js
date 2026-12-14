@@ -28,53 +28,11 @@ export async function getAgent(id) {
   } catch (err) { throw new Error(extractErrorMessage(err, 'Erro ao carregar o agente')); }
 }
 
-export async function createAgent(body) {
-  try {
-    const { data } = await api.post('/ai/agents', body);
-    return data;
-  } catch (err) { throw new Error(extractErrorMessage(err, 'Erro ao criar agente')); }
-}
-
 export async function updateAgent(id, body) {
   try {
     const { data } = await api.patch(`/ai/agents/${id}`, body);
     return data;
   } catch (err) { throw new Error(extractErrorMessage(err, 'Erro ao atualizar agente')); }
-}
-
-export async function listAgentVersions(id) {
-  try {
-    const { data } = await api.get(`/ai/agents/${id}/versions`);
-    return normalizeList(data);
-  } catch (err) { throw new Error(extractErrorMessage(err, 'Erro ao carregar versões do agente')); }
-}
-
-export async function saveAgentVersion(id, body) {
-  try {
-    const { data } = await api.post(`/ai/agents/${id}/versions`, body);
-    return data;
-  } catch (err) { throw new Error(extractErrorMessage(err, 'Erro ao salvar versão do agente')); }
-}
-
-export async function publishAgent(id, version) {
-  try {
-    const { data } = await api.post(`/ai/agents/${id}/publish`, { version });
-    return data;
-  } catch (err) { throw new Error(extractErrorMessage(err, 'Erro ao publicar versão do agente')); }
-}
-
-export async function listAgentRuns(id, params = {}) {
-  try {
-    const { data } = await api.get(`/ai/agents/${id}/runs`, { params });
-    return normalizeList(data);
-  } catch (err) { throw new Error(extractErrorMessage(err, 'Erro ao carregar execuções do agente')); }
-}
-
-export async function executeAgent(id, body) {
-  try {
-    const { data } = await api.post(`/ai/agents/${id}/execute`, body);
-    return data;
-  } catch (err) { throw new Error(extractErrorMessage(err, 'Erro ao executar agente')); }
 }
 
 export async function exportAgent(id) {
@@ -262,59 +220,6 @@ export async function createApprovalPolicy(body) {
   } catch (err) { throw new Error(extractErrorMessage(err, 'Erro ao criar política de aprovação')); }
 }
 
-// ─── Custos ──────────────────────────────────────────────────
-
-export async function getCostsSummary(params = {}) {
-  try {
-    const { data } = await api.get('/ai/costs/summary', { params });
-    return data;
-  } catch (err) { throw new Error(extractErrorMessage(err, 'Erro ao carregar consumo de IA')); }
-}
-
-export async function listBudgets(params = {}) {
-  try {
-    const { data } = await api.get('/ai/costs/budgets', { params });
-    return normalizeList(data);
-  } catch (err) { throw new Error(extractErrorMessage(err, 'Erro ao carregar orçamentos')); }
-}
-
-export async function createBudget(body) {
-  try {
-    const { data } = await api.post('/ai/costs/budgets', body);
-    return data;
-  } catch (err) { throw new Error(extractErrorMessage(err, 'Erro ao criar orçamento')); }
-}
-
-export async function updateBudget(id, body) {
-  try {
-    const { data } = await api.patch(`/ai/costs/budgets/${id}`, body);
-    return data;
-  } catch (err) { throw new Error(extractErrorMessage(err, 'Erro ao atualizar orçamento')); }
-}
-
-export async function simulateCost(body) {
-  try {
-    const { data } = await api.post('/ai/costs/simulate', body);
-    return data;
-  } catch (err) { throw new Error(extractErrorMessage(err, 'Erro ao simular custo')); }
-}
-
-// ─── Colaboração entre agentes ───────────────────────────────
-
-export async function listCollaborations(params = {}) {
-  try {
-    const { data } = await api.get('/ai/collaboration', { params });
-    return normalizeList(data);
-  } catch (err) { throw new Error(extractErrorMessage(err, 'Erro ao carregar colaborações')); }
-}
-
-export async function createCollaboration(body) {
-  try {
-    const { data } = await api.post('/ai/collaboration', body);
-    return data;
-  } catch (err) { throw new Error(extractErrorMessage(err, 'Erro ao criar colaboração')); }
-}
-
 // ─── Análise de atendimento ──────────────────────────────────
 
 // Lista as análises (uma linha por sugestão; a tela agrupa por trace).
@@ -331,44 +236,4 @@ export async function analyzeAttendanceChat(chatId) {
     const { data } = await api.post('/ai/attendance-analysis/analyze-chat', { chat_id: chatId });
     return data; // { trace_id, chat_id, contact_name, suggestions }
   } catch (err) { throw new Error(extractErrorMessage(err, 'Erro ao analisar a conversa')); }
-}
-
-// ─── Revisão de conteúdo do assistente ───────────────────────
-
-// Histórico de revisões de um assistente (cada uma com result_json).
-export async function listContentReviews(agentId) {
-  try {
-    const { data } = await api.get(`/ai/agents/${agentId}/content-reviews`);
-    return Array.isArray(data) ? data : [];
-  } catch (err) { throw new Error(extractErrorMessage(err, 'Erro ao carregar revisões de conteúdo')); }
-}
-
-// Dispara a revisão: compara as fontes do assistente. Gasta IA; ai.agents.write.
-export async function reviewAgentContent(agentId) {
-  try {
-    const { data } = await api.post(`/ai/agents/${agentId}/content-reviews`);
-    return data; // a revisão criada (status/result_json/...)
-  } catch (err) { throw new Error(extractErrorMessage(err, 'Erro ao revisar o conteúdo do assistente')); }
-}
-
-// Baixa uma revisão já produzida (PDF/TXT). Retorna binário — dispara o download
-// no navegador (não é artifact, então <a download> funciona normalmente).
-export async function exportContentReview(agentId, reviewId, format = 'pdf') {
-  try {
-    const { data, headers } = await api.get(
-      `/ai/agents/${agentId}/content-reviews/${reviewId}/export`,
-      { params: { format }, responseType: 'blob' },
-    );
-    const cd = headers?.['content-disposition'] || '';
-    const match = /filename="?([^"]+)"?/.exec(cd);
-    const filename = match ? match[1] : `revisao-ia.${format}`;
-    const url = window.URL.createObjectURL(data);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    window.URL.revokeObjectURL(url);
-  } catch (err) { throw new Error(extractErrorMessage(err, 'Erro ao exportar a revisão')); }
 }

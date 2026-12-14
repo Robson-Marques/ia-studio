@@ -144,6 +144,14 @@ Também foram concluídas as extrações dos três modais de `Numeros.jsx` para 
 - **Validação:** `nest build` da API passou; `vite build` do painel passou; `verify-dedicated-cut.sh --check`, `verify-operational-dedicated.sh`, `verify-console-retirement.sh` e `verify-instance-isolation.sh` passaram. O preview compilado do painel respondeu HTTP 200 no smoke local. `git diff --check` passou.
 - Nenhuma rota, permissão, schema, payload público ou comportamento de produto foi alterado. A próxima etapa remove apenas símbolos exportados após nova busca por referências.
 
+### v0.13.34 — Etapa 2 da faxina estrutural (CONCLUÍDA)
+
+- Removidos 48 exports sem consumidores: `formatCurrency`, `formatLimit`, oito constantes/formatadores de IA, `categoryLabel`, `MESSAGING_LIMIT_LABEL`, dezesseis wrappers de IA, quatro wrappers de automação, cinco wrappers de ConnectChat, `listCodexModels`, `listDispatches`, dois DTOs, `guessKindByModel`, `ixcDateTime`, `getRequestActor`, `getRequestMeta`, `isEncrypted`, `maskSecret` e `PermissionKey`.
+- A busca final cobriu o repositório todo fora de dependências e builds; cada ocorrência remanescente era a declaração antiga ou a linha de inventário que registra a decisão.
+- Removidos também `IsArray` e `IsObject` dos imports de validação que ficaram sem uso. Mantidos `getPublicPayment`, os helpers de telefone referenciados pelo CLAUDE.md, `resolveButtonUrl`/contratos HSM e todas as rotas/API correspondentes.
+- **Validação:** `nest build` da API e `vite build` do painel passaram; os quatro gates de migração passaram. O smoke do preview compilado confirmou HTTP 200 no HTML e no bundle; o smoke do utilitário de criptografia confirmou encrypt/decrypt após a limpeza dos exports. `git diff --check` passou.
+- A remoção não alterou fluxo de produto, endpoints, schema ou payloads.
+
 ### Pendências fora da v0.13.32
 
 - O código restante de `poll()` no `connectchat-auto-responder.service.ts` inclui fluxo de consentimento/retomada ainda chamado por `progressAuthenticatedLink`; confirmar comportamento antes de removê-lo.

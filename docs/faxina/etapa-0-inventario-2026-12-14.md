@@ -29,9 +29,9 @@ Durante a validação da Etapa 1, o gate S3 encontrou apenas imports internos de
 | platform-admin/src/components/ui/dropdown-menu.jsx, form.jsx, popover.jsx, progress.jsx, scroll-area.jsx, separator.jsx, skeleton.jsx, tabs.jsx e tooltip.jsx | Os nove arquivos não são alcançáveis de main.jsx nem têm importador na árvore do painel. São wrappers locais de UI sem uso. | **Excluídos na Etapa 1**, após aprovação do inventário; builds e gates passaram. |
 | platform-api/src/modules/comm/whatsapp/template-catalog/template-actions.ts | Sem caminho de importação nem chamador de código. Porém CLAUDE.md e o comentário de schema.prisma ainda dizem que resolveButtonUrl é o resolvedor obrigatório de botões HSM. | **Não excluir ainda.** Resolver o drift do contrato HSM primeiro: conectar o fluxo real ou retirar a regra obsoleta. |
 
-## 3. Exports sem consumidor encontrado
+## 3. Exports sem consumidor encontrado — execução da Etapa 2
 
-Foram encontrados 52 exports cujo identificador só aparece na declaração dentro dos arquivos-fonte e Markdown rastreados. Isso é evidência para revisão de símbolo, não autorização para apagar o endpoint ou a classe inteira.
+O inventário encontrou 52 exports cujo identificador só aparecia na declaração dentro dos arquivos-fonte e Markdown rastreados. Na conferência final, os 48 candidatos sem contrato externo foram pesquisados no repositório inteiro e removidos no checkpoint v0.13.34. Os nomes abaixo são mantidos como evidência histórica da decisão; isso não remove endpoints correspondentes do backend.
 
 | Arquivo | Símbolos sem uso encontrado |
 |---|---|
@@ -43,7 +43,7 @@ Foram encontrados 52 exports cujo identificador só aparece na declaração dent
 | platform-admin/src/services/automation.js | updateWorkflow, renderAutomationTemplate, markNotificationRead, markAllNotificationsRead |
 | platform-admin/src/services/connectchat.js | getConnectchatAgentBinding, setConnectchatAgentBinding, previewConnectchatAgent, requestConnectchatCustomerLink, completeConnectchatCustomerLink |
 | platform-admin/src/services/integrations.js | listCodexModels |
-| platform-admin/src/services/isp.js | listDispatches é candidato. getPublicPayment fica **em confirmar** porque o serviço e a API pública continuam ativos, mas não há página ou rota /pagar/:token no painel deste repositório. A página pode ser hospedada fora dele. |
+| platform-admin/src/services/isp.js | `listDispatches` removido na v0.13.34. `getPublicPayment` permanece **em confirmar** porque o serviço e a API pública continuam ativos, mas não há página ou rota `/pagar/:token` no painel deste repositório. A página pode ser hospedada fora dele. |
 | platform-api/src/modules/ai/knowledge/dto/knowledge.dtos.ts | KnowledgeIdsDto |
 | platform-api/src/modules/ai/memory/dto/memory.dtos.ts | WriteMemoryEntryDto |
 | platform-api/src/modules/ai/providers/pricing.ts | guessKindByModel |
@@ -52,7 +52,7 @@ Foram encontrados 52 exports cujo identificador só aparece na declaração dent
 | platform-api/src/shared/crypto/crypto.util.ts | isEncrypted, maskSecret |
 | platform-api/src/shared/permissions.constants.ts | PermissionKey |
 
-Os exports acima sem contrato conhecido são candidatos a remoção intra-código depois da aprovação e de uma conferência final de callsites. Não remover os itens relacionados a pagamentos ou templates enquanto a localização dos consumidores públicos e o contrato HSM não forem esclarecidos.
+Os 48 exports candidatos foram removidos depois da aprovação e da busca final de callsites. Não foram removidos os itens relacionados a pagamentos ou templates enquanto a localização dos consumidores públicos e o contrato HSM não forem esclarecidos.
 
 ### Drift documental ligado a helpers
 
@@ -136,8 +136,8 @@ Numeros.jsx está em 516 linhas após a extração dos três modais na v0.13.32.
 ## 8. Próximos gates
 
 1. **Etapa 1 — concluída no checkpoint v0.13.33:** os nove wrappers locais sem consumidores, a cópia de inventário e o snapshot compactado foram removidos. `platform-api` e `platform-admin` compilaram; os quatro gates passaram; o smoke HTTP do painel está registrado no change record.
-2. **Etapa 2 — em execução:** revalidar cada callsite e remover somente os exports aprovados que continuam sem consumidores; preservar os contratos HSM e de pagamento pendentes.
-3. Organizar documentação histórica e corrigir links/drifts em etapa própria, mantendo decisões e evidências ainda úteis.
+2. **Etapa 2 — concluída no checkpoint v0.13.34:** 48 exports removidos após a busca final no repositório; DTOs e imports órfãos incluídos; contratos de pagamento/HSM preservados.
+3. **Etapa 3 — em execução:** organizar documentos históricos, corrigir links quebrados e retirar instruções supersedidas das áreas ativas, preservando contexto útil em `historico/`.
 4. Fazer a refatoração neutra de attendance/chat como mudança independente da remoção de dead code.
 5. Fazer IXC e auto-responder em registros/release próprios, sem misturar mudança de comportamento com movimentação de responsabilidade.
 

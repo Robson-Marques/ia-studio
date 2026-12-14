@@ -224,15 +224,6 @@ export const ZERO_MEANS_UNSET = new Set([
   'cidade',
 ]);
 
-/** `YYYY-MM-DD HH:mm:ss` — formato de data/hora aceito nos inserts do IXC. */
-export function ixcDateTime(date: Date = new Date()): string {
-  const p = (n: number) => String(n).padStart(2, '0');
-  return (
-    `${date.getFullYear()}-${p(date.getMonth() + 1)}-${p(date.getDate())} ` +
-    `${p(date.getHours())}:${p(date.getMinutes())}:${p(date.getSeconds())}`
-  );
-}
-
 /**
  * Flag do IXC → boolean. NAO e igualdade estrita com "S": a collection oficial
  * mostra `radusuarios.online` valendo `'SS'`, e outras colunas usam `'S'`/`'N'`.
