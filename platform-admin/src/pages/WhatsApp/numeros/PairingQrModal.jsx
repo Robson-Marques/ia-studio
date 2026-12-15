@@ -20,7 +20,15 @@ export default function PairingQrModal({ pairing, pairingState, busy, onClose, o
         {pairingState?.connected ? (
           <><Badge tone="success">Conectado</Badge><p style={{ color: 'hsl(var(--muted-foreground))' }}>O número já está ativo e pode receber mensagens na Central de Atendimento.</p></>
         ) : pairingState?.qr ? (
-          <><p style={{ margin: 0 }}>No WhatsApp do celular, abra <strong>Aparelhos conectados</strong> e leia este código.</p><div style={{ background: '#fff', padding: 12, display: 'inline-block', borderRadius: '10px' }}><img src={pairingState.qr} alt="QR Code para conectar o WhatsApp" style={{ width: 280, height: 280, display: 'block' }} /></div><Badge tone="warning">Aguardando leitura</Badge></>
+          <>
+            <p style={{ margin: 0 }}>No WhatsApp do celular, abra <strong>Aparelhos conectados</strong> e leia este código.</p>
+            <div className="flex flex-col items-center gap-3">
+              <div style={{ background: '#fff', padding: 12, display: 'inline-block', borderRadius: '10px' }}>
+                <img src={pairingState.qr} alt="QR Code para conectar o WhatsApp" style={{ width: 280, height: 280, display: 'block' }} />
+              </div>
+              <Badge tone="warning">Aguardando leitura</Badge>
+            </div>
+          </>
         ) : (
           <><p style={{ color: 'hsl(var(--muted-foreground))' }}>Preparando a sessão e o QR Code…</p><Badge tone="warning">{pairingState?.status || 'iniciando'}</Badge></>
         )}

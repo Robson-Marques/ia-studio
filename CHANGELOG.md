@@ -1,5 +1,11 @@
 # Changelog
 
+## [v0.13.39] - 2026-12-15 — Ajuste visual do pareamento QR
+
+- O status **Aguardando leitura** fica centralizado em uma linha própria abaixo do QR Code no modal de pareamento WAHA.
+- Nenhum fluxo, contrato ou estado de conexão foi alterado.
+- **Validação:** build do painel e `git diff --check`.
+
 ## [v0.13.38] - 2026-12-15 — WAHA Store NOWEB e limpeza por conexão
 
 - Sessões WAHA NOWEB novas já são criadas com Store e `fullSync` ligados, permitindo resolução de LID para telefone.
