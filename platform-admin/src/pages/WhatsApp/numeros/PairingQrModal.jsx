@@ -2,7 +2,7 @@ import React from 'react';
 import { Badge, Button, Modal } from '@/components/ds';
 import LidDiagnosticsPanel from './LidDiagnosticsPanel';
 
-export default function PairingQrModal({ pairing, pairingState, busy, onClose, onRenew }) {
+export default function PairingQrModal({ pairing, pairingState, busy, onClose, onRenew, onSessionRecreated }) {
   return (
     <Modal
       open={Boolean(pairing)}
@@ -27,7 +27,7 @@ export default function PairingQrModal({ pairing, pairingState, busy, onClose, o
       </div>
       {pairing?.id && pairingState?.connected && (
         <div className="mt-4" style={{ textAlign: 'left' }}>
-          <LidDiagnosticsPanel connectionId={pairing.id} />
+          <LidDiagnosticsPanel connectionId={pairing.id} onSessionRecreated={onSessionRecreated} />
         </div>
       )}
     </Modal>

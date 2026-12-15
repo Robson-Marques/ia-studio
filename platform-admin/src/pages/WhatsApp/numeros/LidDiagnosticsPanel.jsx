@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Badge, Banner, Button, Card, useToast } from '@/components/ds';
+import { Badge, Banner, Button, Card, ConfirmDialog, useToast } from '@/components/ds';
 import { usePermissions } from '../../../hooks/usePermissions';
-import { getLidDiagnostics, resolveLids } from '../../../services/whatsapp';
+import { getLidDiagnostics, recreateWahaWithStore, resolveLids } from '../../../services/whatsapp';
 
 // Painel de "Captura de números" por connection WAHA, exibido inline no card
 // da connection na página WhatsApp > Números.
@@ -12,18 +12,15 @@ import { getLidDiagnostics, resolveLids } from '../../../services/whatsapp';
 // silenciosamente (só loga no servidor). Agora o operador vê o estado da
 // captura direto no painel e consegue acionar a varredura num clique.
 //
-// NÃO mexe na config da sessão WAHA — habilitar o Store exige recriar a sessão
-// e re-escanear o QR (operação destrutiva para o WhatsApp Business), então
-// isso continua sendo um procedimento manual documentado. Aqui só o
-// diagnóstico + varredura retroativa dos chats pendentes.
-
-export default function LidDiagnosticsPanel({ connectionId }) {
+export default function LidDiagnosticsPanel({ connectionId, onSessionRecreated }) {
   const toast = useToast();
   const { can } = usePermissions();
   const canResolve = can('integrations.connections.write');
   const [diag, setDiag] = useState(null);
   const [loading, setLoading] = useState(true);
   const [resolving, setResolving] = useState(false);
+  const [recreating, setRecreating] = useState(false);
+  const [confirmRecreate, setConfirmRecreate] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -62,6 +59,22 @@ export default function LidDiagnosticsPanel({ connectionId }) {
     }
   }
 
+  async function recreateWithStore() {
+    setRecreating(true);
+    try {
+      const state = await recreateWahaWithStore(connectionId);
+      setConfirmRecreate(false);
+      onSessionRecreated?.(state);
+      if (state.connected) await load();
+      toast.success('Sessão recriada com captura de números. Escaneie o novo QR Code para reconectar.');
+    } catch (err) {
+      onSessionRecreated?.({ status: 'PENDING_AUTH', connected: false, qr: null });
+      toast.error(err.message);
+    } finally {
+      setRecreating(false);
+    }
+  }
+
   if (loading) return null;
   if (!diag) return null;
 
@@ -84,6 +97,16 @@ export default function LidDiagnosticsPanel({ connectionId }) {
           </div>
           <div className="flex items-center gap-2">
             <Badge tone={storeTone}>{storeLabel}</Badge>
+            {canResolve && diag.sessionFound && diag.storeEnabled === false && (
+              <Button
+                variant="danger"
+                loading={recreating}
+                onClick={() => setConfirmRecreate(true)}
+                title="Apaga somente esta sessão WAHA e exige uma nova leitura do QR Code"
+              >
+                Habilitar captura
+              </Button>
+            )}
             {canResolve && diag.sessionFound && diag.storeEnabled !== false && (
               <Button variant="primary" loading={resolving} onClick={resolveNow}>Resolver agora</Button>
             )}
@@ -105,7 +128,7 @@ export default function LidDiagnosticsPanel({ connectionId }) {
         {diag.storeEnabled === false && (
           <Banner tone="danger" title="Captura de números não está funcionando">
             O Store do NOWEB está desligado nesta sessão WAHA. Sem ele, os endpoints oficiais de LID não respondem e os números nunca são resolvidos.
-            Habilitar o Store exige <strong>recriar a sessão</strong> na WAHA com <code>config.noweb.store.enabled=true</code> e <code>fullSync=true</code>, o que desconecta o WhatsApp Business momentaneamente e exige <strong>re-escanear o QR</strong>. Essa operação não é feita automaticamente aqui pra não travar o canal sem aviso.
+            Use <strong>Habilitar captura</strong> para recriar esta sessão com o Store ligado. O WhatsApp será desconectado e será necessário escanear um novo QR Code.
           </Banner>
         )}
 
@@ -115,6 +138,16 @@ export default function LidDiagnosticsPanel({ connectionId }) {
           </Banner>
         )}
       </div>
+      <ConfirmDialog
+        open={confirmRecreate}
+        onClose={() => setConfirmRecreate(false)}
+        onConfirm={recreateWithStore}
+        loading={recreating}
+        danger
+        title="Recriar sessão do WhatsApp?"
+        confirmLabel="Recriar e mostrar QR"
+        message="Esta ação encerra a sessão atual, apaga os dados guardados pela WAHA para este número e exige escanear um novo QR Code. A sincronização completa pode trazer mensagens antigas de volta ao IA Studio; se quiser limpar o histórico local, execute o SQL de limpeza depois de reconectar."
+      />
     </Card>
   );
 }

@@ -496,6 +496,7 @@ export default function Numeros() {
       busy={pairingBusy}
       onClose={() => { setPairing(null); setPairingState(null); }}
       onRenew={renewQr}
+      onSessionRecreated={(state) => { setPairingState(state); void load(); }}
     />
 
     <AssistantBindingModal

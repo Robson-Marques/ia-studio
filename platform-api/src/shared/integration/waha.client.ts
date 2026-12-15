@@ -113,12 +113,24 @@ export async function ensureWahaSession(
   webhookSecret: string,
 ): Promise<WahaSession> {
   let session = await getWahaSession(refs);
+  const existingConfig = session && typeof session['config'] === 'object' && session['config'] !== null
+    ? session['config'] as Record<string, unknown>
+    : null;
   const payload = {
     name: refs.session,
     config: {
       metadata: { connection: refs.session.replace(/^iastudio-/, '') },
       client: { deviceName: 'IA Studio', browserName: 'Chrome' },
       ignore: { status: true, groups: true, channels: true, broadcast: true },
+      // A WAHA cria sessões NOWEB com Store desligado por padrão. LID→telefone
+      // depende desse Store, então novas sessões já nascem preparadas. Sessões
+      // existentes preservam a configuração atual: alterar Store após o QR pode
+      // perder histórico e só acontece pelo fluxo explícito de recriação.
+      ...(!session
+        ? { noweb: { store: { enabled: true, fullSync: true } } }
+        : existingConfig?.['noweb'] && typeof existingConfig['noweb'] === 'object'
+          ? { noweb: existingConfig['noweb'] }
+          : {}),
       webhooks: [{
         url: webhookUrl,
         // message.any inclui mensagens recebidas e também as enviadas pelo
@@ -149,6 +161,16 @@ export async function ensureWahaSession(
     session = (await getWahaSession(refs)) ?? session;
   }
   return session;
+}
+
+/** Remove apenas a sessão WAHA indicada; WAHA também apaga os dados locais dela. */
+export async function deleteWahaSession(refs: WahaRefs): Promise<void> {
+  try {
+    await request<void>(refs, `/api/sessions/${encodeURIComponent(refs.session)}`, { method: 'DELETE' });
+  } catch (error) {
+    if (error instanceof WahaApiError && error.status === 404) return;
+    throw error;
+  }
 }
 
 export function startWahaSession(refs: WahaRefs): Promise<WahaSession> {

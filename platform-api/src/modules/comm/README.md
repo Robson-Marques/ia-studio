@@ -112,7 +112,7 @@ e qualquer falha do download retorna erro claro — nunca botão morto.
 - `POST /comm/whatsapp/send` — envio pelo orchestrator.
 - `GET/POST /comm/whatsapp/templates` e `POST /comm/whatsapp/templates/sync`
 - `GET /comm/whatsapp/numbers` e `POST /comm/whatsapp/numbers/:id/sync`
-- `POST /comm/whatsapp/numbers/waha`, `GET /comm/whatsapp/numbers/:id/waha/pairing`, `POST /comm/whatsapp/numbers/:id/waha/restart`
+- `POST /comm/whatsapp/numbers/waha`, `GET /comm/whatsapp/numbers/:id/waha/pairing`, `POST /comm/whatsapp/numbers/:id/waha/restart` e `POST /comm/whatsapp/numbers/:id/waha/recreate-with-store`
 - `POST /api/webhooks/whatsapp/waha` — webhook público WAHA com HMAC SHA-512.
 - `GET/POST/PATCH /comm/attendance/{teams,queues}` e membros.
 - `GET /comm/connectchat/{health,conversations}` e `GET /comm/connectchat/conversations/:id/messages?after_sequence=`
@@ -135,7 +135,9 @@ A doc oficial da WAHA (`how-to/receive-messages` e `how-to/contacts`) confirma: 
 - `GET /api/{session}/lids?limit=&offset=` — **lote**, lista todos os mapeamentos conhecidos pela sessão.
 - `GET /api/contacts?contactId=&session=` — contato completo com `number`. **CUIDADO:** `session` vai como QUERY, não no path. O `getWahaContactName` antigo usava `/api/{session}/contacts/{chatId}` (path) e caía em 404 — corrigido na v0.13.6.
 
-**Dependência CRÍTICA:** no NOWEB a WAHA só responde os endpoints de Lids/Contacts quando `config.noweb.store.enabled=true` na sessão. `isWahaStoreEnabled(session)` detecta. Habilitar o Store exige recriar a sessão com a nova config e re-escanear o QR (uma vez por número).
+**Dependência CRÍTICA:** no NOWEB a WAHA só responde os endpoints de Lids/Contacts quando `config.noweb.store.enabled=true` na sessão. Sessões novas são criadas com Store e `fullSync` ligados. Sessões existentes preservam a configuração atual; não recebem essa mudança no `PUT` de reconciliação.
+
+Para uma sessão existente com Store desligado, o painel oferece **Habilitar captura**. A ação pede confirmação, remove somente a sessão WAHA daquele número (incluindo autenticação e dados locais da sessão), cria outra com Store e `fullSync=true`, e exige escanear um novo QR. A sincronização completa pode trazer mensagens antigas para o IA Studio. Se o objetivo também for apagar o histórico local, faça a limpeza SQL abaixo **depois de reconectar e aguardar a sincronização**.
 
 ### Diagnóstico e varredura on-demand pelo painel (v0.13.30)
 
@@ -144,7 +146,7 @@ Até a v0.13.29 o único jeito de saber se a resolução de LID estava rodando e
 - `GET /comm/whatsapp/connections/:id/lid-diagnostics` — devolve `{ connectionId, storeEnabled, sessionFound, totalChats, pendingLidChats }`. Read-only, só leitura.
 - `POST /comm/whatsapp/connections/:id/resolve-lids` — chama a varredura agora, retorna `{ ..., mappingsCount, updated }`. Exige `integrations.connections.write`.
 
-Consumidos pelo componente `LidDiagnosticsPanel` embutido no modal "QR Code" da página WhatsApp > Números (visível depois do número conectar). Quando o Store está desligado, o painel mostra banner vermelho explicando o procedimento de habilitar (recriar + re-QR), sem executar essa operação destrutiva automaticamente.
+Consumidos pelo componente `LidDiagnosticsPanel` embutido no modal "QR Code" da página WhatsApp > Números (visível depois do número conectar). Quando o Store está desligado, o painel mostra o diagnóstico e oferece **Habilitar captura**, sempre atrás de confirmação explícita porque desconecta e recria a sessão.
 
 Os métodos `diagnoseConnection(connectionId)` e `resolveConnectionNow(connectionId)` no `WhatsappDataNormalizerService` encapsulam a lógica — o boot continua chamando o `resolveLidPhonesForConnection` interno igual antes, o painel chama os novos. Sem duplicação.
 
@@ -156,6 +158,58 @@ Os métodos `diagnoseConnection(connectionId)` e `resolveConnectionNow(connectio
 2. `resolveLidPhones` — para cada connection WAHA: verifica Store (se desligado, loga aviso explícito e pula), chama `listWahaLidMappings(refs)` (puxa o mapa inteiro de LID→pn em lote) e atualiza `phone` dos chats cujo valor atual bate com algum LID do mapa. Dado REAL vindo da WAHA entra no banco. Sem fallback: se a WAHA não devolveu `pn` pro LID, o chat fica como está (log).
 
 **`WhatsappHistoryWipeService`** — execução **única** no boot da v0.13.7, apaga tudo de WhatsApp (chats, mensagens, eventos de atendimento) numa transação e marca `system.wipe_whatsapp_history_v0_13_7` em settings para não repetir. Conversas novas são criadas do zero com o código já consertado. ConnectChat não é tocado.
+
+**Limpeza manual de uma conexão:** para apagar somente conversas locais de um número, primeiro identifique seu ID:
+
+```sql
+SELECT id, name
+FROM integration_connections
+WHERE provider_key = 'whatsapp-waha'
+ORDER BY name;
+```
+
+Depois execute este bloco no PostgreSQL, substituindo `ID_DA_CONEXAO` pelo ID do número. O bloco aborta se o ID não for de uma conexão WhatsApp e apaga, dentro de uma transação, análises, eventos, mensagens e chats vinculados àquela conexão. Não altera outras conexões, ConnectChat, templates ou o restante do banco:
+
+```sql
+BEGIN;
+DO $purge_whatsapp_connection$
+DECLARE
+  target_connection_id text := 'ID_DA_CONEXAO';
+  analyses_deleted integer;
+  events_deleted integer;
+  messages_deleted integer;
+  chats_deleted integer;
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+      FROM integration_connections
+     WHERE id = target_connection_id
+       AND provider_key = 'whatsapp-waha'
+  ) THEN
+    RAISE EXCEPTION 'ID não pertence a uma conexão WhatsApp WAHA: %', target_connection_id;
+  END IF;
+
+  DELETE FROM ai_attendance_analyses
+   WHERE chat_id IN (SELECT id FROM comm_whatsapp_chats WHERE connection_id = target_connection_id);
+  GET DIAGNOSTICS analyses_deleted = ROW_COUNT;
+
+  DELETE FROM comm_whatsapp_chat_events
+   WHERE chat_id IN (SELECT id FROM comm_whatsapp_chats WHERE connection_id = target_connection_id);
+  GET DIAGNOSTICS events_deleted = ROW_COUNT;
+
+  DELETE FROM comm_whatsapp_messages
+   WHERE chat_id IN (SELECT id FROM comm_whatsapp_chats WHERE connection_id = target_connection_id);
+  GET DIAGNOSTICS messages_deleted = ROW_COUNT;
+
+  DELETE FROM comm_whatsapp_chats WHERE connection_id = target_connection_id;
+  GET DIAGNOSTICS chats_deleted = ROW_COUNT;
+
+  RAISE NOTICE 'Apagados: % análises, % eventos, % mensagens, % chats',
+    analyses_deleted, events_deleted, messages_deleted, chats_deleted;
+END
+$purge_whatsapp_connection$;
+COMMIT;
+```
 
 ## Exibição de contato no front (sem fallback)
 

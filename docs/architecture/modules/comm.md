@@ -6,7 +6,7 @@ status: active
 policy_refs:
   - workflow.structural-documentation@1.0.0
   - project.source-of-truth
-updated_at: 2026-12-14
+updated_at: 2026-12-15
 ---
 
 # Módulo Communication
@@ -34,7 +34,8 @@ seu transporte e suas operações específicas; regras de negócio ISP ficam em
 - Contrato detalhado: [README de Comunicação](../../../platform-api/src/modules/comm/README.md).
 - Equipes/filas e estado de atendimento ficam em fronteira neutra; sessões,
   credenciais e mensagens continuam isoladas por canal/Connection.
-- O Store WAHA NOWEB exige configuração e novo escaneamento de QR na instalação.
+- Sessões NOWEB novas já ativam o Store; sessões antigas exigem ação confirmada
+  no diagnóstico e novo escaneamento de QR.
 
 ## Arquivos-fonte autoritativos
 
@@ -48,6 +49,7 @@ seu transporte e suas operações específicas; regras de negócio ISP ficam em
 ## Comandos, testes e riscos
 
 - Comando de compilação: `pnpm --dir platform-api build`.
-- Spec localizada: `platform-api/src/modules/comm/whatsapp/waha-session-diagnostics.spec.ts`.
-- Riscos/lacunas: habilitação do Store em produção depende de ação operacional
-  documentada em `docs/architecture/index.md`.
+- Specs localizadas: `platform-api/src/modules/comm/whatsapp/waha-session-diagnostics.spec.ts`
+  e `platform-api/src/shared/integration/waha.client.spec.ts`.
+- Risco operacional: a recriação de uma sessão existente encerra o pareamento e
+  exige QR; a sincronização completa pode reimportar mensagens antigas.

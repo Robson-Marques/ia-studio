@@ -1,5 +1,12 @@
 # Changelog
 
+## [v0.13.38] - 2026-12-15 — WAHA Store NOWEB e limpeza por conexão
+
+- Sessões WAHA NOWEB novas já são criadas com Store e `fullSync` ligados, permitindo resolução de LID para telefone.
+- A reconciliação preserva a configuração das sessões existentes. No diagnóstico, **Habilitar captura** pede confirmação, recria somente a sessão selecionada e apresenta o novo QR; não desconecta números durante o boot.
+- A documentação de Comunicação inclui SQL transacional para apagar mensagens, eventos, análises e chats de uma única conexão WhatsApp. A execução não toca em ConnectChat nem no restante do banco.
+- **Validação:** spec focada do cliente WAHA (3/3), build da API, build do painel, gates S1/S2/S3/S4 estáticos e `git diff --check` passaram. Não houve pareamento nem smoke contra uma sessão WAHA real neste checkout.
+
 ## [v0.13.37] - 2026-12-14 — Revisão estrutural por responsabilidade e documentação completa
 
 - **IXC:** `IxcProvider` virou fachada `IProvider` (1148 → 295 linhas). Cliente, cobrança, conectividade, OS, tickets e operações de tabela ficam em classes por domínio; transporte, helpers e constantes continuam isolados. O contrato público, filtros e redação foram preservados.

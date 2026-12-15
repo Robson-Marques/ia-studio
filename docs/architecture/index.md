@@ -4,8 +4,8 @@
 id: ia-studio.system-memory
 type: system-memory
 status: active
-updated_at: 2026-12-14
-# última atualização em 2026-12-14 (pente-fino estrutural concluído, v0.13.37)
+updated_at: 2026-12-15
+# última atualização em 2026-12-15 (Store NOWEB e limpeza por conexão, v0.13.38)
 policy_refs:
   - workflow.structural-documentation@1.0.0
   - project.source-of-truth
@@ -144,6 +144,7 @@ continuam sendo a documentação detalhada dos contratos e operações.
 | Record ID | Status | Escopo | Fonte autoritativa |
 |---|---|---|---|
 | `record.auditoria-limpeza` | `concluded` | Faxina, remoção confirmada, organização documental e revisão estrutural concluídas em v0.13.29–v0.13.37 | [`records/2026-12-13-auditoria-limpeza.md`](records/2026-12-13-auditoria-limpeza.md) e [`../faxina/etapa-0-inventario-2026-12-14.md`](../faxina/etapa-0-inventario-2026-12-14.md) |
+| `record.waha-store-e-limpeza` | `concluded` | Store NOWEB em sessões novas, recriação confirmada de sessões existentes e limpeza SQL por conexão | [`records/2026-12-15-waha-store-e-limpeza.md`](records/2026-12-15-waha-store-e-limpeza.md) |
 | `record.git-hygiene-2026-12` | `concluded` | Diagnóstico de 44 branches remotas + execução das 3 fases: 39 branches em tag apagadas, `main` avançada para `v0.13.10`, 6 órfãs apagadas | [`records/2026-12-11-git-hygiene.md`](records/2026-12-11-git-hygiene.md) |
 | `record.enxugamento-handoff` | `concluded` | `ESTADO-e-handoff.md` virou índice curto; narrativa pré-RMME preservada em `historico/2026-pre-rmme.md` | [`records/2026-12-11-enxugamento-handoff.md`](records/2026-12-11-enxugamento-handoff.md) |
 | `record.contraste-dark-wcag-aa` | `superseded` | Revisão de contraste anterior, substituída pela remoção do Aquapark | [`records/2026-12-11-contraste-dark-wcag-aa.md`](records/2026-12-11-contraste-dark-wcag-aa.md) |
@@ -162,8 +163,7 @@ continuam sendo a documentação detalhada dos contratos e operações.
 
 ## Lacunas e decisões abertas
 
-- **Store do NOWEB (WAHA) desligado na sessão da Newnet** — enquanto `config.noweb.store.enabled=true` não for aplicado na sessão (exige recriar + re-escanear QR, uma vez por número), os endpoints de Lids/Contacts não respondem e o telefone real dos LIDs é inatingível pela API. Limitação documentada em `how-to/engines/noweb`. Código já pronto para reaproveitar quando habilitar. Decisão operacional do Robson pendente.
-- **Telemetria do Store no painel** — não existe hoje; operador não vê por connection: `engine`, `store_enabled`, qtd de mapeamentos LID→telefone. Propor em plano próprio quando for o momento.
+- **WAHA NOWEB por conexão:** sessões novas já nascem com Store ligado. Uma sessão existente que aparece como Store desligado requer o fluxo confirmado do painel e novo QR; na instância atual, executar essa ação após aplicar a v0.13.38. A limpeza SQL documentada deve ser feita depois da sincronização completa se o objetivo for manter o histórico local vazio.
 - **Rodadas dinâmicas de agent-validation da Nete** — base criada em `docs/agent-validation/` (scorecard + 5 cenários). Primeira rodada executada: cenário 03 em modo `regression` estático (`runs/2026-12-11-03-identificacao-primeiro-turno.md`, resultado pass). Próxima leva: rodada **dinâmica** (envio real em instância Newnet com inspeção da mensagem enviada). Cenário **03b** (identificação no primeiro turno no WhatsApp) continua lacuna: a regra determinística de prepend existe só no `sendReply` do ConnectChat; o caminho do WhatsApp depende de prompt. Antes do cenário 03b, portar a regra para o envio WhatsApp.
 - **Architecture Blueprint:** não instanciado porque o sistema existente usa o Architecture Baseline recuperado. Não há decisão de adoção aberta; o estado fica registrado para evitar assumir um Blueprint inexistente.
 - **Node não pinado** (`engines.node`/`.nvmrc` ausentes) — runtime do servidor não verificável pelo repo; registrado em [`docs/operations/index.md`](../operations/index.md).

@@ -105,6 +105,12 @@ export class WhatsappNumbersController {
     return this.waha.restart(id);
   }
 
+  @Post(':id/waha/recreate-with-store')
+  @RequirePermissions(PERMISSIONS.COMM_WHATSAPP_NUMBERS_READ, PERMISSIONS.INTEGRATIONS_CONNECTIONS_WRITE)
+  recreateWahaWithStore(@Param('id') id: string) {
+    return this.waha.recreateWithNowebStore(id);
+  }
+
   @Post(':id/sync')
   @RequirePermissions(PERMISSIONS.COMM_WHATSAPP_NUMBERS_READ, PERMISSIONS.INTEGRATIONS_CONNECTIONS_WRITE)
   async syncNow(

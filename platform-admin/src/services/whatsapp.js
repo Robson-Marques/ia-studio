@@ -290,6 +290,11 @@ export async function restartWahaPairing(id) {
   catch (err) { throw new Error(extractErrorMessage(err, 'Erro ao gerar um novo QR Code')); }
 }
 
+export async function recreateWahaWithStore(id) {
+  try { const { data } = await api.post(`/comm/whatsapp/numbers/${encodeURIComponent(id)}/waha/recreate-with-store`); return data; }
+  catch (err) { throw new Error(extractErrorMessage(err, 'Erro ao recriar a sessão WAHA com captura de números')); }
+}
+
 // ─── Assistente do número (vínculo) ──────────────────────────
 
 // Vínculo atual do número (ou null): { connection_id, agent_id, agent_name, is_enabled }.

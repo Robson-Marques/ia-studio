@@ -9,7 +9,8 @@ import { WHATSAPP_WAHA_PROVIDER_KEY } from '../../../shared/integration/whatsapp
 import { AuditLogService } from '../../../shared/audit/audit-log.service';
 import { WhatsappChatsRepository } from './whatsapp-chats.repository';
 import {
-  WahaApiError, WahaRefs, ensureWahaSession, getWahaContactName, getWahaMe, getWahaPhoneByLid, getWahaQr, getWahaSession,
+  WahaApiError, WahaRefs, deleteWahaSession, ensureWahaSession, getWahaContactName, getWahaMe, getWahaPhoneByLid, getWahaQr, getWahaSession,
+  isWahaStoreEnabled,
   localWahaRuntime, logoutWahaSession, normalizeWahaChatId, resolveWahaRuntime, wahaChatIdFromMessageId,
   restartWahaSession, startWahaSession,
   stopWahaSession,
@@ -119,6 +120,33 @@ export class WhatsappWahaPairingService implements OnApplicationBootstrap {
       newValue: { status: 'PENDING_AUTH' },
     });
     return { ok: true };
+  }
+
+  async recreateWithNowebStore(id: string) {
+    const { connection, refs } = await this.refs(id);
+    const session = await getWahaSession(refs);
+    if (session && isWahaStoreEnabled(session)) return this.status(id);
+
+    // Alterar o Store via PUT numa sessão pareada pode causar perda de dados.
+    // A ação é explícita na UI: remove só esta sessão WAHA e cria outra, que
+    // exige leitura de QR antes de voltar a receber mensagens.
+    if (session) await deleteWahaSession(refs);
+    await this.repository.update(connection.id, {
+      status: 'PENDING_AUTH',
+      is_active: false,
+      last_health_ok: null,
+      status_detail: 'Store NOWEB habilitado. Leia o novo QR Code para reconectar o WhatsApp.',
+    });
+    await this.audit.record({
+      action: 'comm.whatsapp.waha.enable_store',
+      entityType: 'Connection',
+      entityId: connection.id,
+      oldValue: { status: connection.status, session_found: Boolean(session), store_enabled: false },
+      newValue: { status: 'PENDING_AUTH', store_enabled: true, full_sync: true },
+    });
+
+    await ensureWahaSession(refs, refs.webhookUrl, refs.webhookSecret);
+    return this.status(id);
   }
 
   async disconnect(id: string) {
