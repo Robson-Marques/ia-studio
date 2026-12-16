@@ -1,5 +1,12 @@
 # Changelog
 
+## [v0.13.43] - 2026-12-16 — Habilita Codex CLI no relatório mensal
+
+- O resolvedor de IA agora considera a conexão `codex-cli` ativa; ela já era suportada pelo serviço LLM, mas faltava na lista de conexões elegíveis do orchestrator.
+- O relatório mensal usa o modelo padrão da conta Codex quando não há modelo explícito, em vez de forçar um modelo da API OpenAI.
+- Erros reconhecidos de cota/limite da conta recebem mensagem específica para facilitar o diagnóstico.
+- **Validação:** `nest build` e `git diff --check`. A conexão real não foi chamada neste checkout.
+
 ## [v0.13.42] - 2026-12-15 — Corrige filtro de período das O.S. no IXC
 
 - A consulta de `su_oss_chamado` agora usa o intervalo documentado pelo IXC (`BE`, `P` e `P2`) para `data_fechamento`, com limite final inclusivo até 23:59:59.

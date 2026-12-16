@@ -3,7 +3,7 @@ record_id: record.analise-mensal-suporte-ixc
 type: change-record
 status: completed
 created_at: 2026-12-15
-updated_at: 2026-12-15
+updated_at: 2026-12-16
 contract: workflow.system-change-base@2.1.0
 policy_refs:
   - workflow.structural-documentation@1.0.0
@@ -52,6 +52,10 @@ material e outros assuntos.
   documentado pela API IXC. Não duplicar filtros inferior/superior na mesma
   coluna: a instalação exibiu uma execução com assuntos presentes e zero O.S.
   após o formato anterior.
+- A conexão ChatGPT — Codex CLI também pode atender a análise mensal. O provider
+  já tinha transporte LLM, mas faltava na allowlist do orchestrator; quando
+  usada, a análise respeita o modelo `default` da conta salvo se houver modelo
+  explícito na conexão.
 - A categoria do assunto é uma heurística pelo nome (`cancelamento`,
   `retirada/material`, `sincronização`, `suporte` ou `outros`); nomes e IDs
   originais continuam visíveis para revisão.
@@ -81,7 +85,7 @@ material e outros assuntos.
 
 ## Verificação
 
-Implementado em `v0.13.41` e corrigido em `v0.13.42`: rota ISP, fila persistente, leitura paginada dos
+Implementado em `v0.13.41` e corrigido em `v0.13.42`/`v0.13.43`: rota ISP, fila persistente, leitura paginada dos
 assuntos e O.S., agregação por cliente/data, relatório consolidado para
 apresentação, análise individual por O.S. e exportação JSON autossuficiente.
 Builds e `git diff --check` estão registrados no CHANGELOG. Não

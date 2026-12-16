@@ -39,6 +39,9 @@ arquivos de autenticação para o banco nem para o frontend.
 - O `AgentRunner` mantém prompt, persona, conhecimento e histórico existentes.
 - O `LlmProviderService` escolhe transporte `codex-cli` só na Connection
   específica; os outros provedores seguem por API.
+- O orchestrator de IA pode selecionar essa Connection também para a análise
+  mensal de suporte IXC. Esse processamento usa o modelo padrão da conta quando
+  não há um modelo explicitamente configurado.
 - Cada chamada usa `codex exec --json --output-schema ... --sandbox read-only`
   em diretório de trabalho temporário; o Codex devolve conteúdo ou propostas
   estruturadas de ferramentas. A execução efetiva de ferramentas continua

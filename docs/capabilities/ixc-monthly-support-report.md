@@ -11,8 +11,8 @@ policy_refs:
 baseline_ref: docs/architecture-baseline.md
 owners: [robson]
 reviewers: [robson]
-reviewed_at: "2026-12-15"
-change_reason: Implementar varredura integral de assuntos e ordens finalizadas para análise gerencial por mês, cliente e data.
+reviewed_at: "2026-12-16"
+change_reason: Corrigir filtro de período no IXC e habilitar a conexão ChatGPT — Codex CLI para análise mensal.
 ---
 
 # Capability Contract — relatório mensal de suporte por O.S. do IXC
@@ -35,7 +35,7 @@ no IXC.
 | Elemento | Definição |
 |---|---|
 | Ator | Usuário local com `isp.support-analysis.run`; leitura de relatório exige `isp.support-analysis.read`. |
-| Entrada | Mês de 2026, janela anterior de 30–180 dias (padrão 90), todas as Connections IXC ativas e conexão LLM ativa local. |
+| Entrada | Mês de 2026, janela anterior de 30–180 dias (padrão 90), todas as Connections IXC ativas e uma conexão LLM ativa local (API OpenAI/Anthropic compatível ou ChatGPT — Codex CLI). |
 | Fonte de assuntos | `su_oss_assunto`, paginada por conexão, incluindo assuntos inativos para preservar histórico. |
 | Fonte de suporte | `su_oss_chamado`, filtrada por `status = 'F'`, `id_assunto` e `data_fechamento`. |
 | Saída | Relatório mensal consolidado em Markdown pronto para apresentação, análise individual de cada O.S., contagens por assunto/categoria, fatos e hipóteses separados, cancelamentos, reincidências, linha do tempo por cliente e JSON autossuficiente com evidências textuais sanitizadas. |

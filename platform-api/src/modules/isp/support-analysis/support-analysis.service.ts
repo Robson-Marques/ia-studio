@@ -233,13 +233,20 @@ export class SupportAnalysisService {
     const configured = typeof config['default_model'] === 'string' && config['default_model']
       ? config['default_model']
       : typeof config['model'] === 'string' && config['model'] ? config['model'] : null;
-    return configured ?? DEFAULT_MODEL[resolved.kind] ?? 'gpt-4o-mini';
+    if (configured) return configured;
+    // A conta Codex CLI deve respeitar o modelo padrão da própria assinatura;
+    // modelos da API (ex.: gpt-4o-mini) não são necessariamente habilitados no CLI.
+    if (resolved.transport === 'codex-cli') return 'default';
+    return DEFAULT_MODEL[resolved.kind] ?? 'gpt-4o-mini';
   }
 
 }
 
 function safeError(error: unknown): string {
   const message = error instanceof Error ? error.message : 'falha desconhecida';
+  if (/insufficient_quota|usage limit|rate limit|quota|billing|credit balance|limit reached/i.test(message)) {
+    return 'A conexão de IA recusou a análise por limite de uso ou cota. Confira os limites da conta ChatGPT/Codex CLI e tente novamente quando estiver disponível.';
+  }
   if (message.includes('limite de paginação') || message.includes('limite seguro') || message.includes('atingiu 200000 O.S.')) return message.slice(0, 300);
   if (message.includes('formato inválido')) return 'A IA retornou um formato inválido. Nenhum relatório parcial foi marcado como concluído.';
   if (message.includes('fora dos filtros esperados') || message.includes('sem id, id_cliente ou id_assunto')) return message.slice(0, 300);

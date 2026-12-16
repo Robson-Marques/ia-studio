@@ -13,6 +13,7 @@ import { priceForModel } from '../providers/pricing';
 const AI_PROVIDER_KEYS = [
   'openai', 'anthropic',
   'openrouter', 'groq', 'deepseek', 'mistral', 'azure-openai',
+  'codex-cli',
 ];
 
 @Injectable()
