@@ -102,7 +102,8 @@ chamador. Nomes de operações e payloads públicos permanecem iguais.
 A tela **ISP → Análise de suporte** percorre um mês de 2026 por execução. O
 backend primeiro pagina `su_oss_assunto` em cada conexão IXC ativa e depois
 consulta, assunto por assunto, `su_oss_chamado` com `status = 'F'` e intervalo
-de `data_fechamento`. A janela anterior configurável (30–180 dias, padrão 90)
+de `data_fechamento` enviado em um único filtro IXC `BE` com limites `P`/`P2`.
+A janela anterior configurável (30–180 dias, padrão 90)
 serve para relacionar O.S. anteriores àquelas classificadas como cancelamento.
 Janeiro começa em 01/01/2026; meses futuros não podem ser gerados.
 

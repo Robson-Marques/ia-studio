@@ -48,6 +48,10 @@ material e outros assuntos.
   cliente.
 - A coleta confere localmente status, assunto e data de fechamento; filtros
   ignorados ou paginação incompleta encerram a execução como falha.
+- O intervalo de `data_fechamento` usa um único filtro `BE` com `P`/`P2`, como
+  documentado pela API IXC. Não duplicar filtros inferior/superior na mesma
+  coluna: a instalação exibiu uma execução com assuntos presentes e zero O.S.
+  após o formato anterior.
 - A categoria do assunto é uma heurística pelo nome (`cancelamento`,
   `retirada/material`, `sincronização`, `suporte` ou `outros`); nomes e IDs
   originais continuam visíveis para revisão.
@@ -77,7 +81,7 @@ material e outros assuntos.
 
 ## Verificação
 
-Implementado em `v0.13.41`: rota ISP, fila persistente, leitura paginada dos
+Implementado em `v0.13.41` e corrigido em `v0.13.42`: rota ISP, fila persistente, leitura paginada dos
 assuntos e O.S., agregação por cliente/data, relatório consolidado para
 apresentação, análise individual por O.S. e exportação JSON autossuficiente.
 Builds e `git diff --check` estão registrados no CHANGELOG. Não

@@ -56,8 +56,10 @@ export class SupportAnalysisReader {
     const filters = [
       { TB: `${ORDER_TABLE}.id_assunto`, OP: '=', P: subject.id },
       { TB: `${ORDER_TABLE}.status`, OP: '=', P: 'F' },
-      { TB: `${ORDER_TABLE}.data_fechamento`, OP: '>=', P: toIxcDate(from) },
-      { TB: `${ORDER_TABLE}.data_fechamento`, OP: '<', P: toIxcDate(toExclusive) },
+      // O IXC representa intervalo de data num único filtro BE (P/P2). Dois
+      // filtros independentes na mesma coluna podem ser aceitos sem erro e
+      // voltar vazios; P2 é inclusivo, então fechamos no último segundo do dia.
+      { TB: `${ORDER_TABLE}.data_fechamento`, OP: 'BE', P: toIxcDateTime(from), P2: toIxcDateTimeBefore(toExclusive) },
     ];
     const out: SafeIxcOrder[] = [];
     for (let page = 1; page <= MAX_PAGES_PER_SUBJECT; page += 1) {
@@ -153,9 +155,14 @@ function normalizedDate(value: string | null): string | null {
   return br ? `${br[3]}-${br[2]}-${br[1]}` : null;
 }
 
-function toIxcDate(isoDate: string): string {
-  const [year, month, day] = isoDate.split('-');
-  return `${day}/${month}/${year}`;
+function toIxcDateTime(isoDate: string): string {
+  return `${isoDate} 00:00:00`;
+}
+
+function toIxcDateTimeBefore(isoDate: string): string {
+  const [year, month, day] = isoDate.split('-').map(Number);
+  const previousDay = new Date(Date.UTC(year, month - 1, day) - 86_400_000).toISOString().slice(0, 10);
+  return `${previousDay} 23:59:59`;
 }
 
 export function categorizeSubject(name: string): SupportSubjectCategory {

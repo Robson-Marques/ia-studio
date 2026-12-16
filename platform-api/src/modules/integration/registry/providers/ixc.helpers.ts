@@ -34,6 +34,8 @@ export interface IxcGridFilter {
   OP: string;
   /** Valor. */
   P: string;
+  /** Limite superior inclusivo, exigido pelo operador BE. */
+  P2?: string;
 }
 
 /**

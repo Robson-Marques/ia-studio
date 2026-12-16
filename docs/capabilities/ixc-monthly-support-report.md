@@ -46,7 +46,7 @@ no IXC.
 1. Criar execução persistente e enfileirar o job com ID idempotente.
 2. Resolver todas as Connections IXC ativas da instalação.
 3. Listar todos os assuntos primeiro, percorrendo páginas até a última página incompleta.
-4. Para cada combinação de conexão + assunto, consultar O.S. finalizadas no intervalo solicitado e na janela anterior; deduplicar por conexão + ID.
+4. Para cada combinação de conexão + assunto, consultar O.S. finalizadas no intervalo solicitado e na janela anterior; enviar `data_fechamento` como um único intervalo IXC `BE` com limites `P` e `P2`; deduplicar por conexão + ID.
 5. Validar no próprio resultado status, assunto e data de fechamento. Se o IXC ignorar um filtro, não retornar campos de identidade/data ou atingir o limite de páginas, marcar a execução como falha; nunca declarar sucesso para um conjunto possivelmente parcial.
 6. Calcular contagens, agrupamentos e relações temporais no backend. Classificar assunto por palavras-chave do nome como heurística visível, não como fato cadastral.
 7. Sanitizar texto de O.S., pseudonimizar clientes/conexões e enviar lotes à conexão LLM configurada. Texto histórico é dado não confiável, nunca instrução. A IA deve separar registro, hipótese e ausência de informação; IDs citados são validados contra a coleta. Motivo documentado de cancelamento só é aceito quando corresponde ao texto sanitizado da O.S. candidata.
@@ -90,6 +90,7 @@ depois de S2, conferindo contagens por assunto/conexão e amostras de IDs/datas.
 - A coleta lista os assuntos antes de percorrer O.S., para todas as Connections
   IXC ativas, uma por assunto e de forma paginada.
 - Só O.S. finalizadas entram na coorte; a faixa é definida por `data_fechamento`.
+- O período de `data_fechamento` usa o operador IXC `BE` (`P`/`P2`), com limite superior inclusivo no último segundo do dia final.
 - Nenhuma falha de paginação ou filtro é apresentada como sucesso completo.
 - Agrupamentos preservam conexão, IDs de cliente/assunto/O.S. e datas.
 - Cada O.S. recebe uma síntese individual de problema, ação, desfecho, fatos e

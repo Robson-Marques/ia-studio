@@ -1,5 +1,11 @@
 # Changelog
 
+## [v0.13.42] - 2026-12-15 — Corrige filtro de período das O.S. no IXC
+
+- A consulta de `su_oss_chamado` agora usa o intervalo documentado pelo IXC (`BE`, `P` e `P2`) para `data_fechamento`, com limite final inclusivo até 23:59:59.
+- Remove os dois filtros concorrentes na mesma coluna, que podiam ser aceitos pelo IXC e voltar sem registros; assunto e status finalizado continuam validados localmente.
+- **Validação:** `nest build` e `git diff --check`. A conexão real não foi consultada neste checkout; confirmar os totais de novembro após aplicar a versão.
+
 ## [v0.13.41] - 2026-12-15 — Relatório consolidado para apresentação
 
 - A tela gera um relatório Markdown pronto para levar a outra ferramenta e montar apresentação: resumo executivo, volume por categoria/assunto, padrões, cancelamentos, reincidências e linha do tempo completa de cada cliente e O.S.
