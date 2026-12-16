@@ -94,7 +94,7 @@ chamador. Nomes de operações e payloads públicos permanecem iguais.
 | `isp-outage-detection.cron.ts` | **Detecção automática de outage — OFF por default**. Sugere rascunho + alerta in-app **e** aciona o plantão (mesmo cooldown); nunca dispara aos clientes sozinho. |
 | `isp-tools.ts` | Registra as tools do agente ISP no `ToolRegistryService` (mesmo mecanismo das builtin). |
 | `isp.controller.ts` | Endpoints `/isp/incidents/*` com `@RequirePermissions`. |
-| `support-analysis/` | Leitura IXC paginada, agregação por assunto/cliente/data, fila persistente e análise pela conexão LLM ativa. Não escreve no IXC nem persiste mensagens completas. |
+| `support-analysis/` | Leitura IXC paginada, agregação por assunto/cliente/data, fila persistente, configuração LLM por relatório e retomada. Não escreve no IXC nem persiste mensagens completas. |
 | `support-analysis.controller.ts` | Endpoints `/isp/support-analysis*` com permissões próprias de leitura e geração. |
 
 ## Relatório mensal de suporte por O.S.
@@ -122,9 +122,30 @@ contagens, IDs de evidência, análises e textos sanitizados são persistidos em
 `isp_support_analyses`; o texto original integral não é guardado. A tela exporta
 relatório Markdown pronto para apresentação e JSON autossuficiente para análise
 externa complementar.
-A ação **Continuar análise** reutiliza a coleta completa e os lotes de IA e
-consolidações salvos após cada resposta válida. Se a coleta não foi salva, ela
-é refeita. Relatórios antigos sem respostas parciais reiniciam a análise de IA.
+A tela permite escolher conexão de IA e modelo antes de iniciar. Modelos
+disponíveis são descobertos na própria conexão; para Codex CLI, a lista vem do
+catálogo da conta autenticada. Em modelos compatíveis, o operador também escolhe
+esforço baixo, médio, alto ou extra alto quando suportados. Extra alto só aparece
+para Codex CLI e modelos OpenAI conhecidos por aceitá-lo. Baixo e um modelo
+mini/nano/haiku/flash disponível são priorizados na lista inicial quando a
+conexão não tem um modelo padrão salvo; o operador confirma a escolha. Padrões
+da conexão podem ser editados em Integrações → Conexões → Editar conexão. O
+relatório salva a conexão, modelo e esforço efetivamente escolhidos em colunas
+explícitas e mantém esses valores durante a continuação. Uma escolha por relatório
+substitui o padrão da conexão; sem escolha explícita, o modelo padrão da conta
+fica visível.
+
+A ação **Continuar análise** reutiliza a coleta completa, os lotes de IA e as
+consolidações salvos após cada resposta válida. A ação principal da tela muda
+para continuação após uma falha, evitando criar outra varredura por engano. Se
+a coleta não foi salva, ela é refeita. Relatórios antigos sem respostas parciais
+reiniciam a análise de IA. A ação separada **Reanalisar com outra configuração**
+exige confirmação, reaproveita a coleta completa quando disponível, apaga as
+respostas parciais da IA e começa os lotes novamente com a conexão/modelo/esforço
+escolhidos. O uso já contabilizado permanece nos contadores do relatório. O esforço
+mais baixo pode reduzir tokens de raciocínio, mas não aumenta nem contorna os
+limites da conta e não garante menor custo total; o custo depende também do modelo,
+do volume das mensagens e da cota/plano da conexão.
 Se filtros, datas ou paginação não corresponderem, a execução falha em vez de
 apresentar um conjunto truncado como relatório completo.
 

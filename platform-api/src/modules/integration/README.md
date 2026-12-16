@@ -56,6 +56,8 @@ Plataforma de integrações do IA Studio — diretrizes 1, 2, 5, 21, 43, 48, 51,
 - `POST /connections/:id/test` — health → atualiza `last_health_at/last_health_ok/status`.
 - `POST /connections/:id/execute` `{ operation, params }` — perm `integrations.connections.execute`; exige status ACTIVE; grava `IntegrationLog` (direção, operação, status, `duration_ms`, metas com redact, `trace_id`) — diretriz 55.
 - `GET /connections/:id/logs` — perm `integrations.logs.read`.
+- `GET /connections/:id/codex-models` — perm `integrations.connections.read`; lista somente valores/rótulos de modelos do catálogo Codex autenticado, sem devolver configuração ou dados privados da sessão. O executor aceita `model_reasoning_effort` por chamada.
+- Conexões de IA podem guardar `config.default_model` e `config.default_reasoning_effort` como padrões editáveis. OpenAI, Anthropic e Codex usam seus catálogos; outros provedores aceitam o identificador de modelo informado manualmente. A conexão não força um modelo se o consumidor enviar um modelo explícito; a análise mensal também grava seus próprios valores por relatório. O esforço só é aplicado nas combinações provider/modelo compatíveis.
 
 ## secrets/ (diretriz 5)
 

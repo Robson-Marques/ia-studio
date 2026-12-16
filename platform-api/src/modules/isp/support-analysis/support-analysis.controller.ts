@@ -6,6 +6,8 @@ import { AuthenticatedUser } from '../../../shared/auth/auth.types';
 import { Auditable } from '../../../shared/audit/auditable.decorator';
 import { PERMISSIONS } from '../../../shared/permissions.constants';
 import { SupportAnalysisService } from './support-analysis.service';
+import { GenerateSupportAnalysisDto } from './dto/generate-support-analysis.dto';
+import { ReanalyzeSupportAnalysisDto } from './dto/reanalyze-support-analysis.dto';
 
 @ApiTags('ISP — Análise mensal de suporte')
 @ApiBearerAuth()
@@ -27,11 +29,23 @@ export class SupportAnalysisController {
   @ApiOperation({ summary: 'Continua uma análise interrompida a partir do progresso salvo' })
   continueAnalysis(@Param('id') id: string) { return this.service.continueAnalysis(id); }
 
+  @Post(':id/reanalyze')
+  @RequirePermissions(PERMISSIONS.ISP_SUPPORT_ANALYSIS_RUN)
+  @Auditable({ action: 'isp.support-analysis.reanalyze', entityType: 'IspSupportAnalysis' })
+  @ApiOperation({ summary: 'Reanalisa a coleta salva usando uma nova configuração de IA' })
+  reanalyze(@Param('id') id: string, @Body() body: ReanalyzeSupportAnalysisDto) {
+    return this.service.reanalyze(id, body);
+  }
+
   @Post()
   @RequirePermissions(PERMISSIONS.ISP_SUPPORT_ANALYSIS_RUN)
   @Auditable({ action: 'isp.support-analysis.generate', entityType: 'IspSupportAnalysis' })
   @ApiOperation({ summary: 'Enfileira a varredura mensal das O.S. finalizadas do IXC' })
-  generate(@Body() body: { month?: number; lookback_days?: number }, @CurrentUser() user: AuthenticatedUser) {
-    return this.service.generate(Number(body?.month), body?.lookback_days === undefined ? 90 : Number(body.lookback_days), user?.sub);
+  generate(@Body() body: GenerateSupportAnalysisDto, @CurrentUser() user: AuthenticatedUser) {
+    return this.service.generate(body.month, body.lookback_days ?? 90, user?.sub, {
+      connection_id: body.connection_id,
+      model: body.model,
+      reasoning_effort: body.reasoning_effort,
+    });
   }
 }

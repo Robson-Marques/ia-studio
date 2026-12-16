@@ -10,6 +10,9 @@ import { statusMeta, RESOURCE_KIND_LABELS, prettifyProviderKey } from './integra
 import GoogleOAuthButton from './GoogleOAuthButton';
 import CodexCliLogin from './CodexCliLogin';
 
+const AI_PROVIDER_KEYS = new Set(['openai', 'anthropic', 'openrouter', 'groq', 'deepseek', 'mistral', 'azure-openai', 'cohere', 'codex-cli']);
+const EFFORT_LABEL = { low: 'Baixo', medium: 'Médio', high: 'Alto', xhigh: 'Extra alto' };
+
 // Integrações/ConexaoDetalhe — uma conexão (v0.10.11).
 //
 // Rota: /integracoes/conexoes/:id — antes era um Modal `lg` com abas Dados/Logs.
@@ -189,6 +192,10 @@ export default function ConexaoDetalhe() {
                     </span>
                   ) },
                   { key: 'Conector', value: prettifyProviderKey(conexao.provider_key) },
+                  ...(AI_PROVIDER_KEYS.has(conexao.provider_key) ? [
+                    { key: 'Modelo padrão da IA', value: conexao.config?.default_model || conexao.config?.model || 'Padrão da conta/provedor' },
+                    { key: 'Esforço padrão', value: EFFORT_LABEL[conexao.config?.default_reasoning_effort] || 'Padrão do provedor' },
+                  ] : []),
                   { key: 'Prioridade', value: `${conexao.priority ?? 0} — quando há mais de uma conexão do mesmo tipo, a maior é usada primeiro` },
                   { key: 'Conectada em', value: conexao.connected_at ? formatDateTime(conexao.connected_at) : '—' },
                   { key: 'Última verificação', value: conexao.last_health_at ? formatDateTime(conexao.last_health_at) : 'nunca testada' },

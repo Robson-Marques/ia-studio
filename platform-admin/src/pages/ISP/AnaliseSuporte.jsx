@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Badge, Banner, Button, Card, EmptyState, Field, Input, Screen, Select, Spinner, useToast } from '@/components/ds';
+import { Badge, Banner, Button, Card, ConfirmDialog, EmptyState, Field, Input, Screen, Select, Spinner, useToast } from '@/components/ds';
 import { usePermissions } from '../../hooks/usePermissions';
-import { continueSupportAnalysis, generateSupportAnalysis, getSupportAnalysis, listSupportAnalyses } from '../../services/isp';
+import { continueSupportAnalysis, generateSupportAnalysis, getSupportAnalysis, listSupportAnalyses, reanalyzeSupportAnalysis } from '../../services/isp';
+import { discoverConnection, getCodexModels, listConnections } from '../../services/integrations';
 import SupportAnalysisDetails from './SupportAnalysisDetails';
 import { formatInteger, monthLabel, REPORT_STATUS } from './support-analysis.constants';
 import { buildSupportAnalysisMarkdown } from './support-analysis.export';
@@ -20,11 +21,41 @@ export default function AnaliseSuporte() {
   const [loading, setLoading] = useState(true);
   const [starting, setStarting] = useState(false);
   const [continuing, setContinuing] = useState(false);
+  const [reanalyzing, setReanalyzing] = useState(false);
+  const [reanalyzeConfirmOpen, setReanalyzeConfirmOpen] = useState(false);
+  const [reanalyzeSettingsMode, setReanalyzeSettingsMode] = useState(false);
+  const [aiConnections, setAiConnections] = useState([]);
+  const [connectionsLoading, setConnectionsLoading] = useState(true);
+  const [selectedConnectionId, setSelectedConnectionId] = useState('');
+  const [modelOptions, setModelOptions] = useState([]);
+  const [modelLoading, setModelLoading] = useState(false);
+  const [model, setModel] = useState('');
+  const [customModel, setCustomModel] = useState('');
+  const [reasoningEffort, setReasoningEffort] = useState('low');
   const canRun = can('isp.support-analysis.run');
   const monthReports = useMemo(() => reports.filter((report) => report.year === 2026 && report.month === Number(month)), [reports, month]);
   const latestForMonth = monthReports[0] ?? null;
   const runningReport = monthReports.find((report) => ['QUEUED', 'RUNNING'].includes(report.status));
   const activeReport = runningReport ?? monthReports.find((report) => report.id === selectedReportId) ?? latestForMonth;
+  const failedReportSelected = activeReport?.status === 'FAILED';
+  const reportSettings = analysis?.id === activeReport?.id ? analysis : activeReport;
+  const savedSettingsLocked = failedReportSelected && !reanalyzeSettingsMode;
+  const canContinueSaved = Boolean(aiConnections.some((connection) => connection.id === reportSettings?.ai_connection_id)
+    && (reportSettings?.requested_model || reportSettings?.model));
+  const displayedConnectionId = savedSettingsLocked ? reportSettings?.ai_connection_id || selectedConnectionId : selectedConnectionId;
+  const displayedModel = savedSettingsLocked ? reportSettings?.requested_model || reportSettings?.model || model || 'default' : model;
+  const displayedEffort = savedSettingsLocked ? reportSettings?.reasoning_effort || reasoningEffort : reasoningEffort;
+  const selectedConnection = aiConnections.find((connection) => connection.id === displayedConnectionId);
+  const canSetEffort = selectedConnection?.provider_key === 'codex-cli'
+    || (selectedConnection?.provider_key === 'openai' && /^(gpt-[56]|o\d)/i.test(displayedModel));
+  const canSetExtraHigh = selectedConnection?.provider_key === 'codex-cli'
+    || (selectedConnection?.provider_key === 'openai'
+      && (/^gpt-6(?:[.-]|$)/i.test(displayedModel) || /^gpt-5\.(?:[4-9]|[1-9]\d)(?:[.-]|$)/i.test(displayedModel)));
+  const effectiveEffort = !savedSettingsLocked && reasoningEffort === 'xhigh' && !canSetExtraHigh
+    ? 'high' : savedSettingsLocked ? displayedEffort : reasoningEffort;
+  const displayedEffortValue = savedSettingsLocked && !reportSettings?.reasoning_effort
+    ? 'default' : canSetEffort ? effectiveEffort : 'unavailable';
+  const requestedModel = savedSettingsLocked ? displayedModel : model === '__custom__' ? customModel.trim() : model;
 
   const loadList = useCallback(async () => {
     const data = await listSupportAnalyses();
@@ -56,6 +87,76 @@ export default function AnaliseSuporte() {
   }, [loadList, loadDetail, toast]);
 
   useEffect(() => {
+    let mounted = true;
+    setConnectionsLoading(true);
+    listConnections()
+      .then(({ items }) => {
+        if (!mounted) return;
+        const available = items.filter((connection) =>
+          connection.status === 'ACTIVE'
+          && ['openai', 'anthropic', 'openrouter', 'groq', 'deepseek', 'mistral', 'azure-openai', 'cohere', 'codex-cli'].includes(connection.provider_key));
+        setAiConnections(available);
+        setSelectedConnectionId((current) => available.some((connection) => connection.id === current)
+          ? current : available[0]?.id || '');
+      })
+      .catch((error) => { if (mounted) toast.error(error.message); })
+      .finally(() => { if (mounted) setConnectionsLoading(false); });
+    return () => { mounted = false; };
+  }, [toast]);
+
+  useEffect(() => {
+    const connection = aiConnections.find((item) => item.id === selectedConnectionId);
+    if (!connection) {
+      setModelOptions([]);
+      setModel('');
+      return undefined;
+    }
+    let mounted = true;
+    setModelLoading(true);
+    setModelOptions([]);
+    setCustomModel('');
+    const config = connection.config && typeof connection.config === 'object' ? connection.config : {};
+    const configuredModel = typeof config.default_model === 'string' && config.default_model ? config.default_model
+      : typeof config.model === 'string' && config.model ? config.model
+        : connection.provider_key === 'codex-cli' ? 'default'
+          : connection.provider_key === 'openai' ? 'gpt-4o-mini'
+            : connection.provider_key === 'anthropic' ? 'claude-3-5-haiku' : '';
+    setReasoningEffort(['low', 'medium', 'high', 'xhigh'].includes(config.default_reasoning_effort)
+      ? config.default_reasoning_effort : 'low');
+    if (!['codex-cli', 'openai', 'anthropic'].includes(connection.provider_key)) {
+      setModel(configuredModel);
+      setModelLoading(false);
+      return undefined;
+    }
+    const loadModels = connection.provider_key === 'codex-cli'
+      ? getCodexModels(connection.id).then((result) => result?.models || [])
+      : discoverConnection(connection.id).then((resources) => (resources || [])
+        .filter((resource) => resource.kind === 'model' && !/(embedding|whisper|transcri|moderation|dall-e|tts)/i.test(resource.id))
+        .map((resource) => ({ value: resource.id, label: resource.name || resource.id })));
+    loadModels
+      .then((availableModels) => {
+        if (!mounted) return;
+        const discoveredOptions = Array.isArray(availableModels) && availableModels.length
+          ? availableModels : connection.provider_key === 'codex-cli' ? [{ value: 'default', label: 'Padrão da conta ChatGPT' }] : [];
+        const options = configuredModel && !discoveredOptions.some((option) => option.value === configuredModel)
+          ? [...discoveredOptions, { value: configuredModel, label: `${configuredModel} · configurado na conexão` }]
+          : discoveredOptions;
+        setModelOptions(options);
+        const economical = options.find((option) => /mini|nano|haiku|flash/i.test(`${option.value} ${option.label}`));
+        setModel(options.some((option) => option.value === configuredModel)
+          ? configuredModel : economical?.value || options[0]?.value || configuredModel);
+      })
+      .catch((error) => {
+        if (!mounted) return;
+        setModelOptions([]);
+        setModel(configuredModel);
+        toast.error(error.message);
+      })
+      .finally(() => { if (mounted) setModelLoading(false); });
+    return () => { mounted = false; };
+  }, [aiConnections, selectedConnectionId, toast]);
+
+  useEffect(() => {
     if (!activeReport) {
       if (analysis) setAnalysis(null);
       return;
@@ -79,7 +180,10 @@ export default function AnaliseSuporte() {
   async function handleGenerate() {
     setStarting(true);
     try {
-      const result = await generateSupportAnalysis({ month: Number(month), lookback_days: Number(lookback) });
+      const result = await generateSupportAnalysis({
+        month: Number(month), lookback_days: Number(lookback),
+        connection_id: selectedConnectionId, model: requestedModel, reasoning_effort: canSetEffort ? effectiveEffort : undefined,
+      });
       setSelectedReportId(result.id);
       setAnalysis(result);
       await loadList();
@@ -99,6 +203,47 @@ export default function AnaliseSuporte() {
       toast.success('Continuação iniciada.');
     } catch (error) { toast.error(error.message); }
     finally { setContinuing(false); }
+  }
+
+  function beginReanalyzeSettings() {
+    const savedConnectionId = reportSettings?.ai_connection_id;
+    const nextConnectionId = aiConnections.some((connection) => connection.id === savedConnectionId)
+      ? savedConnectionId : aiConnections[0]?.id || '';
+    setSelectedConnectionId(nextConnectionId);
+    const target = aiConnections.find((connection) => connection.id === nextConnectionId);
+    const targetConfig = target?.config && typeof target.config === 'object' ? target.config : {};
+    const savedModel = reportSettings?.requested_model || reportSettings?.model || targetConfig.default_model;
+    if (savedModel) setModel(savedModel);
+    else if (model === '__custom__') {
+      setModel(typeof targetConfig.default_model === 'string' ? targetConfig.default_model
+        : typeof targetConfig.model === 'string' ? targetConfig.model
+          : target?.provider_key === 'codex-cli' ? 'default'
+            : target?.provider_key === 'anthropic' ? 'claude-3-5-haiku' : 'gpt-4o-mini');
+    }
+    setCustomModel('');
+    setReasoningEffort(reportSettings?.reasoning_effort || targetConfig.default_reasoning_effort || 'low');
+    setReanalyzeSettingsMode(true);
+  }
+
+  async function handleReanalyze() {
+    if (!analysis || analysis.status !== 'FAILED') return;
+    setReanalyzing(true);
+    try {
+      const result = await reanalyzeSupportAnalysis(analysis.id, {
+        connection_id: selectedConnectionId,
+        model: requestedModel,
+        reasoning_effort: canSetEffort ? effectiveEffort : undefined,
+      });
+      setReanalyzeConfirmOpen(false);
+      setReanalyzeSettingsMode(false);
+      setSelectedReportId(result.id);
+      setAnalysis(result);
+      await loadList();
+      toast.success(result.evidence?.orders?.length
+        ? 'Reanálise iniciada usando a coleta IXC já salva.'
+        : 'Reanálise iniciada; a coleta IXC será consultada novamente.');
+    } catch (error) { toast.error(error.message); }
+    finally { setReanalyzing(false); }
   }
 
   async function handleDownload() {
@@ -146,10 +291,35 @@ export default function AnaliseSuporte() {
 
       <Card>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', alignItems: 'end', gap: 14 }}>
-          <Field label="Mês de 2026"><Select value={month} onChange={(event) => { setMonth(event.target.value); setSelectedReportId(null); }}>{monthOptions.map((item) => <option key={item} value={item}>{monthLabel(item)}</option>)}</Select></Field>
+          <Field label="Mês de 2026"><Select value={month} onChange={(event) => { setMonth(event.target.value); setSelectedReportId(null); setReanalyzeSettingsMode(false); setReanalyzeConfirmOpen(false); }}>{monthOptions.map((item) => <option key={item} value={item}>{monthLabel(item)}</option>)}</Select></Field>
           <Field label="Janela de reincidência" hint="Período anterior ao mês, limitado ao início de 2026."><Select value={lookback} onChange={(event) => setLookback(event.target.value)}><option value="30">30 dias</option><option value="60">60 dias</option><option value="90">90 dias</option><option value="120">120 dias</option><option value="180">180 dias</option></Select></Field>
-          <Button variant="primary" icon="spark" loading={starting} disabled={!canRun || !!runningReport} onClick={handleGenerate}>Gerar análise do mês</Button>
+          <Field label="Conexão de IA" hint={aiConnections.length ? 'A conexão escolhida fica salva neste relatório.' : 'Nenhuma conexão de IA ativa foi encontrada.'}>
+            <Select value={displayedConnectionId || 'none'} disabled={!canRun || connectionsLoading || savedSettingsLocked || !aiConnections.length} onChange={(event) => setSelectedConnectionId(event.target.value)}>
+              {aiConnections.length ? aiConnections.map((connection) => <option key={connection.id} value={connection.id}>{connection.name} · {connection.provider_key}</option>) : <option value="none">Nenhuma conexão ativa</option>}
+            </Select>
+          </Field>
+          <Field label="Modelo" hint={selectedConnection?.provider_key === 'codex-cli' && displayedModel === 'default' ? 'A conta escolhe o modelo padrão. Selecione um modelo explícito para controlar melhor o consumo.' : 'O modelo usado fica registrado no relatório.'}>
+            {modelOptions.length ? <>
+              <Select value={displayedModel} disabled={!canRun || modelLoading || savedSettingsLocked} onChange={(event) => setModel(event.target.value)}>
+                {modelOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                {(savedSettingsLocked || selectedConnectionId === reportSettings?.ai_connection_id) && displayedModel && displayedModel !== '__custom__' && !modelOptions.some((option) => option.value === displayedModel) && <option value={displayedModel}>{displayedModel} · salvo</option>}
+                {selectedConnection?.provider_key === 'codex-cli' && <option value="__custom__">Informar outro modelo…</option>}
+              </Select>
+              {selectedConnection?.provider_key === 'codex-cli' && model === '__custom__' && !savedSettingsLocked && <Input value={customModel} disabled={!canRun} onChange={(event) => setCustomModel(event.target.value.trim())} placeholder="ID do modelo Codex" />}
+            </> : <Input value={displayedModel === 'default' ? '' : displayedModel} disabled={!canRun || savedSettingsLocked || !selectedConnection} onChange={(event) => setModel(event.target.value.trim())} placeholder="Ex.: gpt-4o-mini" />}
+          </Field>
+          <Field label="Esforço de análise" hint={canSetEffort ? 'Começa pelo padrão da conexão. Baixo tende a reduzir tokens de raciocínio; níveis maiores podem consumir mais.' : 'Disponível para Codex CLI e modelos de raciocínio GPT-5/GPT-6/o-series.'}>
+            <Select value={displayedEffortValue} disabled={!canRun || savedSettingsLocked || !canSetEffort} onChange={(event) => setReasoningEffort(event.target.value)}>
+              <option value="default" disabled>Padrão da tentativa antiga</option><option value="unavailable" disabled>Não disponível para este modelo</option>
+              <option value="low">Baixo</option><option value="medium">Médio</option><option value="high">Alto</option>{(canSetExtraHigh || (savedSettingsLocked && displayedEffort === 'xhigh')) && <option value="xhigh" disabled={savedSettingsLocked}>Extra alto{savedSettingsLocked ? ' · salvo' : ''}</option>}
+            </Select>
+          </Field>
+          <Button variant="primary" icon={failedReportSelected ? 'refresh' : 'spark'} loading={failedReportSelected ? continuing : starting} disabled={!canRun || !!runningReport || connectionsLoading || modelLoading || !displayedConnectionId || !requestedModel || (failedReportSelected && (analysis?.id !== activeReport.id || reanalyzeSettingsMode || !canContinueSaved))} onClick={failedReportSelected ? handleContinue : handleGenerate}>
+            {failedReportSelected ? canContinueSaved ? 'Continuar análise salva' : 'Reanálise necessária' : 'Gerar análise do mês'}
+          </Button>
         </div>
+        {savedSettingsLocked && <p style={{ margin: '10px 0 0', color: 'hsl(var(--muted-foreground))', fontSize: 12 }}>A continuação usa o progresso e o modelo já salvos na tentativa que falhou. Os seletores ficam bloqueados para preservar esse trabalho.</p>}
+        {failedReportSelected && !canContinueSaved && <p style={{ margin: '10px 0 0', color: 'hsl(var(--muted-foreground))', fontSize: 12 }}>Esta tentativa antiga não tem uma conexão ativa e um modelo registrados para continuar com segurança. Escolha as opções e reanalise; a coleta IXC completa será mantida quando estiver salva.</p>}
         {!canRun && <p style={{ margin: '10px 0 0', fontSize: 12, color: 'hsl(var(--muted-foreground))' }}>Seu perfil pode consultar relatórios, mas não tem permissão para iniciar uma nova análise.</p>}
       </Card>
 
@@ -163,8 +333,15 @@ export default function AnaliseSuporte() {
         {['QUEUED', 'RUNNING'].includes(analysis.status) && <div style={{ marginTop: 12, height: 7, borderRadius: 99, background: 'hsl(var(--muted))', overflow: 'hidden' }}><div style={{ width: analysis.progress_total ? `${Math.min(100, Math.round((analysis.progress_current / analysis.progress_total) * 100))}%` : '8%', height: '100%', background: 'hsl(var(--primary))', transition: 'width 250ms ease' }} /></div>}
         {analysis.status === 'FAILED' && <Banner tone="danger" title="A análise não foi concluída" style={{ marginTop: 12 }}>{analysis.error_message || 'Verifique a conexão IXC, o worker e a conexão de IA antes de tentar novamente.'}</Banner>}
         {analysis.status === 'FAILED' && canRun && <div style={{ marginTop: 12, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
-          <Button variant="primary" icon="refresh" loading={continuing} disabled={!!runningReport} onClick={handleContinue}>Continuar análise</Button>
-          <span style={{ fontSize: 12, color: 'hsl(var(--muted-foreground))' }}>{analysis.evidence?.orders?.every((order) => typeof order.mensagem_sanitizada === 'string' && typeof order.resposta_sanitizada === 'string') ? 'Reutiliza a coleta e os lotes de IA salvos.' : 'Refaz a coleta se ainda não houver dados completos salvos.'}</span>
+          <span style={{ fontSize: 12, color: 'hsl(var(--muted-foreground))' }}>Conexão: {aiConnections.find((connection) => connection.id === analysis.ai_connection_id)?.name || (analysis.model ? 'registrada no progresso salvo' : 'não registrada')} · Modelo: {analysis.requested_model || analysis.model || 'padrão da conta'} · Esforço: {analysis.reasoning_effort || 'padrão anterior'}</span>
+          <span style={{ fontSize: 12, color: 'hsl(var(--muted-foreground))' }}>{analysis.evidence && Array.isArray(analysis.evidence.orders) && analysis.evidence.orders.every((order) => typeof order.mensagem_sanitizada === 'string' && typeof order.resposta_sanitizada === 'string') ? 'A continuação preserva coleta e lotes de IA concluídos.' : 'A continuação reaproveita os lotes salvos; se a coleta não terminou, consulta o IXC novamente.'}</span>
+          {!reanalyzeSettingsMode
+            ? <Button disabled={connectionsLoading || !aiConnections.length || !!runningReport || reanalyzing || continuing} onClick={beginReanalyzeSettings}>Usar outra conexão ou modelo</Button>
+            : <>
+              <span style={{ flexBasis: '100%', fontSize: 12, color: 'hsl(var(--muted-foreground))' }}>A troca refaz todos os lotes de IA e consome nova cota. Quando a coleta estiver salva, os dados do IXC serão reaproveitados.</span>
+              <Button variant="primary" icon="refresh" loading={reanalyzing} disabled={!selectedConnectionId || !requestedModel || connectionsLoading || modelLoading || !!runningReport} onClick={() => setReanalyzeConfirmOpen(true)}>Reanalisar com estas opções</Button>
+              <Button disabled={reanalyzing} onClick={() => setReanalyzeSettingsMode(false)}>{canContinueSaved ? 'Voltar à continuação salva' : 'Fechar seleção'}</Button>
+            </>}
         </div>}
         {analysis.status === 'COMPLETED' && <div style={{ marginTop: 10, color: 'hsl(var(--muted-foreground))', fontSize: 12 }}>Fontes: {formatInteger(analysis.source_connection_count)} conexões · {formatInteger(analysis.source_subject_count)} assuntos · {formatInteger(analysis.source_order_count)} O.S. na janela · modelo {analysis.model || 'sem chamada de IA'}</div>}
       </Card>}
@@ -175,6 +352,18 @@ export default function AnaliseSuporte() {
       </div>}
 
       {loading ? <div style={{ display: 'grid', placeItems: 'center', padding: 42 }}><Spinner size="lg" /></div> : analysis?.status === 'COMPLETED' ? <SupportAnalysisDetails analysis={analysis} query={query} /> : !analysis ? <Card><EmptyState icon="file-text" title="Nenhum relatório deste mês" description="Gere a varredura para ler os assuntos primeiro e percorrer as ordens finalizadas por conexão e assunto." action={canRun ? <Button variant="primary" onClick={handleGenerate} loading={starting}>Gerar análise</Button> : null} /></Card> : null}
+
+      <ConfirmDialog
+        open={reanalyzeConfirmOpen}
+        onClose={() => !reanalyzing && setReanalyzeConfirmOpen(false)}
+        onConfirm={handleReanalyze}
+        loading={reanalyzing}
+        title="Reanalisar com outra configuração?"
+        message={analysis?.evidence && Array.isArray(analysis.evidence.orders) && analysis.evidence.orders.every((order) => typeof order.mensagem_sanitizada === 'string' && typeof order.resposta_sanitizada === 'string')
+          ? 'A coleta IXC salva será mantida, mas as respostas parciais da IA serão apagadas e refeitas com a conexão, modelo e esforço selecionados. Isso fará novas chamadas e consumirá a cota da conta.'
+          : 'As respostas parciais da IA serão apagadas e a coleta será refeita antes da análise com a conexão, modelo e esforço selecionados. Isso fará novas chamadas e consumirá a cota da conta.'}
+        confirmLabel="Reanalisar agora"
+      />
     </Screen>
   );
 }

@@ -59,6 +59,24 @@ material e outros assuntos.
 - A continuação reutiliza a coleta persistida e os lotes e consolidações já
   salvos. O progresso anterior à v0.13.44 não inclui respostas parciais de IA.
   Se a coleta não terminou, a continuação consulta o IXC novamente.
+- Desde v0.13.45, cada execução fixa conexão, modelo e esforço em colunas
+  explícitas. Codex usa catálogo por conexão e `model_reasoning_effort`; OpenAI
+  recebe `reasoning_effort` somente em modelos de raciocínio GPT-5/GPT-6/o-series.
+  As conexões de IA também podem salvar `default_model` e
+  `default_reasoning_effort`; a análise mensal usa esses padrões inicialmente e
+  permite sobrescrevê-los por execução. Sem modelo padrão, prefere nomes
+  mini/nano/haiku/flash quando disponíveis. A tela apresenta a continuação como
+  ação principal após falha. Relatórios antigos
+  mantêm checkpoint/modelo existentes; configurações ausentes não são inferidas.
+- Na mesma versão, uma reanálise com novas opções exige confirmação e mantém a
+  evidência IXC completa, mas descarta respostas parciais da IA para reprocessar
+  todos os lotes. Se a coleta completa não existe, o IXC é consultado de novo.
+  Os contadores de uso permanecem acumulados entre tentativas. `xhigh` é exposto
+  apenas para Codex CLI e modelos OpenAI cuja família tem suporte conhecido;
+  outros esforços dependem do suporte real do modelo e conexão escolhidos.
+- Tentativas anteriores à v0.13.45 que falharam antes de persistir conexão/modelo
+  ou checkpoint não podem continuar pelo orchestrator padrão, pois isso poderia
+  trocar silenciosamente a conta usada. É exigida reanálise com opções explícitas.
 - A categoria do assunto é uma heurística pelo nome (`cancelamento`,
   `retirada/material`, `sincronização`, `suporte` ou `outros`); nomes e IDs
   originais continuam visíveis para revisão.
@@ -73,6 +91,9 @@ material e outros assuntos.
   `platform-api/src/modules/integration/registry/providers/ixc/`.
 - Documentação de API IXC: filtro de O.S. finalizada por IDs de assunto; campos
   de abertura e fechamento.
+- Documentação OpenAI: [reasoning models](https://developers.openai.com/api/docs/guides/reasoning)
+  e [GPT-5](https://developers.openai.com/api/docs/models/gpt-5); valores de
+  esforço dependem do modelo, então `xhigh` não é mostrado universalmente.
 
 ## Módulos e rollback
 
@@ -88,9 +109,11 @@ material e outros assuntos.
 
 ## Verificação
 
-Implementado em `v0.13.41` e atualizado até `v0.13.44`: rota ISP, fila persistente, leitura paginada dos
+Implementado em `v0.13.41` e atualizado até `v0.13.45`: rota ISP, fila persistente, leitura paginada dos
 assuntos e O.S., agregação por cliente/data, relatório consolidado para
 apresentação, análise individual por O.S. e exportação JSON autossuficiente.
+Escolha por relatório de conexão/modelo/esforço, continuação sem nova varredura
+acidental e reanálise confirmada mantendo a evidência IXC também foram incluídas.
 Builds e `git diff --check` estão registrados no CHANGELOG. Não
 foi usada credencial IXC nem houve leitura contra a instalação real neste
 checkout. O primeiro uso na instalação deve conferir contagens e amostra de

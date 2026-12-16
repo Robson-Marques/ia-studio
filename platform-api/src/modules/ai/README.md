@@ -12,7 +12,7 @@ capacidades de negócio entram por Providers/Tools/Templates.
 - Registries declarativos (diretriz 35): `LlmProviderRegistryService`, `ToolRegistryService`, nó `AGENT` no `NodeRegistryService`.
 
 ## Submódulos
-- **providers/** — `ILlmProvider` + registry; impl OpenAI-compatible (serve OpenRouter/Groq/DeepSeek/Mistral/Azure via `base_url`) e Anthropic; `LlmProviderService` (fachada connection→secret→provider).
+- **providers/** — `ILlmProvider` + registry; impl OpenAI-compatible (serve OpenRouter/Groq/DeepSeek/Mistral/Azure via `base_url`) e Anthropic; `LlmProviderService` (fachada connection→secret→provider). Requisições podem definir esforço baixo/médio/alto/extra alto; Codex CLI o encaminha como config por execução e OpenAI-compatible o recebe somente em modelos de raciocínio compatíveis. Sem esforço explícito, o serviço pode usar `default_reasoning_effort` salvo na conexão quando o modelo suporta esse controle.
 - **orchestrator/** — `AiOrchestratorService`: resolve a melhor Connection AI ativa (fallback/menor custo) quando o agente não fixa `connection_id`.
 - **agents/** — CRUD + versões (draft/publish/rollback) + export/import (sem secrets); `AgentRunnerService` (loop tool-calling); `agent-persona`, `prompt-security`.
 - **tools/** — catálogo (`ai_tools`), `ToolRegistryService` (handlers builtin), `ToolRuntimeService` (resolve→gate de aprovação→executa→loga), `builtin-tools.ts` (genéricas: consultar_faq, memory_read/write, http_request, connection_execute, enviar_whatsapp, enviar_notificacao, executar_sql, gerar_documento, consultar_especialista), cron de retenção de logs.

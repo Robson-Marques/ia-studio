@@ -1,5 +1,16 @@
 # Changelog
 
+## [v0.13.45] - 2026-12-16 — Controle do modelo e retomada segura no relatório de suporte
+
+- **Integrações → Conexões:** conexões de IA permitem salvar modelo e esforço padrão. OpenAI, Anthropic e Codex usam seus catálogos; os demais permitem informar o modelo. Chamadas explícitas podem sobrescrever os padrões, e o esforço só é encaminhado quando compatível.
+- **ISP → Análise de suporte:** cada execução escolhe conexão, modelo e esforço (baixo, médio, alto ou extra alto quando compatível), iniciando pelo padrão da conexão; sem padrão salvo, prefere um rótulo mini/nano/haiku/flash quando disponível. Conexão, modelo e esforço efetivamente usados ficam em colunas do relatório.
+- **Continuar** retoma o checkpoint e usa os mesmos valores. **Reanalisar com outra configuração** pede confirmação, mantém a coleta IXC completa, apaga apenas respostas parciais da IA e refaz os lotes com as novas opções. Se não há coleta completa salva, consulta o IXC novamente. Os contadores de uso anteriores permanecem acumulados.
+- Tentativas antigas sem conexão/modelo/checkpoint registrados não podem ser continuadas às cegas; a tela direciona para reanálise com opções escolhidas, sem deixar o orchestrator selecionar uma conexão possivelmente cara por padrão.
+- Codex CLI recebe o esforço por `model_reasoning_effort`; OpenAI recebe `reasoning_effort` apenas para GPT-5/GPT-6 e o-series. Extra alto só é oferecido para Codex e modelos OpenAI com suporte conhecido. Provedores sem esse controle não recebem o parâmetro. Menor esforço pode reduzir tokens de raciocínio, mas não altera cotas nem evita limites da conta ou garante menor custo total.
+- Glossário operacional da Nete e contratos RMME/ISP/AI/Integration atualizados para documentar retomada, reanálise, padrões de conexão e limites de consumo.
+- **Dados:** três colunas opcionais/aditivas em `isp_support_analyses`; o fluxo normal de atualização executa `prisma db push` e `prisma generate`, sem SQL manual ou aceitação de perda.
+- **Validação:** `prisma generate`, builds da API e do painel, `git diff --check`. Nenhuma chamada de IA ou IXC real foi feita neste checkout.
+
 ## [v0.13.44] - 2026-12-16 — Continuar análise mensal interrompida
 
 - Relatórios com falha oferecem **Continuar análise**, reutilizando a coleta IXC salva e retomando após o último lote de IA ou consolidação concluído.

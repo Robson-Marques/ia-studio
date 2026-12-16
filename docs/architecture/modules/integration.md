@@ -6,7 +6,7 @@ status: active
 policy_refs:
   - workflow.structural-documentation@1.0.0
   - project.source-of-truth
-updated_at: 2026-12-14
+updated_at: 2026-12-16
 ---
 
 # Módulo Integration
@@ -33,6 +33,11 @@ instância local configurada. O módulo não é dono de dados de negócio.
 - `IProvider` é a interface única; o Registry é o único resolvedor por chave.
 - Secrets são cifrados e não são devolvidos em respostas ou logs; Connections
   mudam de estado e não têm operação de exclusão.
+- Conexões de IA podem guardar modelo/esforço padrão não secreto em `config`.
+  OpenAI, Anthropic e Codex carregam catálogo; outros provedores usam modelo
+  informado. Chamadas explícitas podem sobrescrever esses padrões; a
+  análise mensal registra a seleção por relatório. Credenciais permanecem no
+  Secrets Manager.
 
 ## Arquivos-fonte autoritativos
 
@@ -41,6 +46,8 @@ instância local configurada. O módulo não é dono de dados de negócio.
 | `platform-api/src/modules/integration/integration.module.ts` | Composição do módulo | Dependências e exports |
 | `platform-api/src/shared/integration/provider.interface.ts` | Contrato `IProvider` e contexto | API entre integração e consumidores |
 | `platform-api/src/modules/integration/registry/providers/ixc.provider.ts` e `providers/ixc/` | Fachada IXC e operações por domínio | Operações e transporte IXC |
+| `platform-api/src/modules/integration/registry/providers/codex-cli.service.ts` | Sessão isolada, status, catálogo e invocação Codex CLI | Modelo/esforço aplicados por execução e isolamento por Connection |
+| `platform-admin/src/pages/Integracoes/AiConnectionDefaults.jsx` | Padrões de modelo/esforço de uma conexão de IA | Seleção a partir do catálogo da conexão e entrada manual como fallback |
 | `platform-api/src/modules/integration/README.md` | Contratos e submódulos | Descrição detalhada vigente |
 
 ## Comandos, testes e riscos

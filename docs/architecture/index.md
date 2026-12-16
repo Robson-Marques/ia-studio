@@ -5,7 +5,7 @@ id: ia-studio.system-memory
 type: system-memory
 status: active
 updated_at: 2026-12-16
-# última atualização em 2026-12-16 (continuação do relatório mensal, v0.13.44)
+# última atualização em 2026-12-16 (modelo/esforço por relatório, v0.13.45)
 policy_refs:
   - workflow.structural-documentation@1.0.0
   - project.source-of-truth
@@ -99,6 +99,10 @@ continuam sendo a documentação detalhada dos contratos e operações.
 | `platform-admin/src/lib/contact-format.js` | Formatação neutra de contato | Telefone plausível, apresentação sem ID falso e iniciais para os dois canais |
 | `platform-admin/src/pages/Conversas/components/AudioPlayer.jsx` | UI de áudio compartilhada | Player reutilizado pelo ConnectChat e pelas telas/composer do WhatsApp |
 | `platform-admin/src/pages/ISP/AnaliseSuporte.jsx` + `SupportAnalysisDetails.jsx` | Tela mensal de análise de suporte | Seleção de mês, progresso, leitura de achados e agrupamento por cliente/data; serviço em `services/isp.js` |
+| `platform-api/src/modules/isp/support-analysis/support-analysis.service.ts` + `support-analysis/dto/` | Criação, retomada, reanálise, seleção de conexão/modelo/esforço e persistência | Contrato executável da análise mensal e validação da entrada |
+| `platform-api/src/modules/ai/providers/llm.interface.ts` + `llm-provider.service.ts` | Contrato LLM e encaminhamento do esforço escolhido | Parâmetros provider-agnostic usados pelos consumidores |
+| `platform-api/src/modules/integration/registry/providers/codex-cli.service.ts` | Execução isolada do Codex CLI e catálogo por conexão | Flags de modelo/esforço e modelos visíveis à conta autenticada |
+| `platform-admin/src/pages/Integracoes/AiConnectionDefaults.jsx` + `Integracoes/ConexaoEditar.jsx` | Configuração dos padrões não secretos de modelo/esforço da conexão | Preferências persistidas da conexão, substituíveis em uma análise mensal |
 | `platform-admin/src/pages/Conversas/AiViewModal.jsx` | Modal "O que a Nete fez nesta conversa" | Visão da IA reusada nos dois canais (botão no cabeçalho) |
 | `platform-admin/src/pages/ConnectChat/Conversas.jsx` + `MessageAttachment.jsx` + `conversation.helpers.js` | Estado e operações da tela do ConnectChat; apresentação de anexos; helpers puros de mensagens | Transporte e tipos de mídia continuam no serviço/página do canal |
 | `platform-admin/src/components/Layout/Layout.jsx` + `Layout/navigation.js` | Casca do painel e navegação declarativa | AppShell, menu filtrado por permissão, rotas sem moldura e breadcrumbs |

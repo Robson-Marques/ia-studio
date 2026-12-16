@@ -4,6 +4,9 @@ import { FormScreen, Field, Input, NumericInput, useToast } from '@/components/d
 import { getConnection, listConnectionProviders, updateConnection } from '../../services/integrations';
 import { ConnectionField, WebhookUrlBox } from './ConnectionFields';
 import { prettifyProviderKey } from './integration.constants';
+import AiConnectionDefaults from './AiConnectionDefaults';
+
+const AI_PROVIDER_KEYS = new Set(['openai', 'anthropic', 'openrouter', 'groq', 'deepseek', 'mistral', 'azure-openai', 'cohere', 'codex-cli']);
 
 // Integrações/ConexaoEditar — nome, etiquetas, prioridade e credenciais de uma
 // conexão (v0.10.11). Rota `/integracoes/conexoes/:id/editar`; era um Modal `lg`.
@@ -68,7 +71,7 @@ export default function ConexaoEditar() {
     if (!nome.trim()) { toast.error('Dê um nome para a conexão.'); return; }
     setSalvando(true);
     try {
-      const config = {};
+      const config = { ...((conexao.config && typeof conexao.config === 'object') ? conexao.config : {}) };
       const secrets = {};
       campos.forEach((f) => {
         const bruto = valores[f.key];
@@ -80,6 +83,11 @@ export default function ConexaoEditar() {
           config[f.key] = f.type === 'number' && bruto !== '' ? Number(bruto) : bruto;
         }
       });
+      if (AI_PROVIDER_KEYS.has(conexao.provider_key)) {
+        config.default_model = typeof valores.default_model === 'string' ? valores.default_model.trim() : '';
+        config.default_reasoning_effort = typeof valores.default_reasoning_effort === 'string'
+          ? valores.default_reasoning_effort : '';
+      }
       const body = {
         name: nome.trim(),
         tags: etiquetas.split(',').map((t) => t.trim()).filter(Boolean),
@@ -121,6 +129,14 @@ export default function ConexaoEditar() {
           <Field label="Prioridade" hint="Quando há mais de uma conexão do mesmo conector, a de maior prioridade é usada primeiro.">
             <NumericInput value={prioridade} onChange={setPrioridade} min={0} step={1} />
           </Field>
+
+        {AI_PROVIDER_KEYS.has(conexao.provider_key) && (
+          <AiConnectionDefaults
+            connection={conexao}
+            value={valores}
+            onChange={(patch) => setValores((current) => ({ ...current, ...patch }))}
+          />
+        )}
 
         {campos.length > 0 && (
           <div className="space-y-4" style={{ borderTop: '1px solid hsl(var(--border) / 0.4)', paddingTop: '18px' }}>

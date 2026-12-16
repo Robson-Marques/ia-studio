@@ -72,6 +72,13 @@ export async function getCodexLoginStatus(connectionId) {
   } catch (err) { throw new Error(extractErrorMessage(err, 'Erro ao consultar login Codex')); }
 }
 
+export async function getCodexModels(connectionId) {
+  try {
+    const { data } = await api.get(`/connections/${connectionId}/codex-models`);
+    return data;
+  } catch (err) { throw new Error(extractErrorMessage(err, 'Erro ao carregar modelos Codex')); }
+}
+
 export async function startCodexLogin(connectionId) {
   try {
     const { data } = await api.post(`/connections/${connectionId}/codex-login`);

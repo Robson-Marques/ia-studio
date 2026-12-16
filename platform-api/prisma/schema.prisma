@@ -1766,6 +1766,9 @@ model IspSupportAnalysis {
   report                 Json?
   analysis_checkpoint    Json?
   model                  String?
+  ai_connection_id       String?
+  requested_model       String?
+  reasoning_effort      String?
   prompt_tokens          Int                      @default(0)
   completion_tokens      Int                      @default(0)
   cost_usd               Float                    @default(0)

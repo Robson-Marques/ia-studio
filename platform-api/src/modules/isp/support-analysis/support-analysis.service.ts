@@ -11,7 +11,7 @@ import type { IxcSubject } from './support-analysis.reader';
 import { AnalysisWorkOrder, buildEvidence, buildSubjectTotals, isoDate, monthBounds, splitWorkOrders } from './support-analysis.helpers';
 import { buildMergePrompt, buildOrderBatchPrompt, SUPPORT_ANALYSIS_SYSTEM_PROMPT } from './support-analysis.prompts';
 import { aggregateOrderReviews, emptyAnalysisResult, parseAndValidate, textByEvidenceRef } from './support-analysis.parser';
-import { SafeIxcOrder, SupportAnalysisCheckpoint, SupportAnalysisEvidence, SupportAnalysisJobData, SupportAnalysisResult } from './support-analysis.types';
+import { SafeIxcOrder, SupportAnalysisCheckpoint, SupportAnalysisEvidence, SupportAnalysisGenerateOptions, SupportAnalysisJobData, SupportAnalysisReasoningEffort, SupportAnalysisResult } from './support-analysis.types';
 
 const DEFAULT_MODEL: Partial<Record<AiProviderKind, string>> = {
   [AiProviderKind.OPENAI]: 'gpt-4o-mini',
@@ -40,12 +40,23 @@ export class SupportAnalysisService {
     const item = await this.repository.findById(id);
     if (!item) throw new NotFoundException('Relatório mensal não encontrado.');
     const { analysis_checkpoint: _checkpoint, ...publicItem } = item;
-    return publicItem;
+    const checkpoint = readCheckpoint(item.analysis_checkpoint);
+    return {
+      ...publicItem,
+      ai_connection_id: publicItem.ai_connection_id ?? checkpoint?.connection_id ?? null,
+      requested_model: publicItem.requested_model ?? checkpoint?.model ?? publicItem.model ?? null,
+      reasoning_effort: publicItem.reasoning_effort ?? checkpoint?.reasoning_effort ?? null,
+    };
   }
 
   async continueAnalysis(id: string) {
     const report = await this.repository.findById(id);
     if (!report) throw new NotFoundException('Relatório mensal não encontrado.');
+    const checkpoint = readCheckpoint(report.analysis_checkpoint);
+    if (!(report.ai_connection_id ?? checkpoint?.connection_id)
+      || !(report.requested_model ?? checkpoint?.model ?? report.model)) {
+      throw new BadRequestException('Esta tentativa antiga não salvou conexão e modelo com segurança. Escolha as opções e use “Reanalisar com outra configuração”.');
+    }
     const claim = await this.repository.transition(id, IspSupportAnalysisStatus.FAILED, {
       status: IspSupportAnalysisStatus.QUEUED, stage: 'QUEUED', error_message: null,
       completed_at: null, progress_detail: 'Continuação na fila.',
@@ -68,7 +79,7 @@ export class SupportAnalysisService {
     return this.findOne(id);
   }
 
-  async generate(month: number, lookbackDays = 90, userId?: string) {
+  async generate(month: number, lookbackDays = 90, userId?: string, options: SupportAnalysisGenerateOptions = {}) {
     if (!Number.isInteger(month) || month < 1 || month > 12) throw new BadRequestException('Informe um mês entre 1 e 12.');
     const now = new Date();
     if (now.getUTCFullYear() < 2026 || (now.getUTCFullYear() === 2026 && month > now.getUTCMonth() + 1)) {
@@ -80,9 +91,13 @@ export class SupportAnalysisService {
     const existing = await this.repository.findActiveForPeriod(2026, month);
     if (existing) return existing;
 
+    const settings = await this.resolveAnalysisOptions(options);
+
     const report = await this.repository.create({
       id: randomUUID(), year: 2026, month, lookback_days: lookbackDays,
       status: IspSupportAnalysisStatus.QUEUED, stage: 'QUEUED', created_by: userId ?? null,
+      ai_connection_id: settings.connection_id, requested_model: settings.model,
+      reasoning_effort: settings.reasoning_effort,
       progress_detail: 'Na fila para consultar as conexões IXC.',
     });
     try {
@@ -101,6 +116,50 @@ export class SupportAnalysisService {
       throw new BadRequestException('Não foi possível iniciar a geração do relatório.');
     }
     return report;
+  }
+
+  async reanalyze(id: string, options: SupportAnalysisGenerateOptions) {
+    const report = await this.repository.findById(id);
+    if (!report) throw new NotFoundException('Relatório mensal não encontrado.');
+    if (report.status !== IspSupportAnalysisStatus.FAILED) {
+      throw new BadRequestException('Somente uma análise que falhou pode ser reanalisada.');
+    }
+    if (!options.connection_id || !options.model) {
+      throw new BadRequestException('Selecione a conexão e o modelo para reanalisar.');
+    }
+    const settings = await this.resolveAnalysisOptions(options);
+    const savedEvidence = reusableEvidence(report.evidence);
+    const claim = await this.repository.transition(id, IspSupportAnalysisStatus.FAILED, {
+      status: IspSupportAnalysisStatus.QUEUED,
+      stage: savedEvidence ? 'AI_ANALYSIS' : 'QUEUED',
+      error_message: null, completed_at: null, started_at: null,
+      report: Prisma.DbNull, analysis_checkpoint: Prisma.DbNull,
+      ai_connection_id: settings.connection_id, requested_model: settings.model,
+      reasoning_effort: settings.reasoning_effort, model: settings.model,
+      progress_current: 0,
+      progress_total: savedEvidence ? splitWorkOrders(savedEvidence.orders.map((order) => ({
+        ...order, mensagem: order.mensagem_sanitizada, mensagem_resposta: order.resposta_sanitizada,
+      })), MAX_ANALYSIS_BATCH_CHARS).length : 0,
+      progress_detail: savedEvidence
+        ? `Reanálise da coleta IXC salva com ${settings.model}; lotes anteriores da IA serão recalculados.`
+        : `Nova coleta IXC e análise na fila com ${settings.model}.`,
+    });
+    if (!claim.count) throw new BadRequestException('O relatório mudou de estado antes da reanálise. Atualize a tela.');
+    try {
+      const jobId = await this.broker.enqueue(QUEUES.ISP_SUPPORT_ANALYSIS, 'continue-month',
+        { analysis_id: id } satisfies SupportAnalysisJobData, { jobId: randomUUID(), attempts: 1 });
+      if (jobId.startsWith('inline:') && !processorsEnabled()) {
+        throw new Error('A fila está indisponível nesta instalação.');
+      }
+    } catch {
+      await this.repository.transition(id, IspSupportAnalysisStatus.QUEUED, {
+        status: IspSupportAnalysisStatus.FAILED, stage: 'FAILED',
+        error_message: 'Não foi possível enfileirar a reanálise. Confira a fila e tente novamente.',
+        completed_at: new Date(),
+      });
+      throw new BadRequestException('Não foi possível enfileirar a reanálise.');
+    }
+    return this.findOne(id);
   }
 
   async process(analysisId: string): Promise<void> {
@@ -197,20 +256,24 @@ export class SupportAnalysisService {
   private async analyze(
     orders: AnalysisWorkOrder[], evidence: SupportAnalysisEvidence, analysisId: string,
     saved: SupportAnalysisCheckpoint | null,
-    report: { prompt_tokens: number; completion_tokens: number; cost_usd: number },
+    report: { prompt_tokens: number; completion_tokens: number; cost_usd: number; ai_connection_id: string | null; requested_model: string | null; reasoning_effort: string | null },
   ) {
     const batches = splitWorkOrders(orders, MAX_ANALYSIS_BATCH_CHARS);
     const resolved = saved
       ? await this.llm.resolveConnection(saved.connection_id)
-      : await this.orchestrator.resolve(DEFAULT_MODEL[AiProviderKind.OPENAI] as string);
-    const model = saved?.model ?? this.analysisModel(resolved);
+      : report.ai_connection_id
+        ? await this.llm.resolveConnection(report.ai_connection_id)
+        : await this.orchestrator.resolve(DEFAULT_MODEL[AiProviderKind.OPENAI] as string);
+    const model = saved?.model ?? report.requested_model ?? this.analysisModel(resolved);
+    const reasoningEffort = saved?.reasoning_effort ?? asReasoningEffort(report.reasoning_effort) ?? undefined;
     const checkpoint: SupportAnalysisCheckpoint = saved ?? {
       version: 1, segments: [], model, connection_id: resolved.connection.id,
+      ...(reasoningEffort ? { reasoning_effort: reasoningEffort } : {}),
     };
     if (checkpoint.segments.length > batches.length) throw new Error('Progresso incompatível com os lotes salvos.');
-    let promptTokens = saved ? report.prompt_tokens : 0;
-    let completionTokens = saved ? report.completion_tokens : 0;
-    let costUsd = saved ? report.cost_usd : 0;
+    let promptTokens = report.prompt_tokens;
+    let completionTokens = report.completion_tokens;
+    let costUsd = report.cost_usd;
     const validIds = new Set(evidence.orders.map((order) => order.evidence_ref));
     const validRefs = new Set(evidence.customers.map((customer) => customer.cliente_ref));
     const sourceText = textByEvidenceRef(orders);
@@ -232,7 +295,7 @@ export class SupportAnalysisService {
           { role: 'system', content: SUPPORT_ANALYSIS_SYSTEM_PROMPT },
           { role: 'user', content: buildOrderBatchPrompt(period, evidence, batches[index]) },
         ],
-        temperature: 0.1, maxTokens: MAX_OUTPUT_TOKENS,
+        temperature: 0.1, maxTokens: MAX_OUTPUT_TOKENS, reasoningEffort,
       });
       checkpoint.segments.push(parseAndValidate(
         result.content, validIds, validRefs, sourceText, cancellationById,
@@ -258,7 +321,7 @@ export class SupportAnalysisService {
           { role: 'system', content: SUPPORT_ANALYSIS_SYSTEM_PROMPT },
           { role: 'user', content: buildMergePrompt(period, pair) },
         ],
-        temperature: 0.1, maxTokens: MAX_OUTPUT_TOKENS,
+        temperature: 0.1, maxTokens: MAX_OUTPUT_TOKENS, reasoningEffort,
       });
       const merged = parseAndValidate(result.content, validIds, validRefs, sourceText, cancellationById, new Set());
       checkpoint.merge_queue = [...checkpoint.merge_queue.slice(2), merged];
@@ -286,6 +349,55 @@ export class SupportAnalysisService {
     return DEFAULT_MODEL[resolved.kind] ?? 'gpt-4o-mini';
   }
 
+  private async resolveAnalysisOptions(options: SupportAnalysisGenerateOptions) {
+    const resolved = options.connection_id
+      ? await this.llm.resolveConnection(options.connection_id)
+      : await this.orchestrator.resolve(DEFAULT_MODEL[AiProviderKind.OPENAI] as string);
+    const model = options.model?.trim() || this.analysisModel(resolved);
+    const config = (resolved.connection.config ?? {}) as Record<string, unknown>;
+    const configuredEffort = asReasoningEffort(typeof config['default_reasoning_effort'] === 'string'
+      ? config['default_reasoning_effort'] : null);
+    const usableConfiguredEffort = configuredEffort && isEffortCompatible(resolved.connection.provider_key, model, configuredEffort)
+      ? configuredEffort : undefined;
+    const reasoningEffort = options.reasoning_effort
+      ?? usableConfiguredEffort
+      ?? (supportsReasoningEffort(resolved.connection.provider_key, model) ? 'low' : null);
+    if (!/^[a-zA-Z0-9._:/-]{1,120}$/.test(model)
+      || (model === 'default' && resolved.connection.provider_key !== 'codex-cli')) {
+      throw new BadRequestException('Selecione um modelo válido para a conexão de IA.');
+    }
+    if (reasoningEffort && !supportsReasoningEffort(resolved.connection.provider_key, model)) {
+      throw new BadRequestException('O nível de esforço está disponível para Codex CLI e modelos de raciocínio OpenAI (GPT-5/GPT-6/o-series).');
+    }
+    if (reasoningEffort && !isEffortCompatible(resolved.connection.provider_key, model, reasoningEffort)) {
+      throw new BadRequestException('Este modelo OpenAI não oferece esforço extra alto. Escolha baixo, médio ou alto, ou selecione um modelo que aceite xhigh.');
+    }
+    return {
+      connection_id: resolved.connection.id,
+      model,
+      reasoning_effort: reasoningEffort,
+    };
+  }
+
+}
+
+function supportsReasoningEffort(providerKey: string, model: string): boolean {
+  return providerKey === 'codex-cli'
+    || (providerKey === 'openai' && /^(gpt-[56]|o\d)/i.test(model));
+}
+
+function supportsOpenAiXhigh(model: string): boolean {
+  return /^gpt-6(?:[.-]|$)/i.test(model)
+    || /^gpt-5\.(?:[4-9]|[1-9]\d)(?:[.-]|$)/i.test(model);
+}
+
+function isEffortCompatible(providerKey: string, model: string, effort: SupportAnalysisReasoningEffort): boolean {
+  if (!supportsReasoningEffort(providerKey, model)) return false;
+  return effort !== 'xhigh' || providerKey === 'codex-cli' || supportsOpenAiXhigh(model);
+}
+
+function asReasoningEffort(value: string | null): SupportAnalysisReasoningEffort | null {
+  return value === 'low' || value === 'medium' || value === 'high' || value === 'xhigh' ? value : null;
 }
 
 function reusableEvidence(value: Prisma.JsonValue | null): SupportAnalysisEvidence | null {

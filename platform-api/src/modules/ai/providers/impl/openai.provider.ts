@@ -50,8 +50,9 @@ export class OpenAiLlmProvider implements ILlmProvider {
     // (unsupported_value) — e usam `max_completion_tokens` no lugar de
     // `max_tokens`. Para esses, omitimos a temperature; para os demais
     // (gpt-4o/4/3.5) mandamos normal.
-    const reasoningModel = /^(gpt-5|o\d)/i.test(req.model ?? '');
+    const reasoningModel = /^(gpt-[56]|o\d)/i.test(req.model ?? '');
     if (!reasoningModel) body['temperature'] = req.temperature ?? 0.3;
+    if (reasoningModel && req.reasoningEffort) body['reasoning_effort'] = req.reasoningEffort;
     if (req.maxTokens) {
       body[reasoningModel ? 'max_completion_tokens' : 'max_tokens'] = req.maxTokens;
     }

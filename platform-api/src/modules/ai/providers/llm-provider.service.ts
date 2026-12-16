@@ -47,6 +47,7 @@ export interface ChatViaConnectionArgs {
   tools?: LlmTool[];
   temperature?: number;
   maxTokens?: number;
+  reasoningEffort?: LlmChatRequest['reasoningEffort'];
 }
 
 export interface ChatResultWithCost extends LlmChatResult {
@@ -101,21 +102,32 @@ export class LlmProviderService {
       tools: args.tools,
       temperature: args.temperature,
       maxTokens: args.maxTokens,
+      reasoningEffort: args.reasoningEffort,
     });
   }
 
   /** Chat com uma connection ja resolvida (usado pelo AgentRunner/orchestrator). */
   async chat(
     resolved: ResolvedLlmConnection,
-    opts: { model: string; messages: LlmMessage[]; tools?: LlmTool[]; temperature?: number; maxTokens?: number },
+    opts: { model: string; messages: LlmMessage[]; tools?: LlmTool[]; temperature?: number; maxTokens?: number; reasoningEffort?: LlmChatRequest['reasoningEffort'] },
   ): Promise<ChatResultWithCost> {
     const provider = resolved.transport === 'codex-cli' ? null : this.registry.get(resolved.kind);
+    const config = (resolved.connection.config ?? {}) as Record<string, unknown>;
+    const configuredModel = typeof config['default_model'] === 'string' && config['default_model'].trim()
+      ? config['default_model'].trim()
+      : typeof config['model'] === 'string' ? config['model'].trim() : '';
+    const model = opts.model === 'default' && configuredModel ? configuredModel : opts.model;
+    const configuredEffort = asReasoningEffort(config['default_reasoning_effort']);
+    const reasoningEffort = compatibleEffort(
+      resolved.connection.provider_key, model, opts.reasoningEffort ?? configuredEffort,
+    );
     const req: LlmChatRequest = {
-      model: opts.model,
+      model,
       messages: opts.messages,
       tools: opts.tools,
       temperature: opts.temperature,
       maxTokens: opts.maxTokens,
+      reasoningEffort,
       baseUrl: resolved.baseUrl,
       apiKey: resolved.apiKey,
     };
@@ -125,7 +137,7 @@ export class LlmProviderService {
     // O login ChatGPT não usa faturamento por API: custo monetário aqui é zero,
     // mas continua sujeito aos limites do plano e ao volume de tokens.
     const costUsd = resolved.transport === 'codex-cli' ? 0
-      : computeCost(opts.model, result.usage.promptTokens, result.usage.completionTokens);
+      : computeCost(model, result.usage.promptTokens, result.usage.completionTokens);
     return { ...result, providerKind: resolved.kind, costUsd };
   }
 
@@ -152,4 +164,21 @@ export class LlmProviderService {
     const result = await provider.embed(req);
     return { result, providerKind: resolved.kind };
   }
+}
+
+function asReasoningEffort(value: unknown): LlmChatRequest['reasoningEffort'] | undefined {
+  return value === 'low' || value === 'medium' || value === 'high' || value === 'xhigh' ? value : undefined;
+}
+
+function compatibleEffort(
+  providerKey: string,
+  model: string,
+  effort: LlmChatRequest['reasoningEffort'] | undefined,
+): LlmChatRequest['reasoningEffort'] | undefined {
+  if (!effort) return undefined;
+  if (providerKey === 'codex-cli') return effort;
+  if (providerKey !== 'openai' || !/^(gpt-[56]|o\d)/i.test(model)) return undefined;
+  if (effort === 'xhigh' && !(/^gpt-6(?:[.-]|$)/i.test(model)
+    || /^gpt-5\.(?:[4-9]|[1-9]\d)(?:[.-]|$)/i.test(model))) return undefined;
+  return effort;
 }

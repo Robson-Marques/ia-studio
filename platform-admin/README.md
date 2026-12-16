@@ -76,6 +76,18 @@ rotas `/isp/support-analysis*` em `services/isp.js`; `/isp/analise-suporte` entr
 no menu ISP, breadcrumb e `PermissionRoute`. Consultar usa
 `isp.support-analysis.read`; iniciar uma varredura usa `isp.support-analysis.run`.
 Uma execução com falha oferece **Continuar análise** para o mesmo relatório.
+Antes de iniciar, a tela deixa escolher conexão, modelo e esforço de raciocínio
+quando compatível. Essas escolhas ficam registradas no relatório; em caso de
+falha, o botão principal continua o checkpoint salvo com a configuração usada.
+Também é possível escolher **Usar outra conexão ou modelo** e confirmar uma
+reanálise: a coleta IXC completa permanece salva, enquanto as respostas parciais
+da IA são refeitas com as novas opções e a cota da conexão é usada novamente.
+Se a coleta não terminou, a nova tentativa consulta o IXC novamente.
+Uma tentativa antiga sem modelo/conexão registrada não pode continuar por um
+orchestrator padrão; ela precisa de reanálise com opções explícitas.
+As conexões de IA também guardam modelo e esforço padrão em
+**Integrações → Conexões → Editar conexão**. A escolha por análise mensal fica
+registrada naquele relatório e pode sobrescrever o padrão da conexão.
 Os detalhes do contrato de dados, status e limites vivem em
 [`platform-api/src/modules/isp/README.md`](../platform-api/src/modules/isp/README.md).
 

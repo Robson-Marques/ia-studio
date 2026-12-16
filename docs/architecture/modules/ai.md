@@ -6,7 +6,7 @@ status: active
 policy_refs:
   - workflow.structural-documentation@1.0.0
   - project.source-of-truth
-updated_at: 2026-12-14
+updated_at: 2026-12-16
 ---
 
 # Módulo AI
@@ -33,6 +33,12 @@ de canais pertence a `comm/`; conexões e segredos pertencem a `integration/`.
 - Contrato detalhado: [README do módulo AI](../../../platform-api/src/modules/ai/README.md).
 - Agentes e dados `ai_*` pertencem à instalação; credenciais LLM vêm de
   Connections/Secrets; ações sujeitas a aprovação passam pelo Tool Runtime.
+- Contrato LLM aceita esforço baixo/médio/alto/extra alto. O provider Codex
+  aplica a configuração na invocação; OpenAI só recebe o campo em modelos de
+  raciocínio reconhecidos. Extra alto é validado contra suporte conhecido por
+  família/modelo; a cota continua sendo determinada pela conta e pelo provedor.
+- Quando o consumidor não envia esforço, `LlmProviderService` usa o padrão da
+  conexão se o provider e modelo suportarem; opções por execução têm precedência.
 - O consentimento e a retomada do ConnectChat permanecem sujeitos à prova de
   identidade e de vínculo descrita no README.
 
@@ -42,6 +48,7 @@ de canais pertence a `comm/`; conexões e segredos pertencem a `integration/`.
 |---|---|---|
 | `platform-api/src/modules/ai/ai.module.ts` | Composição e dependências Nest do módulo | Grafo de providers ativos |
 | `platform-api/src/modules/ai/README.md` | Contratos e limites de domínio | Descrição detalhada vigente |
+| `platform-api/src/modules/ai/providers/llm.interface.ts` e `llm-provider.service.ts` | Contrato e despacho das requisições LLM | Parâmetros compartilhados entre consumidores e providers |
 | `platform-api/src/modules/ai/connectchat/connectchat-auto-responder.service.ts` e `connectchat-*.service.ts` | Orquestração, cursor, vínculo e resposta ConnectChat | Fluxo ativo do auto-responder |
 
 ## Comandos, testes e riscos

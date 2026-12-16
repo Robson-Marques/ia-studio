@@ -41,6 +41,8 @@ export interface LlmChatRequest {
   tools?: LlmTool[];
   temperature?: number;
   maxTokens?: number;
+  /** Nível de raciocínio para modelos que oferecem esse controle. */
+  reasoningEffort?: 'low' | 'medium' | 'high' | 'xhigh';
   /** URL base da API (OpenAI-compatible: OpenRouter/Groq/DeepSeek/... via config). */
   baseUrl?: string;
   /** Credencial decifrada do Cofre (nunca logada). */

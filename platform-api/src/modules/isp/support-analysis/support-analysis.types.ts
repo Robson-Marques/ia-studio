@@ -54,6 +54,15 @@ export interface SupportAnalysisCheckpoint {
   merge_queue?: SupportAnalysisResult[];
   model: string;
   connection_id: string;
+  reasoning_effort?: SupportAnalysisReasoningEffort;
+}
+
+export type SupportAnalysisReasoningEffort = 'low' | 'medium' | 'high' | 'xhigh';
+
+export interface SupportAnalysisGenerateOptions {
+  connection_id?: string;
+  model?: string;
+  reasoning_effort?: SupportAnalysisReasoningEffort;
 }
 
 export interface SupportAnalysisOrderReview {
@@ -117,6 +126,9 @@ export interface SupportAnalysisPublic {
   source_subject_count: number;
   source_order_count: number;
   source_client_count: number;
+  ai_connection_id: string | null;
+  requested_model: string | null;
+  reasoning_effort: SupportAnalysisReasoningEffort | null;
   evidence: SupportAnalysisEvidence | null;
   report: (SupportAnalysisResult & {
     subject_totals?: SupportAnalysisSubjectTotal[];

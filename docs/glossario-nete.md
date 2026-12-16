@@ -16,6 +16,39 @@
 
 ---
 
+## Relatório mensal de suporte por O.S.
+
+**Objetivo:** o painel **ISP → Análise de suporte** percorre um mês de 2026 por
+vez. Primeiro lista os assuntos de cada conexão IXC ativa; depois consulta as
+O.S. finalizadas em cada assunto, preservando IDs de cliente, assunto e ordem,
+além das datas de abertura e fechamento. O período anterior configurado ajuda a
+identificar reincidências antes de um cancelamento. A leitura não altera o IXC.
+
+**O que a análise pode concluir:** contagens e agrupamentos são calculados pelo
+sistema. A IA resume o que está escrito nas O.S., separa fatos de hipóteses,
+aponta lacunas e só registra um motivo de cancelamento como documentado quando
+há evidência textual. A classificação de assunto é uma heurística pelo nome e
+deve ser conferida no relatório. Dados pessoais reconhecidos são removidos antes
+da análise.
+
+**Modelo, esforço e consumo:** a conexão/modelo/esforço usados ficam registrados
+no relatório. A análise começa pelos padrões salvos na conexão, quando existem;
+cada relatório pode usar outra configuração explicitamente. Esforço baixo tende
+a usar menos tokens de raciocínio, mas não contorna cotas nem garante menor custo
+total. O provedor/modelo determina quais níveis de esforço são aceitos.
+
+**Quando a execução falha:** **Continuar análise** retoma a coleta e os lotes de
+IA já persistidos; uma resposta só conta como concluída depois de validada e
+salva. Se a coleta IXC ainda não foi salva, ela é refeita. Para mudar conexão,
+modelo ou esforço, usa-se **Reanalisar com outra configuração**: a ação confirma
+que respostas parciais de IA serão descartadas e chamadas novas consumirão cota.
+Quando a coleta completa está salva, ela é mantida durante essa reanálise.
+
+O relatório Markdown serve para apresentação; o JSON contém evidências para
+análise complementar. Revise o material antes de compartilhá-lo fora do sistema.
+
+---
+
 ## Abertura de chamado / O.S.
 
 ### Caminho (como ela abre)

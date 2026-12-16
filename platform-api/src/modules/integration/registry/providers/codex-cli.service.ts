@@ -427,6 +427,7 @@ export class CodexCliService implements OnModuleDestroy {
         '-c', 'project_doc_max_bytes=0', '-C', workspace,
         '--output-schema', schemaFile];
       if (request.model && request.model !== 'default') args.push('--model', request.model);
+      if (request.reasoningEffort) args.push('-c', `model_reasoning_effort="${request.reasoningEffort}"`);
       args.push('-');
       const result = await new Promise<{ stdout: string; stderr: string; code: number }>((resolve, reject) => {
         const cmd = this.command(args, home);
