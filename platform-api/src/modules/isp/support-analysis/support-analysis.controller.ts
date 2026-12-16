@@ -21,6 +21,12 @@ export class SupportAnalysisController {
   @RequirePermissions(PERMISSIONS.ISP_SUPPORT_ANALYSIS_READ)
   findOne(@Param('id') id: string) { return this.service.findOne(id); }
 
+  @Post(':id/continue')
+  @RequirePermissions(PERMISSIONS.ISP_SUPPORT_ANALYSIS_RUN)
+  @Auditable({ action: 'isp.support-analysis.continue', entityType: 'IspSupportAnalysis' })
+  @ApiOperation({ summary: 'Continua uma análise interrompida a partir do progresso salvo' })
+  continueAnalysis(@Param('id') id: string) { return this.service.continueAnalysis(id); }
+
   @Post()
   @RequirePermissions(PERMISSIONS.ISP_SUPPORT_ANALYSIS_RUN)
   @Auditable({ action: 'isp.support-analysis.generate', entityType: 'IspSupportAnalysis' })

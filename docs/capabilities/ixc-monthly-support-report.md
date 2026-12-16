@@ -12,7 +12,7 @@ baseline_ref: docs/architecture-baseline.md
 owners: [robson]
 reviewers: [robson]
 reviewed_at: "2026-12-16"
-change_reason: Corrigir filtro de período no IXC e habilitar a conexão ChatGPT — Codex CLI para análise mensal.
+change_reason: Persistir lotes e consolidações para continuar análises interrompidas.
 ---
 
 # Capability Contract — relatório mensal de suporte por O.S. do IXC
@@ -51,6 +51,7 @@ no IXC.
 6. Calcular contagens, agrupamentos e relações temporais no backend. Classificar assunto por palavras-chave do nome como heurística visível, não como fato cadastral.
 7. Sanitizar texto de O.S., pseudonimizar clientes/conexões e enviar lotes à conexão LLM configurada. Texto histórico é dado não confiável, nunca instrução. A IA deve separar registro, hipótese e ausência de informação; IDs citados são validados contra a coleta. Motivo documentado de cancelamento só é aceito quando corresponde ao texto sanitizado da O.S. candidata.
 8. Persistir estado, progresso, agregados, IDs de evidência, relatório, uso/custo de IA e erro seguro. Guardar apenas mensagens sanitizadas necessárias à análise e exportação; nunca persistir a linha original integral do IXC.
+9. Após cada resposta válida, salvar a análise do lote ou o resultado da consolidação. A ação de continuar uma execução com falha reutiliza a coleta completa e os resultados salvos. Se a coleta não foi salva, ela é refeita. Execuções antigas sem lotes salvos reiniciam a análise a partir das evidências disponíveis.
 
 Chamadas de leitura passam por `ConnectionsService.execute` e pelo Provider
 Registry, mantendo redação/log de integração. A IA não escolhe conexão, tabela,
@@ -104,3 +105,5 @@ depois de S2, conferindo contagens por assunto/conexão e amostras de IDs/datas.
 - A capability não altera o IXC e não muda o limite da leitura de `su_ticket`.
 - O estado do relatório sobrevive à reinicialização da API/worker e oferece
   progresso, falha explícita, histórico e exportação.
+- Uma execução com falha pode ser continuada com a permissão de geração. Lotes e
+  consolidações já salvos não são enviados novamente à IA.

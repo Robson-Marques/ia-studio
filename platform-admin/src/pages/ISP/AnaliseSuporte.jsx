@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Badge, Banner, Button, Card, EmptyState, Field, Input, Screen, Select, Spinner, useToast } from '@/components/ds';
 import { usePermissions } from '../../hooks/usePermissions';
-import { generateSupportAnalysis, getSupportAnalysis, listSupportAnalyses } from '../../services/isp';
+import { continueSupportAnalysis, generateSupportAnalysis, getSupportAnalysis, listSupportAnalyses } from '../../services/isp';
 import SupportAnalysisDetails from './SupportAnalysisDetails';
 import { formatInteger, monthLabel, REPORT_STATUS } from './support-analysis.constants';
 import { buildSupportAnalysisMarkdown } from './support-analysis.export';
@@ -19,6 +19,7 @@ export default function AnaliseSuporte() {
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [starting, setStarting] = useState(false);
+  const [continuing, setContinuing] = useState(false);
   const canRun = can('isp.support-analysis.run');
   const monthReports = useMemo(() => reports.filter((report) => report.year === 2026 && report.month === Number(month)), [reports, month]);
   const latestForMonth = monthReports[0] ?? null;
@@ -87,6 +88,19 @@ export default function AnaliseSuporte() {
     finally { setStarting(false); }
   }
 
+  async function handleContinue() {
+    if (!analysis || analysis.status !== 'FAILED') return;
+    setContinuing(true);
+    try {
+      const result = await continueSupportAnalysis(analysis.id);
+      setSelectedReportId(result.id);
+      setAnalysis(result);
+      await loadList();
+      toast.success('Continuação iniciada.');
+    } catch (error) { toast.error(error.message); }
+    finally { setContinuing(false); }
+  }
+
   async function handleDownload() {
     if (!analysis) return;
     try {
@@ -148,6 +162,10 @@ export default function AnaliseSuporte() {
         </div>
         {['QUEUED', 'RUNNING'].includes(analysis.status) && <div style={{ marginTop: 12, height: 7, borderRadius: 99, background: 'hsl(var(--muted))', overflow: 'hidden' }}><div style={{ width: analysis.progress_total ? `${Math.min(100, Math.round((analysis.progress_current / analysis.progress_total) * 100))}%` : '8%', height: '100%', background: 'hsl(var(--primary))', transition: 'width 250ms ease' }} /></div>}
         {analysis.status === 'FAILED' && <Banner tone="danger" title="A análise não foi concluída" style={{ marginTop: 12 }}>{analysis.error_message || 'Verifique a conexão IXC, o worker e a conexão de IA antes de tentar novamente.'}</Banner>}
+        {analysis.status === 'FAILED' && canRun && <div style={{ marginTop: 12, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
+          <Button variant="primary" icon="refresh" loading={continuing} disabled={!!runningReport} onClick={handleContinue}>Continuar análise</Button>
+          <span style={{ fontSize: 12, color: 'hsl(var(--muted-foreground))' }}>{analysis.evidence?.orders?.every((order) => typeof order.mensagem_sanitizada === 'string' && typeof order.resposta_sanitizada === 'string') ? 'Reutiliza a coleta e os lotes de IA salvos.' : 'Refaz a coleta se ainda não houver dados completos salvos.'}</span>
+        </div>}
         {analysis.status === 'COMPLETED' && <div style={{ marginTop: 10, color: 'hsl(var(--muted-foreground))', fontSize: 12 }}>Fontes: {formatInteger(analysis.source_connection_count)} conexões · {formatInteger(analysis.source_subject_count)} assuntos · {formatInteger(analysis.source_order_count)} O.S. na janela · modelo {analysis.model || 'sem chamada de IA'}</div>}
       </Card>}
 

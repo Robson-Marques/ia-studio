@@ -47,6 +47,15 @@ export interface SupportAnalysisResult {
   data_gaps: string[];
 }
 
+/** Progresso persistido após cada resposta válida da IA. */
+export interface SupportAnalysisCheckpoint {
+  version: 1;
+  segments: SupportAnalysisResult[];
+  merge_queue?: SupportAnalysisResult[];
+  model: string;
+  connection_id: string;
+}
+
 export interface SupportAnalysisOrderReview {
   order_ref: string;
   problem_reported: string | null;

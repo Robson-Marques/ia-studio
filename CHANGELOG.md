@@ -1,5 +1,12 @@
 # Changelog
 
+## [v0.13.44] - 2026-12-16 — Continuar análise mensal interrompida
+
+- Relatórios com falha oferecem **Continuar análise**, reutilizando a coleta IXC salva e retomando após o último lote de IA ou consolidação concluído.
+- O progresso de cada resposta válida fica persistido no relatório. Falhas antes de salvar a coleta exigem nova consulta ao IXC.
+- Relatórios antigos com evidências textuais salvas podem reutilizar a coleta; respostas de IA anteriores à versão sem progresso persistido precisam ser geradas novamente.
+- **Validação** O cliente Prisma foi gerado e os builds da API e do painel passaram. A retomada com uma conta e uma instalação IXC reais ainda precisa ser conferida na instalação.
+
 ## [v0.13.43] - 2026-12-16 — Habilita Codex CLI no relatório mensal
 
 - O resolvedor de IA agora considera a conexão `codex-cli` ativa; ela já era suportada pelo serviço LLM, mas faltava na lista de conexões elegíveis do orchestrator.

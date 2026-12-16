@@ -1764,6 +1764,7 @@ model IspSupportAnalysis {
   source_client_count    Int                      @default(0)
   evidence               Json?
   report                 Json?
+  analysis_checkpoint    Json?
   model                  String?
   prompt_tokens          Int                      @default(0)
   completion_tokens      Int                      @default(0)

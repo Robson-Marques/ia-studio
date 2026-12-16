@@ -122,6 +122,9 @@ contagens, IDs de evidência, análises e textos sanitizados são persistidos em
 `isp_support_analyses`; o texto original integral não é guardado. A tela exporta
 relatório Markdown pronto para apresentação e JSON autossuficiente para análise
 externa complementar.
+A ação **Continuar análise** reutiliza a coleta completa e os lotes de IA e
+consolidações salvos após cada resposta válida. Se a coleta não foi salva, ela
+é refeita. Relatórios antigos sem respostas parciais reiniciam a análise de IA.
 Se filtros, datas ou paginação não corresponderem, a execução falha em vez de
 apresentar um conjunto truncado como relatório completo.
 

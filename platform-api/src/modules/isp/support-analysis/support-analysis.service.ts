@@ -1,5 +1,5 @@
 import { BadRequestException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { IspSupportAnalysisStatus, AiProviderKind } from '@prisma/client';
+import { IspSupportAnalysisStatus, AiProviderKind, Prisma } from '@prisma/client';
 import { randomUUID } from 'crypto';
 import { IMessageBroker, MESSAGE_BROKER, QUEUES } from '../../../shared/broker/message-broker.interface';
 import { processorsEnabled } from '../../automation/worker/processors.gate';
@@ -8,10 +8,10 @@ import { LlmProviderService, ResolvedLlmConnection } from '../../ai/providers/ll
 import { SupportAnalysisRepository } from './support-analysis.repository';
 import { SupportAnalysisReader } from './support-analysis.reader';
 import type { IxcSubject } from './support-analysis.reader';
-import { AnalysisWorkOrder, buildEvidence, buildSubjectTotals, monthBounds, splitWorkOrders } from './support-analysis.helpers';
+import { AnalysisWorkOrder, buildEvidence, buildSubjectTotals, isoDate, monthBounds, splitWorkOrders } from './support-analysis.helpers';
 import { buildMergePrompt, buildOrderBatchPrompt, SUPPORT_ANALYSIS_SYSTEM_PROMPT } from './support-analysis.prompts';
-import { aggregateOrderReviews, emptyAnalysisResult, parseAndValidate, splitByJsonSize, textByEvidenceRef } from './support-analysis.parser';
-import { SafeIxcOrder, SupportAnalysisJobData, SupportAnalysisResult } from './support-analysis.types';
+import { aggregateOrderReviews, emptyAnalysisResult, parseAndValidate, textByEvidenceRef } from './support-analysis.parser';
+import { SafeIxcOrder, SupportAnalysisCheckpoint, SupportAnalysisEvidence, SupportAnalysisJobData, SupportAnalysisResult } from './support-analysis.types';
 
 const DEFAULT_MODEL: Partial<Record<AiProviderKind, string>> = {
   [AiProviderKind.OPENAI]: 'gpt-4o-mini',
@@ -19,7 +19,6 @@ const DEFAULT_MODEL: Partial<Record<AiProviderKind, string>> = {
 };
 const MAX_OUTPUT_TOKENS = 4_000;
 const MAX_ANALYSIS_BATCH_CHARS = 12_000;
-const MAX_MERGE_CHARS = 22_000;
 const LOOKBACK_MIN = 30;
 const LOOKBACK_MAX = 180;
 
@@ -40,7 +39,33 @@ export class SupportAnalysisService {
   async findOne(id: string) {
     const item = await this.repository.findById(id);
     if (!item) throw new NotFoundException('Relatório mensal não encontrado.');
-    return item;
+    const { analysis_checkpoint: _checkpoint, ...publicItem } = item;
+    return publicItem;
+  }
+
+  async continueAnalysis(id: string) {
+    const report = await this.repository.findById(id);
+    if (!report) throw new NotFoundException('Relatório mensal não encontrado.');
+    const claim = await this.repository.transition(id, IspSupportAnalysisStatus.FAILED, {
+      status: IspSupportAnalysisStatus.QUEUED, stage: 'QUEUED', error_message: null,
+      completed_at: null, progress_detail: 'Continuação na fila.',
+    });
+    if (!claim.count) throw new BadRequestException('Somente uma análise que falhou pode ser continuada.');
+    try {
+      const jobId = await this.broker.enqueue(QUEUES.ISP_SUPPORT_ANALYSIS, 'continue-month',
+        { analysis_id: id } satisfies SupportAnalysisJobData, { jobId: randomUUID(), attempts: 1 });
+      if (jobId.startsWith('inline:') && !processorsEnabled()) {
+        throw new Error('A fila está indisponível nesta instalação.');
+      }
+    } catch {
+      await this.repository.transition(id, IspSupportAnalysisStatus.QUEUED, {
+        status: IspSupportAnalysisStatus.FAILED, stage: 'FAILED',
+        error_message: 'Não foi possível enfileirar a continuação. Confira a fila e tente novamente.',
+        completed_at: new Date(),
+      });
+      throw new BadRequestException('Não foi possível enfileirar a continuação.');
+    }
+    return this.findOne(id);
   }
 
   async generate(month: number, lookbackDays = 90, userId?: string) {
@@ -80,59 +105,82 @@ export class SupportAnalysisService {
 
   async process(analysisId: string): Promise<void> {
     const report = await this.repository.findById(analysisId);
-    if (!report || report.status === IspSupportAnalysisStatus.COMPLETED) return;
-    await this.repository.update(analysisId, {
-      status: IspSupportAnalysisStatus.RUNNING, stage: 'DISCOVER_SUBJECTS',
-      started_at: new Date(), progress_current: 0, progress_detail: 'Listando primeiro os assuntos em cada conexão IXC.',
+    if (!report) return;
+    const claim = await this.repository.transition(analysisId, IspSupportAnalysisStatus.QUEUED, {
+      status: IspSupportAnalysisStatus.RUNNING, started_at: report.started_at ?? new Date(),
+      error_message: null, completed_at: null,
     });
+    if (!claim.count) return;
     try {
-      const bounds = monthBounds(report.year, report.month, report.lookback_days);
-      const sources = await this.reader.listSubjects(analysisId);
-      const rawOrders: Array<{ connection_id: string; connection_name: string; subject_name: string; category: IxcSubject['category']; order: SafeIxcOrder }> = [];
-      const seen = new Set<string>();
-      const totalSubjects = sources.reduce((sum, source) => sum + source.subjects.length, 0);
-      let subjectCount = 0;
-      for (const { connection, subjects } of sources) {
-        for (const subject of subjects) {
-          const rows = await this.reader.listFinalizedOrders(analysisId, connection, subject, bounds.lookback_start, bounds.end_exclusive);
-          for (const order of rows) {
-            const key = `${connection.id}\u0000${order.id}`;
-            if (seen.has(key)) continue;
-            seen.add(key);
-            rawOrders.push({ connection_id: connection.id, connection_name: connection.name, subject_name: subject.name, category: subject.category, order });
+      let evidence = reusableEvidence(report.evidence);
+      let orders: AnalysisWorkOrder[];
+      let monthlyOrders: SupportAnalysisEvidence['orders'];
+      if (evidence) {
+        orders = evidence.orders.map((order) => ({
+          ...order, mensagem: order.mensagem_sanitizada, mensagem_resposta: order.resposta_sanitizada,
+        }));
+        monthlyOrders = orders.filter((order) => {
+          const date = isoDate(order.data_fechamento);
+          return !!date && date >= evidence!.period.start && date <= evidence!.period.end;
+        });
+      } else {
+        await this.repository.update(analysisId, {
+          stage: 'DISCOVER_SUBJECTS', progress_current: 0,
+          progress_detail: 'Listando primeiro os assuntos em cada conexão IXC.',
+        });
+        const bounds = monthBounds(report.year, report.month, report.lookback_days);
+        const sources = await this.reader.listSubjects(analysisId);
+        const rawOrders: Array<{ connection_id: string; connection_name: string; subject_name: string; category: IxcSubject['category']; order: SafeIxcOrder }> = [];
+        const seen = new Set<string>();
+        const totalSubjects = sources.reduce((sum, source) => sum + source.subjects.length, 0);
+        let subjectCount = 0;
+        for (const { connection, subjects } of sources) {
+          for (const subject of subjects) {
+            const rows = await this.reader.listFinalizedOrders(analysisId, connection, subject, bounds.lookback_start, bounds.end_exclusive);
+            for (const order of rows) {
+              const key = `${connection.id}\u0000${order.id}`;
+              if (seen.has(key)) continue;
+              seen.add(key);
+              rawOrders.push({ connection_id: connection.id, connection_name: connection.name, subject_name: subject.name, category: subject.category, order });
+            }
+            subjectCount += 1;
+            await this.repository.update(analysisId, {
+              progress_current: subjectCount, progress_total: totalSubjects,
+              source_order_count: rawOrders.length,
+              progress_detail: `Assunto ${subjectCount}/${totalSubjects}: ${connection.name} · ${subject.name} · ${rawOrders.length} O.S. encontradas.`,
+            });
           }
-          subjectCount += 1;
-          await this.repository.update(analysisId, {
-            progress_current: subjectCount, progress_total: totalSubjects,
-            source_order_count: rawOrders.length,
-            progress_detail: `Assunto ${subjectCount}/${totalSubjects}: ${connection.name} · ${subject.name} · ${rawOrders.length} O.S. encontradas.`,
-          });
         }
+
+        const built = buildEvidence(report.year, report.month, report.lookback_days, sources, rawOrders);
+        evidence = built.evidence;
+        orders = built.workOrders;
+        monthlyOrders = built.monthlyOrders;
+        await this.repository.update(analysisId, {
+          stage: 'AI_ANALYSIS', progress_current: 0, progress_total: splitWorkOrders(orders, MAX_ANALYSIS_BATCH_CHARS).length,
+          source_connection_count: built.evidence.coverage.connection_count,
+          source_subject_count: built.evidence.coverage.subject_count,
+          source_order_count: built.evidence.coverage.order_count,
+          source_client_count: built.evidence.coverage.client_count,
+          evidence: built.evidence as object, analysis_checkpoint: Prisma.DbNull,
+          progress_detail: `Leitura concluída: ${built.evidence.coverage.monthly_order_count} O.S. no mês e ${built.evidence.coverage.lookback_order_count} na janela anterior. Preparando análise por IA.`,
+        });
       }
 
-      const built = buildEvidence(report.year, report.month, report.lookback_days, sources, rawOrders);
-      await this.repository.update(analysisId, {
-        stage: 'AI_ANALYSIS', progress_current: 0, progress_total: splitWorkOrders(built.workOrders, MAX_ANALYSIS_BATCH_CHARS).length,
-        source_connection_count: built.evidence.coverage.connection_count,
-        source_subject_count: built.evidence.coverage.subject_count,
-        source_order_count: built.evidence.coverage.order_count,
-        source_client_count: built.evidence.coverage.client_count,
-        evidence: built.evidence as object,
-        progress_detail: `Leitura concluída: ${built.evidence.coverage.monthly_order_count} O.S. no mês e ${built.evidence.coverage.lookback_order_count} na janela anterior. Preparando análise por IA.`,
-      });
-
-      const ai = built.workOrders.length
-        ? await this.analyze(built.workOrders, built.evidence, analysisId)
+      const checkpoint = reusableEvidence(report.evidence) ? readCheckpoint(report.analysis_checkpoint) : null;
+      const ai = orders.length
+        ? await this.analyze(orders, evidence, analysisId, checkpoint, report)
         : { result: emptyAnalysisResult(), model: null, promptTokens: 0, completionTokens: 0, costUsd: 0 };
       const reportValue = {
         ...ai.result,
-        subject_totals: buildSubjectTotals(built.evidence.connections, built.monthlyOrders),
-        cancellation_candidates: built.evidence.cancellation_candidates,
+        subject_totals: buildSubjectTotals(evidence.connections, monthlyOrders),
+        cancellation_candidates: evidence.cancellation_candidates,
       };
       await this.repository.update(analysisId, {
         status: IspSupportAnalysisStatus.COMPLETED, stage: 'COMPLETED',
-        progress_current: splitWorkOrders(built.workOrders, MAX_ANALYSIS_BATCH_CHARS).length, progress_total: splitWorkOrders(built.workOrders, MAX_ANALYSIS_BATCH_CHARS).length,
+        progress_current: splitWorkOrders(orders, MAX_ANALYSIS_BATCH_CHARS).length, progress_total: splitWorkOrders(orders, MAX_ANALYSIS_BATCH_CHARS).length,
         progress_detail: 'Relatório concluído.', report: reportValue as object,
+        analysis_checkpoint: Prisma.DbNull,
         model: ai.model, prompt_tokens: ai.promptTokens, completion_tokens: ai.completionTokens, cost_usd: ai.costUsd,
         completed_at: new Date(), error_message: null,
       });
@@ -146,84 +194,82 @@ export class SupportAnalysisService {
     }
   }
 
-  private async analyze(orders: AnalysisWorkOrder[], evidence: Awaited<ReturnType<typeof buildEvidence>>['evidence'], analysisId: string) {
+  private async analyze(
+    orders: AnalysisWorkOrder[], evidence: SupportAnalysisEvidence, analysisId: string,
+    saved: SupportAnalysisCheckpoint | null,
+    report: { prompt_tokens: number; completion_tokens: number; cost_usd: number },
+  ) {
     const batches = splitWorkOrders(orders, MAX_ANALYSIS_BATCH_CHARS);
-    const resolved = await this.orchestrator.resolve(DEFAULT_MODEL[AiProviderKind.OPENAI] as string);
-    const model = this.analysisModel(resolved);
-    const segmentReports: SupportAnalysisResult[] = [];
-    let promptTokens = 0;
-    let completionTokens = 0;
-    let costUsd = 0;
+    const resolved = saved
+      ? await this.llm.resolveConnection(saved.connection_id)
+      : await this.orchestrator.resolve(DEFAULT_MODEL[AiProviderKind.OPENAI] as string);
+    const model = saved?.model ?? this.analysisModel(resolved);
+    const checkpoint: SupportAnalysisCheckpoint = saved ?? {
+      version: 1, segments: [], model, connection_id: resolved.connection.id,
+    };
+    if (checkpoint.segments.length > batches.length) throw new Error('Progresso incompatível com os lotes salvos.');
+    let promptTokens = saved ? report.prompt_tokens : 0;
+    let completionTokens = saved ? report.completion_tokens : 0;
+    let costUsd = saved ? report.cost_usd : 0;
     const validIds = new Set(evidence.orders.map((order) => order.evidence_ref));
     const validRefs = new Set(evidence.customers.map((customer) => customer.cliente_ref));
     const sourceText = textByEvidenceRef(orders);
     const cancellationById = new Map(evidence.cancellation_candidates.map((candidate) => [candidate.cancellation_order_id, {
-      cliente_ref: candidate.cliente_ref,
-      preceding_order_ids: candidate.preceding_order_ids,
+      cliente_ref: candidate.cliente_ref, preceding_order_ids: candidate.preceding_order_ids,
     }]));
-    for (let index = 0; index < batches.length; index += 1) {
+    const period = String(evidence.period.year) + '-' + String(evidence.period.month).padStart(2, '0');
+    const save = async (detail: string, current: number, total: number) => {
+      await this.repository.update(analysisId, {
+        analysis_checkpoint: checkpoint as unknown as Prisma.InputJsonValue,
+        model, prompt_tokens: promptTokens, completion_tokens: completionTokens, cost_usd: costUsd,
+        progress_current: current, progress_total: total, progress_detail: detail,
+      });
+    };
+    for (let index = checkpoint.segments.length; index < batches.length; index += 1) {
       const result = await this.llm.chat(resolved, {
         model,
         messages: [
           { role: 'system', content: SUPPORT_ANALYSIS_SYSTEM_PROMPT },
-          { role: 'user', content: buildOrderBatchPrompt(`2026-${String(evidence.period.month).padStart(2, '0')}`, evidence, batches[index]) },
+          { role: 'user', content: buildOrderBatchPrompt(period, evidence, batches[index]) },
         ],
-        temperature: 0.1,
-        maxTokens: MAX_OUTPUT_TOKENS,
+        temperature: 0.1, maxTokens: MAX_OUTPUT_TOKENS,
       });
-      segmentReports.push(parseAndValidate(
-        result.content,
-        validIds,
-        validRefs,
-        sourceText,
-        cancellationById,
+      checkpoint.segments.push(parseAndValidate(
+        result.content, validIds, validRefs, sourceText, cancellationById,
         new Set(batches[index].map((order) => order.evidence_ref)),
       ));
       promptTokens += result.usage.promptTokens;
       completionTokens += result.usage.completionTokens;
       costUsd += result.costUsd;
-      await this.repository.update(analysisId, {
-        progress_current: index + 1, progress_total: batches.length,
-        prompt_tokens: promptTokens, completion_tokens: completionTokens, cost_usd: costUsd,
-        progress_detail: `Análise com IA: lote ${index + 1}/${batches.length}.`,
-      });
+      await save('Análise com IA: lote ' + (index + 1) + '/' + batches.length + '.', index + 1, batches.length);
     }
 
-    let mergeInput: SupportAnalysisResult[] = segmentReports.map((segment) => ({ ...segment, order_reviews: [] }));
-    while (mergeInput.length > 1 || JSON.stringify(mergeInput).length > MAX_MERGE_CHARS) {
-      const groups = splitByJsonSize(mergeInput, MAX_MERGE_CHARS);
-      const next: SupportAnalysisResult[] = [];
-      for (const group of groups) {
-        if (groups.length === 1 && group.length === 1) break;
-        const result = await this.llm.chat(resolved, {
-          model,
-          messages: [
-            { role: 'system', content: SUPPORT_ANALYSIS_SYSTEM_PROMPT },
-            { role: 'user', content: buildMergePrompt(`2026-${String(evidence.period.month).padStart(2, '0')}`, group) },
-          ],
-          temperature: 0.1,
-          maxTokens: MAX_OUTPUT_TOKENS,
-        });
-        const allIds = new Set(evidence.orders.map((order) => order.evidence_ref));
-        const allRefs = new Set(evidence.customers.map((customer) => customer.cliente_ref));
-        next.push(parseAndValidate(
-          result.content,
-          allIds,
-          allRefs,
-          sourceText,
-          cancellationById,
-          new Set(),
-        ));
-        promptTokens += result.usage.promptTokens;
-        completionTokens += result.usage.completionTokens;
-        costUsd += result.costUsd;
-      }
-      if (!next.length) break;
-      mergeInput = next;
+    // Cada fusão concluída também é salva. Uma interrupção retoma a fila de fusão.
+    if (!checkpoint.merge_queue) {
+      checkpoint.merge_queue = checkpoint.segments.map((segment) => ({ ...segment, order_reviews: [] }));
+      await save('Preparando consolidação dos lotes.', 0, Math.max(0, checkpoint.merge_queue.length - 1));
     }
-    const merged = mergeInput[0] ?? emptyAnalysisResult();
+    const mergeTotal = Math.max(0, checkpoint.segments.length - 1);
+    while (checkpoint.merge_queue.length > 1) {
+      const pair = checkpoint.merge_queue.slice(0, 2);
+      const result = await this.llm.chat(resolved, {
+        model,
+        messages: [
+          { role: 'system', content: SUPPORT_ANALYSIS_SYSTEM_PROMPT },
+          { role: 'user', content: buildMergePrompt(period, pair) },
+        ],
+        temperature: 0.1, maxTokens: MAX_OUTPUT_TOKENS,
+      });
+      const merged = parseAndValidate(result.content, validIds, validRefs, sourceText, cancellationById, new Set());
+      checkpoint.merge_queue = [...checkpoint.merge_queue.slice(2), merged];
+      promptTokens += result.usage.promptTokens;
+      completionTokens += result.usage.completionTokens;
+      costUsd += result.costUsd;
+      await save('Consolidação: ' + (mergeTotal - checkpoint.merge_queue.length + 1) + '/' + mergeTotal + '.', mergeTotal - checkpoint.merge_queue.length + 1, mergeTotal);
+    }
+    const merged = checkpoint.merge_queue[0] ?? emptyAnalysisResult();
     return {
-      result: { ...merged, order_reviews: aggregateOrderReviews(segmentReports, orders) },
+      result: { ...merged, order_reviews: aggregateOrderReviews(checkpoint.segments, orders) },
       model, promptTokens, completionTokens, costUsd,
     };
   }
@@ -240,6 +286,28 @@ export class SupportAnalysisService {
     return DEFAULT_MODEL[resolved.kind] ?? 'gpt-4o-mini';
   }
 
+}
+
+function reusableEvidence(value: Prisma.JsonValue | null): SupportAnalysisEvidence | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const evidence = value as unknown as SupportAnalysisEvidence;
+  if (!evidence.period || !evidence.coverage || !Array.isArray(evidence.connections)
+    || !Array.isArray(evidence.customers) || !Array.isArray(evidence.cancellation_candidates)
+    || !Array.isArray(evidence.orders)) return null;
+  // Versões antigas podem ter guardado apenas os IDs. Nesse caso é preciso
+  // consultar o IXC novamente para recuperar os textos da análise.
+  if (!evidence.orders.every((order) => typeof order.mensagem_sanitizada === 'string'
+    && typeof order.resposta_sanitizada === 'string')) return null;
+  return evidence;
+}
+
+function readCheckpoint(value: Prisma.JsonValue | null): SupportAnalysisCheckpoint | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const checkpoint = value as unknown as SupportAnalysisCheckpoint;
+  return checkpoint.version === 1 && Array.isArray(checkpoint.segments)
+    && typeof checkpoint.model === 'string' && typeof checkpoint.connection_id === 'string'
+    && (checkpoint.merge_queue === undefined || Array.isArray(checkpoint.merge_queue))
+    ? checkpoint : null;
 }
 
 function safeError(error: unknown): string {

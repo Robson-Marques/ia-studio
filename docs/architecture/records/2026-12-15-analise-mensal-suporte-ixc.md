@@ -56,6 +56,9 @@ material e outros assuntos.
   já tinha transporte LLM, mas faltava na allowlist do orchestrator; quando
   usada, a análise respeita o modelo `default` da conta salvo se houver modelo
   explícito na conexão.
+- A continuação reutiliza a coleta persistida e os lotes e consolidações já
+  salvos. O progresso anterior à v0.13.44 não inclui respostas parciais de IA.
+  Se a coleta não terminou, a continuação consulta o IXC novamente.
 - A categoria do assunto é uma heurística pelo nome (`cancelamento`,
   `retirada/material`, `sincronização`, `suporte` ou `outros`); nomes e IDs
   originais continuam visíveis para revisão.
@@ -85,7 +88,7 @@ material e outros assuntos.
 
 ## Verificação
 
-Implementado em `v0.13.41` e corrigido em `v0.13.42`/`v0.13.43`: rota ISP, fila persistente, leitura paginada dos
+Implementado em `v0.13.41` e atualizado até `v0.13.44`: rota ISP, fila persistente, leitura paginada dos
 assuntos e O.S., agregação por cliente/data, relatório consolidado para
 apresentação, análise individual por O.S. e exportação JSON autossuficiente.
 Builds e `git diff --check` estão registrados no CHANGELOG. Não

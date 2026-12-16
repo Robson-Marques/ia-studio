@@ -75,6 +75,7 @@ a tela também exporta JSON autossuficiente para análise complementar. A págin
 rotas `/isp/support-analysis*` em `services/isp.js`; `/isp/analise-suporte` entra
 no menu ISP, breadcrumb e `PermissionRoute`. Consultar usa
 `isp.support-analysis.read`; iniciar uma varredura usa `isp.support-analysis.run`.
+Uma execução com falha oferece **Continuar análise** para o mesmo relatório.
 Os detalhes do contrato de dados, status e limites vivem em
 [`platform-api/src/modules/isp/README.md`](../platform-api/src/modules/isp/README.md).
 

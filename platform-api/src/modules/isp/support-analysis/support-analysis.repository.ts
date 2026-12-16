@@ -38,4 +38,8 @@ export class SupportAnalysisRepository {
   update(id: string, data: Prisma.IspSupportAnalysisUncheckedUpdateInput) {
     return this.prisma.ispSupportAnalysis.update({ where: { id }, data });
   }
+
+  transition(id: string, from: IspSupportAnalysisStatus, data: Prisma.IspSupportAnalysisUncheckedUpdateInput) {
+    return this.prisma.ispSupportAnalysis.updateMany({ where: { id, status: from }, data });
+  }
 }
