@@ -1,5 +1,12 @@
 # Changelog
 
+## [v0.13.41] - 2026-12-15 — Relatório consolidado para apresentação
+
+- A tela gera um relatório Markdown pronto para levar a outra ferramenta e montar apresentação: resumo executivo, volume por categoria/assunto, padrões, cancelamentos, reincidências e linha do tempo completa de cada cliente e O.S.
+- A análise interna com IA inclui ficha por ordem: problema, ação registrada, desfecho, fatos e hipóteses. O JSON complementar contém evidências com mensagens sanitizadas e instruções para análise externa.
+- Persistem apenas mensagens sanitizadas necessárias à análise e exportação; dados pessoais reconhecidos são removidos. O painel recomenda revisar o material antes de compartilhar fora do sistema.
+- **Validação:** `nest build`, `vite build` e `git diff --check`. Nenhuma consulta a uma conexão IXC real foi feita neste checkout.
+
 ## [v0.13.40] - 2026-12-15 — Relatório mensal de suporte IXC
 
 - **ISP → Análise de suporte:** novo fluxo para varrer um mês de 2026 por vez. Lista primeiro `su_oss_assunto` em cada conexão IXC ativa e depois percorre `su_oss_chamado` por assunto, somente finalizadas e pela data real de fechamento. Inclui janela anterior configurável para correlacionar atendimentos antes de cancelamentos.

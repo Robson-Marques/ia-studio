@@ -38,7 +38,7 @@ no IXC.
 | Entrada | Mês de 2026, janela anterior de 30–180 dias (padrão 90), todas as Connections IXC ativas e conexão LLM ativa local. |
 | Fonte de assuntos | `su_oss_assunto`, paginada por conexão, incluindo assuntos inativos para preservar histórico. |
 | Fonte de suporte | `su_oss_chamado`, filtrada por `status = 'F'`, `id_assunto` e `data_fechamento`. |
-| Saída | Resumo mensal, contagens por assunto/categoria, achados com fatos e hipóteses separados, candidatos a cancelamento com IDs de reincidência, grupos por cliente/data e exportação JSON. |
+| Saída | Relatório mensal consolidado em Markdown pronto para apresentação, análise individual de cada O.S., contagens por assunto/categoria, fatos e hipóteses separados, cancelamentos, reincidências, linha do tempo por cliente e JSON autossuficiente com evidências textuais sanitizadas. |
 | Identidade de evidência | Referência de conexão pseudonimizada + ID da O.S.; agrupamento local preserva `connection_id` + `id_cliente`. |
 
 ## Fluxo e segurança
@@ -50,7 +50,7 @@ no IXC.
 5. Validar no próprio resultado status, assunto e data de fechamento. Se o IXC ignorar um filtro, não retornar campos de identidade/data ou atingir o limite de páginas, marcar a execução como falha; nunca declarar sucesso para um conjunto possivelmente parcial.
 6. Calcular contagens, agrupamentos e relações temporais no backend. Classificar assunto por palavras-chave do nome como heurística visível, não como fato cadastral.
 7. Sanitizar texto de O.S., pseudonimizar clientes/conexões e enviar lotes à conexão LLM configurada. Texto histórico é dado não confiável, nunca instrução. A IA deve separar registro, hipótese e ausência de informação; IDs citados são validados contra a coleta. Motivo documentado de cancelamento só é aceito quando corresponde ao texto sanitizado da O.S. candidata.
-8. Persistir estado, progresso, agregados, IDs de evidência, relatório, uso/custo de IA e erro seguro. Não persistir as linhas ou mensagens integrais do IXC.
+8. Persistir estado, progresso, agregados, IDs de evidência, relatório, uso/custo de IA e erro seguro. Guardar apenas mensagens sanitizadas necessárias à análise e exportação; nunca persistir a linha original integral do IXC.
 
 Chamadas de leitura passam por `ConnectionsService.execute` e pelo Provider
 Registry, mantendo redação/log de integração. A IA não escolhe conexão, tabela,
@@ -65,7 +65,8 @@ memória do processo.
 - Datas de abertura, fechamento e `data_final` permanecem separadas; `data_final`
   não substitui o fechamento real.
 - IDs de O.S., assunto, cliente, conexão, técnico e setor preservam rastreio e
-  agrupamento. Nome do cliente não é enviado à IA.
+  agrupamento. Nome do cliente não é enviado à IA. A exportação inclui texto
+  sanitizado para análise complementar fora do sistema.
 - Categorias heurísticas: cancelamento; retirada/material/equipamento;
   sincronização; suporte; outros assuntos. O nome e o ID IXC continuam disponíveis para
   conferência.
@@ -91,6 +92,10 @@ depois de S2, conferindo contagens por assunto/conexão e amostras de IDs/datas.
 - Só O.S. finalizadas entram na coorte; a faixa é definida por `data_fechamento`.
 - Nenhuma falha de paginação ou filtro é apresentada como sucesso completo.
 - Agrupamentos preservam conexão, IDs de cliente/assunto/O.S. e datas.
+- Cada O.S. recebe uma síntese individual de problema, ação, desfecho, fatos e
+  hipóteses; ausências ficam explícitas. O Markdown reúne o resumo executivo,
+  os totais, cancelamentos, reincidências e linha do tempo para apresentação; o
+  JSON complementar contém as mensagens sanitizadas para análise aprofundada.
 - Motivo documentado, hipótese e ausência ficam distinguidos; recorrência não é
   tratada como causalidade.
 - A IA não recebe nome/documento/telefone/e-mail como campos projetados; o texto

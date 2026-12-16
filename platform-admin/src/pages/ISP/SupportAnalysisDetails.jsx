@@ -13,6 +13,7 @@ export default function SupportAnalysisDetails({ analysis, query }) {
   const sourceConnections = Array.isArray(evidence?.connections) ? evidence.connections : [];
   const connectionNames = useMemo(() => new Map(sourceConnections.map((connection) => [connection.id, connection.name])), [sourceConnections]);
   const orderByRef = new Map(orders.map((order) => [order.evidence_ref, order]));
+  const orderReviewByRef = new Map((report?.order_reviews || []).map((review) => [review.order_ref, review]));
   const term = query.trim().toLowerCase();
   useEffect(() => { setPage(0); }, [term, groupBy]);
 
@@ -20,6 +21,7 @@ export default function SupportAnalysisDetails({ analysis, query }) {
     const matching = orders.filter((order) => !term || [
       order.id, order.evidence_ref, order.id_cliente, order.cliente_ref, order.id_assunto,
       order.assunto, order.categoria, order.data_abertura, order.data_fechamento,
+      order.mensagem_sanitizada, order.resposta_sanitizada,
     ].some((value) => String(value ?? '').toLowerCase().includes(term)));
     const byKey = new Map();
     for (const order of matching) {
@@ -50,6 +52,8 @@ export default function SupportAnalysisDetails({ analysis, query }) {
   const visibleGroups = groups.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
   const findings = Array.isArray(report.findings) ? report.findings : [];
   const cancellationCases = Array.isArray(report.cancellation_cases) ? report.cancellation_cases : [];
+  const orderReviews = Array.isArray(report.order_reviews) ? report.order_reviews : [];
+  const reviewedOrderCount = orderReviews.filter((review) => review.review_status === 'analyzed').length;
   const subjectTotals = Array.isArray(report.subject_totals) ? report.subject_totals : [];
   const cancellationCandidates = Array.isArray(report.cancellation_candidates) ? report.cancellation_candidates : [];
   const categoryTotals = ['CANCELAMENTO', 'RETIRADA_MATERIAL', 'SINCRONIZACAO', 'SUPORTE', 'OUTROS'].map((category) => ({
@@ -64,6 +68,7 @@ export default function SupportAnalysisDetails({ analysis, query }) {
         <Metric label="O.S. na janela anterior" value={evidence.coverage?.lookback_order_count} />
         <Metric label="Clientes agrupados" value={evidence.coverage?.client_count} />
         <Metric label="Assuntos consultados" value={evidence.coverage?.subject_count} />
+        <Metric label="O.S. com análise individual" value={reviewedOrderCount} />
       </div>
 
       <Card>
@@ -165,11 +170,29 @@ export default function SupportAnalysisDetails({ analysis, query }) {
               <div key={group.key} style={caseStyle}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, marginBottom: 8 }}><div><strong>{group.title}</strong><div style={muted}>{group.subtitle}</div></div><Badge>{group.orders.length} O.S.</Badge></div>
                 <div style={{ display: 'grid', gap: 6 }}>
-                  {group.orders.slice(0, 15).map((order) => (
-                    <div key={order.evidence_ref} style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 10px', fontSize: 12.5 }}>
-                      <strong>O.S. {order.id}</strong><span>{formatDate(order.data_fechamento)}</span><span>{order.assunto} (assunto {order.id_assunto})</span><span>{SUPPORT_CATEGORY[order.categoria] || order.categoria}</span>
-                    </div>
-                  ))}
+                  {group.orders.slice(0, 15).map((order) => {
+                    const review = orderReviewByRef.get(order.evidence_ref);
+                    return (
+                      <div key={order.evidence_ref} style={{ ...caseStyle, padding: 10 }}>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 10px', alignItems: 'center', fontSize: 12.5 }}>
+                          <strong>O.S. {order.id}</strong><span>{formatDate(order.data_fechamento)}</span><span>{order.assunto} (assunto {order.id_assunto})</span><span>{SUPPORT_CATEGORY[order.categoria] || order.categoria}</span>
+                          {review?.review_status === 'not_returned' && <Badge tone="warning">Resumo individual indisponível</Badge>}
+                        </div>
+                        {review?.problem_reported && <div style={{ marginTop: 7 }}><strong>Problema:</strong> {review.problem_reported}</div>}
+                        {review?.actions_taken && <div style={{ marginTop: 4 }}><strong>Ação registrada:</strong> {review.actions_taken}</div>}
+                        {review?.outcome && <div style={{ marginTop: 4 }}><strong>Desfecho:</strong> {review.outcome}</div>}
+                        {!!review?.recorded_facts?.length && <div style={{ ...muted, marginTop: 5 }}><strong>Fatos no registro:</strong> {review.recorded_facts.join(' · ')}</div>}
+                        {!!review?.hypotheses?.length && <div style={{ ...muted, marginTop: 5 }}><strong>Hipóteses:</strong> {review.hypotheses.join(' · ')}</div>}
+                        <details style={{ marginTop: 8 }}>
+                          <summary style={{ cursor: 'pointer', color: 'hsl(var(--muted-foreground))', fontSize: 12 }}>Ver textos da O.S. (com dados pessoais reconhecidos removidos)</summary>
+                          <div style={{ display: 'grid', gap: 8, marginTop: 8, fontSize: 12.5 }}>
+                            <div><strong>Mensagem:</strong><div style={sourceTextStyle}>{order.mensagem_sanitizada || 'Sem mensagem registrada.'}</div></div>
+                            <div><strong>Resposta:</strong><div style={sourceTextStyle}>{order.resposta_sanitizada || 'Sem resposta registrada.'}</div></div>
+                          </div>
+                        </details>
+                      </div>
+                    );
+                  })}
                   {group.orders.length > 15 && <div style={muted}>{group.orders.length - 15} O.S. adicionais neste grupo. Baixe o JSON para consultar a lista integral.</div>}
                 </div>
               </div>
@@ -196,4 +219,5 @@ const heading = { fontSize: 16, margin: '0 0 12px', fontWeight: 650 };
 const muted = { fontSize: 12.5, color: 'hsl(var(--muted-foreground))' };
 const rowStyle = { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto auto', alignItems: 'center', gap: 12, padding: '10px 0', borderBottom: '1px solid hsl(var(--border))' };
 const caseStyle = { border: '1px solid hsl(var(--border))', borderRadius: 12, padding: 12, background: 'hsl(var(--card) / 0.45)' };
+const sourceTextStyle = { whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', marginTop: 4, color: 'hsl(var(--muted-foreground))', maxHeight: 260, overflow: 'auto' };
 const pagerButton = { border: '1px solid hsl(var(--border))', borderRadius: 9, padding: '7px 10px', background: 'transparent', color: 'hsl(var(--foreground))', cursor: 'pointer' };

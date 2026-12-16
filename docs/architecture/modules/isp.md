@@ -39,8 +39,9 @@ operacionais continuam no ERP IXC; o módulo não move regras ISP para `core/`.
 - O relatório mensal usa `su_oss_assunto` → `su_oss_chamado`, lê apenas O.S.
   finalizadas por `data_fechamento` e nunca escreve no IXC. Chamados `su_ticket`
   e a tool limitada a cinco chamados continuam independentes.
-- Texto IXC é dado não confiável e é minimizado antes da análise LLM. Evidências
-  persistidas guardam IDs/datas/agregados, não os textos operacionais integrais.
+- Texto IXC é dado não confiável e é minimizado antes da análise LLM. Persistem
+  apenas mensagens sanitizadas para fichas individuais e exportação, nunca a
+  linha original integral.
 
 ## Arquivos-fonte autoritativos
 
@@ -50,7 +51,7 @@ operacionais continuam no ERP IXC; o módulo não move regras ISP para `core/`.
 | `platform-api/src/modules/isp/README.md` | Contrato canônico e limites por canal | Descrição detalhada vigente |
 | `platform-api/src/modules/isp/isp-tools.ts` e `tools/` | Registro e implementação das tools | Chaves e handlers expostos à IA |
 | `platform-api/src/modules/isp/support-analysis/` | Leitura IXC paginada, persistência, fila, agregação e análise mensal | Contrato do relatório de suporte por O.S. |
-| `platform-admin/src/pages/ISP/AnaliseSuporte.jsx` e `SupportAnalysisDetails.jsx` | Seleção do mês, estado do job, leitura e exportação | Superfície do relatório mensal |
+| `platform-admin/src/pages/ISP/AnaliseSuporte.jsx`, `SupportAnalysisDetails.jsx` e `support-analysis.export.js` | Seleção do mês, estado do job, leitura e exportação Markdown/JSON | Superfície e formatos do relatório mensal |
 | `platform-admin/src/services/isp.js` | Cliente HTTP de ISP | Rotas `/isp/support-analysis` |
 | `platform-api/src/modules/integration/registry/providers/ixc/` | Operações IXC consumidas pelo ISP | Transporte e domínio ERP |
 

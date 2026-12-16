@@ -109,14 +109,18 @@ Janeiro começa em 01/01/2026; meses futuros não podem ser gerados.
 O relatório agrupa evidências por conexão + `id_cliente`, assunto e data. A
 classificação em cancelamento, retirada/material, sincronização, suporte ou
 outros assuntos é heurística pelo nome do assunto e fica visível para revisão.
-O painel separa registros de hipóteses; referências da IA são validadas contra
-a coleta. O motivo de cancelamento só aparece como documentado quando a frase
-retornada pela IA aparece no texto sanitizado da O.S. de cancelamento.
+A IA resume cada O.S. (problema, ação, desfecho, fatos e hipóteses) e consolida
+os padrões do mês. O painel separa registros de hipóteses; referências da IA
+são validadas contra a coleta. O motivo de cancelamento só aparece como
+documentado quando a frase retornada pela IA aparece no texto sanitizado da O.S.
+de cancelamento.
 
 A consulta passa por `ConnectionsService.execute('ixc.listar')`, com redação e
 logs do Provider Registry. Nenhuma operação de escrita é exposta. Progresso,
-contagens, IDs de evidência e análise são persistidos em
-`isp_support_analyses`; linhas/textos operacionais completos não são guardados.
+contagens, IDs de evidência, análises e textos sanitizados são persistidos em
+`isp_support_analyses`; o texto original integral não é guardado. A tela exporta
+relatório Markdown pronto para apresentação e JSON autossuficiente para análise
+externa complementar.
 Se filtros, datas ou paginação não corresponderem, a execução falha em vez de
 apresentar um conjunto truncado como relatório completo.
 

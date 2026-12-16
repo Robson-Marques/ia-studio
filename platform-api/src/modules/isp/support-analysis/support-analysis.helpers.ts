@@ -58,8 +58,10 @@ export function buildEvidence(
     id_tecnico: order.id_tecnico,
     setor: order.setor,
     id_ticket: order.id_ticket,
-    mensagem: order.mensagem,
-    mensagem_resposta: order.mensagem_resposta,
+    mensagem: sanitizeIxcText(order.mensagem),
+    mensagem_resposta: sanitizeIxcText(order.mensagem_resposta),
+    mensagem_sanitizada: sanitizeIxcText(order.mensagem),
+    resposta_sanitizada: sanitizeIxcText(order.mensagem_resposta),
   })).sort((a, b) => a.connection_id.localeCompare(b.connection_id) || a.id_cliente.localeCompare(b.id_cliente) || (isoDate(a.data_fechamento) ?? '').localeCompare(isoDate(b.data_fechamento) ?? '') || a.id.localeCompare(b.id));
 
   const bounds = monthBounds(year, month, lookbackDays);

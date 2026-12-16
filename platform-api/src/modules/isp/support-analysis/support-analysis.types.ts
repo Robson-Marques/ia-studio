@@ -18,6 +18,8 @@ export interface SupportAnalysisOrder {
   id_tecnico: string | null;
   setor: string | null;
   id_ticket: string | null;
+  mensagem_sanitizada: string;
+  resposta_sanitizada: string;
 }
 
 export interface SupportAnalysisEvidence {
@@ -32,6 +34,7 @@ export interface SupportAnalysisEvidence {
 
 export interface SupportAnalysisResult {
   summary: string;
+  order_reviews: SupportAnalysisOrderReview[];
   findings: Array<{ title: string; recorded_facts: string[]; hypotheses: string[]; evidence_ids: string[]; confidence: 'alta' | 'media' | 'baixa' }>;
   cancellation_cases: Array<{
     cliente_ref: string;
@@ -42,6 +45,17 @@ export interface SupportAnalysisResult {
     evidence_ids: string[];
   }>;
   data_gaps: string[];
+}
+
+export interface SupportAnalysisOrderReview {
+  order_ref: string;
+  problem_reported: string | null;
+  actions_taken: string | null;
+  outcome: string | null;
+  recorded_facts: string[];
+  hypotheses: string[];
+  confidence: 'alta' | 'media' | 'baixa';
+  review_status: 'analyzed' | 'not_returned';
 }
 
 export interface SupportAnalysisSubjectTotal {
@@ -96,7 +110,6 @@ export interface SupportAnalysisPublic {
   source_client_count: number;
   evidence: SupportAnalysisEvidence | null;
   report: (SupportAnalysisResult & {
-    segments?: SupportAnalysisResult[];
     subject_totals?: SupportAnalysisSubjectTotal[];
     cancellation_candidates?: SupportAnalysisCancellationCandidate[];
   }) | null;

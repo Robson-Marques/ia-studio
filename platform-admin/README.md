@@ -69,7 +69,9 @@ animação spring de abertura foi removida na v0.13.7 (entrada instantânea).
 ## Relatório mensal de suporte ISP
 
 `src/pages/ISP/AnaliseSuporte.jsx` abre o relatório mensal; `SupportAnalysisDetails.jsx`
-mostra achados, evidências por cliente/data e exportação JSON. A página só lê as
+mostra análise por O.S., achados e evidências por cliente/data.
+`support-analysis.export.js` produz o relatório Markdown pronto para apresentação;
+a tela também exporta JSON autossuficiente para análise complementar. A página só lê as
 rotas `/isp/support-analysis*` em `services/isp.js`; `/isp/analise-suporte` entra
 no menu ISP, breadcrumb e `PermissionRoute`. Consultar usa
 `isp.support-analysis.read`; iniciar uma varredura usa `isp.support-analysis.run`.

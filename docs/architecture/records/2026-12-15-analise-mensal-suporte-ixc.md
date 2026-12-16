@@ -40,8 +40,9 @@ material e outros assuntos.
 - Métricas e contagens são calculadas pelo backend. A IA redige padrões e
   interpretações, cita IDs existentes e separa motivo registrado, hipótese e
   informação ausente; não afirma causalidade sem evidência textual.
-- A aplicação guarda estado/progresso, agregados e evidências por ID, não uma
-  cópia operacional integral das linhas IXC.
+- A aplicação guarda estado/progresso, agregados, fichas individuais e mensagens
+  sanitizadas necessárias à análise/exportação; nunca guarda a cópia integral
+  original das linhas IXC.
 - Chamados `su_ticket` permanecem distintos das O.S. `su_oss_chamado`; a tool
   `atendimento.listar_chamados_recentes` mantém seu limite atual de cinco por
   cliente.
@@ -76,9 +77,10 @@ material e outros assuntos.
 
 ## Verificação
 
-Implementado em `v0.13.40`: rota ISP, fila persistente, leitura paginada dos
-assuntos e O.S., agregação por cliente/data, análise pela conexão LLM local e
-tela do painel. Builds e `git diff --check` estão registrados no CHANGELOG. Não
+Implementado em `v0.13.41`: rota ISP, fila persistente, leitura paginada dos
+assuntos e O.S., agregação por cliente/data, relatório consolidado para
+apresentação, análise individual por O.S. e exportação JSON autossuficiente.
+Builds e `git diff --check` estão registrados no CHANGELOG. Não
 foi usada credencial IXC nem houve leitura contra a instalação real neste
 checkout. O primeiro uso na instalação deve conferir contagens e amostra de
 IDs/datas por conexão/assunto. O token que apareceu nas collections fornecidas

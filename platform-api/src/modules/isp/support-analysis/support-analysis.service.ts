@@ -10,14 +10,15 @@ import { SupportAnalysisReader } from './support-analysis.reader';
 import type { IxcSubject } from './support-analysis.reader';
 import { AnalysisWorkOrder, buildEvidence, buildSubjectTotals, monthBounds, splitWorkOrders } from './support-analysis.helpers';
 import { buildMergePrompt, buildOrderBatchPrompt, SUPPORT_ANALYSIS_SYSTEM_PROMPT } from './support-analysis.prompts';
-import { emptyAnalysisResult, parseAndValidate, splitByJsonSize, textByEvidenceRef } from './support-analysis.parser';
+import { aggregateOrderReviews, emptyAnalysisResult, parseAndValidate, splitByJsonSize, textByEvidenceRef } from './support-analysis.parser';
 import { SafeIxcOrder, SupportAnalysisJobData, SupportAnalysisResult } from './support-analysis.types';
 
 const DEFAULT_MODEL: Partial<Record<AiProviderKind, string>> = {
   [AiProviderKind.OPENAI]: 'gpt-4o-mini',
   [AiProviderKind.ANTHROPIC]: 'claude-3-5-haiku',
 };
-const MAX_OUTPUT_TOKENS = 2_400;
+const MAX_OUTPUT_TOKENS = 4_000;
+const MAX_ANALYSIS_BATCH_CHARS = 12_000;
 const MAX_MERGE_CHARS = 22_000;
 const LOOKBACK_MIN = 30;
 const LOOKBACK_MAX = 180;
@@ -111,7 +112,7 @@ export class SupportAnalysisService {
 
       const built = buildEvidence(report.year, report.month, report.lookback_days, sources, rawOrders);
       await this.repository.update(analysisId, {
-        stage: 'AI_ANALYSIS', progress_current: 0, progress_total: splitWorkOrders(built.workOrders).length,
+        stage: 'AI_ANALYSIS', progress_current: 0, progress_total: splitWorkOrders(built.workOrders, MAX_ANALYSIS_BATCH_CHARS).length,
         source_connection_count: built.evidence.coverage.connection_count,
         source_subject_count: built.evidence.coverage.subject_count,
         source_order_count: built.evidence.coverage.order_count,
@@ -122,16 +123,15 @@ export class SupportAnalysisService {
 
       const ai = built.workOrders.length
         ? await this.analyze(built.workOrders, built.evidence, analysisId)
-        : { result: emptyAnalysisResult(), segments: [], model: null, promptTokens: 0, completionTokens: 0, costUsd: 0 };
+        : { result: emptyAnalysisResult(), model: null, promptTokens: 0, completionTokens: 0, costUsd: 0 };
       const reportValue = {
         ...ai.result,
-        segments: ai.segments,
         subject_totals: buildSubjectTotals(built.evidence.connections, built.monthlyOrders),
         cancellation_candidates: built.evidence.cancellation_candidates,
       };
       await this.repository.update(analysisId, {
         status: IspSupportAnalysisStatus.COMPLETED, stage: 'COMPLETED',
-        progress_current: splitWorkOrders(built.workOrders).length, progress_total: splitWorkOrders(built.workOrders).length,
+        progress_current: splitWorkOrders(built.workOrders, MAX_ANALYSIS_BATCH_CHARS).length, progress_total: splitWorkOrders(built.workOrders, MAX_ANALYSIS_BATCH_CHARS).length,
         progress_detail: 'Relatório concluído.', report: reportValue as object,
         model: ai.model, prompt_tokens: ai.promptTokens, completion_tokens: ai.completionTokens, cost_usd: ai.costUsd,
         completed_at: new Date(), error_message: null,
@@ -147,13 +147,20 @@ export class SupportAnalysisService {
   }
 
   private async analyze(orders: AnalysisWorkOrder[], evidence: Awaited<ReturnType<typeof buildEvidence>>['evidence'], analysisId: string) {
-    const batches = splitWorkOrders(orders);
+    const batches = splitWorkOrders(orders, MAX_ANALYSIS_BATCH_CHARS);
     const resolved = await this.orchestrator.resolve(DEFAULT_MODEL[AiProviderKind.OPENAI] as string);
     const model = this.analysisModel(resolved);
     const segmentReports: SupportAnalysisResult[] = [];
     let promptTokens = 0;
     let completionTokens = 0;
     let costUsd = 0;
+    const validIds = new Set(evidence.orders.map((order) => order.evidence_ref));
+    const validRefs = new Set(evidence.customers.map((customer) => customer.cliente_ref));
+    const sourceText = textByEvidenceRef(orders);
+    const cancellationById = new Map(evidence.cancellation_candidates.map((candidate) => [candidate.cancellation_order_id, {
+      cliente_ref: candidate.cliente_ref,
+      preceding_order_ids: candidate.preceding_order_ids,
+    }]));
     for (let index = 0; index < batches.length; index += 1) {
       const result = await this.llm.chat(resolved, {
         model,
@@ -166,13 +173,11 @@ export class SupportAnalysisService {
       });
       segmentReports.push(parseAndValidate(
         result.content,
-        new Set(evidence.orders.map((order) => order.evidence_ref)),
-        new Set(evidence.customers.map((customer) => customer.cliente_ref)),
-        textByEvidenceRef(orders),
-        new Map(evidence.cancellation_candidates.map((candidate) => [candidate.cancellation_order_id, {
-          cliente_ref: candidate.cliente_ref,
-          preceding_order_ids: candidate.preceding_order_ids,
-        }])),
+        validIds,
+        validRefs,
+        sourceText,
+        cancellationById,
+        new Set(batches[index].map((order) => order.evidence_ref)),
       ));
       promptTokens += result.usage.promptTokens;
       completionTokens += result.usage.completionTokens;
@@ -184,7 +189,7 @@ export class SupportAnalysisService {
       });
     }
 
-    let mergeInput: SupportAnalysisResult[] = segmentReports;
+    let mergeInput: SupportAnalysisResult[] = segmentReports.map((segment) => ({ ...segment, order_reviews: [] }));
     while (mergeInput.length > 1 || JSON.stringify(mergeInput).length > MAX_MERGE_CHARS) {
       const groups = splitByJsonSize(mergeInput, MAX_MERGE_CHARS);
       const next: SupportAnalysisResult[] = [];
@@ -205,11 +210,9 @@ export class SupportAnalysisService {
           result.content,
           allIds,
           allRefs,
-          textByEvidenceRef(orders),
-          new Map(evidence.cancellation_candidates.map((candidate) => [candidate.cancellation_order_id, {
-            cliente_ref: candidate.cliente_ref,
-            preceding_order_ids: candidate.preceding_order_ids,
-          }])),
+          sourceText,
+          cancellationById,
+          new Set(),
         ));
         promptTokens += result.usage.promptTokens;
         completionTokens += result.usage.completionTokens;
@@ -219,7 +222,10 @@ export class SupportAnalysisService {
       mergeInput = next;
     }
     const merged = mergeInput[0] ?? emptyAnalysisResult();
-    return { result: merged, segments: segmentReports, model, promptTokens, completionTokens, costUsd };
+    return {
+      result: { ...merged, order_reviews: aggregateOrderReviews(segmentReports, orders) },
+      model, promptTokens, completionTokens, costUsd,
+    };
   }
 
   private analysisModel(resolved: ResolvedLlmConnection): string {
