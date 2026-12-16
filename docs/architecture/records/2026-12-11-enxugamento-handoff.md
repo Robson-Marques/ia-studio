@@ -3,7 +3,7 @@
 ```yaml
 record_id: record.enxugamento-handoff
 type: change-record
-status: concluded
+status: completed
 created_at: 2026-12-11
 concluded_at: 2026-12-11
 policy_refs:

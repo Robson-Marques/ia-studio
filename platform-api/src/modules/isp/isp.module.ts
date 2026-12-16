@@ -31,10 +31,15 @@ import { IspOsConfigController } from './isp-os-config.controller';
 import { IspPaymentLinkRepository } from './isp-payment-link.repository';
 import { IspPaymentLinkService } from './isp-payment-link.service';
 import { IspPaymentLinkController } from './isp-payment-link.controller';
+import { SupportAnalysisRepository } from './support-analysis/support-analysis.repository';
+import { SupportAnalysisReader } from './support-analysis/support-analysis.reader';
+import { SupportAnalysisService } from './support-analysis/support-analysis.service';
+import { SupportAnalysisController } from './support-analysis/support-analysis.controller';
+import { SupportAnalysisProcessor } from './support-analysis/support-analysis.processor';
 
 @Module({
   imports: [IntegrationModule, CommModule, AutomationModule, AiModule, SettingsModule],
-  controllers: [IspController, IspOsConfigController, IspPaymentLinkController],
+  controllers: [IspController, IspOsConfigController, IspPaymentLinkController, SupportAnalysisController],
   providers: [
     IspRepository,
     IspConnectionResolver,
@@ -50,6 +55,10 @@ import { IspPaymentLinkController } from './isp-payment-link.controller';
     IspOsConfigService,
     IspPaymentLinkRepository,
     IspPaymentLinkService,
+    SupportAnalysisRepository,
+    SupportAnalysisReader,
+    SupportAnalysisService,
+    SupportAnalysisProcessor,
   ],
   // IncidentLookupService exportado pra futura reuso (nos de automacao ISP).
   // IspOsConfigService exportado pra Etapa 3 (a tool abrir_os usa a config).

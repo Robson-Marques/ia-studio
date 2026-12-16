@@ -28,10 +28,13 @@ conexão.
 | `atendimento.listar_chamados_recentes` | até 5 `su_ticket` do cliente, por id desc; não infere encerramento por status ou data ausente |
 | `atendimento.listar_setor` | `su_ticket_setor` (departamentos ativos do atendimento) |
 | `atendimento.listar_motivo_atendimento` | `su_oss_assunto` |
+| `isp/support-analysis` | Lista assuntos e consulta `su_oss_chamado` por conexão/assunto, status finalizado e intervalo de `data_fechamento` |
 
-> **Verificação:** todas as operações do IXC foram exercitadas contra uma base
-> real em 09/07/2026 (leitura, abertura de OS e desbloqueio de confiança).
-> Nenhuma continua apoiada em suposição.
+> **Verificação das operações preexistentes:** elas foram exercitadas contra uma
+> base real em 09/07/2026 (leitura, abertura de OS e desbloqueio de confiança).
+> O relatório mensal de suporte entrou na v0.13.40 e ainda aguarda a primeira
+> leitura real; os filtros e o formato de resposta precisam ser conferidos na
+> instalação antes de marcar essa capability como aceita.
 >
 > **A API do IXC erra calado.** Ela raramente levanta erro — devolve menos. Sete
 > exemplos encontrados: `radusuarios.online` vale `"S"` (a collection mostra
@@ -91,6 +94,37 @@ chamador. Nomes de operações e payloads públicos permanecem iguais.
 | `isp-outage-detection.cron.ts` | **Detecção automática de outage — OFF por default**. Sugere rascunho + alerta in-app **e** aciona o plantão (mesmo cooldown); nunca dispara aos clientes sozinho. |
 | `isp-tools.ts` | Registra as tools do agente ISP no `ToolRegistryService` (mesmo mecanismo das builtin). |
 | `isp.controller.ts` | Endpoints `/isp/incidents/*` com `@RequirePermissions`. |
+| `support-analysis/` | Leitura IXC paginada, agregação por assunto/cliente/data, fila persistente e análise pela conexão LLM ativa. Não escreve no IXC nem persiste mensagens completas. |
+| `support-analysis.controller.ts` | Endpoints `/isp/support-analysis*` com permissões próprias de leitura e geração. |
+
+## Relatório mensal de suporte por O.S.
+
+A tela **ISP → Análise de suporte** percorre um mês de 2026 por execução. O
+backend primeiro pagina `su_oss_assunto` em cada conexão IXC ativa e depois
+consulta, assunto por assunto, `su_oss_chamado` com `status = 'F'` e intervalo
+de `data_fechamento`. A janela anterior configurável (30–180 dias, padrão 90)
+serve para relacionar O.S. anteriores àquelas classificadas como cancelamento.
+Janeiro começa em 01/01/2026; meses futuros não podem ser gerados.
+
+O relatório agrupa evidências por conexão + `id_cliente`, assunto e data. A
+classificação em cancelamento, retirada/material, sincronização, suporte ou
+outros assuntos é heurística pelo nome do assunto e fica visível para revisão.
+O painel separa registros de hipóteses; referências da IA são validadas contra
+a coleta. O motivo de cancelamento só aparece como documentado quando a frase
+retornada pela IA aparece no texto sanitizado da O.S. de cancelamento.
+
+A consulta passa por `ConnectionsService.execute('ixc.listar')`, com redação e
+logs do Provider Registry. Nenhuma operação de escrita é exposta. Progresso,
+contagens, IDs de evidência e análise são persistidos em
+`isp_support_analyses`; linhas/textos operacionais completos não são guardados.
+Se filtros, datas ou paginação não corresponderem, a execução falha em vez de
+apresentar um conjunto truncado como relatório completo.
+
+Permissões: `isp.support-analysis.read` para consultar;
+`isp.support-analysis.run` para iniciar coleta e análise (ação auditada, sem
+registrar os textos das O.S.). Chamados `su_ticket` e
+`atendimento.listar_chamados_recentes` (até cinco por cliente) continuam fora
+deste relatório.
 
 ## Modos de comunicação (`comm_mode`)
 

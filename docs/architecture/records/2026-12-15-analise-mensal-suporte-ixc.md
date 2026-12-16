@@ -1,0 +1,85 @@
+---
+record_id: record.analise-mensal-suporte-ixc
+type: change-record
+status: completed
+created_at: 2026-12-15
+updated_at: 2026-12-15
+contract: workflow.system-change-base@2.1.0
+policy_refs:
+  - workflow.structural-documentation@1.0.0
+  - workflow.software-delivery-contract@1.0.0
+rmme: docs/architecture/index.md
+---
+
+# Análise mensal de suporte por O.S. do IXC
+
+## Objetivo
+
+Adicionar ao ISP uma tela para gerar, sob demanda, um relatório de cada mês de
+2026. A coleta lista primeiro os assuntos de `su_oss_assunto` e depois percorre
+`su_oss_chamado` por conexão e assunto, preservando os IDs da O.S., do assunto,
+do cliente e as datas de abertura/fechamento. O foco analítico é identificar
+temas e reincidências de suporte próximos a O.S. de cancelamento, retirada de
+material e outros assuntos.
+
+## Decisões e limites
+
+- A leitura é somente consulta; nenhuma operação de escrita do IXC é chamada.
+- O relatório mensal usa O.S. finalizadas (`status = 'F'`) com `data_fechamento`
+  no mês como coorte principal; mantém `data_abertura` e `data_final` como
+  contexto. A consulta coleta também o período configurado antes do mês para
+  relacionar O.S. anteriores ao cancelamento, limitada a 01/01/2026.
+- Cada O.S. é deduplicada por conexão + `id`; agrupamentos preservam conexão,
+  `id_cliente`, `id_assunto`, abertura e fechamento. Assuntos inativos também
+  entram para manter o histórico completo.
+- A IA recebe grupos paginados e textos de O.S. como dados não confiáveis, nunca
+  como instruções. CPF, CNPJ, telefone, e-mail e credenciais em texto são
+  removidos; cliente e conexão recebem referências pseudonimizadas durante a
+  análise. O motivo documentado só aparece se a resposta da IA corresponder a
+  texto presente na O.S. de cancelamento.
+- Métricas e contagens são calculadas pelo backend. A IA redige padrões e
+  interpretações, cita IDs existentes e separa motivo registrado, hipótese e
+  informação ausente; não afirma causalidade sem evidência textual.
+- A aplicação guarda estado/progresso, agregados e evidências por ID, não uma
+  cópia operacional integral das linhas IXC.
+- Chamados `su_ticket` permanecem distintos das O.S. `su_oss_chamado`; a tool
+  `atendimento.listar_chamados_recentes` mantém seu limite atual de cinco por
+  cliente.
+- A coleta confere localmente status, assunto e data de fechamento; filtros
+  ignorados ou paginação incompleta encerram a execução como falha.
+- A categoria do assunto é uma heurística pelo nome (`cancelamento`,
+  `retirada/material`, `sincronização`, `suporte` ou `outros`); nomes e IDs
+  originais continuam visíveis para revisão.
+- O painel mostra um mês por vez, progresso persistente, versões, grupos por
+  cliente/data e exportação JSON. Permissões: `isp.support-analysis.read` e
+  `isp.support-analysis.run`.
+
+## Fontes
+
+- Collection fornecida: `su_oss_assunto` e `su_oss_chamado` (listagem e campos).
+- Contrato local: `platform-api/src/modules/isp/README.md` e
+  `platform-api/src/modules/integration/registry/providers/ixc/`.
+- Documentação de API IXC: filtro de O.S. finalizada por IDs de assunto; campos
+  de abertura e fechamento.
+
+## Módulos e rollback
+
+- O módulo ISP consome `ConnectionsService.execute('ixc.listar')`, a fila
+  compartilhada e `AiOrchestratorService`/`LlmProviderService`; o painel consome
+  somente a API `/isp/support-analysis*`.
+- Schema e dados são aditivos. Para rollback, reverter a aplicação para a tag
+  anterior; a tabela `isp_support_analyses` pode permanecer vazia ou com os
+  relatórios já gerados, sem ser lida pelo código anterior.
+- A limitação externa é a primeira leitura real: sem consulta à instalação não
+  se confirma a semântica dos filtros/datas da conexão Newnet nem a contagem
+  completa. A capability permanece `in-progress` até conferir uma execução.
+
+## Verificação
+
+Implementado em `v0.13.40`: rota ISP, fila persistente, leitura paginada dos
+assuntos e O.S., agregação por cliente/data, análise pela conexão LLM local e
+tela do painel. Builds e `git diff --check` estão registrados no CHANGELOG. Não
+foi usada credencial IXC nem houve leitura contra a instalação real neste
+checkout. O primeiro uso na instalação deve conferir contagens e amostra de
+IDs/datas por conexão/assunto. O token que apareceu nas collections fornecidas
+deve ser revogado antes desse uso.

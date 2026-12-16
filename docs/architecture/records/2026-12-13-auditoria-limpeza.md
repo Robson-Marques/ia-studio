@@ -1,7 +1,7 @@
 ---
 record_id: record.auditoria-limpeza
 type: change-record
-status: concluded
+status: completed
 created_at: 2026-12-13
 updated_at: 2026-12-14
 concluded_at: 2026-12-14

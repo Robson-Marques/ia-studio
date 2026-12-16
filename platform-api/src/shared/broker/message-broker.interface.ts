@@ -49,4 +49,6 @@ export const QUEUES = {
   EXECUTIONS: 'automation-executions',
   /** Entrega de notificacoes do Notification Center. */
   NOTIFICATIONS: 'automation-notifications',
+  /** Coleta e análise mensal sob demanda das O.S. do IXC. */
+  ISP_SUPPORT_ANALYSIS: 'isp-support-analysis',
 } as const;

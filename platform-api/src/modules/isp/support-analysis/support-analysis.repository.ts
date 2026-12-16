@@ -1,0 +1,41 @@
+import { Injectable } from '@nestjs/common';
+import { IspSupportAnalysisStatus, Prisma } from '@prisma/client';
+import { PrismaService } from '../../../shared/prisma/prisma.service';
+
+const SUMMARY_SELECT = {
+  id: true, year: true, month: true, lookback_days: true, status: true, stage: true,
+  progress_current: true, progress_total: true, progress_detail: true,
+  source_connection_count: true, source_subject_count: true, source_order_count: true,
+  source_client_count: true, model: true, prompt_tokens: true, completion_tokens: true,
+  cost_usd: true, error_message: true, started_at: true, completed_at: true, created_at: true,
+} satisfies Prisma.IspSupportAnalysisSelect;
+
+@Injectable()
+export class SupportAnalysisRepository {
+  constructor(private readonly prisma: PrismaService) {}
+
+  list() {
+    return this.prisma.ispSupportAnalysis.findMany({
+      orderBy: { created_at: 'desc' }, take: 24, select: SUMMARY_SELECT,
+    });
+  }
+
+  findById(id: string) {
+    return this.prisma.ispSupportAnalysis.findUnique({ where: { id } });
+  }
+
+  findActiveForPeriod(year: number, month: number) {
+    return this.prisma.ispSupportAnalysis.findFirst({
+      where: { year, month, status: { in: [IspSupportAnalysisStatus.QUEUED, IspSupportAnalysisStatus.RUNNING] } },
+      orderBy: { created_at: 'desc' }, select: SUMMARY_SELECT,
+    });
+  }
+
+  create(data: Prisma.IspSupportAnalysisUncheckedCreateInput) {
+    return this.prisma.ispSupportAnalysis.create({ data });
+  }
+
+  update(id: string, data: Prisma.IspSupportAnalysisUncheckedUpdateInput) {
+    return this.prisma.ispSupportAnalysis.update({ where: { id }, data });
+  }
+}

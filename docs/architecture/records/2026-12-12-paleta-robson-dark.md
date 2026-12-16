@@ -1,5 +1,5 @@
 ---
-status: concluded
+status: completed
 policy_refs:
   - workflow.structural-documentation@1.0.0
   - project.source-of-truth

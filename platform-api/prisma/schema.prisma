@@ -1590,6 +1590,13 @@ enum IspIncidentDispatchStatus {
   FAILED
 }
 
+enum IspSupportAnalysisStatus {
+  QUEUED
+  RUNNING
+  COMPLETED
+  FAILED
+}
+
 // Incidente/manutenção de rede. scope = filtros de conectividade IXC
 // ({cidade?,bairro?,ip_concentrador?,interface_concentrador?,id_olt?,id_slot?,id_cto?}).
 // toggles = {suppress_os,inform_forecast,notify_normalization}. auto_detect e
@@ -1737,6 +1744,40 @@ model IspPaymentLink {
   @@index([connection_id])
   @@index([expires_at])
   @@map("isp_payment_links")
+}
+
+// Análise gerencial somente leitura: o snapshot guarda métricas e referências
+// de evidência, nunca as linhas operacionais completas retornadas pelo IXC.
+model IspSupportAnalysis {
+  id                     String                   @id @default(uuid())
+  year                   Int
+  month                  Int
+  lookback_days          Int                      @default(90)
+  status                 IspSupportAnalysisStatus @default(QUEUED)
+  stage                  String?
+  progress_current       Int                      @default(0)
+  progress_total         Int                      @default(0)
+  progress_detail        String?
+  source_connection_count Int                     @default(0)
+  source_subject_count   Int                      @default(0)
+  source_order_count     Int                      @default(0)
+  source_client_count    Int                      @default(0)
+  evidence               Json?
+  report                 Json?
+  model                  String?
+  prompt_tokens          Int                      @default(0)
+  completion_tokens      Int                      @default(0)
+  cost_usd               Float                    @default(0)
+  error_message          String?
+  started_at             DateTime?
+  completed_at           DateTime?
+  created_by             String?
+  created_at             DateTime                 @default(now())
+  updated_at             DateTime                 @updatedAt
+
+  @@index([year, month, created_at])
+  @@index([status, created_at])
+  @@map("isp_support_analyses")
 }
 
 // ─────────────────────────────────────────────────────────────────────────

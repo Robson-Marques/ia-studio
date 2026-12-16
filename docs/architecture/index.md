@@ -5,7 +5,7 @@ id: ia-studio.system-memory
 type: system-memory
 status: active
 updated_at: 2026-12-15
-# última atualização em 2026-12-15 (Store NOWEB e limpeza por conexão, v0.13.38)
+# última atualização em 2026-12-15 (relatório mensal de suporte IXC, v0.13.40)
 policy_refs:
   - workflow.structural-documentation@1.0.0
   - project.source-of-truth
@@ -61,7 +61,7 @@ providers só via Provider Registry; segredos só via Secrets Manager.
 | `ia-studio.module.ai` | Assistentes/agentes, runner, RAG, revisão de conteúdo, análise de atendimento e o condutor ConnectChat (Nete) | [`modules/ai.md`](modules/ai.md) | automation; ISP; devtools; painel |
 | `ia-studio.module.comm` | WhatsApp (Central Nivoo oficial + WAHA por QR), ConnectChat, e-mail, templates e atendimento | [`modules/comm.md`](modules/comm.md) | ai; automation; painel |
 | `ia-studio.module.integration` | Provider Registry (`IProvider`), Secrets Manager, Storage Manager, Integration Manager e conexões | [`modules/integration.md`](modules/integration.md) | ai; comm; isp; automation; devtools |
-| `ia-studio.module.isp` | Integração IXC (ERP da Newnet): tools ISP, incidentes, configuração de O.S. e projeções | [`modules/isp.md`](modules/isp.md) | ai (Nete); painel |
+| `ia-studio.module.isp` | Integração IXC: tools ISP, incidentes, configuração de O.S., projeções e relatório mensal de suporte | [`modules/isp.md`](modules/isp.md) | ai (Nete); painel |
 | `ia-studio.module.automation` | Motor de fluxos/automação orientado a eventos | [`modules/automation.md`](modules/automation.md) | painel; módulos produtores de eventos |
 | `ia-studio.module.system` | Versão/atualização, backup, restauração e operação local | [`modules/system.md`](modules/system.md) | painel; operador local |
 | `ia-studio.module.developer` | Developer Center, API Keys e Public API versionada | [`modules/developer.md`](modules/developer.md) | painel; clientes externos autorizados |
@@ -98,6 +98,7 @@ continuam sendo a documentação detalhada dos contratos e operações.
 | `platform-admin/src/pages/Conversas/TransferModal.jsx`, `atendimento/`, `platform-admin/src/services/attendance.js` | UI e serviço de atendimento compartilhado | Cadastro de equipes/filas/operadores e coleta do destino; cada canal executa sua própria transferência |
 | `platform-admin/src/lib/contact-format.js` | Formatação neutra de contato | Telefone plausível, apresentação sem ID falso e iniciais para os dois canais |
 | `platform-admin/src/pages/Conversas/components/AudioPlayer.jsx` | UI de áudio compartilhada | Player reutilizado pelo ConnectChat e pelas telas/composer do WhatsApp |
+| `platform-admin/src/pages/ISP/AnaliseSuporte.jsx` + `SupportAnalysisDetails.jsx` | Tela mensal de análise de suporte | Seleção de mês, progresso, leitura de achados e agrupamento por cliente/data; serviço em `services/isp.js` |
 | `platform-admin/src/pages/Conversas/AiViewModal.jsx` | Modal "O que a Nete fez nesta conversa" | Visão da IA reusada nos dois canais (botão no cabeçalho) |
 | `platform-admin/src/pages/ConnectChat/Conversas.jsx` + `MessageAttachment.jsx` + `conversation.helpers.js` | Estado e operações da tela do ConnectChat; apresentação de anexos; helpers puros de mensagens | Transporte e tipos de mídia continuam no serviço/página do canal |
 | `platform-admin/src/components/Layout/Layout.jsx` + `Layout/navigation.js` | Casca do painel e navegação declarativa | AppShell, menu filtrado por permissão, rotas sem moldura e breadcrumbs |
@@ -143,13 +144,14 @@ continuam sendo a documentação detalhada dos contratos e operações.
 
 | Record ID | Status | Escopo | Fonte autoritativa |
 |---|---|---|---|
-| `record.auditoria-limpeza` | `concluded` | Faxina, remoção confirmada, organização documental e revisão estrutural concluídas em v0.13.29–v0.13.37 | [`records/2026-12-13-auditoria-limpeza.md`](records/2026-12-13-auditoria-limpeza.md) e [`../faxina/etapa-0-inventario-2026-12-14.md`](../faxina/etapa-0-inventario-2026-12-14.md) |
-| `record.waha-store-e-limpeza` | `concluded` | Store NOWEB em sessões novas, recriação confirmada de sessões existentes e limpeza SQL por conexão | [`records/2026-12-15-waha-store-e-limpeza.md`](records/2026-12-15-waha-store-e-limpeza.md) |
-| `record.git-hygiene-2026-12` | `concluded` | Diagnóstico de 44 branches remotas + execução das 3 fases: 39 branches em tag apagadas, `main` avançada para `v0.13.10`, 6 órfãs apagadas | [`records/2026-12-11-git-hygiene.md`](records/2026-12-11-git-hygiene.md) |
-| `record.enxugamento-handoff` | `concluded` | `ESTADO-e-handoff.md` virou índice curto; narrativa pré-RMME preservada em `historico/2026-pre-rmme.md` | [`records/2026-12-11-enxugamento-handoff.md`](records/2026-12-11-enxugamento-handoff.md) |
+| `record.auditoria-limpeza` | `completed` | Faxina, remoção confirmada, organização documental e revisão estrutural concluídas em v0.13.29–v0.13.37 | [`records/2026-12-13-auditoria-limpeza.md`](records/2026-12-13-auditoria-limpeza.md) e [`../faxina/etapa-0-inventario-2026-12-14.md`](../faxina/etapa-0-inventario-2026-12-14.md) |
+| `record.analise-mensal-suporte-ixc` | `completed` | Relatório mensal IXC por assunto, conexão, cliente e data, com evidências e análise IA; compilado, primeira leitura real pendente | [`records/2026-12-15-analise-mensal-suporte-ixc.md`](records/2026-12-15-analise-mensal-suporte-ixc.md) |
+| `record.waha-store-e-limpeza` | `completed` | Store NOWEB em sessões novas, recriação confirmada de sessões existentes e limpeza SQL por conexão | [`records/2026-12-15-waha-store-e-limpeza.md`](records/2026-12-15-waha-store-e-limpeza.md) |
+| `record.git-hygiene-2026-12` | `completed` | Diagnóstico de 44 branches remotas + execução das 3 fases: 39 branches em tag apagadas, `main` avançada para `v0.13.10`, 6 órfãs apagadas | [`records/2026-12-11-git-hygiene.md`](records/2026-12-11-git-hygiene.md) |
+| `record.enxugamento-handoff` | `completed` | `ESTADO-e-handoff.md` virou índice curto; narrativa pré-RMME preservada em `historico/2026-pre-rmme.md` | [`records/2026-12-11-enxugamento-handoff.md`](records/2026-12-11-enxugamento-handoff.md) |
 | `record.contraste-dark-wcag-aa` | `superseded` | Revisão de contraste anterior, substituída pela remoção do Aquapark | [`records/2026-12-11-contraste-dark-wcag-aa.md`](records/2026-12-11-contraste-dark-wcag-aa.md) |
-| `record.limpeza-aquapark-design-system` | `concluded` | Sistema paralelo `--ap-*` removido; Studio UI / Liquid Glass é a fonte única de tokens | [`records/2026-12-11-limpeza-aquapark-design-system.md`](records/2026-12-11-limpeza-aquapark-design-system.md) |
-| `record.adocao-studio-workflow` | `concluded` | RMME, contrato operacional e READMEs de módulo adotados | [`records/2026-12-03-adocao-rmme.md`](records/2026-12-03-adocao-rmme.md) |
+| `record.limpeza-aquapark-design-system` | `completed` | Sistema paralelo `--ap-*` removido; Studio UI / Liquid Glass é a fonte única de tokens | [`records/2026-12-11-limpeza-aquapark-design-system.md`](records/2026-12-11-limpeza-aquapark-design-system.md) |
+| `record.adocao-studio-workflow` | `completed` | RMME, contrato operacional e READMEs de módulo adotados | [`records/2026-12-03-adocao-rmme.md`](records/2026-12-03-adocao-rmme.md) |
 
 ## Capabilities
 
@@ -158,6 +160,7 @@ continuam sendo a documentação detalhada dos contratos e operações.
 | `saas-to-dedicated-installation` | `accepted` | [`docs/capabilities/saas-to-dedicated-installation.md`](../capabilities/saas-to-dedicated-installation.md) |
 | `nete-autonomous-technical-support` | `in-progress` | [`docs/capabilities/nete-autonomous-technical-support.md`](../capabilities/nete-autonomous-technical-support.md) |
 | `ixc-ticket-analysis` | `in-progress` | [`docs/capabilities/ixc-ticket-analysis.md`](../capabilities/ixc-ticket-analysis.md) |
+| `ixc-monthly-support-report` | `in-progress` | [`docs/capabilities/ixc-monthly-support-report.md`](../capabilities/ixc-monthly-support-report.md) |
 
 Índice curto: [`docs/ESTADO-e-handoff.md`](../ESTADO-e-handoff.md) — aponta pro RMME, pros records, pro CHANGELOG e pro histórico; não é estado. A narrativa pré-RMME (2026-07 → 2026-12-05) foi preservada em [`docs/architecture/historico/2026-pre-rmme.md`](historico/2026-pre-rmme.md) — read-only, consultável.
 

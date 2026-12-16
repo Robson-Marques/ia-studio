@@ -1,5 +1,16 @@
 # Changelog
 
+## [v0.13.40] - 2026-12-15 — Relatório mensal de suporte IXC
+
+- **ISP → Análise de suporte:** novo fluxo para varrer um mês de 2026 por vez. Lista primeiro `su_oss_assunto` em cada conexão IXC ativa e depois percorre `su_oss_chamado` por assunto, somente finalizadas e pela data real de fechamento. Inclui janela anterior configurável para correlacionar atendimentos antes de cancelamentos.
+- O job persiste fila, status e progresso. A coleta valida os filtros localmente e interrompe em paginação incompleta, campos ausentes ou resposta fora do escopo; não declara sucesso com dados possivelmente truncados.
+- O relatório agrupa evidências por conexão, cliente, assunto e data; classifica assuntos por heurística visível; separa registros, hipóteses e lacunas; valida referências da IA e só apresenta motivo documentado quando ele aparece na O.S. de cancelamento.
+- Adicionados endpoints e permissões `isp.support-analysis.read` / `isp.support-analysis.run`, exportação JSON e tabela `isp_support_analyses` com contagens, referências, progresso e resultado, sem armazenar as mensagens completas do IXC.
+- `su_ticket` e `atendimento.listar_chamados_recentes` continuam separados; o limite de cinco chamados por cliente não foi alterado.
+- Documentação atualizada no Capability Contract, RMME, record da mudança e READMEs ISP/painel. A capability segue `in-progress` até validar a primeira leitura real na instalação.
+- Status dos registros históricos de arquitetura normalizados para o vocabulário do Studio Workflow (`completed`/`superseded`), com o RMME sincronizado.
+- **Validação:** `prisma generate`, `nest build`, `vite build` e `git diff --check`. Nenhuma credencial IXC foi usada e não houve consulta contra a instalação real neste checkout.
+
 ## [v0.13.39] - 2026-12-15 — Ajuste visual do pareamento QR
 
 - O status **Aguardando leitura** fica centralizado em uma linha própria abaixo do QR Code no modal de pareamento WAHA.

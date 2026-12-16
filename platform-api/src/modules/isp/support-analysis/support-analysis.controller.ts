@@ -1,0 +1,31 @@
+import { Body, Controller, Get, Param, Post } from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { RequirePermissions } from '../../../shared/auth/permissions.decorator';
+import { CurrentUser } from '../../../shared/auth/current-user.decorator';
+import { AuthenticatedUser } from '../../../shared/auth/auth.types';
+import { Auditable } from '../../../shared/audit/auditable.decorator';
+import { PERMISSIONS } from '../../../shared/permissions.constants';
+import { SupportAnalysisService } from './support-analysis.service';
+
+@ApiTags('ISP — Análise mensal de suporte')
+@ApiBearerAuth()
+@Controller('isp/support-analysis')
+export class SupportAnalysisController {
+  constructor(private readonly service: SupportAnalysisService) {}
+
+  @Get()
+  @RequirePermissions(PERMISSIONS.ISP_SUPPORT_ANALYSIS_READ)
+  list() { return this.service.list(); }
+
+  @Get(':id')
+  @RequirePermissions(PERMISSIONS.ISP_SUPPORT_ANALYSIS_READ)
+  findOne(@Param('id') id: string) { return this.service.findOne(id); }
+
+  @Post()
+  @RequirePermissions(PERMISSIONS.ISP_SUPPORT_ANALYSIS_RUN)
+  @Auditable({ action: 'isp.support-analysis.generate', entityType: 'IspSupportAnalysis' })
+  @ApiOperation({ summary: 'Enfileira a varredura mensal das O.S. finalizadas do IXC' })
+  generate(@Body() body: { month?: number; lookback_days?: number }, @CurrentUser() user: AuthenticatedUser) {
+    return this.service.generate(Number(body?.month), body?.lookback_days === undefined ? 90 : Number(body.lookback_days), user?.sub);
+  }
+}

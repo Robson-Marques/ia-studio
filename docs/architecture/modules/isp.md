@@ -6,7 +6,7 @@ status: active
 policy_refs:
   - workflow.structural-documentation@1.0.0
   - project.source-of-truth
-updated_at: 2026-12-14
+updated_at: 2026-12-15
 ---
 
 # Módulo ISP
@@ -14,14 +14,14 @@ updated_at: 2026-12-14
 ## Responsabilidade e limite
 
 Implementa a vertical de provedores: ferramentas, incidentes, diagnóstico,
-configuração de chamados e projeções do ERP. Dados operacionais continuam no
-ERP IXC; o módulo não move regras ISP para `core/`.
+configuração de chamados, análise mensal de O.S. e projeções do ERP. Dados
+operacionais continuam no ERP IXC; o módulo não move regras ISP para `core/`.
 
 ## Entradas e saídas
 
 - Entradas: pedidos do agente, painel e Connections IXC resolvidas por escopo.
-- Saídas: projeções verificadas, operações IXC permitidas e estado local de
-  incidentes/configuração.
+- Saídas: projeções verificadas, operações IXC permitidas, estado local de
+  incidentes/configuração e snapshots de métricas/evidências do relatório.
 
 ## Dependências e consumidores
 
@@ -36,6 +36,11 @@ ERP IXC; o módulo não move regras ISP para `core/`.
   HTTP do IXC diretamente.
 - Ações de escrita seguem payload e filtros documentados; escopos inválidos não
   podem ampliar silenciosamente uma consulta para todos os clientes.
+- O relatório mensal usa `su_oss_assunto` → `su_oss_chamado`, lê apenas O.S.
+  finalizadas por `data_fechamento` e nunca escreve no IXC. Chamados `su_ticket`
+  e a tool limitada a cinco chamados continuam independentes.
+- Texto IXC é dado não confiável e é minimizado antes da análise LLM. Evidências
+  persistidas guardam IDs/datas/agregados, não os textos operacionais integrais.
 
 ## Arquivos-fonte autoritativos
 
@@ -44,6 +49,9 @@ ERP IXC; o módulo não move regras ISP para `core/`.
 | `platform-api/src/modules/isp/isp.module.ts` | Composição e integração do domínio ISP | Grafo de providers ativos |
 | `platform-api/src/modules/isp/README.md` | Contrato canônico e limites por canal | Descrição detalhada vigente |
 | `platform-api/src/modules/isp/isp-tools.ts` e `tools/` | Registro e implementação das tools | Chaves e handlers expostos à IA |
+| `platform-api/src/modules/isp/support-analysis/` | Leitura IXC paginada, persistência, fila, agregação e análise mensal | Contrato do relatório de suporte por O.S. |
+| `platform-admin/src/pages/ISP/AnaliseSuporte.jsx` e `SupportAnalysisDetails.jsx` | Seleção do mês, estado do job, leitura e exportação | Superfície do relatório mensal |
+| `platform-admin/src/services/isp.js` | Cliente HTTP de ISP | Rotas `/isp/support-analysis` |
 | `platform-api/src/modules/integration/registry/providers/ixc/` | Operações IXC consumidas pelo ISP | Transporte e domínio ERP |
 
 ## Comandos, testes e riscos
@@ -51,5 +59,6 @@ ERP IXC; o módulo não move regras ISP para `core/`.
 - Comando de compilação: `pnpm --dir platform-api build`.
 - Specs locais: nenhum arquivo `*.spec.ts` sob `modules/isp/` foi encontrado no
   inventário desta revisão.
-- Riscos/lacunas: página pública de pagamento e autoria completa do agente têm
-  estado explícito em DT-008/DT-009; não são parte desta faxina.
+- Riscos/lacunas: a primeira leitura IXC do relatório mensal ainda precisa ser
+  conferida na instalação para fechar sua acceptance; página pública de
+  pagamento e autoria completa do agente têm estado explícito em DT-008/DT-009.

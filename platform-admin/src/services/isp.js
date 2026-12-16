@@ -119,6 +119,28 @@ export async function listIncidents(params = {}) {
   } catch (err) { throw new Error(extractErrorMessage(err, 'Erro ao carregar incidentes')); }
 }
 
+// ─── Relatório mensal de suporte (O.S. finalizadas no IXC) ───────────────
+export async function listSupportAnalyses() {
+  try {
+    const { data } = await api.get('/isp/support-analysis');
+    return Array.isArray(data) ? data : [];
+  } catch (err) { throw new Error(extractErrorMessage(err, 'Erro ao carregar análises de suporte')); }
+}
+
+export async function getSupportAnalysis(id) {
+  try {
+    const { data } = await api.get(`/isp/support-analysis/${id}`);
+    return data;
+  } catch (err) { throw new Error(extractErrorMessage(err, 'Erro ao abrir o relatório de suporte')); }
+}
+
+export async function generateSupportAnalysis(body) {
+  try {
+    const { data } = await api.post('/isp/support-analysis', body);
+    return data;
+  } catch (err) { throw new Error(extractErrorMessage(err, 'Erro ao iniciar o relatório mensal')); }
+}
+
 export async function getIncident(id) {
   try {
     const { data } = await api.get(`/isp/incidents/${id}`);

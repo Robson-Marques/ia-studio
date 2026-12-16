@@ -21,6 +21,18 @@ export interface IspErpResolveScope {
 export class IspConnectionResolver {
   constructor(private readonly connections: ConnectionsRepository) {}
 
+  /** Todas as conexões IXC ativas, para relatórios que cobrem a base inteira. */
+  async resolveAll(): Promise<Connection[]> {
+    const all = await this.connections.findAll();
+    const active = all.filter(
+      (c) => c.status === ConnectionStatus.ACTIVE && ISP_ERP_PROVIDER_KEYS.includes(c.provider_key),
+    );
+    if (active.length === 0) {
+      throw new BadRequestException('Nenhuma conexão IXC ativa nesta instalação. Conecte o ERP primeiro.');
+    }
+    return active;
+  }
+
   async resolve(scope: IspErpResolveScope): Promise<Connection> {
     // A instância dedicada mantém suas conexões locais.
     const all = await this.connections.findAll();

@@ -1,7 +1,7 @@
 ---
 record_id: record.waha-store-e-limpeza
 type: change-record
-status: concluded
+status: completed
 created_at: 2026-12-15
 updated_at: 2026-12-15
 concluded_at: 2026-12-15
