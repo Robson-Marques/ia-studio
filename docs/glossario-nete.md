@@ -160,6 +160,24 @@ financeiro (2ª via/desbloqueio), múltiplos logins, offline/online, reinício d
 
 Se nenhuma das duas resolver, devolve `null` e a Chamada decide o que fazer (o inbound atual grava o LID normalizado em `phone`; uma refatoração futura vai gravar `phone = null` + guardar o LID em campo próprio, para o front parar de ter que distinguir LID de telefone). Não é fallback: cada uma é uma consulta REAL, diferente, à WAHA.
 
+## Relatório mensal de suporte IXC (uso interno)
+
+O relatório de suporte é uma ferramenta do painel ISP para revisão gerencial,
+não é resposta da Nete ao cliente. Ele primeiro lista `su_oss_assunto`, depois
+varre `su_oss_chamado` por assunto e pelos campos temporais documentados. O
+registro contém `mensagem` e `mensagem_resposta`; ambos são evidência textual e
+passam por sanitização antes da análise. A situação atual e os marcos de data da
+linha não equivalem ao histórico de eventos/comentários da O.S. nem provam
+resolução técnica.
+
+Para os clientes identificados na coleta, o relatório consulta `cliente_contrato`
+e associa plano/status atuais por referência pseudonimizada.
+Esse snapshot não é histórico de contrato nem motivo de saída. A proximidade de
+um atendimento com cancelamento é correlação para investigar, nunca causalidade
+confirmada. IDs de cliente e conexão não são enviados na exportação; referências
+de O.S. e assunto permanecem para conferência interna. Consulte o Capability
+Contract e o dicionário em `docs/capabilities/ixc-monthly-support-report.md`.
+
 ## Resolução de LID → telefone real: endpoints oficiais + varredura retroativa
 
 **O webhook da WAHA NÃO entrega o telefone real** quando o remetente é `@lid` (`how-to/receive-messages`). O payload só traz o LID; não existe campo escondido com o número. A ÚNICA forma documentada de resolver `@lid` → `@c.us` é consultar a API de **Lids/Contacts** (`how-to/contacts`):

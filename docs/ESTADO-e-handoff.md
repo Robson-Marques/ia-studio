@@ -26,7 +26,7 @@
 | Operação (instalação, atualização, backup, saúde, porta, rollback) | [`docs/operations/index.md`](operations/index.md) + [`docs/deploy-e-versionamento.md`](deploy-e-versionamento.md) |
 | Histórico por versão (uma entrada por tag) | [`CHANGELOG.md`](../CHANGELOG.md) |
 | Registros de mudança ativos e concluídos | [`docs/architecture/records/`](architecture/records/) |
-| Capabilities | [`docs/capabilities/`](capabilities/) (hoje: `saas-to-dedicated-installation` `accepted`; `nete-autonomous-technical-support` e `ixc-ticket-analysis` `in-progress`) |
+| Capabilities | [`docs/capabilities/`](capabilities/) (hoje: `saas-to-dedicated-installation` `accepted`; `nete-autonomous-technical-support`, `ixc-ticket-analysis` e `ixc-monthly-support-report` `in-progress`) |
 | Diretrizes arquiteturais | [`docs/diretrizes-arquiteturais.md`](diretrizes-arquiteturais.md) |
 | Fronteira entre a referência Newnet e novas vertentes | [`docs/base-replicavel.md`](base-replicavel.md) |
 | Contrato vivo da integração IXC | [`platform-api/src/modules/isp/README.md`](../platform-api/src/modules/isp/README.md) |

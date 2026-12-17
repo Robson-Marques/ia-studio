@@ -25,13 +25,14 @@ export default function SupportAnalysisDetails({ analysis, query }) {
     ].some((value) => String(value ?? '').toLowerCase().includes(term)));
     const byKey = new Map();
     for (const order of matching) {
+      const dateKey = activityDate(order, evidence?.period);
       const key = groupBy === 'cliente'
         ? `${order.connection_id}:${order.id_cliente}`
-        : `${order.connection_id}:${String(order.data_fechamento || '').slice(0, 10) || 'data-ausente'}`;
+        : `${order.connection_id}:${dateKey || 'data-ausente'}`;
       const group = byKey.get(key) || {
         key,
-        title: groupBy === 'cliente' ? `Cliente ${order.id_cliente}` : formatDate(order.data_fechamento),
-        subtitle: `${connectionNames.get(order.connection_id) || 'Conexão IXC'} · ${groupBy === 'cliente' ? order.cliente_ref : 'O.S. finalizadas'}`,
+        title: groupBy === 'cliente' ? `Cliente ${order.id_cliente}` : formatDate(dateKey || order.data_abertura || order.data_fechamento),
+        subtitle: `${connectionNames.get(order.connection_id) || 'Conexão IXC'} · ${groupBy === 'cliente' ? order.cliente_ref : 'O.S. com marco no mês'}`,
         orders: [],
       };
       group.orders.push(order);
@@ -41,7 +42,7 @@ export default function SupportAnalysisDetails({ analysis, query }) {
       if (groupBy === 'cliente') return a.title.localeCompare(b.title, 'pt-BR', { numeric: true });
       return b.key.localeCompare(a.key);
     });
-  }, [orders, term, groupBy, connectionNames]);
+  }, [orders, term, groupBy, connectionNames, evidence?.period]);
 
   if (!analysis) return null;
   if (!evidence || !report) {
@@ -83,7 +84,7 @@ export default function SupportAnalysisDetails({ analysis, query }) {
 
       <Card>
         <h2 style={heading}>Ordens por categoria</h2>
-        <p style={{ ...muted, marginTop: -6 }}>O.S. finalizadas no mês, categorizadas pelo nome do assunto.</p>
+        <p style={{ ...muted, marginTop: -6 }}>O.S. abertas, fechadas, alteradas ou com agenda/prazo no mês; categoria pelo nome do assunto.</p>
         <div style={{ display: 'grid', gap: 8 }}>
           {categoryTotals.map((item) => (
             <div key={item.category} style={rowStyle}>
@@ -98,7 +99,7 @@ export default function SupportAnalysisDetails({ analysis, query }) {
       <Card>
         <h2 style={heading}>Ordens por assunto</h2>
         <p style={{ ...muted, marginTop: -6 }}>A lista inclui todos os assuntos encontrados nas conexões consultadas, mesmo os sem O.S. no mês.</p>
-        {!subjectTotals.length ? <p style={muted}>Nenhuma O.S. finalizada no mês.</p> : (
+        {!subjectTotals.length ? <p style={muted}>Nenhuma O.S. com atividade no mês.</p> : (
           <div style={{ display: 'grid', gap: 8 }}>
             {subjectTotals.map((subject) => (
               <div key={`${subject.connection_id}:${subject.id_assunto}`} style={rowStyle}>
@@ -123,6 +124,7 @@ export default function SupportAnalysisDetails({ analysis, query }) {
                 .map((ref) => orderByRef.get(ref))
                 .filter(Boolean)
                 .sort((a, b) => String(b.data_fechamento || '').localeCompare(String(a.data_fechamento || '')));
+              const contracts = (evidence.customer_contracts || []).filter((contract) => contract.cliente_ref === candidate.cliente_ref);
               return (
                 <div key={candidate.cancellation_order_id} style={caseStyle}>
                   <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8 }}>
@@ -131,6 +133,7 @@ export default function SupportAnalysisDetails({ analysis, query }) {
                   </div>
                   <div style={muted}>{connectionNames.get(candidate.connection_id) || 'Conexão IXC'} · {cancellation?.assunto} · {candidate.preceding_order_ids?.length || 0} O.S. anteriores na janela</div>
                   <div style={{ marginTop: 8 }}><strong>Motivo registrado:</strong> {aiCase?.documented_reasons?.find((item) => item.cancellation_order_id === candidate.cancellation_order_id)?.reason || 'Não localizado explicitamente no texto desta O.S.'}</div>
+                  {!!contracts.length && <div style={{ ...muted, marginTop: 6 }}><strong>Contrato na data da coleta:</strong> {contracts.map((contract) => `${contract.plan_name || 'Plano não informado'} · status ${contract.contract_status || '—'} · internet ${contract.internet_status || '—'}`).join('; ')}. É um snapshot atual, não o histórico do cancelamento.</div>}
                   {aiCase?.hypotheses?.length > 0 && <div style={{ marginTop: 6 }}><strong>Hipóteses da IA:</strong> {aiCase.hypotheses.join(' · ')}</div>}
                   {!!precedingOrders.length && <div style={{ ...muted, marginTop: 6 }}>
                     <strong>O.S. anteriores mais recentes:</strong> {precedingOrders.slice(0, 10).map((order) => `${order.id} · ${formatDate(order.data_fechamento)} · ${order.assunto}`).join('; ')}
@@ -175,12 +178,13 @@ export default function SupportAnalysisDetails({ analysis, query }) {
                     return (
                       <div key={order.evidence_ref} style={{ ...caseStyle, padding: 10 }}>
                         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 10px', alignItems: 'center', fontSize: 12.5 }}>
-                          <strong>O.S. {order.id}</strong><span>{formatDate(order.data_fechamento)}</span><span>{order.assunto} (assunto {order.id_assunto})</span><span>{SUPPORT_CATEGORY[order.categoria] || order.categoria}</span>
+                          <strong>O.S. {order.id}</strong><span>{formatDate(activityDate(order, evidence.period) || order.data_fechamento || order.data_abertura)}</span><span>{order.assunto} (assunto {order.id_assunto})</span><span>{SUPPORT_CATEGORY[order.categoria] || order.categoria}</span>
                           {review?.review_status === 'not_returned' && <Badge tone="warning">Resumo individual indisponível</Badge>}
                         </div>
                         {review?.problem_reported && <div style={{ marginTop: 7 }}><strong>Problema:</strong> {review.problem_reported}</div>}
                         {review?.actions_taken && <div style={{ marginTop: 4 }}><strong>Ação registrada:</strong> {review.actions_taken}</div>}
                         {review?.outcome && <div style={{ marginTop: 4 }}><strong>Desfecho:</strong> {review.outcome}</div>}
+                        {!!order.lifecycle_timeline?.length && <details style={{ marginTop: 6 }}><summary style={{ cursor: 'pointer', color: 'hsl(var(--muted-foreground))', fontSize: 12 }}>Marcos de data registrados</summary><div style={{ ...muted, marginTop: 5 }}>{order.lifecycle_timeline.map((item) => `${item.source_field}: ${item.timestamp}`).join(' · ')}</div></details>}
                         {!!review?.recorded_facts?.length && <div style={{ ...muted, marginTop: 5 }}><strong>Fatos no registro:</strong> {review.recorded_facts.join(' · ')}</div>}
                         {!!review?.hypotheses?.length && <div style={{ ...muted, marginTop: 5 }}><strong>Hipóteses:</strong> {review.hypotheses.join(' · ')}</div>}
                         <details style={{ marginTop: 8 }}>
@@ -209,6 +213,28 @@ export default function SupportAnalysisDetails({ analysis, query }) {
       </Card>
     </div>
   );
+}
+
+function activityDate(order, period) {
+  const start = period?.start;
+  const end = period?.end_exclusive;
+  const milestones = Array.isArray(order.lifecycle_timeline) ? order.lifecycle_timeline : [];
+  const inPeriod = milestones.filter((item) => {
+    const date = isoDate(item.timestamp);
+    return date && start && end && date >= start && date < end;
+  });
+  if (inPeriod.length) return isoDate(inPeriod[inPeriod.length - 1].timestamp);
+  return isoDate(order.data_fechamento) || isoDate(order.ultima_atualizacao) || isoDate(order.data_abertura)
+    || isoDate(order.data_agenda) || null;
+}
+
+function isoDate(value) {
+  if (!value) return null;
+  const text = String(value);
+  const iso = text.match(/^(\d{4}-\d{2}-\d{2})/);
+  if (iso) return iso[1];
+  const br = text.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+  return br ? `${br[3]}-${br[2]}-${br[1]}` : null;
 }
 
 function Metric({ label, value }) {

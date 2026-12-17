@@ -4,8 +4,8 @@
 id: ia-studio.system-memory
 type: system-memory
 status: active
-updated_at: 2026-12-16
-# última atualização em 2026-12-16 (modelo/esforço por relatório, v0.13.45)
+updated_at: 2026-12-17
+# última atualização em 2026-12-17 (exportação 2.1, marcos de O.S. e snapshots de contrato, v0.13.47)
 policy_refs:
   - workflow.structural-documentation@1.0.0
   - project.source-of-truth
@@ -100,6 +100,8 @@ continuam sendo a documentação detalhada dos contratos e operações.
 | `platform-admin/src/pages/Conversas/components/AudioPlayer.jsx` | UI de áudio compartilhada | Player reutilizado pelo ConnectChat e pelas telas/composer do WhatsApp |
 | `platform-admin/src/pages/ISP/AnaliseSuporte.jsx` + `SupportAnalysisDetails.jsx` | Tela mensal de análise de suporte | Escopo por assunto ou mês completo, progresso, achados e grupos por cliente/data |
 | `platform-api/src/modules/isp/support-analysis/support-analysis.service.ts` + `support-analysis/dto/` | Criação, retomada, reanálise, escopo por assunto, seleção de conexão/modelo/esforço e persistência | Contrato executável da análise mensal e validação da entrada |
+| `platform-api/src/modules/isp/support-analysis/support-analysis.reader.ts` + `support-analysis.helpers.ts` | Leitura de O.S./snapshot contratual, contagens mensais e pseudônimos | Fonte da coleta e regras determinísticas do JSON v2.1 |
+| `docs/capabilities/ixc-monthly-support-report.md` + `docs/capabilities/ixc-monthly-support-report-data-dictionary.md` + `docs/examples/isp-support-analysis-v2.1.example.json` | Escopo, campos, filtros, limites e exemplo exportado | Contrato de produto, dicionário e fixture documental |
 | `platform-api/src/modules/ai/providers/llm.interface.ts` + `llm-provider.service.ts` | Contrato LLM e encaminhamento do esforço escolhido | Parâmetros provider-agnostic usados pelos consumidores |
 | `platform-api/src/modules/integration/registry/providers/codex-cli.service.ts` | Execução isolada do Codex CLI e catálogo por conexão | Flags de modelo/esforço e modelos visíveis à conta autenticada |
 | `platform-admin/src/pages/Integracoes/AiConnectionDefaults.jsx` + `Integracoes/ConexaoEditar.jsx` | Configuração dos padrões não secretos de modelo/esforço da conexão | Preferências persistidas da conexão, substituíveis em uma análise mensal |
@@ -149,7 +151,7 @@ continuam sendo a documentação detalhada dos contratos e operações.
 | Record ID | Status | Escopo | Fonte autoritativa |
 |---|---|---|---|
 | `record.auditoria-limpeza` | `completed` | Faxina, remoção confirmada, organização documental e revisão estrutural concluídas em v0.13.29–v0.13.37 | [`records/2026-12-13-auditoria-limpeza.md`](records/2026-12-13-auditoria-limpeza.md) e [`../faxina/etapa-0-inventario-2026-12-14.md`](../faxina/etapa-0-inventario-2026-12-14.md) |
-| `record.analise-mensal-suporte-ixc` | `completed` | Relatório mensal IXC com análise individual por O.S., síntese executiva Markdown, JSON, Codex CLI e continuação de lotes salvos | [`records/2026-12-15-analise-mensal-suporte-ixc.md`](records/2026-12-15-analise-mensal-suporte-ixc.md) |
+| `record.analise-mensal-suporte-ixc` | `completed` | Relatório mensal IXC, retomada, exportação pseudonimizada v2.1 e snapshots contratuais; validação real da instalação está separada na Capability | [`records/2026-12-15-analise-mensal-suporte-ixc.md`](records/2026-12-15-analise-mensal-suporte-ixc.md) |
 | `record.waha-store-e-limpeza` | `completed` | Store NOWEB em sessões novas, recriação confirmada de sessões existentes e limpeza SQL por conexão | [`records/2026-12-15-waha-store-e-limpeza.md`](records/2026-12-15-waha-store-e-limpeza.md) |
 | `record.git-hygiene-2026-12` | `completed` | Diagnóstico de 44 branches remotas + execução das 3 fases: 39 branches em tag apagadas, `main` avançada para `v0.13.10`, 6 órfãs apagadas | [`records/2026-12-11-git-hygiene.md`](records/2026-12-11-git-hygiene.md) |
 | `record.enxugamento-handoff` | `completed` | `ESTADO-e-handoff.md` virou índice curto; narrativa pré-RMME preservada em `historico/2026-pre-rmme.md` | [`records/2026-12-11-enxugamento-handoff.md`](records/2026-12-11-enxugamento-handoff.md) |

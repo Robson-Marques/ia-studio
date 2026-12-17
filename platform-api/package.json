@@ -18,6 +18,7 @@
     "test:newnet:dialogue": "node --require ts-node/register --test src/modules/ai/connectchat/technical-conversation-state.spec.ts",
     "test:newnet:customer-dialogue": "node --require ts-node/register --test src/modules/ai/connectchat/customer-dialogue.spec.ts",
     "test:newnet:acceptance": "node --require ts-node/register --test src/modules/ai/connectchat/technical-support-acceptance.spec.ts",
+    "test:isp:support-analysis": "node --require ts-node/register --test src/modules/isp/support-analysis/support-analysis.collection.spec.ts",
     "test:newnet": "node --require ts-node/register --test src/modules/ai/connectchat/subscriber-document.spec.ts src/modules/ai/connectchat/billing-response.spec.ts src/modules/ai/connectchat/technical-history-analysis.spec.ts src/modules/ai/connectchat/technical-case-reasoning.spec.ts src/modules/ai/connectchat/technical-case-planner.spec.ts src/modules/ai/connectchat/technical-conversation-state.spec.ts src/modules/ai/connectchat/customer-dialogue.spec.ts src/modules/ai/connectchat/technical-support-acceptance.spec.ts"
   },
   "dependencies": {

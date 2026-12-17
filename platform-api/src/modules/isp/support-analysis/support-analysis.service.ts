@@ -7,11 +7,12 @@ import { AiOrchestratorService } from '../../ai/orchestrator/ai-orchestrator.ser
 import { LlmProviderService, ResolvedLlmConnection } from '../../ai/providers/llm-provider.service';
 import { SupportAnalysisRepository } from './support-analysis.repository';
 import { SupportAnalysisReader } from './support-analysis.reader';
+import { reusableSupportEvidence } from './support-analysis.compat';
 import type { IxcSubject } from './support-analysis.reader';
 import { AnalysisWorkOrder, buildEvidence, buildSubjectTotals, isoDate, monthBounds, splitWorkOrders } from './support-analysis.helpers';
 import { buildMergePrompt, buildOrderBatchPrompt, SUPPORT_ANALYSIS_SYSTEM_PROMPT } from './support-analysis.prompts';
 import { aggregateOrderReviews, emptyAnalysisResult, parseAndValidate, textByEvidenceRef } from './support-analysis.parser';
-import { SafeIxcOrder, SupportAnalysisCheckpoint, SupportAnalysisEvidence, SupportAnalysisGenerateOptions, SupportAnalysisJobData, SupportAnalysisReasoningEffort, SupportAnalysisResult } from './support-analysis.types';
+import { SafeIxcContract, SafeIxcOrder, SupportAnalysisCheckpoint, SupportAnalysisEvidence, SupportAnalysisGenerateOptions, SupportAnalysisJobData, SupportAnalysisReasoningEffort, SupportAnalysisResult } from './support-analysis.types';
 
 const DEFAULT_MODEL: Partial<Record<AiProviderKind, string>> = {
   [AiProviderKind.OPENAI]: 'gpt-4o-mini',
@@ -19,7 +20,7 @@ const DEFAULT_MODEL: Partial<Record<AiProviderKind, string>> = {
 };
 const MAX_OUTPUT_TOKENS = 4_000;
 const MAX_ANALYSIS_BATCH_CHARS = 12_000;
-const LOOKBACK_MIN = 30;
+const LOOKBACK_MIN = 60;
 const LOOKBACK_MAX = 180;
 
 @Injectable()
@@ -144,7 +145,7 @@ export class SupportAnalysisService {
       throw new BadRequestException('Selecione a conexão e o modelo para reanalisar.');
     }
     const settings = await this.resolveAnalysisOptions(options);
-    const savedEvidence = reusableEvidence(report.evidence);
+    const savedEvidence = reusableSupportEvidence(report.evidence);
     const claim = await this.repository.transition(id, IspSupportAnalysisStatus.FAILED, {
       status: IspSupportAnalysisStatus.QUEUED,
       stage: savedEvidence ? 'AI_ANALYSIS' : 'QUEUED',
@@ -153,7 +154,7 @@ export class SupportAnalysisService {
       ai_connection_id: settings.connection_id, requested_model: settings.model,
       reasoning_effort: settings.reasoning_effort, model: settings.model,
       progress_current: 0,
-      progress_total: savedEvidence ? splitWorkOrders(savedEvidence.orders.map((order) => ({
+      progress_total: savedEvidence ? splitWorkOrders(savedEvidence.orders.filter((order) => order.analysis_included).map((order) => ({
         ...order, mensagem: order.mensagem_sanitizada, mensagem_resposta: order.resposta_sanitizada,
       })), MAX_ANALYSIS_BATCH_CHARS).length : 0,
       progress_detail: savedEvidence
@@ -187,17 +188,16 @@ export class SupportAnalysisService {
     });
     if (!claim.count) return;
     try {
-      let evidence = reusableEvidence(report.evidence);
+      let evidence = reusableSupportEvidence(report.evidence);
       let orders: AnalysisWorkOrder[];
       let monthlyOrders: SupportAnalysisEvidence['orders'];
+      let analysisOrders: AnalysisWorkOrder[];
       if (evidence) {
         orders = evidence.orders.map((order) => ({
           ...order, mensagem: order.mensagem_sanitizada, mensagem_resposta: order.resposta_sanitizada,
         }));
-        monthlyOrders = orders.filter((order) => {
-          const date = isoDate(order.data_fechamento);
-          return !!date && date >= evidence!.period.start && date <= evidence!.period.end;
-        });
+        monthlyOrders = orders.filter((order) => order.activity_in_month.opened || order.activity_in_month.closed || order.activity_in_month.changed || order.activity_in_month.planned);
+        analysisOrders = orders.filter((order) => order.analysis_included);
       } else {
         await this.repository.update(analysisId, {
           stage: 'DISCOVER_SUBJECTS', progress_current: 0,
@@ -213,16 +213,29 @@ export class SupportAnalysisService {
           : undefined;
         await this.repository.update(analysisId, { ixc_subject_name: selectedSubject?.name ?? null });
         const rawOrders: Array<{ connection_id: string; connection_name: string; subject_name: string; category: IxcSubject['category']; order: SafeIxcOrder }> = [];
-        const seen = new Set<string>();
+        const contractSnapshots: Array<{ connection_id: string; connection_name: string; contract: SafeIxcContract }> = [];
+        let contractRowsQueried = 0;
+        let contractSourceErrors = 0;
+        const seen = new Map<string, number>();
+        let queriedRows = 0;
+        let deduplicatedRows = 0;
         const totalSubjects = sources.reduce((sum, source) => sum + source.subjects.length, 0);
         let subjectCount = 0;
         for (const { connection, subjects } of sources) {
           for (const subject of subjects) {
-            const rows = await this.reader.listFinalizedOrders(analysisId, connection, subject, bounds.lookback_start, bounds.end_exclusive);
-            for (const order of rows) {
+            const scan = await this.reader.listRelevantOrders(analysisId, connection, subject, bounds.lookback_start, bounds.query_end_exclusive);
+            queriedRows += scan.queried_rows;
+            deduplicatedRows += scan.deduplicated_rows;
+            for (const order of scan.orders) {
               const key = `${connection.id}\u0000${order.id}`;
-              if (seen.has(key)) continue;
-              seen.add(key);
+              const index = seen.get(key);
+              if (index !== undefined) {
+                const previous = rawOrders[index];
+                previous.order = { ...previous.order, collected_by: [...new Set([...previous.order.collected_by, ...order.collected_by])] };
+                deduplicatedRows += 1;
+                continue;
+              }
+              seen.set(key, rawOrders.length);
               rawOrders.push({ connection_id: connection.id, connection_name: connection.name, subject_name: subject.name, category: subject.category, order });
             }
             subjectCount += 1;
@@ -234,33 +247,60 @@ export class SupportAnalysisService {
           }
         }
 
-        const built = buildEvidence(report.year, report.month, report.lookback_days, sources, rawOrders);
+        // A tabela cliente_contrato já é consultada por cliente.planos no
+        // atendimento. Aqui reunimos snapshots dos clientes presentes no recorte
+        // para agrupar por plano; o estado atual não representa histórico.
+        for (const { connection } of sources) {
+          const reportClients = [...new Set(rawOrders
+            .filter((item) => item.connection_id === connection.id && item.order.id_cliente)
+            .map((item) => item.order.id_cliente!))];
+          if (!reportClients.length) continue;
+          try {
+            const scan = await this.reader.listCustomerContracts(analysisId, connection, reportClients);
+            contractRowsQueried += scan.queried_rows;
+            contractSnapshots.push(...scan.contracts.map((contract) => ({
+              connection_id: connection.id, connection_name: connection.name, contract,
+            })));
+          } catch (error) {
+            contractSourceErrors += 1;
+            this.logger.warn(`Snapshot de cliente_contrato indisponível na conexão ${connection.name}: ${(error as Error).message}`);
+          }
+        }
+
+        const built = buildEvidence(report.year, report.month, report.lookback_days, sources, rawOrders, {
+          queried_rows: queriedRows, deduplicated_rows: deduplicatedRows,
+          contract_snapshots: contractSnapshots,
+          contract_rows_queried: contractRowsQueried,
+          contract_source_errors: contractSourceErrors,
+        });
         evidence = built.evidence;
         orders = built.workOrders;
         monthlyOrders = built.monthlyOrders;
+        analysisOrders = built.analysisOrders;
         await this.repository.update(analysisId, {
-          stage: 'AI_ANALYSIS', progress_current: 0, progress_total: splitWorkOrders(orders, MAX_ANALYSIS_BATCH_CHARS).length,
+          stage: 'AI_ANALYSIS', progress_current: 0, progress_total: splitWorkOrders(analysisOrders, MAX_ANALYSIS_BATCH_CHARS).length,
           source_connection_count: built.evidence.coverage.connection_count,
           source_subject_count: built.evidence.coverage.subject_count,
           source_order_count: built.evidence.coverage.order_count,
           source_client_count: built.evidence.coverage.client_count,
           evidence: built.evidence as object, analysis_checkpoint: Prisma.DbNull,
-          progress_detail: `Leitura concluída: ${built.evidence.coverage.monthly_order_count} O.S. no mês e ${built.evidence.coverage.lookback_order_count} na janela anterior. Preparando análise por IA.`,
+          progress_detail: `Leitura concluída: ${built.evidence.coverage.monthly_order_count} O.S. com atividade no mês, ${built.evidence.coverage.lookback_order_count} de contexto anterior e ${built.evidence.coverage.followup_order_count} de acompanhamento.`,
         });
       }
 
-      const checkpoint = reusableEvidence(report.evidence) ? readCheckpoint(report.analysis_checkpoint) : null;
-      const ai = orders.length
-        ? await this.analyze(orders, evidence, analysisId, checkpoint, report)
+      const checkpoint = reusableSupportEvidence(report.evidence) ? readCheckpoint(report.analysis_checkpoint) : null;
+      const ai = analysisOrders.length
+        ? await this.analyze(orders, analysisOrders, evidence, analysisId, checkpoint, report)
         : { result: emptyAnalysisResult(), model: null, promptTokens: 0, completionTokens: 0, costUsd: 0 };
       const reportValue = {
         ...ai.result,
         subject_totals: buildSubjectTotals(evidence.connections, monthlyOrders),
         cancellation_candidates: evidence.cancellation_candidates,
+        recurrence_candidates: evidence.recurrence_candidates,
       };
       await this.repository.update(analysisId, {
         status: IspSupportAnalysisStatus.COMPLETED, stage: 'COMPLETED',
-        progress_current: splitWorkOrders(orders, MAX_ANALYSIS_BATCH_CHARS).length, progress_total: splitWorkOrders(orders, MAX_ANALYSIS_BATCH_CHARS).length,
+        progress_current: splitWorkOrders(analysisOrders, MAX_ANALYSIS_BATCH_CHARS).length, progress_total: splitWorkOrders(analysisOrders, MAX_ANALYSIS_BATCH_CHARS).length,
         progress_detail: 'Relatório concluído.', report: reportValue as object,
         analysis_checkpoint: Prisma.DbNull,
         model: ai.model, prompt_tokens: ai.promptTokens, completion_tokens: ai.completionTokens, cost_usd: ai.costUsd,
@@ -277,11 +317,11 @@ export class SupportAnalysisService {
   }
 
   private async analyze(
-    orders: AnalysisWorkOrder[], evidence: SupportAnalysisEvidence, analysisId: string,
+    allOrders: AnalysisWorkOrder[], ordersToAnalyze: AnalysisWorkOrder[], evidence: SupportAnalysisEvidence, analysisId: string,
     saved: SupportAnalysisCheckpoint | null,
     report: { prompt_tokens: number; completion_tokens: number; cost_usd: number; ai_connection_id: string | null; requested_model: string | null; reasoning_effort: string | null },
   ) {
-    const batches = splitWorkOrders(orders, MAX_ANALYSIS_BATCH_CHARS);
+    const batches = splitWorkOrders(ordersToAnalyze, MAX_ANALYSIS_BATCH_CHARS);
     const resolved = saved
       ? await this.llm.resolveConnection(saved.connection_id)
       : report.ai_connection_id
@@ -298,8 +338,8 @@ export class SupportAnalysisService {
     let completionTokens = report.completion_tokens;
     let costUsd = report.cost_usd;
     const validIds = new Set(evidence.orders.map((order) => order.evidence_ref));
-    const validRefs = new Set(evidence.customers.map((customer) => customer.cliente_ref));
-    const sourceText = textByEvidenceRef(orders);
+    const validRefs = new Set(evidence.customers.map((customer) => customer.cliente_ref).filter((value): value is string => !!value));
+    const sourceText = textByEvidenceRef(allOrders);
     const cancellationById = new Map(evidence.cancellation_candidates.map((candidate) => [candidate.cancellation_order_id, {
       cliente_ref: candidate.cliente_ref, preceding_order_ids: candidate.preceding_order_ids,
     }]));
@@ -355,7 +395,7 @@ export class SupportAnalysisService {
     }
     const merged = checkpoint.merge_queue[0] ?? emptyAnalysisResult();
     return {
-      result: { ...merged, order_reviews: aggregateOrderReviews(checkpoint.segments, orders) },
+      result: { ...merged, order_reviews: aggregateOrderReviews(checkpoint.segments, allOrders) },
       model, promptTokens, completionTokens, costUsd,
     };
   }
@@ -421,19 +461,6 @@ function isEffortCompatible(providerKey: string, model: string, effort: SupportA
 
 function asReasoningEffort(value: string | null): SupportAnalysisReasoningEffort | null {
   return value === 'low' || value === 'medium' || value === 'high' || value === 'xhigh' ? value : null;
-}
-
-function reusableEvidence(value: Prisma.JsonValue | null): SupportAnalysisEvidence | null {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
-  const evidence = value as unknown as SupportAnalysisEvidence;
-  if (!evidence.period || !evidence.coverage || !Array.isArray(evidence.connections)
-    || !Array.isArray(evidence.customers) || !Array.isArray(evidence.cancellation_candidates)
-    || !Array.isArray(evidence.orders)) return null;
-  // Versões antigas podem ter guardado apenas os IDs. Nesse caso é preciso
-  // consultar o IXC novamente para recuperar os textos da análise.
-  if (!evidence.orders.every((order) => typeof order.mensagem_sanitizada === 'string'
-    && typeof order.resposta_sanitizada === 'string')) return null;
-  return evidence;
 }
 
 function readCheckpoint(value: Prisma.JsonValue | null): SupportAnalysisCheckpoint | null {

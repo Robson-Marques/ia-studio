@@ -36,9 +36,13 @@ operacionais continuam no ERP IXC; o módulo não move regras ISP para `core/`.
   HTTP do IXC diretamente.
 - Ações de escrita seguem payload e filtros documentados; escopos inválidos não
   podem ampliar silenciosamente uma consulta para todos os clientes.
-- O relatório mensal usa `su_oss_assunto` → `su_oss_chamado`, lê apenas O.S.
-  finalizadas por `data_fechamento` e nunca escreve no IXC. Chamados `su_ticket`
-  e a tool limitada a cinco chamados continuam independentes.
+- O relatório mensal lê `su_oss_assunto` → `su_oss_chamado` por todos os campos
+  de data documentados e captura também o status atual não finalizado. Usa
+  `mensagem`/`mensagem_resposta` e snapshot atual de `cliente_contrato` para
+  candidatos de cancelamento; nunca escreve no IXC. Não chama ainda
+  `financeiro.historico` nem consulta o log completo de eventos/comentários da
+  O.S. Chamados `su_ticket` e a tool limitada a cinco chamados continuam
+  independentes.
 - Cada execução pode cobrir todos os assuntos ou limitar-se a um assunto de uma
   conexão IXC. O filtro é salvo na própria versão do relatório, que não deve ser
   apresentada como cobertura completa do mês quando há um recorte específico.
@@ -60,7 +64,8 @@ operacionais continuam no ERP IXC; o módulo não move regras ISP para `core/`.
 | `platform-api/src/modules/isp/isp.module.ts` | Composição e integração do domínio ISP | Grafo de providers ativos |
 | `platform-api/src/modules/isp/README.md` | Contrato canônico e limites por canal | Descrição detalhada vigente |
 | `platform-api/src/modules/isp/isp-tools.ts` e `tools/` | Registro e implementação das tools | Chaves e handlers expostos à IA |
-| `platform-api/src/modules/isp/support-analysis/` | Leitura IXC paginada, persistência, fila, agregação e análise mensal | Contrato do relatório de suporte por O.S. |
+| `platform-api/src/modules/isp/support-analysis/support-analysis.reader.ts` + `support-analysis.helpers.ts` | Leitura paginada de O.S./contratos, normalização, contagens e evidência temporal | Fonte da coleta e projeção de dados IXC |
+| `platform-api/src/modules/isp/support-analysis/` | Persistência, fila, prompts, análise e retomada | Contrato executável do relatório mensal |
 | `platform-api/src/modules/isp/support-analysis/support-analysis.service.ts` e `dto/` | Validação, escolha de LLM, fila, continuidade e reanálise | Configuração e execução do relatório |
 | `platform-admin/src/pages/ISP/AnaliseSuporte.jsx`, `SupportAnalysisDetails.jsx` e `support-analysis.export.js` | Seleção do mês/escopo/conexão/modelo/esforço, estado do job, leitura e exportação Markdown/JSON | Superfície e formatos do relatório mensal |
 | `platform-admin/src/services/isp.js` | Cliente HTTP de ISP | Rotas `/isp/support-analysis` |
@@ -69,8 +74,10 @@ operacionais continuam no ERP IXC; o módulo não move regras ISP para `core/`.
 ## Comandos, testes e riscos
 
 - Comando de compilação: `pnpm --dir platform-api build`.
-- Specs locais: nenhum arquivo `*.spec.ts` sob `modules/isp/` foi encontrado no
-  inventário desta revisão.
-- Riscos/lacunas: a primeira leitura IXC do relatório mensal ainda precisa ser
-  conferida na instalação para fechar sua acceptance; página pública de
-  pagamento e autoria completa do agente têm estado explícito em DT-008/DT-009.
+- Specs locais: `support-analysis/support-analysis.collection.spec.ts` cobre
+  paginação, deduplicação, marcos de data, sanitização, status atual e snapshot
+  de contratos; teste de exportação fica no painel.
+- Riscos/lacunas: reconciliação de uma coleta IXC real; histórico completo de
+  eventos/comentários da O.S. e faturas permanecem fora das fontes coletadas.
+  Página pública de pagamento e autoria completa do agente têm estado explícito
+  em DT-008/DT-009.

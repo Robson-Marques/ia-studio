@@ -90,6 +90,20 @@ material e outros assuntos.
   outras versões quando se quer a visão mensal completa. O painel foi reduzido:
   textos de ajuda ficam em tooltips e estado, progresso e totais compartilham
   uma linha compacta.
+- Na v0.13.47, a leitura passa por cada campo temporal exposto na collection de
+  `su_oss_chamado` e inclui snapshot atual de O.S. não finalizadas; não se limita
+  ao fechamento. `mensagem` e `mensagem_resposta` já são consumidas como texto
+  do próprio registro e permanecem sanitizadas. Isso não é o histórico completo
+  de comentários/eventos da aba Mensagens.
+- Para clientes identificados na coleta, usa `cliente_contrato.id_cliente`
+  (filtro `IN`) e projeta plano, status, situação de internet e ativação atual.
+  A consulta não presume que o contrato atual prove o motivo ou a data do
+  cancelamento. O Provider tem `financeiro.historico` para uma consulta
+  individual, mas o relatório mensal não o chama nem inclui faturas.
+- O JSON v2.1 troca IDs de clientes, conexões, contratos, técnicos e equipes por
+  referências pseudonimizadas, mantendo IDs de O.S. e assunto para rastreio. O
+  dicionário dos campos e um exemplo anonimizado ficam vinculados pelo
+  Capability Contract.
 
 ## Fontes
 
@@ -116,13 +130,12 @@ material e outros assuntos.
 
 ## Verificação
 
-Implementado em `v0.13.41` e atualizado até `v0.13.46`: rota ISP, fila persistente, leitura paginada dos
-assuntos e O.S., agregação por cliente/data, relatório consolidado para
-apresentação, análise individual por O.S. e exportação JSON autossuficiente.
-Escolha por relatório de conexão/modelo/esforço, continuação sem nova varredura
-acidental e reanálise confirmada mantendo a evidência IXC também foram incluídas.
-Builds e `git diff --check` estão registrados no CHANGELOG. Não
-foi usada credencial IXC nem houve leitura contra a instalação real neste
-checkout. O primeiro uso na instalação deve conferir contagens e amostra de
-IDs/datas por conexão/assunto. O token que apareceu nas collections fornecidas
-deve ser revogado antes desse uso.
+Implementado em `v0.13.41` e atualizado até `v0.13.47`: rota ISP, fila
+persistente, leitura paginada, seleção de modelo/esforço, retomada, análise por
+assunto, atividade temporal, mensagens/respostas sanitizadas, snapshot
+contratual, exportação pseudonimizada e documentação de dados. Builds e testes
+focados estão registrados no CHANGELOG. Não foi usada credencial IXC nem houve
+leitura contra a instalação real neste checkout. A Capability continua
+`in-progress` até reconciliar uma execução no host e, para cobertura de eventos
+e faturas, até identificar as collections IXC específicas. O token que apareceu
+nas collections fornecidas deve ser revogado antes do próximo uso.

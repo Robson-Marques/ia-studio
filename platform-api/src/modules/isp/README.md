@@ -28,7 +28,7 @@ conexão.
 | `atendimento.listar_chamados_recentes` | até 5 `su_ticket` do cliente, por id desc; não infere encerramento por status ou data ausente |
 | `atendimento.listar_setor` | `su_ticket_setor` (departamentos ativos do atendimento) |
 | `atendimento.listar_motivo_atendimento` | `su_oss_assunto` |
-| `isp/support-analysis` | Lista assuntos e consulta `su_oss_chamado` por conexão/assunto, status finalizado e intervalo de `data_fechamento` |
+| `isp/support-analysis` | Lista assuntos e consulta `su_oss_chamado` por assunto, marcos de data e status atual; lê mensagens/respostas e snapshot de contrato para cancelamentos |
 
 > **Verificação das operações preexistentes:** elas foram exercitadas contra uma
 > base real em 09/07/2026 (leitura, abertura de OS e desbloqueio de confiança).
@@ -100,12 +100,15 @@ chamador. Nomes de operações e payloads públicos permanecem iguais.
 ## Relatório mensal de suporte por O.S.
 
 A tela **ISP → Análise de suporte** percorre um mês de 2026 por execução. O
-backend primeiro pagina `su_oss_assunto` em cada conexão IXC ativa e depois
-consulta, assunto por assunto, `su_oss_chamado` com `status = 'F'` e intervalo
-de `data_fechamento` enviado em um único filtro IXC `BE` com limites `P`/`P2`.
-A janela anterior configurável (30–180 dias, padrão 90)
-serve para relacionar O.S. anteriores àquelas classificadas como cancelamento.
-Janeiro começa em 01/01/2026; meses futuros não podem ser gerados.
+backend pagina `su_oss_assunto` antes de percorrer os registros de
+`su_oss_chamado` por assunto. A coorte inclui O.S. abertas, fechadas, alteradas
+ou com data de agenda/prazo no mês. Cada coluna temporal documentada pela
+collection é consultada com `BE` (`P`/`P2`), e a leitura também consulta o
+snapshot atual `status NI F` para não perder O.S. ainda abertas. As páginas são
+unidas por conexão IXC + ID da O.S.; o resultado valida localmente assunto,
+data e status e falha se o IXC ignorar filtro ou paginação. A janela anterior
+configurável é de 60–180 dias (padrão 90); há acompanhamento por até 30 dias,
+limitado à data de extração. Janeiro pode buscar contexto desde o ano anterior.
 
 O operador pode manter a análise completa ou selecionar um assunto e sua conexão
 IXC. O recorte específico consulta apenas aquele assunto, reduzindo a coleta e a
@@ -115,20 +118,36 @@ relatório e nos arquivos exportados. O painel descobre os assuntos sob demanda,
 quando o operador escolhe esse modo.
 
 O relatório agrupa evidências por conexão + `id_cliente`, assunto e data. A
-classificação em cancelamento, retirada/material, sincronização, suporte ou
-outros assuntos é heurística pelo nome do assunto e fica visível para revisão.
-A IA resume cada O.S. (problema, ação, desfecho, fatos e hipóteses) e consolida
-os padrões do mês. O painel separa registros de hipóteses; referências da IA
-são validadas contra a coleta. O motivo de cancelamento só aparece como
-documentado quando a frase retornada pela IA aparece no texto sanitizado da O.S.
-de cancelamento.
+`lifecycle_timeline` preserva os marcos datados da própria linha da O.S.:
+abertura, encaminhamento, assunção, análise, agenda, início/execução,
+reagendamento, finalização, fechamento, prazo e atualização. O `status_atual`
+é fotografado no instante de extração. Esses campos não são um log de eventos:
+não informam status anterior/novo nem o operador de cada transição; por isso
+`status_events` e `status_at_period_end` permanecem indisponíveis.
+
+O sistema lê `mensagem` e `mensagem_resposta` em `su_oss_chamado`; ambos são
+sanitizados e já entram na análise. Esses dois campos são o texto da linha atual,
+não o histórico de comentários da aba Mensagens. Para os clientes identificados
+na coleta, consulta também `cliente_contrato` por lotes de `id_cliente IN` e
+exporta plano/status como snapshot atual pseudonimizado. Isso
+não é histórico de contrato, data efetiva nem motivo de cancelamento. O Provider
+IXC já possui `financeiro.historico` para consultas individuais por cliente;
+essa operação não é chamada pela análise mensal. A collection deste relatório
+não identifica qual endpoint/tabela fornece a sequência completa de eventos e
+comentários da O.S. A categoria de assunto
+(cancelamento, retirada/material, sincronização, suporte ou outros) é heurística
+pelo nome e fica visível para revisão. A IA resume cada O.S. (problema, ação,
+desfecho, fatos e hipóteses) e consolida padrões. O motivo de cancelamento só é
+documentado quando a frase aparece no texto sanitizado da própria O.S.
 
 A consulta passa por `ConnectionsService.execute('ixc.listar')`, com redação e
 logs do Provider Registry. Nenhuma operação de escrita é exposta. Progresso,
 contagens, IDs de evidência, análises e textos sanitizados são persistidos em
-`isp_support_analyses`; o texto original integral não é guardado. A tela exporta
-relatório Markdown pronto para apresentação e JSON autossuficiente para análise
-externa complementar.
+`isp_support_analyses`; o texto original integral não é guardado. O JSON para
+análise externa pseudonimiza cliente, contrato e conexão, preserva IDs de O.S. e
+assunto, mensagens/respostas sanitizadas, filtros, cobertura e lacunas. O
+Markdown de apresentação mostra atividades e marcos disponíveis sem afirmar
+histórico de status que a origem não fornece.
 A tela permite escolher conexão de IA e modelo antes de iniciar. Modelos
 disponíveis são descobertos na própria conexão; para Codex CLI, a lista vem do
 catálogo da conta autenticada. Em modelos compatíveis, o operador também escolhe
@@ -160,7 +179,10 @@ Permissões: `isp.support-analysis.read` para consultar;
 `isp.support-analysis.run` para iniciar coleta e análise (ação auditada, sem
 registrar os textos das O.S.) ou carregar o catálogo IXC de assuntos. Chamados `su_ticket` e
 `atendimento.listar_chamados_recentes` (até cinco por cliente) continuam fora
-deste relatório.
+deste relatório. O dicionário dos campos, filtros, pseudônimos e lacunas está em
+`docs/capabilities/ixc-monthly-support-report-data-dictionary.md`; o exemplo de
+exportação anonimizada está em
+`docs/examples/isp-support-analysis-v2.1.example.json`.
 
 ## Modos de comunicação (`comm_mode`)
 

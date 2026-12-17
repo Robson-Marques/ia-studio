@@ -1,5 +1,15 @@
 # Changelog
 
+## [v0.13.47] - 2026-12-17 — Coleta temporal ampliada e exportação segura
+
+- **Análise ISP:** a varredura consulta cada campo temporal disponibilizado pela collection `su_oss_chamado` e também busca o snapshot de status não finalizado. Assim, uma O.S. aberta em outubro e fechada em novembro entra em novembro, e O.S. ainda aberta permanece visível no snapshot atual.
+- Mensagem e resposta (`mensagem` / `mensagem_resposta`) já entram na síntese por O.S.; o relatório passa a distinguir explicitamente esses campos da linha atual do histórico completo de comentários/eventos.
+- Para todos os clientes identificados no recorte, a análise consulta `cliente_contrato` por `id_cliente` em lotes e inclui plano/status como snapshot atual pseudonimizado. IDs inválidos falham de forma explícita; erro nessa fonte aparece como cobertura contratual incompleta.
+- Exportação JSON v2.1 pseudonimiza IDs de conexão/cliente/contrato; preserva IDs de O.S./assunto para reconciliação e inclui marcos, status atual, mensagens sanitizadas e disponibilidade de cada fonte. Markdown organiza atividade do mês, janela de contexto e lacunas sem afirmar causalidade.
+- **Continuidade:** evidências da versão anterior sem schema explícito são adaptadas sem descartar a coleta nem reiniciar consultas IXC; campos que não estavam salvos ficam marcados como indisponíveis.
+- **Documentação Studio Workflow:** Capability Contract, dicionário de campos, exemplo JSON anonimizado, record de mudança, RMME, README ISP e glossário da Nete alinhados. O `financeiro.historico` continua existente para consulta individual, mas não é executado pelo relatório mensal; eventos completos da aba de mensagens, `fn_areceber` e validação em IXC real permanecem explicitamente fora da coleta desta entrega.
+- **Validação:** teste API 4/4, exportação painel 2/2, `nest build`, `vite build`, JSON de exemplo parseado e `git diff --check` passaram. Nenhuma credencial nem conexão IXC/IA real foi usada.
+
 ## [v0.13.46] - 2026-12-17 — Tela compacta e análise por assunto
 
 - **ISP → Análise de suporte:** removidas as frases explicativas permanentes; os detalhes ficam em tooltips. Título, downloads, filtros e status ocupam menos linhas, com progresso/totais junto ao estado.

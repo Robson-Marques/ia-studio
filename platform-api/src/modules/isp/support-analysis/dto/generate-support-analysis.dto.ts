@@ -11,7 +11,7 @@ export class GenerateSupportAnalysisDto {
   @Type(() => Number)
   @IsOptional()
   @IsInt()
-  @Min(30)
+  @Min(60)
   @Max(180)
   lookback_days?: number;
 

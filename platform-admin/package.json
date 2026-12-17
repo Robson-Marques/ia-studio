@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite --port 5173",
     "build": "vite build",
+    "test:isp:support-analysis-export": "node --test src/pages/ISP/support-analysis.export.spec.js",
     "preview": "vite preview --port 5173"
   },
   "dependencies": {
