@@ -105,6 +105,7 @@ export const PERMISSIONS = {
   ISP_INCIDENTS_DISPATCH: 'isp.incidents.dispatch',
   ISP_SUPPORT_ANALYSIS_READ: 'isp.support-analysis.read',
   ISP_SUPPORT_ANALYSIS_RUN: 'isp.support-analysis.run',
+  ISP_SUPPORT_ANALYSIS_FINANCE: 'isp.support-analysis.finance',
   ISP_TOOLS_USE: 'isp.tools.use',
 
   // ─── Desenvolvedor (Fase 7 — DevTools + Developer Center) ───
@@ -243,6 +244,7 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
       PERMISSIONS.ISP_INCIDENTS_DISPATCH,
       PERMISSIONS.ISP_SUPPORT_ANALYSIS_READ,
       PERMISSIONS.ISP_SUPPORT_ANALYSIS_RUN,
+      PERMISSIONS.ISP_SUPPORT_ANALYSIS_FINANCE,
       PERMISSIONS.ISP_TOOLS_USE,
     ],
   },
@@ -334,6 +336,7 @@ export const PERMISSION_LABELS: Record<string, string> = {
   [PERMISSIONS.ISP_INCIDENTS_DISPATCH]: 'Disparar informativo em massa (ISP)',
   [PERMISSIONS.ISP_SUPPORT_ANALYSIS_READ]: 'Ver análises mensais de suporte (ISP)',
   [PERMISSIONS.ISP_SUPPORT_ANALYSIS_RUN]: 'Gerar análises mensais de suporte com IA (ISP)',
+  [PERMISSIONS.ISP_SUPPORT_ANALYSIS_FINANCE]: 'Consultar dados financeiros na análise de suporte (ISP)',
   [PERMISSIONS.ISP_TOOLS_USE]: 'Usar ferramentas ISP do agente',
   [PERMISSIONS.DEVTOOLS_USE]: 'Usar o Console do Desenvolvedor',
   [PERMISSIONS.DEVELOPER_APIKEYS_READ]: 'Ver chaves de API (metadados)',

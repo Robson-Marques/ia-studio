@@ -28,7 +28,7 @@ conexão.
 | `atendimento.listar_chamados_recentes` | até 5 `su_ticket` do cliente, por id desc; não infere encerramento por status ou data ausente |
 | `atendimento.listar_setor` | `su_ticket_setor` (departamentos ativos do atendimento) |
 | `atendimento.listar_motivo_atendimento` | `su_oss_assunto` |
-| `isp/support-analysis` | Lista assuntos e consulta `su_oss_chamado` por assunto, marcos de data e status atual; lê mensagens/respostas e snapshot de contrato para cancelamentos |
+| `isp/support-analysis` | Lista assuntos e consulta `su_oss_chamado` por assunto, marcos de data/status, solução e justificativa; lê snapshot contratual e, com permissão explícita, `fn_areceber` para clientes com O.S. de cancelamento |
 
 > **Verificação das operações preexistentes:** elas foram exercitadas contra uma
 > base real em 09/07/2026 (leitura, abertura de OS e desbloqueio de confiança).
@@ -107,7 +107,7 @@ collection é consultada com `BE` (`P`/`P2`), e a leitura também consulta o
 snapshot atual `status NI F` para não perder O.S. ainda abertas. As páginas são
 unidas por conexão IXC + ID da O.S.; o resultado valida localmente assunto,
 data e status e falha se o IXC ignorar filtro ou paginação. A janela anterior
-configurável é de 60–180 dias (padrão 90); há acompanhamento por até 30 dias,
+configurável é de 30–180 dias (padrão 90); há acompanhamento por até 30 dias,
 limitado à data de extração. Janeiro pode buscar contexto desde o ano anterior.
 
 O operador pode manter a análise completa ou selecionar um assunto e sua conexão
@@ -129,7 +129,7 @@ O sistema lê `mensagem` e `mensagem_resposta` em `su_oss_chamado`; ambos são
 sanitizados e já entram na análise. Esses dois campos são o texto da linha atual,
 não o histórico de comentários da aba Mensagens. Para os clientes identificados
 na coleta, consulta também `cliente_contrato` por lotes de `id_cliente IN` e
-exporta plano/status como snapshot atual pseudonimizado. Isso
+exporta plano/status como snapshot atual com IDs IXC exatos. Isso
 não é histórico de contrato, data efetiva nem motivo de cancelamento. O Provider
 IXC já possui `financeiro.historico` para consultas individuais por cliente;
 essa operação não é chamada pela análise mensal. A collection deste relatório
@@ -143,9 +143,13 @@ documentado quando a frase aparece no texto sanitizado da própria O.S.
 A consulta passa por `ConnectionsService.execute('ixc.listar')`, com redação e
 logs do Provider Registry. Nenhuma operação de escrita é exposta. Progresso,
 contagens, IDs de evidência, análises e textos sanitizados são persistidos em
-`isp_support_analyses`; o texto original integral não é guardado. O JSON para
-análise externa pseudonimiza cliente, contrato e conexão, preserva IDs de O.S. e
-assunto, mensagens/respostas sanitizadas, filtros, cobertura e lacunas. O
+`isp_support_analyses`; o texto original integral não é guardado. O JSON externo
+v2.3 mantém IDs exatos de cliente, contrato-kit, acesso, conexão, O.S. e assunto.
+Para cada O.S. principal do mês e assunto escolhido, consulta O.S. anteriores do
+mesmo cliente nos 60 dias antes de sua abertura, independentemente do assunto;
+o resultado é separado em `customer_history`, confere contrato/acesso e não
+entra nas contagens principais. Mensagens, resposta técnica e solução são
+sanitizadas. O
 Markdown de apresentação mostra atividades e marcos disponíveis sem afirmar
 histórico de status que a origem não fornece.
 A tela permite escolher conexão de IA e modelo antes de iniciar. Modelos
@@ -179,10 +183,10 @@ Permissões: `isp.support-analysis.read` para consultar;
 `isp.support-analysis.run` para iniciar coleta e análise (ação auditada, sem
 registrar os textos das O.S.) ou carregar o catálogo IXC de assuntos. Chamados `su_ticket` e
 `atendimento.listar_chamados_recentes` (até cinco por cliente) continuam fora
-deste relatório. O dicionário dos campos, filtros, pseudônimos e lacunas está em
-`docs/capabilities/ixc-monthly-support-report-data-dictionary.md`; o exemplo de
-exportação anonimizada está em
-`docs/examples/isp-support-analysis-v2.1.example.json`.
+deste relatório. O dicionário dos campos, IDs exatos, filtros e lacunas está em
+`docs/capabilities/ixc-monthly-support-report-data-dictionary.md`; o exemplo da
+exportação com IDs operacionais demonstrativos está em
+`docs/examples/isp-support-analysis-v2.3.example.json`.
 
 ## Modos de comunicação (`comm_mode`)
 

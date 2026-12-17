@@ -9,15 +9,44 @@ export function reusableSupportEvidence(value: unknown): SupportAnalysisEvidence
     || !Array.isArray(saved['connections']) || !Array.isArray(saved['customers'])
     || !Array.isArray(saved['cancellation_candidates']) || !Array.isArray(saved['orders'])) return null;
 
-  if (saved['schema_version'] === '2.1') {
+  if (saved['schema_version'] === '2.1' || saved['schema_version'] === '2.2' || saved['schema_version'] === '2.3') {
     const current = saved as unknown as SupportAnalysisEvidence;
-    return Array.isArray(current.recurrence_candidates)
+    const valid = Array.isArray(current.recurrence_candidates)
       && current.orders.every((order) => typeof order.mensagem_sanitizada === 'string'
         && typeof order.resposta_sanitizada === 'string'
         && typeof order.analysis_included === 'boolean'
         && !!order.activity_in_month)
-      ? current
-      : null;
+      && (current.schema_version !== '2.3' || !!current.customer_history && Array.isArray(current.customer_history.records));
+    if (!valid) return null;
+    return {
+      ...current,
+      schema_version: current.schema_version === '2.3' ? '2.3' : '2.2',
+      financial_records: Array.isArray(current.financial_records) ? current.financial_records : [],
+      customer_financial_summaries: Array.isArray(current.customer_financial_summaries) ? current.customer_financial_summaries : [],
+      customer_contracts: (current.customer_contracts ?? []).map((contract) => ({
+        ...contract,
+        connection_id: contract.connection_id ?? null,
+        id_cliente: contract.id_cliente ?? null,
+        id_contrato: contract.id_contrato ?? null,
+      })),
+      orders: current.orders.map((order) => ({
+        ...order,
+        id_contrato_kit: order.id_contrato_kit ?? null,
+        id_login: order.id_login ?? null,
+        id_tecnico: order.id_tecnico ?? null,
+        id_atendente: order.id_atendente ?? null,
+        setor: order.setor ?? null,
+        status_conexao: order.status_conexao ?? null,
+        status_assinatura: order.status_assinatura ?? null,
+        status_sla: order.status_sla ?? null,
+        status_pesquisa_satisfacao: order.status_pesquisa_satisfacao ?? null,
+      })),
+      availability: {
+        ...current.availability,
+        financial_data: current.availability?.financial_data ?? { available: false, source: null, reason: 'Dados financeiros não foram coletados nesta evidência.' },
+        customer_history: current.availability?.customer_history ?? { available: false, source: null, complete: false, reason: 'O histórico complementar por cliente não foi coletado nesta evidência.' },
+      },
+    };
   }
   if (saved['schema_version'] !== undefined) return null;
 
@@ -113,6 +142,10 @@ export function reusableSupportEvidence(value: unknown): SupportAnalysisEvidence
       ultima_atualizacao: null,
       data_prazo_limite: null,
       status_atual: 'não disponível na evidência anterior',
+      status_conexao: null,
+      status_assinatura: null,
+      status_sla: null,
+      status_pesquisa_satisfacao: null,
       status_classification: 'unknown',
       status_as_of: 'não registrado na evidência anterior',
       status_at_period_end: null,
@@ -124,12 +157,20 @@ export function reusableSupportEvidence(value: unknown): SupportAnalysisEvidence
       lifecycle_timeline: timeline,
       analysis_included: true,
       diagnosis: { cause_code: null, confirmed: false, source_diagnosis_id: null, source_detailed_diagnosis_id: null, availability: 'diagnosis_catalog_not_collected' },
+      id_contrato_kit: nullableString(old['id_contrato_kit']) ? string(old['id_contrato_kit']) : null,
+      id_login: nullableString(old['id_login']) ? string(old['id_login']) : null,
+      id_tecnico: nullableString(old['id_tecnico']) ? string(old['id_tecnico']) : null,
+      id_atendente: null,
+      setor: nullableString(old['setor']) ? string(old['setor']) : null,
       reported_symptom: nullableString(old['mensagem_sanitizada']),
       technical_conclusion: null,
       actions: { items: [], availability: 'interaction_history_not_collected' },
       resolution: { technical_status: 'unknown', customer_confirmation: null, availability: 'customer_confirmation_not_collected' },
       id_tecnico_ref: nullableString(old['id_tecnico']) ? technicianRef.get(string(old['id_tecnico'])) ?? null : null,
+      id_atendente_ref: null,
       setor_ref: nullableString(old['setor']) ? teamRef.get(string(old['setor'])) ?? null : null,
+      solucao: null,
+      justificativa_sla_atrasado: null,
       infrastructure: { pop_id: null, tower_id: null, ap_id: null, link_id: null, port_id: null, equipment_ids: [], incident_id: null, availability: 'infrastructure_and_incident_links_not_collected' },
       relationship: { parent_order_id: null, related_order_ids: [], duplicate_of: null, availability: 'relationships_not_collected' },
       cancellation: null,
@@ -198,6 +239,10 @@ export function reusableSupportEvidence(value: unknown): SupportAnalysisEvidence
       confirmed_reopened_count: null,
       confirmed_recurrence_count: null,
       counts_by_entity_type: { subscriber: 0, infrastructure: 0, test: 0, unknown: orders.length },
+      customer_history_order_count: 0,
+      customer_history_query_rows: 0,
+      customer_history_deduplicated_rows: 0,
+      customer_history_source_errors: 0,
     },
     availability: {
       os_fields: { available: true, source: 'su_oss_chamado' },
@@ -207,10 +252,14 @@ export function reusableSupportEvidence(value: unknown): SupportAnalysisEvidence
       financial_data: { available: false, source: null, reason: 'Faturas não foram consultadas nesta evidência.' },
       customer_contract_data: { available: false, source: null, reason: 'Snapshot contratual não foi coletado nesta evidência.' },
       physical_connection_id: { available: false, source_field: null, reason: 'A conexão IXC não é enlace físico.' },
+      customer_history: { available: false, source: null, complete: false, reason: 'O histórico por cliente não foi coletado na evidência anterior.' },
     },
     connections,
     customers: normalizedCustomers,
+    customer_history: { lookback_days: 60, available: false, complete: false, queried_rows: 0, deduplicated_rows: 0, source_errors: 0, records: [] },
     customer_contracts: [],
+    financial_records: [],
+    customer_financial_summaries: [],
     by_date: Array.isArray(dates) ? dates as SupportAnalysisEvidence['by_date'] : [],
     orders,
     cancellation_candidates: cancellationCandidates,

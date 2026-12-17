@@ -16,6 +16,11 @@ export interface SupportAnalysisOrder {
   id_cliente: string | null;
   cliente_ref: string | null;
   entity_type: SupportEntityType;
+  id_contrato_kit: string | null;
+  id_login: string | null;
+  id_tecnico: string | null;
+  id_atendente: string | null;
+  setor: string | null;
   contract_kit_ref: string | null;
   access_login_ref: string | null;
   id_estrutura: string | null;
@@ -41,6 +46,10 @@ export interface SupportAnalysisOrder {
   ultima_atualizacao: string | null;
   data_prazo_limite: string | null;
   status_atual: string;
+  status_conexao: string | null;
+  status_assinatura: string | null;
+  status_sla: string | null;
+  status_pesquisa_satisfacao: string | null;
   status_classification: 'open' | 'finalized' | 'other' | 'unknown';
   status_as_of: string;
   status_at_period_end: null;
@@ -67,14 +76,17 @@ export interface SupportAnalysisOrder {
   };
   reported_symptom: string | null;
   technical_conclusion: string | null;
-  actions: { items: unknown[]; availability: 'interaction_history_not_collected' };
+  actions: { items: unknown[]; availability: 'solution_field_only' | 'interaction_history_not_collected' };
   resolution: {
     technical_status: 'unknown';
     customer_confirmation: null;
     availability: 'customer_confirmation_not_collected';
   };
   id_tecnico_ref: string | null;
+  id_atendente_ref: string | null;
   setor_ref: string | null;
+  solucao: string | null;
+  justificativa_sla_atrasado: string | null;
   infrastructure: {
     pop_id: null;
     tower_id: null;
@@ -92,8 +104,50 @@ export interface SupportAnalysisOrder {
   resposta_sanitizada: string;
 }
 
+export interface SupportAnalysisCustomerHistoryOrder {
+  connection_id: string;
+  id: string;
+  evidence_ref: string;
+  id_cliente: string;
+  id_assunto: string;
+  assunto: string | null;
+  id_contrato_kit: string | null;
+  id_login: string | null;
+  contract_access_match: 'compatible' | 'different' | 'unknown';
+  contract_access_ids: Array<'id_contrato_kit' | 'id_login'>;
+  subject_relation: 'same_subject' | 'different_subject' | 'unknown';
+  data_abertura: string | null;
+  data_fechamento: string | null;
+  status_atual: string;
+  id_tecnico: string | null;
+  id_atendente: string | null;
+  setor: string | null;
+  mensagem: string;
+  resposta: string;
+  solucao: string | null;
+  status_events_available: false;
+  initial_assessment: 'possible_recurrence' | 'possible_duplicate' | 'contract_access_conflict' | 'uncertain';
+  recurrence_window_days: 7 | 15 | 30 | null;
+  symptom_match: 'not_assessed';
+  reopening_assessment: 'not_verifiable_without_status_events';
+}
+
+export interface SupportAnalysisCustomerHistoryLink {
+  connection_id: string;
+  primary_order_id: string;
+  primary_order_ref: string;
+  id_cliente: string;
+  id_contrato_kit: string | null;
+  id_login: string | null;
+  window_start: string | null;
+  window_end: string | null;
+  collection_status: 'available' | 'no_customer_id' | 'no_opening_date' | 'unavailable';
+  limitation: string | null;
+  historical_orders: SupportAnalysisCustomerHistoryOrder[];
+}
+
 export interface SupportAnalysisEvidence {
-  schema_version: '2.0' | '2.1';
+  schema_version: '2.0' | '2.1' | '2.2' | '2.3';
   generated_at: string;
   timezone: 'America/Sao_Paulo';
   filters: Record<string, unknown>;
@@ -124,19 +178,36 @@ export interface SupportAnalysisEvidence {
     confirmed_reopened_count: null;
     confirmed_recurrence_count: null;
     counts_by_entity_type: Record<SupportEntityType, number>;
+    customer_history_order_count: number;
+    customer_history_query_rows: number;
+    customer_history_deduplicated_rows: number;
+    customer_history_source_errors: number;
   };
   availability: {
     os_fields: { available: true; source: 'su_oss_chamado' };
     status_events: { available: false; source: null; reason: string };
     diagnosis_catalog: { available: false; source: null; reason: string };
     incident_links: { available: false; source: null; reason: string };
-    financial_data: { available: false; source: null; reason: string };
+    financial_data: { available: boolean; source: 'fn_areceber' | null; reason: string };
     customer_contract_data: { available: boolean; source: 'cliente_contrato' | null; reason: string };
     physical_connection_id: { available: false; source_field: null; reason: string };
+    customer_history: { available: boolean; source: 'su_oss_chamado' | null; complete: boolean; reason: string };
   };
   connections: Array<{ id: string; name: string; provider_key: string; subjects: Array<{ id: string; name: string; category: SupportSubjectCategory; source_type: string | null }> }>;
   customers: Array<{ connection_id: string; id_cliente: string; cliente_ref: string; order_ids: string[] }>;
+  customer_history: {
+    lookback_days: 60;
+    available: boolean;
+    complete: boolean;
+    queried_rows: number;
+    deduplicated_rows: number;
+    source_errors: number;
+    records: SupportAnalysisCustomerHistoryLink[];
+  };
   customer_contracts: Array<{
+    connection_id: string | null;
+    id_cliente: string | null;
+    id_contrato: string | null;
     connection_ref: string;
     cliente_ref: string;
     contract_ref: string;
@@ -145,6 +216,35 @@ export interface SupportAnalysisEvidence {
     internet_status: string | null;
     activation_date: string | null;
     status_as_of: string;
+  }>;
+  financial_records: Array<{
+    connection_id: string | null;
+    id_cliente: string | null;
+    id_titulo: string | null;
+    connection_ref: string;
+    cliente_ref: string;
+    receivable_ref: string;
+    due_date: string | null;
+    payment_date: string | null;
+    amount: number | null;
+    open_amount: number | null;
+    status: string | null;
+    released: boolean;
+  }>;
+  customer_financial_summaries: Array<{
+    connection_id: string | null;
+    id_cliente: string | null;
+    connection_ref: string;
+    cliente_ref: string;
+    cancellation_order_ref: string;
+    status_as_of: string;
+    open_titles: number;
+    open_amount_total: number | null;
+    overdue_titles: number;
+    overdue_amount_total: number | null;
+    paid_titles_in_month: number;
+    paid_title_value_in_month: number | null;
+    last_payment_date_in_window: string | null;
   }>;
   by_date: Array<{ date: string; order_ids: string[] }>;
   orders: SupportAnalysisOrder[];
@@ -155,7 +255,7 @@ export interface SupportAnalysisEvidence {
     related_order_ref: string;
     customer_ref: string;
     window_days: 7 | 15 | 30;
-    rule: 'same_customer_and_subject_after_recorded_close';
+    rule: 'same_contract_or_access_after_recorded_close' | 'same_contract_or_access_after_recorded_close_cross_subject';
     confirmed: false;
     symptom_match: 'not_assessed';
   }>;
@@ -174,6 +274,16 @@ export interface SupportAnalysisResult {
     evidence_ids: string[];
   }>;
   data_gaps: string[];
+  customer_history_reviews: Array<{
+    primary_order_ref: string;
+    historical_order_ref: string;
+    classification: 'possible_recurrence' | 'possible_duplicate' | 'new_demand' | 'uncertain';
+    symptom_comparison: string | null;
+    previous_resolution: string | null;
+    evidence_summary: string;
+    confidence: 'alta' | 'media' | 'baixa';
+    reopening_status: 'not_verifiable_without_status_events';
+  }>;
 }
 
 /** Progresso persistido após cada resposta válida da IA. */
@@ -194,6 +304,7 @@ export interface SupportAnalysisGenerateOptions {
   reasoning_effort?: SupportAnalysisReasoningEffort;
   ixc_connection_id?: string;
   ixc_subject_id?: string;
+  include_financial_data?: boolean;
 }
 
 export interface SupportAnalysisOrderReview {
@@ -233,6 +344,10 @@ export interface SafeIxcOrder {
   id_cliente: string | null;
   id_assunto: string;
   status: string;
+  status_conexao: string | null;
+  status_assinatura: string | null;
+  status_sla: string | null;
+  status_pesquisa_satisfacao: string | null;
   tipo: string | null;
   subject_type: string | null;
   origem_os_aberta: string | null;
@@ -257,8 +372,11 @@ export interface SafeIxcOrder {
   data_prev_final: string | null;
   data_prazo_limite: string | null;
   id_tecnico: string | null;
+  id_atendente: string | null;
   setor: string | null;
   id_ticket: string | null;
+  solucao: string | null;
+  justificativa_sla_atrasado: string | null;
   mensagem: string;
   mensagem_resposta: string;
   collected_by: string[];
@@ -278,6 +396,7 @@ export interface SupportAnalysisPublic {
   year: number;
   month: number;
   lookback_days: number;
+  include_financial_data: boolean;
   status: IspSupportAnalysisStatus;
   stage: string | null;
   progress_current: number;

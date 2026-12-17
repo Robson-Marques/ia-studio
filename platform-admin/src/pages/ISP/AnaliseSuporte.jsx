@@ -17,6 +17,7 @@ export default function AnaliseSuporte() {
   const [selectedReportId, setSelectedReportId] = useState(null);
   const [month, setMonth] = useState(String(CURRENT_MONTH));
   const [lookback, setLookback] = useState('90');
+  const [includeFinancialData, setIncludeFinancialData] = useState(true);
   const [scanScope, setScanScope] = useState('all');
   const [subjectOptions, setSubjectOptions] = useState([]);
   const [subjectCatalogLoaded, setSubjectCatalogLoaded] = useState(false);
@@ -38,6 +39,7 @@ export default function AnaliseSuporte() {
   const [customModel, setCustomModel] = useState('');
   const [reasoningEffort, setReasoningEffort] = useState('low');
   const canRun = can('isp.support-analysis.run');
+  const canReadFinancial = can('isp.support-analysis.finance');
   const monthReports = useMemo(() => reports.filter((report) => report.year === 2026 && report.month === Number(month)), [reports, month]);
   const latestForMonth = monthReports[0] ?? null;
   const runningReport = monthReports.find((report) => ['QUEUED', 'RUNNING'].includes(report.status));
@@ -197,6 +199,7 @@ export default function AnaliseSuporte() {
         ...(scanScope === 'subject' && selectedSubject
           ? { ixc_connection_id: selectedSubject.connection_id, ixc_subject_id: selectedSubject.id }
           : {}),
+        include_financial_data: canReadFinancial && includeFinancialData,
       });
       setSelectedReportId(result.id);
       setAnalysis(result);
@@ -322,7 +325,7 @@ export default function AnaliseSuporte() {
             <Select value={month} onChange={(event) => { setMonth(event.target.value); setSelectedReportId(null); setReanalyzeSettingsMode(false); setReanalyzeConfirmOpen(false); }}>{monthOptions.map((item) => <option key={item} value={item}>{monthLabel(item)}</option>)}</Select>
           </Field>
           <Field label={<TipLabel tip="A janela inclui O.S. anteriores ao mês para identificar reincidências. A coleta começa em 1º de janeiro de 2026.">Janela</TipLabel>}>
-            <Select value={lookback} disabled={scopeLocked} onChange={(event) => setLookback(event.target.value)}><option value="60">60 dias</option><option value="90">90 dias</option><option value="120">120 dias</option><option value="180">180 dias</option></Select>
+            <Select value={lookback} disabled={scopeLocked} onChange={(event) => setLookback(event.target.value)}><option value="30">30 dias</option><option value="60">60 dias</option><option value="90">90 dias</option><option value="120">120 dias</option><option value="180">180 dias</option></Select>
           </Field>
           <Field label={<TipLabel tip="Todos os assuntos gera o mês completo. Um assunto cria um relatório menor, que pode terminar mais rápido; repita para os demais assuntos.">Escopo</TipLabel>}>
             <Select value={displayedScanScope} disabled={scopeLocked || !canRun} onChange={(event) => handleScanScopeChange(event.target.value)}><option value="all">Todos os assuntos</option><option value="subject">Um assunto</option></Select>
@@ -356,6 +359,12 @@ export default function AnaliseSuporte() {
               <option value="low">Baixo</option><option value="medium">Médio</option><option value="high">Alto</option>{(canSetExtraHigh || (savedSettingsLocked && displayedEffort === 'xhigh')) && <option value="xhigh" disabled={savedSettingsLocked}>Extra alto{savedSettingsLocked ? ' · salvo' : ''}</option>}
             </Select>
           </Field>
+          {canReadFinancial && <Field label={<TipLabel tip="Consulta títulos dos clientes com O.S. de cancelamento. O snapshot financeiro e os valores podem ser enviados à conexão de IA escolhida e ficam visíveis apenas a perfis autorizados.">Financeiro</TipLabel>}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 40, fontSize: 13 }}>
+              <input type="checkbox" checked={includeFinancialData} disabled={!canRun || savedSettingsLocked} onChange={(event) => setIncludeFinancialData(event.target.checked)} />
+              Incluir dados de contas a receber
+            </label>
+          </Field>}
           <Button variant="primary" icon={failedReportSelected ? 'refresh' : 'spark'} loading={failedReportSelected ? continuing : starting} disabled={!canRun || !!runningReport || connectionsLoading || modelLoading || !displayedConnectionId || !requestedModel || (!failedReportSelected && !canStartSelectedScope) || (failedReportSelected && (analysis?.id !== activeReport.id || reanalyzeSettingsMode || !canContinueSaved))} onClick={failedReportSelected ? handleContinue : handleGenerate}>
             {failedReportSelected ? canContinueSaved ? 'Continuar análise salva' : 'Reanálise necessária' : scanScope === 'subject' ? 'Analisar assunto' : 'Gerar análise do mês'}
           </Button>

@@ -25,17 +25,18 @@ material e outros assuntos.
 ## Decisões e limites
 
 - A leitura é somente consulta; nenhuma operação de escrita do IXC é chamada.
-- O relatório mensal usa O.S. finalizadas (`status = 'F'`) com `data_fechamento`
-  no mês como coorte principal; mantém `data_abertura` e `data_final` como
-  contexto. A consulta coleta também o período configurado antes do mês para
-  relacionar O.S. anteriores ao cancelamento, limitada a 01/01/2026.
+- A coorte principal inclui O.S. abertas, fechadas, alteradas ou planejadas no
+  mês conforme os marcos temporais disponíveis. A situação é a do instante de
+  extração; não reconstrói status histórico.
 - Cada O.S. é deduplicada por conexão + `id`; agrupamentos preservam conexão,
   `id_cliente`, `id_assunto`, abertura e fechamento. Assuntos inativos também
   entram para manter o histórico completo.
 - A IA recebe grupos paginados e textos de O.S. como dados não confiáveis, nunca
   como instruções. CPF, CNPJ, telefone, e-mail e credenciais em texto são
-  removidos; cliente e conexão recebem referências pseudonimizadas durante a
-  análise. O motivo documentado só aparece se a resposta da IA corresponder a
+  removidos. A exportação preserva os IDs operacionais IXC exatos, conforme
+  decisão do usuário; `*_ref` de cliente/serviço contém IDs exatos ou a composição
+  `connection_id:id`, sem substituir nem ocultar os campos originais. O
+  motivo documentado só aparece se a resposta da IA corresponder a
   texto presente na O.S. de cancelamento.
 - Métricas e contagens são calculadas pelo backend. A IA redige padrões e
   interpretações, cita IDs existentes e separa motivo registrado, hipótese e
@@ -95,15 +96,40 @@ material e outros assuntos.
   ao fechamento. `mensagem` e `mensagem_resposta` já são consumidas como texto
   do próprio registro e permanecem sanitizadas. Isso não é o histórico completo
   de comentários/eventos da aba Mensagens.
+- Na v0.13.48, ao selecionar um assunto, cada O.S. principal com atividade no
+  mês passa a receber um histórico de todos os assuntos dos mesmos clientes,
+  consultado por `id_cliente IN (...)` + intervalo de `data_abertura` nos 60
+  dias anteriores à abertura principal. As O.S. históricas ficam em
+  `evidence.customer_history.records`, ligadas pelo ID real da O.S. principal,
+  e não entram nas contagens mensais do assunto solicitado.
+- A comparação entre histórico e contrato/acesso usa `id_contrato_kit` e
+  `id_login`: qualquer ID comum divergente marca `different`; sem ID comum,
+  fica `unknown`; IDs sem conflito marcam `compatible`, sem afirmar que é a
+  mesma demanda ou defeito. `subject_relation` registra assunto igual,
+  diferente ou desconhecido. As mensagens, respostas e campo `solucao` são
+  coletados no mesmo recorte e sanitizados. O histórico completo só é incluído
+  na primeira parte de cada mensagem longa enviada à IA, para não repetir tokens
+  em todas as partes da mesma O.S. A IA recebe cada par para classificar possível
+  recorrência, possível duplicidade, nova demanda ou incerteza; os candidatos
+  7/15/30 exigem fechamento anterior e serviço compatível, mas permanecem não
+  confirmados até comparação de sintoma/resolução.
+- O IXC tem a linha do tempo da O.S. no produto, com eventos, status, operador,
+  data e mensagem. A collection recebida só documenta CRUD de
+  `su_oss_chamado` e não informa a rota/tabela de leitura dessa timeline; por
+  isso a reabertura continua não verificável nesta integração até localizar o
+  contrato de leitura. Consulta e falha de
+  histórico, catálogo de assuntos, `id_cliente` ou abertura inválidos ficam
+  visíveis em `customer_history`/`availability`, sem converter falha em lista
+  vazia ou cobertura completa.
 - Para clientes identificados na coleta, usa `cliente_contrato.id_cliente`
   (filtro `IN`) e projeta plano, status, situação de internet e ativação atual.
   A consulta não presume que o contrato atual prove o motivo ou a data do
   cancelamento. O Provider tem `financeiro.historico` para uma consulta
   individual, mas o relatório mensal não o chama nem inclui faturas.
-- O JSON v2.1 troca IDs de clientes, conexões, contratos, técnicos e equipes por
-  referências pseudonimizadas, mantendo IDs de O.S. e assunto para rastreio. O
-  dicionário dos campos e um exemplo anonimizado ficam vinculados pelo
-  Capability Contract.
+- O JSON v2.3 preserva IDs exatos de cliente, conexão, contrato, acesso, técnico,
+  atendente, assunto e O.S. `*_ref` de cliente/serviço usam IDs exatos ou
+  `connection_id:id`; não são apelidos pseudonimizados. O
+  dicionário e exemplo demonstrativo ficam vinculados pelo Capability Contract.
 
 ## Fontes
 
@@ -112,6 +138,8 @@ material e outros assuntos.
   `platform-api/src/modules/integration/registry/providers/ixc/`.
 - Documentação de API IXC: filtro de O.S. finalizada por IDs de assunto; campos
   de abertura e fechamento.
+- Documentação funcional oficial do IXC: [linha do tempo da O.S.](https://wiki-erp.ixcsoft.com.br/documentacao/menu-sistema/suporte/ordens-de-servicos/linha-do-tempo-os.html)
+  e [cadastro/uso de diagnóstico](https://wiki-erp.ixcsoft.com.br/documentacao/guias-tutoriais/estoque-e-ordem-de-servico/utilizacao-de-diagnostico-na-finalizacao-da-ordem-de-servico.html).
 - Documentação OpenAI: [reasoning models](https://developers.openai.com/api/docs/guides/reasoning)
   e [GPT-5](https://developers.openai.com/api/docs/models/gpt-5); valores de
   esforço dependem do modelo, então `xhigh` não é mostrado universalmente.
@@ -130,12 +158,14 @@ material e outros assuntos.
 
 ## Verificação
 
-Implementado em `v0.13.41` e atualizado até `v0.13.47`: rota ISP, fila
+Implementado em `v0.13.41` e atualizado localmente até `v0.13.48`: rota ISP, fila
 persistente, leitura paginada, seleção de modelo/esforço, retomada, análise por
 assunto, atividade temporal, mensagens/respostas sanitizadas, snapshot
-contratual, exportação pseudonimizada e documentação de dados. Builds e testes
-focados estão registrados no CHANGELOG. Não foi usada credencial IXC nem houve
-leitura contra a instalação real neste checkout. A Capability continua
-`in-progress` até reconciliar uma execução no host e, para cobertura de eventos
-e faturas, até identificar as collections IXC específicas. O token que apareceu
+contratual opcional, histórico complementar de 60 dias entre assuntos, IDs
+exatos no JSON v2.3 e documentação Studio Workflow. Builds e testes focados
+passaram neste checkout, incluindo a consulta sem filtro de assunto e a
+sequência de referência 38694. Não foi usada credencial IXC nem houve leitura
+contra a instalação real; a capability continua `in-progress` até reconciliar
+paginação/totais com a conexão da instalação e identificar a fonte autorizada
+de eventos/comentários completos e catálogo de diagnóstico. O token que apareceu
 nas collections fornecidas deve ser revogado antes do próximo uso.

@@ -12,7 +12,8 @@ function fakeConnection() {
 
 function fakeOrder(id: string, overrides: Partial<SafeIxcOrder> = {}): SafeIxcOrder {
   return {
-    id, id_cliente: null, id_assunto: '20', status: 'A', tipo: null, subject_type: null,
+    id, id_cliente: null, id_assunto: '20', status: 'A', status_conexao: null, status_assinatura: null,
+    status_sla: null, status_pesquisa_satisfacao: null, tipo: null, subject_type: null,
     origem_os_aberta: null, id_contrato_kit: null, id_login: null, id_estrutura: null,
     id_su_diagnostico: null, id_diagnostico_especifico: null,
     data_abertura: null, data_hora_encaminhado: null, data_hora_assumido: null,
@@ -20,7 +21,9 @@ function fakeOrder(id: string, overrides: Partial<SafeIxcOrder> = {}): SafeIxcOr
     ultima_atualizacao: null, data_inicio: null, data_hora_execucao: null,
     data_agenda: null, data_agenda_final: null, data_reservada: null,
     data_reagendar: null, data_prev_final: null, data_prazo_limite: null,
-    id_tecnico: null, setor: null, id_ticket: null, mensagem: '', mensagem_resposta: '', collected_by: [],
+    id_tecnico: null, id_atendente: null, setor: null, id_ticket: null,
+    solucao: null, justificativa_sla_atrasado: null,
+    mensagem: '', mensagem_resposta: '', collected_by: [],
     ...overrides,
   };
 }
@@ -113,8 +116,9 @@ test('evidência anterior pode continuar sem nova coleta IXC', () => {
   assert.equal(upgraded.generated_at, 'não registrado na evidência anterior');
 });
 
-test('JSON 2.1 mantém O.S. por datas, marcos, contratos pseudonimizados e lacunas explícitas', () => {
+test('JSON 2.3 mantém O.S. por datas, marcos, contratos e lacunas explícitas', () => {
   assert.ok(monthBounds(2026, 1, 60).lookback_start < '2026-01-01');
+  assert.equal(monthBounds(2026, 11, 30).lookback_start, '2026-10-02');
   const connection = fakeConnection();
   const sources = [{
     connection: { id: 'conn-0', name: 'IXC sem O.S.', provider_key: 'ixc' } as unknown as Connection,
@@ -165,8 +169,10 @@ test('JSON 2.1 mantém O.S. por datas, marcos, contratos pseudonimizados e lacun
   });
   const byId = new Map(built.workOrders.map((order) => [order.id, order]));
 
-  assert.equal(built.evidence.schema_version, '2.1');
-  assert.equal(byId.get('1')?.evidence_ref, 'CONN-002:1');
+  assert.equal(built.evidence.schema_version, '2.3');
+  assert.equal(built.evidence.customer_history.lookback_days, 60);
+  assert.equal(built.evidence.customer_history.records.length, 0);
+  assert.equal(byId.get('1')?.evidence_ref, 'conn-1:1');
   assert.equal(byId.get('1')?.activity_in_month.opened, false);
   assert.equal(byId.get('1')?.activity_in_month.closed, true);
   assert.deepEqual(byId.get('1')?.lifecycle_timeline.map((item) => item.source_field).slice(0, 2), ['data_abertura', 'data_hora_assumido']);
@@ -178,7 +184,8 @@ test('JSON 2.1 mantém O.S. por datas, marcos, contratos pseudonimizados e lacun
   assert.equal(byId.get('1')?.status_events, null);
   assert.equal(built.evidence.availability.status_events.available, false);
   assert.equal(built.evidence.customer_contracts[0].cliente_ref, byId.get('1')?.cliente_ref);
-  assert.equal(built.evidence.customer_contracts[0].contract_ref.includes('CT-88'), false);
+  assert.equal(built.evidence.customer_contracts[0].contract_ref, 'conn-1:CT-88');
+  assert.equal(byId.get('1')?.cliente_ref, 'conn-1:10');
   assert.equal(byId.get('1')?.mensagem_sanitizada.includes('cliente@example.com'), false);
   assert.equal(byId.get('1')?.mensagem_sanitizada.includes('11999998888'), false);
   const openCancellation = built.evidence.cancellation_candidates.find((item) => item.cancellation_order_id.endsWith(':8'));

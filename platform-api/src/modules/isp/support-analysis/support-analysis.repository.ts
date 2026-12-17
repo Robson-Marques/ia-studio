@@ -3,7 +3,7 @@ import { IspSupportAnalysisStatus, Prisma } from '@prisma/client';
 import { PrismaService } from '../../../shared/prisma/prisma.service';
 
 const SUMMARY_SELECT = {
-  id: true, year: true, month: true, lookback_days: true, status: true, stage: true,
+  id: true, year: true, month: true, lookback_days: true, include_financial_data: true, status: true, stage: true,
   progress_current: true, progress_total: true, progress_detail: true,
   source_connection_count: true, source_subject_count: true, source_order_count: true,
   source_client_count: true, model: true, ai_connection_id: true, requested_model: true,

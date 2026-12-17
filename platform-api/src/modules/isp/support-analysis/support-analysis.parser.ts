@@ -8,6 +8,7 @@ export function parseAndValidate(
   validRefs: Set<string>,
   sourceText: Map<string, string>,
   cancellationById: Map<string, { cliente_ref: string; preceding_order_ids: string[] }>,
+  validHistoryPairs: Map<string, Set<string>> = new Map(),
   allowedReviewIds: Set<string> = validIds,
 ): SupportAnalysisResult {
   const json = content.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
@@ -69,12 +70,50 @@ export function parseAndValidate(
       evidence_ids: ids(row['evidence_ids'], new Set([...relatedEvidence].filter((id) => validIds.has(id)))),
     };
   }).filter((item) => item.cliente_ref && item.cancellation_order_ids.length > 0) : [];
+  const customerHistoryReviews = Array.isArray(raw['customer_history_reviews']) ? raw['customer_history_reviews'].flatMap((item) => {
+    const row = asRecord(item);
+    const primaryRef = text(row['primary_order_ref']);
+    const historicalRef = text(row['historical_order_ref']);
+    if (!validHistoryPairs.get(primaryRef)?.has(historicalRef)) return [];
+    const classification: SupportAnalysisResult['customer_history_reviews'][number]['classification'] = row['classification'] === 'possible_recurrence'
+      || row['classification'] === 'possible_duplicate' || row['classification'] === 'new_demand'
+      ? row['classification'] : 'uncertain';
+    return [{
+      primary_order_ref: primaryRef,
+      historical_order_ref: historicalRef,
+      classification,
+      symptom_comparison: safeTextOrNull(row['symptom_comparison']),
+      previous_resolution: safeTextOrNull(row['previous_resolution']),
+      evidence_summary: safeText(row['evidence_summary'], 'A IA não apresentou evidência suficiente para classificar a relação.'),
+      confidence: confidence(row['confidence']),
+      reopening_status: 'not_verifiable_without_status_events' as const,
+    }];
+  }) : [];
+  const reviewedHistoryPairs = new Set(customerHistoryReviews.map((item) => `${item.primary_order_ref}\u0000${item.historical_order_ref}`));
+  for (const [primaryRef, historyRefs] of validHistoryPairs) {
+    if (!allowedReviewIds.has(primaryRef)) continue;
+    for (const historicalRef of historyRefs) {
+      const key = `${primaryRef}\u0000${historicalRef}`;
+      if (reviewedHistoryPairs.has(key)) continue;
+      customerHistoryReviews.push({
+        primary_order_ref: primaryRef,
+        historical_order_ref: historicalRef,
+        classification: 'uncertain',
+        symptom_comparison: null,
+        previous_resolution: null,
+        evidence_summary: 'A IA não retornou avaliação para este par; a relação permanece incerta.',
+        confidence: 'baixa',
+        reopening_status: 'not_verifiable_without_status_events',
+      });
+    }
+  }
   return {
     summary: safeText(raw['summary'], 'A análise não apresentou um resumo textual.'),
     order_reviews: orderReviews,
     findings,
     cancellation_cases: cancellationCases,
     data_gaps: safeStrings(raw['data_gaps']),
+    customer_history_reviews: customerHistoryReviews,
   };
 }
 
@@ -145,8 +184,19 @@ export function splitByJsonSize<T>(values: T[], maxChars: number): T[][] {
 export function emptyAnalysisResult(): SupportAnalysisResult {
   return {
     summary: 'Nenhuma O.S. finalizada foi encontrada para o período e conexões consultados.',
-    order_reviews: [], findings: [], cancellation_cases: [], data_gaps: [],
+    order_reviews: [], findings: [], cancellation_cases: [], data_gaps: [], customer_history_reviews: [],
   };
+}
+
+export function aggregateCustomerHistoryReviews(reports: SupportAnalysisResult[]): SupportAnalysisResult['customer_history_reviews'] {
+  const unique = new Map<string, SupportAnalysisResult['customer_history_reviews'][number]>();
+  for (const report of reports) {
+    for (const item of report.customer_history_reviews ?? []) {
+      const key = `${item.primary_order_ref}\u0000${item.historical_order_ref}`;
+      if (!unique.has(key)) unique.set(key, item);
+    }
+  }
+  return [...unique.values()];
 }
 
 function asRecord(value: unknown): Record<string, unknown> { return value && typeof value === 'object' ? value as Record<string, unknown> : {}; }

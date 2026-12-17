@@ -1,5 +1,15 @@
 # Changelog
 
+## [v0.13.48] - 2026-12-17 — Histórico por cliente entre assuntos
+
+- **Histórico IXC:** ao analisar um assunto, consulta automaticamente todas as O.S. dos clientes principais nos 60 dias anteriores à abertura de cada O.S., sem filtro de assunto. O histórico vai em `evidence.customer_history`, vinculado à O.S. principal, e não altera as contagens do assunto.
+- **Vínculo de serviço:** exporta os IDs reais de cliente, O.S., contrato-kit e acesso; compara `id_contrato_kit` e `id_login` e marca serviço diferente ou vínculo desconhecido quando os IDs conflitam ou faltam. Mensagem, resposta técnica, solução e status da O.S. histórica também são incluídos após sanitização.
+- **Recorrência e duplicidade:** gera candidatos de recorrência em 7/15/30 dias somente com serviço correspondente e fechamento anterior; a IA compara sintomas e solução e classifica os pares como possível recorrência, possível duplicidade, nova demanda ou incerto. Reabertura da mesma O.S. continua não verificável sem eventos reais de status.
+- **Cobertura:** histórico incompleto, catálogo indisponível, cliente sem ID ou O.S. sem abertura ficam explícitos por registro e em `availability.customer_history`.
+- **Exportação:** JSON externo único passa para v2.3 e mantém os IDs originais do IXC para consulta. Referências de cliente/serviço usam IDs exatos ou `connection_id:id`, sem apelidos como `CLI-0001`; textos continuam mascarando documentos, telefones, e-mails e credenciais reconhecidos.
+- Corrige o erro `lookback_days must not be less than 60`: tela e API aceitam 30 dias e respeitam a janela selecionada.
+- Atualiza capability, dicionário, exemplo, record da mudança, RMME, README ISP e glossário da Nete seguindo o Studio Workflow. O IXC possui linha do tempo e cadastros de diagnóstico na interface, mas a collection entregue não documenta as rotas/tabelas de leitura correspondentes. Sem chamada real ao IXC neste checkout; a consulta é validada por teste local com filtros e sequências 38694, 38704 e 38713.
+
 ## [v0.13.47] - 2026-12-17 — Coleta temporal ampliada e exportação segura
 
 - **Análise ISP:** a varredura consulta cada campo temporal disponibilizado pela collection `su_oss_chamado` e também busca o snapshot de status não finalizado. Assim, uma O.S. aberta em outubro e fechada em novembro entra em novembro, e O.S. ainda aberta permanece visível no snapshot atual.

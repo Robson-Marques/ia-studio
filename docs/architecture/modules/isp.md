@@ -37,12 +37,14 @@ operacionais continuam no ERP IXC; o módulo não move regras ISP para `core/`.
 - Ações de escrita seguem payload e filtros documentados; escopos inválidos não
   podem ampliar silenciosamente uma consulta para todos os clientes.
 - O relatório mensal lê `su_oss_assunto` → `su_oss_chamado` por todos os campos
-  de data documentados e captura também o status atual não finalizado. Usa
-  `mensagem`/`mensagem_resposta` e snapshot atual de `cliente_contrato` para
-  candidatos de cancelamento; nunca escreve no IXC. Não chama ainda
-  `financeiro.historico` nem consulta o log completo de eventos/comentários da
-  O.S. Chamados `su_ticket` e a tool limitada a cinco chamados continuam
-  independentes.
+  de data documentados e captura também o status atual não finalizado. Para cada
+  O.S. principal consulta os 60 dias anteriores de todos os assuntos do mesmo
+  cliente, com IDs reais e vínculo de contrato/acesso; o histórico não aumenta
+  as contagens principais. Usa `mensagem`/`mensagem_resposta` e snapshot atual
+  de `cliente_contrato`; nunca escreve no IXC. Não chama `financeiro.historico`.
+  O IXC possui uma linha do tempo da O.S. na interface, mas a collection API
+  recebida não documenta sua rota/tabela de leitura. Chamados `su_ticket` e a
+  tool limitada a cinco chamados continuam independentes.
 - Cada execução pode cobrir todos os assuntos ou limitar-se a um assunto de uma
   conexão IXC. O filtro é salvo na própria versão do relatório, que não deve ser
   apresentada como cobertura completa do mês quando há um recorte específico.
@@ -64,7 +66,7 @@ operacionais continuam no ERP IXC; o módulo não move regras ISP para `core/`.
 | `platform-api/src/modules/isp/isp.module.ts` | Composição e integração do domínio ISP | Grafo de providers ativos |
 | `platform-api/src/modules/isp/README.md` | Contrato canônico e limites por canal | Descrição detalhada vigente |
 | `platform-api/src/modules/isp/isp-tools.ts` e `tools/` | Registro e implementação das tools | Chaves e handlers expostos à IA |
-| `platform-api/src/modules/isp/support-analysis/support-analysis.reader.ts` + `support-analysis.helpers.ts` | Leitura paginada de O.S./contratos, normalização, contagens e evidência temporal | Fonte da coleta e projeção de dados IXC |
+| `platform-api/src/modules/isp/support-analysis/support-analysis.reader.ts` + `support-analysis.history.ts` + `support-analysis.helpers.ts` | Leitura paginada de O.S. e histórico por cliente entre assuntos, validação de contrato/acesso, normalização e contagens | Fonte da coleta e projeção de dados IXC |
 | `platform-api/src/modules/isp/support-analysis/` | Persistência, fila, prompts, análise e retomada | Contrato executável do relatório mensal |
 | `platform-api/src/modules/isp/support-analysis/support-analysis.service.ts` e `dto/` | Validação, escolha de LLM, fila, continuidade e reanálise | Configuração e execução do relatório |
 | `platform-admin/src/pages/ISP/AnaliseSuporte.jsx`, `SupportAnalysisDetails.jsx` e `support-analysis.export.js` | Seleção do mês/escopo/conexão/modelo/esforço, estado do job, leitura e exportação Markdown/JSON | Superfície e formatos do relatório mensal |
@@ -74,10 +76,14 @@ operacionais continuam no ERP IXC; o módulo não move regras ISP para `core/`.
 ## Comandos, testes e riscos
 
 - Comando de compilação: `pnpm --dir platform-api build`.
-- Specs locais: `support-analysis/support-analysis.collection.spec.ts` cobre
-  paginação, deduplicação, marcos de data, sanitização, status atual e snapshot
-  de contratos; teste de exportação fica no painel.
-- Riscos/lacunas: reconciliação de uma coleta IXC real; histórico completo de
-  eventos/comentários da O.S. e faturas permanecem fora das fontes coletadas.
+- Specs locais: `support-analysis/support-analysis.collection.spec.ts` e
+  `support-analysis/support-analysis.history.spec.ts` cobrem paginação,
+  deduplicação, marcos, sanitização, status, snapshot contratual, filtro
+  cruzado de assunto e vinculação da sequência 38694. Teste de exportação fica
+  no painel.
+- Riscos/lacunas: reconciliação de uma coleta IXC real; rota de leitura da linha
+  do tempo, catálogo de diagnóstico e eventos/comentários da O.S. ainda não foram
+  identificados na collection recebida; a consulta de faturas também não é
+  executada por `financeiro.historico` nesta feature.
   Página pública de pagamento e autoria completa do agente têm estado explícito
   em DT-008/DT-009.

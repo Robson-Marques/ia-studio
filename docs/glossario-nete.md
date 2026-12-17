@@ -164,18 +164,30 @@ Se nenhuma das duas resolver, devolve `null` e a Chamada decide o que fazer (o i
 
 O relatório de suporte é uma ferramenta do painel ISP para revisão gerencial,
 não é resposta da Nete ao cliente. Ele primeiro lista `su_oss_assunto`, depois
-varre `su_oss_chamado` por assunto e pelos campos temporais documentados. O
-registro contém `mensagem` e `mensagem_resposta`; ambos são evidência textual e
-passam por sanitização antes da análise. A situação atual e os marcos de data da
-linha não equivalem ao histórico de eventos/comentários da O.S. nem provam
-resolução técnica.
+varre `su_oss_chamado` por assunto e pelos campos temporais documentados. Para
+cada O.S. principal, também coleta as O.S. dos mesmos clientes abertas nos 60
+dias anteriores, entre todos os assuntos, ligadas no JSON pelo ID real da O.S.
+principal. O histórico complementar não altera as contagens do assunto.
+
+O registro principal e o histórico contêm `mensagem`, `mensagem_resposta` e
+`solucao` quando disponíveis; são evidências textuais e passam por sanitização
+antes da análise. A situação atual e os marcos de data da linha não equivalem
+ao histórico completo da linha do tempo da O.S. nem provam resolução técnica.
+O IXC oferece essa linha do tempo no produto, mas a collection/API usada por
+esta integração ainda não documenta sua rota/tabela de leitura; isso é uma
+lacuna desta coleta, não uma afirmação de que o dado inexiste no sistema.
+`contract_access_match=compatible` só indica que os IDs comparáveis de contrato
+e acesso não conflitam; não significa mesma demanda ou defeito. Assunto,
+sintoma, resposta e solução devem ser comparados. A mesma O.S. reaberta não pode
+ser confirmada sem eventos de status.
 
 Para os clientes identificados na coleta, o relatório consulta `cliente_contrato`
-e associa plano/status atuais por referência pseudonimizada.
-Esse snapshot não é histórico de contrato nem motivo de saída. A proximidade de
-um atendimento com cancelamento é correlação para investigar, nunca causalidade
-confirmada. IDs de cliente e conexão não são enviados na exportação; referências
-de O.S. e assunto permanecem para conferência interna. Consulte o Capability
+e associa plano/status atuais. Esse snapshot não é histórico de contrato nem
+motivo de saída. A proximidade de um atendimento com cancelamento é correlação
+para investigar, nunca causalidade confirmada. A exportação JSON operacional
+preserva os IDs reais de conexão, cliente, O.S., assunto, contrato e acesso;
+`*_ref` de cliente/serviço combina IDs exatos (`connection_id:id`), sem apelidos
+pseudonimizados. Textos são sanitizados. Consulte o Capability
 Contract e o dicionário em `docs/capabilities/ixc-monthly-support-report.md`.
 
 ## Resolução de LID → telefone real: endpoints oficiais + varredura retroativa

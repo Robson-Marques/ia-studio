@@ -1,4 +1,4 @@
-import { BadRequestException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { IspSupportAnalysisStatus, AiProviderKind, Prisma } from '@prisma/client';
 import { randomUUID } from 'crypto';
 import { IMessageBroker, MESSAGE_BROKER, QUEUES } from '../../../shared/broker/message-broker.interface';
@@ -8,10 +8,12 @@ import { LlmProviderService, ResolvedLlmConnection } from '../../ai/providers/ll
 import { SupportAnalysisRepository } from './support-analysis.repository';
 import { SupportAnalysisReader } from './support-analysis.reader';
 import { reusableSupportEvidence } from './support-analysis.compat';
-import type { IxcSubject } from './support-analysis.reader';
+import type { IxcFinancialRecord, IxcSubject } from './support-analysis.reader';
+import { addFinancialEvidence } from './support-analysis.finance';
+import { appendCustomerHistoryRecurrenceCandidates, buildCustomerHistory, CustomerHistorySource } from './support-analysis.history';
 import { AnalysisWorkOrder, buildEvidence, buildSubjectTotals, isoDate, monthBounds, splitWorkOrders } from './support-analysis.helpers';
 import { buildMergePrompt, buildOrderBatchPrompt, SUPPORT_ANALYSIS_SYSTEM_PROMPT } from './support-analysis.prompts';
-import { aggregateOrderReviews, emptyAnalysisResult, parseAndValidate, textByEvidenceRef } from './support-analysis.parser';
+import { aggregateCustomerHistoryReviews, aggregateOrderReviews, emptyAnalysisResult, parseAndValidate, textByEvidenceRef } from './support-analysis.parser';
 import { SafeIxcContract, SafeIxcOrder, SupportAnalysisCheckpoint, SupportAnalysisEvidence, SupportAnalysisGenerateOptions, SupportAnalysisJobData, SupportAnalysisReasoningEffort, SupportAnalysisResult } from './support-analysis.types';
 
 const DEFAULT_MODEL: Partial<Record<AiProviderKind, string>> = {
@@ -20,7 +22,7 @@ const DEFAULT_MODEL: Partial<Record<AiProviderKind, string>> = {
 };
 const MAX_OUTPUT_TOKENS = 4_000;
 const MAX_ANALYSIS_BATCH_CHARS = 12_000;
-const LOOKBACK_MIN = 60;
+const LOOKBACK_MIN = 30;
 const LOOKBACK_MAX = 180;
 
 @Injectable()
@@ -48,9 +50,10 @@ export class SupportAnalysisService {
     })));
   }
 
-  async findOne(id: string) {
+  async findOne(id: string, canReadFinancial = false) {
     const item = await this.repository.findById(id);
     if (!item) throw new NotFoundException('Relatório mensal não encontrado.');
+    if (item.include_financial_data && !canReadFinancial) throw new ForbiddenException('Este relatório inclui dados financeiros; solicite a permissão financeira ISP.');
     const { analysis_checkpoint: _checkpoint, ...publicItem } = item;
     const checkpoint = readCheckpoint(item.analysis_checkpoint);
     return {
@@ -61,9 +64,10 @@ export class SupportAnalysisService {
     };
   }
 
-  async continueAnalysis(id: string) {
+  async continueAnalysis(id: string, canReadFinancial = false) {
     const report = await this.repository.findById(id);
     if (!report) throw new NotFoundException('Relatório mensal não encontrado.');
+    if (report.include_financial_data && !canReadFinancial) throw new ForbiddenException('A continuação deste relatório exige a permissão financeira ISP.');
     const checkpoint = readCheckpoint(report.analysis_checkpoint);
     if (!(report.ai_connection_id ?? checkpoint?.connection_id)
       || !(report.requested_model ?? checkpoint?.model ?? report.model)) {
@@ -88,7 +92,7 @@ export class SupportAnalysisService {
       });
       throw new BadRequestException('Não foi possível enfileirar a continuação.');
     }
-    return this.findOne(id);
+    return this.findOne(id, canReadFinancial);
   }
 
   async generate(month: number, lookbackDays = 90, userId?: string, options: SupportAnalysisGenerateOptions = {}) {
@@ -110,6 +114,7 @@ export class SupportAnalysisService {
 
     const report = await this.repository.create({
       id: randomUUID(), year: 2026, month, lookback_days: lookbackDays,
+      include_financial_data: options.include_financial_data ?? false,
       status: IspSupportAnalysisStatus.QUEUED, stage: 'QUEUED', created_by: userId ?? null,
       ai_connection_id: settings.connection_id, requested_model: settings.model,
       reasoning_effort: settings.reasoning_effort,
@@ -135,9 +140,10 @@ export class SupportAnalysisService {
     return report;
   }
 
-  async reanalyze(id: string, options: SupportAnalysisGenerateOptions) {
+  async reanalyze(id: string, options: SupportAnalysisGenerateOptions, canReadFinancial = false) {
     const report = await this.repository.findById(id);
     if (!report) throw new NotFoundException('Relatório mensal não encontrado.');
+    if (report.include_financial_data && !canReadFinancial) throw new ForbiddenException('A reanálise deste relatório exige a permissão financeira ISP.');
     if (report.status !== IspSupportAnalysisStatus.FAILED) {
       throw new BadRequestException('Somente uma análise que falhou pode ser reanalisada.');
     }
@@ -145,7 +151,8 @@ export class SupportAnalysisService {
       throw new BadRequestException('Selecione a conexão e o modelo para reanalisar.');
     }
     const settings = await this.resolveAnalysisOptions(options);
-    const savedEvidence = reusableSupportEvidence(report.evidence);
+    const savedEvidenceCandidate = reusableSupportEvidence(report.evidence);
+    const savedEvidence = savedEvidenceCandidate?.schema_version === '2.3' ? savedEvidenceCandidate : null;
     const claim = await this.repository.transition(id, IspSupportAnalysisStatus.FAILED, {
       status: IspSupportAnalysisStatus.QUEUED,
       stage: savedEvidence ? 'AI_ANALYSIS' : 'QUEUED',
@@ -176,7 +183,7 @@ export class SupportAnalysisService {
       });
       throw new BadRequestException('Não foi possível enfileirar a reanálise.');
     }
-    return this.findOne(id);
+    return this.findOne(id, canReadFinancial);
   }
 
   async process(analysisId: string): Promise<void> {
@@ -189,6 +196,7 @@ export class SupportAnalysisService {
     if (!claim.count) return;
     try {
       let evidence = reusableSupportEvidence(report.evidence);
+      if (evidence?.schema_version !== '2.3') evidence = null;
       let orders: AnalysisWorkOrder[];
       let monthlyOrders: SupportAnalysisEvidence['orders'];
       let analysisOrders: AnalysisWorkOrder[];
@@ -277,6 +285,80 @@ export class SupportAnalysisService {
         orders = built.workOrders;
         monthlyOrders = built.monthlyOrders;
         analysisOrders = built.analysisOrders;
+        const customerHistorySources: CustomerHistorySource[] = [];
+        const subjectCatalogs = new Map<string, IxcSubject[]>();
+        let customerHistorySourceErrors = 0;
+        for (const { connection, subjects } of sources) {
+          try {
+            subjectCatalogs.set(connection.id, report.ixc_subject_id
+              ? await this.reader.listSubjectCatalog(connection)
+              : subjects);
+          } catch (error) {
+            customerHistorySourceErrors += 1;
+            subjectCatalogs.set(connection.id, subjects);
+            this.logger.warn(`Catálogo completo de assuntos indisponível para histórico em ${connection.name}: ${(error as Error).message}`);
+          }
+          const primaryIds = new Set(monthlyOrders
+            .filter((order) => order.connection_id === connection.id)
+            .map((order) => order.id));
+          const primary = rawOrders
+            .filter((item) => item.connection_id === connection.id && primaryIds.has(item.order.id))
+            .map((item) => item.order);
+          try {
+            const scan = await this.reader.listCustomerHistoryOrders(analysisId, connection, primary);
+            customerHistorySources.push({ connection_id: connection.id, orders: scan.orders, queried_rows: scan.queried_rows, deduplicated_rows: scan.deduplicated_rows });
+            built.evidence.filters['customer_history_queried_rows'] = Number(built.evidence.filters['customer_history_queried_rows'] ?? 0) + scan.queried_rows;
+            built.evidence.filters['customer_history_deduplicated_rows'] = Number(built.evidence.filters['customer_history_deduplicated_rows'] ?? 0) + scan.deduplicated_rows;
+          } catch (error) {
+            customerHistorySourceErrors += 1;
+            customerHistorySources.push({ connection_id: connection.id, orders: [], queried_rows: 0, deduplicated_rows: 0, failed: true });
+            this.logger.warn(`Histórico complementar indisponível na conexão ${connection.name}: ${(error as Error).message}`);
+          }
+        }
+        const customerHistory = buildCustomerHistory(
+          built.monthlyOrders as AnalysisWorkOrder[], customerHistorySources, subjectCatalogs, customerHistorySourceErrors,
+        );
+        built.evidence.customer_history = customerHistory;
+        built.evidence.coverage.customer_history_order_count = new Set(customerHistory.records.flatMap((record) => record.historical_orders.map((order) => `${order.connection_id}\u0000${order.id}`))).size;
+        built.evidence.coverage.customer_history_query_rows = customerHistory.queried_rows;
+        built.evidence.coverage.customer_history_deduplicated_rows = customerHistory.deduplicated_rows;
+        built.evidence.coverage.customer_history_source_errors = customerHistory.source_errors;
+        built.evidence.availability.customer_history = {
+          available: customerHistory.available,
+          source: customerHistory.available ? 'su_oss_chamado' : null,
+          complete: customerHistory.complete,
+          reason: customerHistory.complete
+            ? 'O.S. anteriores dos clientes principais foram consultadas em todos os assuntos, limitadas aos 60 dias antes da abertura e vinculadas por contrato/acesso quando disponíveis.'
+            : customerHistory.source_errors
+              ? 'A consulta complementar falhou em uma ou mais conexões ou no catálogo de assuntos; os históricos incompletos estão sinalizados em customer_history.records.'
+              : 'Uma ou mais O.S. principais não têm id_cliente válido ou data_abertura válida; esses históricos estão sinalizados em customer_history.records.',
+        };
+        appendCustomerHistoryRecurrenceCandidates(built.evidence);
+        evidence = built.evidence;
+        let financialSourceError: string | null = report.include_financial_data
+          ? null : 'O usuário não solicitou a inclusão financeira nesta execução.';
+        const financialRecords: Array<{ connection_id: string; record: IxcFinancialRecord }> = [];
+        if (report.include_financial_data) {
+          try {
+            for (const { connection } of sources) {
+              const clients = [...new Set(built.evidence.cancellation_candidates
+                .filter((candidate) => candidate.connection_id === connection.id)
+                .map((candidate) => candidate.id_cliente))];
+              if (!clients.length) continue;
+              const scan = await this.reader.listCustomerFinancialRecords(
+                analysisId, connection, clients, bounds.lookback_start, bounds.query_end_exclusive,
+              );
+              financialRecords.push(...scan.records.map((record) => ({ connection_id: connection.id, record })));
+              built.evidence.filters['financial_queried_rows'] = Number(built.evidence.filters['financial_queried_rows'] ?? 0) + scan.queried_rows;
+              built.evidence.filters['financial_deduplicated_rows'] = Number(built.evidence.filters['financial_deduplicated_rows'] ?? 0) + scan.deduplicated_rows;
+            }
+          } catch {
+            financialSourceError = 'A consulta de fn_areceber falhou em uma conexão; os dados financeiros foram descartados para evitar um relatório parcial.';
+            financialRecords.length = 0;
+            this.logger.warn(`Fonte financeira incompleta na análise ${analysisId}; dados descartados.`);
+          }
+        }
+        evidence = addFinancialEvidence(built.evidence, financialRecords, financialSourceError);
         await this.repository.update(analysisId, {
           stage: 'AI_ANALYSIS', progress_current: 0, progress_total: splitWorkOrders(analysisOrders, MAX_ANALYSIS_BATCH_CHARS).length,
           source_connection_count: built.evidence.coverage.connection_count,
@@ -288,7 +370,8 @@ export class SupportAnalysisService {
         });
       }
 
-      const checkpoint = reusableSupportEvidence(report.evidence) ? readCheckpoint(report.analysis_checkpoint) : null;
+      const storedEvidence = reusableSupportEvidence(report.evidence);
+      const checkpoint = storedEvidence?.schema_version === '2.3' ? readCheckpoint(report.analysis_checkpoint) : null;
       const ai = analysisOrders.length
         ? await this.analyze(orders, analysisOrders, evidence, analysisId, checkpoint, report)
         : { result: emptyAnalysisResult(), model: null, promptTokens: 0, completionTokens: 0, costUsd: 0 };
@@ -297,6 +380,7 @@ export class SupportAnalysisService {
         subject_totals: buildSubjectTotals(evidence.connections, monthlyOrders),
         cancellation_candidates: evidence.cancellation_candidates,
         recurrence_candidates: evidence.recurrence_candidates,
+        customer_history_reviews: ai.result.customer_history_reviews,
       };
       await this.repository.update(analysisId, {
         status: IspSupportAnalysisStatus.COMPLETED, stage: 'COMPLETED',
@@ -337,7 +421,13 @@ export class SupportAnalysisService {
     let promptTokens = report.prompt_tokens;
     let completionTokens = report.completion_tokens;
     let costUsd = report.cost_usd;
-    const validIds = new Set(evidence.orders.map((order) => order.evidence_ref));
+    const validIds = new Set([
+      ...evidence.orders.map((order) => order.evidence_ref),
+      ...evidence.customer_history.records.flatMap((record) => record.historical_orders.map((order) => order.evidence_ref)),
+    ]);
+    const validHistoryPairs = new Map(evidence.customer_history.records.map((record) => [
+      record.primary_order_ref, new Set(record.historical_orders.map((order) => order.evidence_ref)),
+    ]));
     const validRefs = new Set(evidence.customers.map((customer) => customer.cliente_ref).filter((value): value is string => !!value));
     const sourceText = textByEvidenceRef(allOrders);
     const cancellationById = new Map(evidence.cancellation_candidates.map((candidate) => [candidate.cancellation_order_id, {
@@ -352,6 +442,10 @@ export class SupportAnalysisService {
       });
     };
     for (let index = checkpoint.segments.length; index < batches.length; index += 1) {
+      const historyPrimaryRefs = new Set(batches[index]
+        .filter((order) => (order as AnalysisWorkOrder & { _part?: string })._part?.startsWith('1/'))
+        .map((order) => order.evidence_ref));
+      const batchHistoryPairs = new Map([...validHistoryPairs].filter(([primaryRef]) => historyPrimaryRefs.has(primaryRef)));
       const result = await this.llm.chat(resolved, {
         model,
         messages: [
@@ -361,7 +455,7 @@ export class SupportAnalysisService {
         temperature: 0.1, maxTokens: MAX_OUTPUT_TOKENS, reasoningEffort,
       });
       checkpoint.segments.push(parseAndValidate(
-        result.content, validIds, validRefs, sourceText, cancellationById,
+        result.content, validIds, validRefs, sourceText, cancellationById, batchHistoryPairs,
         new Set(batches[index].map((order) => order.evidence_ref)),
       ));
       promptTokens += result.usage.promptTokens;
@@ -386,7 +480,7 @@ export class SupportAnalysisService {
         ],
         temperature: 0.1, maxTokens: MAX_OUTPUT_TOKENS, reasoningEffort,
       });
-      const merged = parseAndValidate(result.content, validIds, validRefs, sourceText, cancellationById, new Set());
+      const merged = parseAndValidate(result.content, validIds, validRefs, sourceText, cancellationById, validHistoryPairs, new Set());
       checkpoint.merge_queue = [...checkpoint.merge_queue.slice(2), merged];
       promptTokens += result.usage.promptTokens;
       completionTokens += result.usage.completionTokens;
@@ -395,7 +489,11 @@ export class SupportAnalysisService {
     }
     const merged = checkpoint.merge_queue[0] ?? emptyAnalysisResult();
     return {
-      result: { ...merged, order_reviews: aggregateOrderReviews(checkpoint.segments, allOrders) },
+      result: {
+        ...merged,
+        order_reviews: aggregateOrderReviews(checkpoint.segments, allOrders),
+        customer_history_reviews: aggregateCustomerHistoryReviews(checkpoint.segments),
+      },
       model, promptTokens, completionTokens, costUsd,
     };
   }
