@@ -27,4 +27,13 @@ export class GenerateSupportAnalysisDto {
   @IsOptional()
   @IsIn(['low', 'medium', 'high', 'xhigh'])
   reasoning_effort?: 'low' | 'medium' | 'high' | 'xhigh';
+
+  @IsOptional()
+  @IsUUID()
+  ixc_connection_id?: string;
+
+  @IsOptional()
+  @IsString()
+  @Matches(/^[a-zA-Z0-9._:-]{1,120}$/)
+  ixc_subject_id?: string;
 }

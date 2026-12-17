@@ -19,6 +19,11 @@ export class SupportAnalysisController {
   @RequirePermissions(PERMISSIONS.ISP_SUPPORT_ANALYSIS_READ)
   list() { return this.service.list(); }
 
+  @Get('subjects')
+  @RequirePermissions(PERMISSIONS.ISP_SUPPORT_ANALYSIS_RUN)
+  @ApiOperation({ summary: 'Lista assuntos do IXC para uma análise mensal por assunto' })
+  subjects() { return this.service.listSubjects(); }
+
   @Get(':id')
   @RequirePermissions(PERMISSIONS.ISP_SUPPORT_ANALYSIS_READ)
   findOne(@Param('id') id: string) { return this.service.findOne(id); }
@@ -46,6 +51,8 @@ export class SupportAnalysisController {
       connection_id: body.connection_id,
       model: body.model,
       reasoning_effort: body.reasoning_effort,
+      ixc_connection_id: body.ixc_connection_id,
+      ixc_subject_id: body.ixc_subject_id,
     });
   }
 }

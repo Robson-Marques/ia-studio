@@ -95,7 +95,7 @@ chamador. Nomes de operações e payloads públicos permanecem iguais.
 | `isp-tools.ts` | Registra as tools do agente ISP no `ToolRegistryService` (mesmo mecanismo das builtin). |
 | `isp.controller.ts` | Endpoints `/isp/incidents/*` com `@RequirePermissions`. |
 | `support-analysis/` | Leitura IXC paginada, agregação por assunto/cliente/data, fila persistente, configuração LLM por relatório e retomada. Não escreve no IXC nem persiste mensagens completas. |
-| `support-analysis.controller.ts` | Endpoints `/isp/support-analysis*` com permissões próprias de leitura e geração. |
+| `support-analysis.controller.ts` | Endpoints `/isp/support-analysis*` com permissões próprias de leitura e geração; `GET /subjects` consulta os assuntos IXC sob demanda. |
 
 ## Relatório mensal de suporte por O.S.
 
@@ -106,6 +106,13 @@ de `data_fechamento` enviado em um único filtro IXC `BE` com limites `P`/`P2`.
 A janela anterior configurável (30–180 dias, padrão 90)
 serve para relacionar O.S. anteriores àquelas classificadas como cancelamento.
 Janeiro começa em 01/01/2026; meses futuros não podem ser gerados.
+
+O operador pode manter a análise completa ou selecionar um assunto e sua conexão
+IXC. O recorte específico consulta apenas aquele assunto, reduzindo a coleta e a
+análise daquele relatório; para o resumo amplo do mês, use todos os assuntos.
+Cada recorte fica salvo como uma versão própria e aparece identificado no
+relatório e nos arquivos exportados. O painel descobre os assuntos sob demanda,
+quando o operador escolhe esse modo.
 
 O relatório agrupa evidências por conexão + `id_cliente`, assunto e data. A
 classificação em cancelamento, retirada/material, sincronização, suporte ou
@@ -151,7 +158,7 @@ apresentar um conjunto truncado como relatório completo.
 
 Permissões: `isp.support-analysis.read` para consultar;
 `isp.support-analysis.run` para iniciar coleta e análise (ação auditada, sem
-registrar os textos das O.S.). Chamados `su_ticket` e
+registrar os textos das O.S.) ou carregar o catálogo IXC de assuntos. Chamados `su_ticket` e
 `atendimento.listar_chamados_recentes` (até cinco por cliente) continuam fora
 deste relatório.
 

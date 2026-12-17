@@ -13,6 +13,7 @@ const MAX_PAGES_PER_SUBJECT = Math.ceil(MAX_ROWS_PER_SUBJECT / PAGE_SIZE) + 1;
 
 export interface IxcSubject { id: string; name: string; category: SupportSubjectCategory }
 export interface IxcConnectionSubjects { connection: Connection; subjects: IxcSubject[] }
+export interface SupportAnalysisSubjectFilter { ixc_connection_id?: string | null; ixc_subject_id?: string | null }
 
 @Injectable()
 export class SupportAnalysisReader {
@@ -22,27 +23,41 @@ export class SupportAnalysisReader {
     private readonly repository: SupportAnalysisRepository,
   ) {}
 
-  async listSubjects(analysisId: string): Promise<IxcConnectionSubjects[]> {
-    const connections = await this.resolver.resolveAll();
+  async listSubjects(analysisId?: string, filter: SupportAnalysisSubjectFilter = {}): Promise<IxcConnectionSubjects[]> {
+    const allConnections = await this.resolver.resolveAll();
+    const connections = filter.ixc_connection_id
+      ? allConnections.filter((connection) => connection.id === filter.ixc_connection_id)
+      : allConnections;
+    if (filter.ixc_connection_id && connections.length === 0) {
+      throw new BadRequestException('A conexão IXC escolhida não está ativa ou não foi encontrada.');
+    }
     const result: IxcConnectionSubjects[] = [];
     for (const connection of connections) {
       const rows = await this.listAll(connection, SUBJECT_TABLE, { sortname: `${SUBJECT_TABLE}.id` });
-      const subjects = rows.map((row) => {
+      const discovered = rows.map((row) => {
         const id = scalar(row['id']);
         if (!id) throw new BadRequestException(`O IXC devolveu uma linha sem id na tabela ${SUBJECT_TABLE}; a varredura foi interrompida.`);
         const name = scalar(row['assunto']) ?? scalar(row['descricao']) ?? scalar(row['nome']) ?? `Assunto ${id}`;
         return { id, name, category: categorizeSubject(name) };
       });
+      const subjects = filter.ixc_subject_id
+        ? discovered.filter((subject) => subject.id === filter.ixc_subject_id)
+        : discovered;
       result.push({ connection, subjects });
     }
+    if (filter.ixc_subject_id && !result.some((item) => item.subjects.length > 0)) {
+      throw new BadRequestException('O assunto escolhido não foi encontrado nessa conexão IXC. Atualize a lista de assuntos e tente novamente.');
+    }
     const total = result.reduce((sum, item) => sum + item.subjects.length, 0);
-    await this.repository.update(analysisId, {
-      source_connection_count: connections.length,
-      source_subject_count: total,
-      progress_total: total,
-      stage: 'SUBJECT_SCAN',
-      progress_detail: `Assuntos encontrados: ${total} em ${connections.length} conexão(ões).`,
-    });
+    if (analysisId) {
+      await this.repository.update(analysisId, {
+        source_connection_count: connections.length,
+        source_subject_count: total,
+        progress_total: total,
+        stage: 'SUBJECT_SCAN',
+        progress_detail: `Assuntos encontrados: ${total} em ${connections.length} conexão(ões).`,
+      });
+    }
     return result;
   }
 

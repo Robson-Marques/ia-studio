@@ -1,5 +1,14 @@
 # Changelog
 
+## [v0.13.46] - 2026-12-17 — Tela compacta e análise por assunto
+
+- **ISP → Análise de suporte:** removidas as frases explicativas permanentes; os detalhes ficam em tooltips. Título, downloads, filtros e status ocupam menos linhas, com progresso/totais junto ao estado.
+- O operador pode analisar todos os assuntos ou selecionar um assunto de uma conexão IXC. A análise por assunto consulta somente aquele recorte e salva uma versão identificada; não deve ser interpretada como cobertura das demais categorias. A lista de assuntos é carregada sob demanda.
+- O escopo IXC (conexão e assunto) fica salvo e aparece nos relatórios e arquivos exportados. O histórico do mês comporta múltiplas execuções por assunto; somente uma análise do mês pode estar ativa por vez.
+- **Dados:** três colunas opcionais/aditivas em `isp_support_analyses` para a conexão de origem e assunto selecionados. A atualização normal faz `prisma db push` e `prisma generate`, sem SQL manual.
+- RMME, registro da mudança, READMEs ISP/painel e glossário da Nete atualizados. Nenhuma chamada real ao IXC ou à IA foi feita neste checkout.
+- **Validação:** Prisma Client gerado, `nest build`, `vite build` e `git diff --check` passaram; não foram executados testes automatizados.
+
 ## [v0.13.45] - 2026-12-16 — Controle do modelo e retomada segura no relatório de suporte
 
 - **Integrações → Conexões:** conexões de IA permitem salvar modelo e esforço padrão. OpenAI, Anthropic e Codex usam seus catálogos; os demais permitem informar o modelo. Chamadas explícitas podem sobrescrever os padrões, e o esforço só é encaminhado quando compatível.

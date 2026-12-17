@@ -63,6 +63,8 @@ export interface SupportAnalysisGenerateOptions {
   connection_id?: string;
   model?: string;
   reasoning_effort?: SupportAnalysisReasoningEffort;
+  ixc_connection_id?: string;
+  ixc_subject_id?: string;
 }
 
 export interface SupportAnalysisOrderReview {
@@ -129,6 +131,9 @@ export interface SupportAnalysisPublic {
   ai_connection_id: string | null;
   requested_model: string | null;
   reasoning_effort: SupportAnalysisReasoningEffort | null;
+  ixc_connection_id: string | null;
+  ixc_subject_id: string | null;
+  ixc_subject_name: string | null;
   evidence: SupportAnalysisEvidence | null;
   report: (SupportAnalysisResult & {
     subject_totals?: SupportAnalysisSubjectTotal[];

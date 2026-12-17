@@ -3,7 +3,7 @@ record_id: record.analise-mensal-suporte-ixc
 type: change-record
 status: completed
 created_at: 2026-12-15
-updated_at: 2026-12-16
+updated_at: 2026-12-17
 contract: workflow.system-change-base@2.1.0
 policy_refs:
   - workflow.structural-documentation@1.0.0
@@ -83,6 +83,13 @@ material e outros assuntos.
 - O painel mostra um mês por vez, progresso persistente, versões, grupos por
   cliente/data e exportação JSON. Permissões: `isp.support-analysis.read` e
   `isp.support-analysis.run`.
+- Desde v0.13.46, a tela oferece escopo completo ou um assunto de uma conexão
+  IXC. O catálogo é carregado ao selecionar o modo por assunto; IDs de conexão
+  e assunto ficam persistidos na versão e acompanham os títulos/exports. Um
+  relatório recortado não cobre as demais categorias e deve ser combinado com
+  outras versões quando se quer a visão mensal completa. O painel foi reduzido:
+  textos de ajuda ficam em tooltips e estado, progresso e totais compartilham
+  uma linha compacta.
 
 ## Fontes
 
@@ -109,7 +116,7 @@ material e outros assuntos.
 
 ## Verificação
 
-Implementado em `v0.13.41` e atualizado até `v0.13.45`: rota ISP, fila persistente, leitura paginada dos
+Implementado em `v0.13.41` e atualizado até `v0.13.46`: rota ISP, fila persistente, leitura paginada dos
 assuntos e O.S., agregação por cliente/data, relatório consolidado para
 apresentação, análise individual por O.S. e exportação JSON autossuficiente.
 Escolha por relatório de conexão/modelo/esforço, continuação sem nova varredura

@@ -7,7 +7,8 @@ const SUMMARY_SELECT = {
   progress_current: true, progress_total: true, progress_detail: true,
   source_connection_count: true, source_subject_count: true, source_order_count: true,
   source_client_count: true, model: true, ai_connection_id: true, requested_model: true,
-  reasoning_effort: true, prompt_tokens: true, completion_tokens: true,
+  reasoning_effort: true, ixc_connection_id: true, ixc_subject_id: true, ixc_subject_name: true,
+  prompt_tokens: true, completion_tokens: true,
   cost_usd: true, error_message: true, started_at: true, completed_at: true, created_at: true,
 } satisfies Prisma.IspSupportAnalysisSelect;
 
@@ -17,7 +18,7 @@ export class SupportAnalysisRepository {
 
   list() {
     return this.prisma.ispSupportAnalysis.findMany({
-      orderBy: { created_at: 'desc' }, take: 24, select: SUMMARY_SELECT,
+      orderBy: { created_at: 'desc' }, take: 500, select: SUMMARY_SELECT,
     });
   }
 

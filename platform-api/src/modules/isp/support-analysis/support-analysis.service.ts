@@ -36,6 +36,17 @@ export class SupportAnalysisService {
 
   list() { return this.repository.list(); }
 
+  async listSubjects() {
+    const sources = await this.reader.listSubjects();
+    return sources.flatMap(({ connection, subjects }) => subjects.map((subject) => ({
+      connection_id: connection.id,
+      connection_name: connection.name,
+      id: subject.id,
+      name: subject.name,
+      category: subject.category,
+    })));
+  }
+
   async findOne(id: string) {
     const item = await this.repository.findById(id);
     if (!item) throw new NotFoundException('Relatório mensal não encontrado.');
@@ -88,6 +99,9 @@ export class SupportAnalysisService {
     if (!Number.isInteger(lookbackDays) || lookbackDays < LOOKBACK_MIN || lookbackDays > LOOKBACK_MAX) {
       throw new BadRequestException(`A janela de reincidência deve ficar entre ${LOOKBACK_MIN} e ${LOOKBACK_MAX} dias.`);
     }
+    if (Boolean(options.ixc_connection_id) !== Boolean(options.ixc_subject_id)) {
+      throw new BadRequestException('Para analisar um assunto, selecione o assunto e a conexão IXC correspondente.');
+    }
     const existing = await this.repository.findActiveForPeriod(2026, month);
     if (existing) return existing;
 
@@ -98,6 +112,8 @@ export class SupportAnalysisService {
       status: IspSupportAnalysisStatus.QUEUED, stage: 'QUEUED', created_by: userId ?? null,
       ai_connection_id: settings.connection_id, requested_model: settings.model,
       reasoning_effort: settings.reasoning_effort,
+      ixc_connection_id: options.ixc_connection_id ?? null,
+      ixc_subject_id: options.ixc_subject_id ?? null,
       progress_detail: 'Na fila para consultar as conexões IXC.',
     });
     try {
@@ -188,7 +204,14 @@ export class SupportAnalysisService {
           progress_detail: 'Listando primeiro os assuntos em cada conexão IXC.',
         });
         const bounds = monthBounds(report.year, report.month, report.lookback_days);
-        const sources = await this.reader.listSubjects(analysisId);
+        const sources = await this.reader.listSubjects(analysisId, {
+          ixc_connection_id: report.ixc_connection_id,
+          ixc_subject_id: report.ixc_subject_id,
+        });
+        const selectedSubject = report.ixc_subject_id
+          ? sources.flatMap((source) => source.subjects).find((subject) => subject.id === report.ixc_subject_id)
+          : undefined;
+        await this.repository.update(analysisId, { ixc_subject_name: selectedSubject?.name ?? null });
         const rawOrders: Array<{ connection_id: string; connection_name: string; subject_name: string; category: IxcSubject['category']; order: SafeIxcOrder }> = [];
         const seen = new Set<string>();
         const totalSubjects = sources.reduce((sum, source) => sum + source.subjects.length, 0);

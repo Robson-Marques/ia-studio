@@ -28,9 +28,10 @@ export function buildSupportAnalysisMarkdown(analysis) {
     count: (report.subject_totals || []).filter((subject) => subject.categoria === category).reduce((sum, subject) => sum + Number(subject.quantidade || 0), 0),
   }));
   const lines = [
-    `# Relatório mensal de suporte — ${monthName(evidence.period?.month)} de ${evidence.period?.year || 2026}`,
+    `# Relatório mensal de suporte — ${monthName(evidence.period?.month)} de ${evidence.period?.year || 2026}${analysis.ixc_subject_id ? ` — ${analysis.ixc_subject_name || 'Assunto'} (#${analysis.ixc_subject_id})` : ' — todos os assuntos'}`,
     '',
     `- **Gerado em:** ${analysis.completed_at ? new Date(analysis.completed_at).toLocaleString('pt-BR') : 'data não registrada'}`,
+    `- **Escopo:** ${analysis.ixc_subject_id ? `${analysis.ixc_subject_name || 'Assunto'} (ID ${analysis.ixc_subject_id}) na conexão ${connectionNames.get(analysis.ixc_connection_id) || 'IXC selecionada'}` : 'todos os assuntos encontrados nas conexões consultadas'}`,
     `- **Conexões IXC:** ${formatInteger(evidence.coverage?.connection_count)}`,
     `- **Assuntos consultados:** ${formatInteger(evidence.coverage?.subject_count)}`,
     `- **O.S. finalizadas no mês:** ${formatInteger(evidence.coverage?.monthly_order_count)}`,

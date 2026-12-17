@@ -127,6 +127,13 @@ export async function listSupportAnalyses() {
   } catch (err) { throw new Error(extractErrorMessage(err, 'Erro ao carregar análises de suporte')); }
 }
 
+export async function listSupportAnalysisSubjects() {
+  try {
+    const { data } = await api.get('/isp/support-analysis/subjects');
+    return Array.isArray(data) ? data : [];
+  } catch (err) { throw new Error(extractErrorMessage(err, 'Erro ao carregar assuntos do IXC')); }
+}
+
 export async function getSupportAnalysis(id) {
   try {
     const { data } = await api.get(`/isp/support-analysis/${id}`);

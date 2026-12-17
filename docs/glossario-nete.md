@@ -24,6 +24,11 @@ O.S. finalizadas em cada assunto, preservando IDs de cliente, assunto e ordem,
 além das datas de abertura e fechamento. O período anterior configurado ajuda a
 identificar reincidências antes de um cancelamento. A leitura não altera o IXC.
 
+O operador pode pedir todos os assuntos ou um assunto de uma conexão IXC. O
+segundo modo limita o relatório àquele assunto e tende a terminar antes; ele não
+inclui automaticamente as outras categorias nem deve ser lido como resumo do
+mês inteiro. Cada assunto escolhido fica identificado como uma versão separada.
+
 **O que a análise pode concluir:** contagens e agrupamentos são calculados pelo
 sistema. A IA resume o que está escrito nas O.S., separa fatos de hipóteses,
 aponta lacunas e só registra um motivo de cancelamento como documentado quando

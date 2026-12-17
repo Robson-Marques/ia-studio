@@ -87,7 +87,11 @@ Uma tentativa antiga sem modelo/conexão registrada não pode continuar por um
 orchestrator padrão; ela precisa de reanálise com opções explícitas.
 As conexões de IA também guardam modelo e esforço padrão em
 **Integrações → Conexões → Editar conexão**. A escolha por análise mensal fica
-registrada naquele relatório e pode sobrescrever o padrão da conexão.
+registrada naquele relatório e pode sobrescrever o padrão da conexão. O escopo
+da varredura pode cobrir todos os assuntos ou um assunto específico de uma
+conexão IXC; cada recorte vira uma versão separada do mesmo mês e é identificado
+no relatório/exportação. Textos explicativos dos campos ficam em dicas ao passar
+o mouse, para manter a tela compacta.
 Os detalhes do contrato de dados, status e limites vivem em
 [`platform-api/src/modules/isp/README.md`](../platform-api/src/modules/isp/README.md).
 
