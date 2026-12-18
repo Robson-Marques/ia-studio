@@ -17,6 +17,15 @@ export function monthLabel(month) {
   return new Date(2026, Number(month) - 1, 1).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
 }
 
+export function formatSubjectName(value) {
+  const text = String(value || '').trim().replace(/\s+/g, ' ');
+  if (!text) return '';
+  if (text === text.toLocaleUpperCase('pt-BR')) {
+    return text.charAt(0) + text.slice(1).toLocaleLowerCase('pt-BR');
+  }
+  return text;
+}
+
 export function formatDate(value) {
   if (!value) return 'Data não registrada';
   const text = String(value);

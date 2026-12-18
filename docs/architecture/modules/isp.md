@@ -69,7 +69,7 @@ operacionais continuam no ERP IXC; o módulo não move regras ISP para `core/`.
 | `platform-api/src/modules/isp/support-analysis/support-analysis.reader.ts` + `support-analysis.history.ts` + `support-analysis.helpers.ts` | Leitura paginada de O.S. e histórico por cliente entre assuntos, validação de contrato/acesso, normalização e contagens | Fonte da coleta e projeção de dados IXC |
 | `platform-api/src/modules/isp/support-analysis/` | Persistência, fila, prompts, análise e retomada | Contrato executável do relatório mensal |
 | `platform-api/src/modules/isp/support-analysis/support-analysis.service.ts` e `dto/` | Validação, escolha de LLM, fila, continuidade e reanálise | Configuração e execução do relatório |
-| `platform-admin/src/pages/ISP/AnaliseSuporte.jsx`, `SupportAnalysisDetails.jsx` e `support-analysis.export.js` | Seleção do mês/escopo/conexão/modelo/esforço, estado do job, leitura e exportação Markdown/JSON | Superfície e formatos do relatório mensal |
+| `platform-admin/src/pages/ISP/AnaliseSuporte.jsx`, `SupportAnalysisHistory.jsx` e `support-analysis.export.js` | Seleção do mês/escopo/conexão/modelo/esforço, estado do job, histórico compacto e exportação Markdown/JSON | A tela seleciona execuções salvas; o conteúdo detalhado existe somente nos arquivos exportados |
 | `platform-admin/src/services/isp.js` | Cliente HTTP de ISP | Rotas `/isp/support-analysis` |
 | `platform-api/src/modules/integration/registry/providers/ixc/` | Operações IXC consumidas pelo ISP | Transporte e domínio ERP |
 

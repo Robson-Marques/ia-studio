@@ -1,5 +1,13 @@
 # Changelog
 
+## [v0.13.49] - 2026-12-18 — Tela enxuta para análises de suporte
+
+- A tela deixou de exibir resumo, métricas, categorias, padrões e evidências completas. Esse conteúdo permanece nos arquivos exportados.
+- O histórico lista as análises salvas de todos os meses; cada item pode ser aberto e baixado como Markdown para apresentação ou JSON completo para IA.
+- O seletor de assunto mostra apenas o nome amigável (por exemplo, “Outros assuntos”); o de conexão mostra apenas o nome cadastrado, sem ID do assunto, conexão IXC ou chave técnica do provider. Os arquivos mantêm os identificadores necessários à reconciliação.
+- Removida a antiga tela de detalhes inline, agora sem consumidor. Atualizados CHANGELOG, RMME, Capability Contract, record, README do painel e glossário da Nete segundo o Studio Workflow.
+- **Validação:** build de produção do painel (`vite build`) e `git diff --check`.
+
 ## [v0.13.48] - 2026-12-17 — Histórico por cliente entre assuntos
 
 - **Histórico IXC:** ao analisar um assunto, consulta automaticamente todas as O.S. dos clientes principais nos 60 dias anteriores à abertura de cada O.S., sem filtro de assunto. O histórico vai em `evidence.customer_history`, vinculado à O.S. principal, e não altera as contagens do assunto.

@@ -2,7 +2,7 @@
 schema: prompt-framework/v1
 id: ia-studio.capability.ixc-monthly-support-report
 kind: capability
-version: 1.2.0
+version: 1.3.0
 status: in-progress
 title: Relatório mensal de suporte por O.S. do IXC
 policy_refs:
@@ -11,8 +11,8 @@ policy_refs:
 baseline_ref: docs/architecture-baseline.md
 owners: [robson]
 reviewers: [robson]
-reviewed_at: "2026-12-17"
-change_reason: Coletar histórico de 60 dias por cliente entre assuntos, validar contrato/acesso e exportar IDs exatos em JSON v2.3.
+reviewed_at: "2026-12-18"
+change_reason: Coletar histórico de 60 dias por cliente entre assuntos, validar contrato/acesso, exportar IDs exatos em JSON v2.3 e manter o detalhamento apenas nos arquivos baixados.
 ---
 
 # Capability Contract — relatório mensal de suporte por O.S. do IXC
@@ -45,6 +45,13 @@ que consulta até cinco `su_ticket` recentes por cliente.
 | Fonte financeira | Opcional: `fn_areceber` apenas para clientes com O.S. de cancelamento; a leitura de valores exige permissão própria e IDs IXC são mantidos na exportação. |
 | Saída | Relatório Markdown e JSON v2.3 com totais por assunto, histórico de cliente entre assuntos, mensagens/respostas sanitizadas, status, análise individual, candidatos a recorrência/cancelamento e lacunas explícitas. |
 | Identidade de evidência | Exportação única preserva IDs IXC de cliente, O.S., contrato-kit, acesso, assunto e conexão. Referências de cliente/serviço usam os IDs exatos ou `connection_id:id`; não são apelidos pseudonimizados. |
+
+O painel mantém os controles de geração, o progresso e o histórico compacto das
+execuções salvas. Cada execução concluída oferece um arquivo Markdown para
+apresentação e um JSON completo para análise com IA. Resumos, métricas,
+categorias, padrões e evidências não são duplicados na tela; permanecem nos
+arquivos exportados. O seletor mostra apenas o nome amigável do assunto e o nome
+cadastrado da conexão de IA; os IDs operacionais continuam nas exportações.
 
 ## Fluxo e segurança
 

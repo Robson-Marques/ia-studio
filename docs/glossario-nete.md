@@ -28,6 +28,10 @@ O operador pode pedir todos os assuntos ou um assunto de uma conexão IXC. O
 segundo modo limita o relatório àquele assunto e tende a terminar antes; ele não
 inclui automaticamente as outras categorias nem deve ser lido como resumo do
 mês inteiro. Cada assunto escolhido fica identificado como uma versão separada.
+Na tela, o assunto aparece pelo nome amigável e a conexão de IA pelo nome
+cadastrado, sem IDs ou chaves técnicas. As análises concluídas ficam em uma lista
+compacta selecionável; resumo, categorias, padrões e evidências completas são
+consultados nos arquivos Markdown ou JSON baixados para cada execução.
 
 **O que a análise pode concluir:** contagens e agrupamentos são calculados pelo
 sistema. A IA resume o que está escrito nas O.S., separa fatos de hipóteses,

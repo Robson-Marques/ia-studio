@@ -68,10 +68,11 @@ animação spring de abertura foi removida na v0.13.7 (entrada instantânea).
 
 ## Relatório mensal de suporte ISP
 
-`src/pages/ISP/AnaliseSuporte.jsx` abre o relatório mensal; `SupportAnalysisDetails.jsx`
-mostra análise por O.S., achados e evidências por cliente/data.
-`support-analysis.export.js` produz o relatório Markdown pronto para apresentação;
-a tela também exporta JSON autossuficiente para análise complementar. A página só lê as
+`src/pages/ISP/AnaliseSuporte.jsx` abre o relatório mensal; `SupportAnalysisHistory.jsx`
+lista as execuções salvas e oferece a seleção e o download de cada relatório.
+O conteúdo analítico completo não é renderizado na página: `support-analysis.export.js`
+produz o relatório Markdown pronto para apresentação e o JSON autossuficiente para
+análise complementar. A página só lê as
 rotas `/isp/support-analysis*` em `services/isp.js`; `/isp/analise-suporte` entra
 no menu ISP, breadcrumb e `PermissionRoute`. Consultar usa
 `isp.support-analysis.read`; iniciar uma varredura usa `isp.support-analysis.run`.
@@ -90,8 +91,10 @@ As conexões de IA também guardam modelo e esforço padrão em
 registrada naquele relatório e pode sobrescrever o padrão da conexão. O escopo
 da varredura pode cobrir todos os assuntos ou um assunto específico de uma
 conexão IXC; cada recorte vira uma versão separada do mesmo mês e é identificado
-no relatório/exportação. Textos explicativos dos campos ficam em dicas ao passar
-o mouse, para manter a tela compacta.
+no relatório/exportação. A lista mantém uma linha por execução, com o assunto em
+nome amigável e a conexão de IA apenas pelo nome cadastrado; IDs e chaves técnicas
+continuam nos arquivos quando são necessários à reconciliação. Textos explicativos
+dos campos ficam em dicas ao passar o mouse, para manter a tela compacta.
 Os detalhes do contrato de dados, status e limites vivem em
 [`platform-api/src/modules/isp/README.md`](../platform-api/src/modules/isp/README.md).
 

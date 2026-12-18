@@ -4,8 +4,8 @@
 id: ia-studio.system-memory
 type: system-memory
 status: active
-updated_at: 2026-12-17
-# última atualização em 2026-12-17 (histórico por cliente entre assuntos, JSON v2.3, v0.13.48)
+updated_at: 2026-12-18
+# última atualização em 2026-12-18 (histórico compacto de análises de suporte, v0.13.49)
 policy_refs:
   - workflow.structural-documentation@1.0.0
   - project.source-of-truth
@@ -98,7 +98,7 @@ continuam sendo a documentação detalhada dos contratos e operações.
 | `platform-admin/src/pages/Conversas/TransferModal.jsx`, `atendimento/`, `platform-admin/src/services/attendance.js` | UI e serviço de atendimento compartilhado | Cadastro de equipes/filas/operadores e coleta do destino; cada canal executa sua própria transferência |
 | `platform-admin/src/lib/contact-format.js` | Formatação neutra de contato | Telefone plausível, apresentação sem ID falso e iniciais para os dois canais |
 | `platform-admin/src/pages/Conversas/components/AudioPlayer.jsx` | UI de áudio compartilhada | Player reutilizado pelo ConnectChat e pelas telas/composer do WhatsApp |
-| `platform-admin/src/pages/ISP/AnaliseSuporte.jsx` + `SupportAnalysisDetails.jsx` | Tela mensal de análise de suporte | Escopo por assunto ou mês completo, progresso, achados e grupos por cliente/data |
+| `platform-admin/src/pages/ISP/AnaliseSuporte.jsx` + `SupportAnalysisHistory.jsx` + `support-analysis.export.js` | Tela mensal enxuta e histórico de execuções | Seleção de mês/escopo/conexão/modelo/esforço, progresso, escolha da análise salva e exportações completas Markdown/JSON |
 | `platform-api/src/modules/isp/support-analysis/support-analysis.service.ts` + `support-analysis/dto/` | Criação, retomada, reanálise, escopo por assunto, seleção de conexão/modelo/esforço e persistência | Contrato executável da análise mensal e validação da entrada |
 | `platform-api/src/modules/isp/support-analysis/support-analysis.reader.ts`, `support-analysis.history.ts` + `support-analysis.helpers.ts` | Leitura de O.S. principal e histórico de 60 dias entre assuntos, validação de contrato/acesso, contagens mensais | Fonte da coleta e regras do JSON v2.3 |
 | `docs/capabilities/ixc-monthly-support-report.md` + `docs/capabilities/ixc-monthly-support-report-data-dictionary.md` + `docs/examples/isp-support-analysis-v2.3.example.json` | Escopo, campos, filtros, limites e exemplo exportado com IDs originais | Contrato de produto, dicionário e fixture documental |
@@ -152,6 +152,7 @@ continuam sendo a documentação detalhada dos contratos e operações.
 |---|---|---|---|
 | `record.auditoria-limpeza` | `completed` | Faxina, remoção confirmada, organização documental e revisão estrutural concluídas em v0.13.29–v0.13.37 | [`records/2026-12-13-auditoria-limpeza.md`](records/2026-12-13-auditoria-limpeza.md) e [`../faxina/etapa-0-inventario-2026-12-14.md`](../faxina/etapa-0-inventario-2026-12-14.md) |
 | `record.analise-mensal-suporte-ixc` | `completed` | Relatório mensal IXC, retomada, histórico de 60 dias entre assuntos, validação contrato/acesso e exportação v2.3 com IDs originais; reconciliação real segue na Capability | [`records/2026-12-15-analise-mensal-suporte-ixc.md`](records/2026-12-15-analise-mensal-suporte-ixc.md) |
+| `record.analise-suporte-tela-enxuta` | `completed` | Conteúdo analítico removido da tela; histórico compacto com seleção e downloads por execução; rótulos sem IDs/chaves técnicas | [`records/2026-12-18-analise-suporte-tela-enxuta.md`](records/2026-12-18-analise-suporte-tela-enxuta.md) |
 | `record.waha-store-e-limpeza` | `completed` | Store NOWEB em sessões novas, recriação confirmada de sessões existentes e limpeza SQL por conexão | [`records/2026-12-15-waha-store-e-limpeza.md`](records/2026-12-15-waha-store-e-limpeza.md) |
 | `record.git-hygiene-2026-12` | `completed` | Diagnóstico de 44 branches remotas + execução das 3 fases: 39 branches em tag apagadas, `main` avançada para `v0.13.10`, 6 órfãs apagadas | [`records/2026-12-11-git-hygiene.md`](records/2026-12-11-git-hygiene.md) |
 | `record.enxugamento-handoff` | `completed` | `ESTADO-e-handoff.md` virou índice curto; narrativa pré-RMME preservada em `historico/2026-pre-rmme.md` | [`records/2026-12-11-enxugamento-handoff.md`](records/2026-12-11-enxugamento-handoff.md) |

@@ -3,8 +3,8 @@ import { Badge, Banner, Button, Card, ConfirmDialog, Field, Input, Screen, Selec
 import { usePermissions } from '../../hooks/usePermissions';
 import { continueSupportAnalysis, generateSupportAnalysis, getSupportAnalysis, listSupportAnalyses, listSupportAnalysisSubjects, reanalyzeSupportAnalysis } from '../../services/isp';
 import { discoverConnection, getCodexModels, listConnections } from '../../services/integrations';
-import SupportAnalysisDetails from './SupportAnalysisDetails';
-import { formatInteger, monthLabel, REPORT_STATUS } from './support-analysis.constants';
+import SupportAnalysisHistory from './SupportAnalysisHistory';
+import { formatSubjectName, monthLabel, REPORT_STATUS } from './support-analysis.constants';
 import { buildSupportAnalysisJsonPayload, buildSupportAnalysisMarkdown } from './support-analysis.export';
 
 const CURRENT_MONTH = Math.max(1, Math.min(12, new Date().getMonth() + 1));
@@ -23,7 +23,6 @@ export default function AnaliseSuporte() {
   const [subjectCatalogLoaded, setSubjectCatalogLoaded] = useState(false);
   const [subjectsLoading, setSubjectsLoading] = useState(false);
   const [selectedSubjectKey, setSelectedSubjectKey] = useState('');
-  const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [starting, setStarting] = useState(false);
   const [continuing, setContinuing] = useState(false);
@@ -43,7 +42,7 @@ export default function AnaliseSuporte() {
   const monthReports = useMemo(() => reports.filter((report) => report.year === 2026 && report.month === Number(month)), [reports, month]);
   const latestForMonth = monthReports[0] ?? null;
   const runningReport = monthReports.find((report) => ['QUEUED', 'RUNNING'].includes(report.status));
-  const activeReport = runningReport ?? monthReports.find((report) => report.id === selectedReportId) ?? latestForMonth;
+  const activeReport = monthReports.find((report) => report.id === selectedReportId) ?? runningReport ?? latestForMonth;
   const failedReportSelected = activeReport?.status === 'FAILED';
   const reportSettings = analysis?.id === activeReport?.id ? analysis : activeReport;
   const savedSettingsLocked = failedReportSelected && !reanalyzeSettingsMode;
@@ -88,8 +87,9 @@ export default function AnaliseSuporte() {
       setLoading(true);
       try {
         const data = await loadList();
-        const current = data.find((item) => item.year === 2026 && item.month === CURRENT_MONTH);
+        const current = data.find((item) => item.year === 2026 && item.month === CURRENT_MONTH) || data[0];
         if (mounted && current) {
+          setMonth(String(current.month));
           setSelectedReportId(current.id);
           await loadDetail(current.id);
         }
@@ -282,10 +282,9 @@ export default function AnaliseSuporte() {
     finally { setReanalyzing(false); }
   }
 
-  async function handleDownload() {
-    if (!analysis) return;
+  async function handleDownload(reportId) {
     try {
-      const full = await getSupportAnalysis(analysis.id);
+      const full = analysis?.id === reportId ? analysis : await getSupportAnalysis(reportId);
       const payload = JSON.stringify(buildSupportAnalysisJsonPayload(full), null, 2);
       const url = URL.createObjectURL(new Blob([payload], { type: 'application/json;charset=utf-8' }));
       const link = document.createElement('a');
@@ -296,10 +295,19 @@ export default function AnaliseSuporte() {
     } catch (error) { toast.error(error.message); }
   }
 
-  function handleDownloadPresentationReport() {
-    if (!analysis) return;
-    const markdown = buildSupportAnalysisMarkdown(analysis);
-    downloadTextFile(markdown, `relatorio-suporte-2026-${String(analysis.month).padStart(2, '0')}${subjectFileSuffix(analysis)}.md`, 'text/markdown;charset=utf-8');
+  async function handleDownloadPresentationReport(reportId) {
+    try {
+      const full = analysis?.id === reportId ? analysis : await getSupportAnalysis(reportId);
+      const markdown = buildSupportAnalysisMarkdown(full);
+      downloadTextFile(markdown, `relatorio-suporte-2026-${String(full.month).padStart(2, '0')}${subjectFileSuffix(full)}.md`, 'text/markdown;charset=utf-8');
+    } catch (error) { toast.error(error.message); }
+  }
+
+  function handleSelectSavedReport(report) {
+    setMonth(String(report.month));
+    setSelectedReportId(report.id);
+    setReanalyzeSettingsMode(false);
+    setReanalyzeConfirmOpen(false);
   }
 
   const status = analysis ? REPORT_STATUS[analysis.status] : null;
@@ -311,13 +319,7 @@ export default function AnaliseSuporte() {
 
   return (
     <Screen wide>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 14 }}>
-        <h1 style={{ margin: 0, fontSize: 22, fontWeight: 650 }}>Análise mensal de suporte</h1>
-        {analysis?.status === 'COMPLETED' && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-          <Button icon="file-text" variant="primary" onClick={handleDownloadPresentationReport}>Baixar relatório para apresentação (.md)</Button>
-          <Button icon="download" title="O arquivo contém mensagens sanitizadas para análise externa. Revise antes de compartilhar." onClick={handleDownload}>Baixar dados completos para IA (JSON)</Button>
-        </div>}
-      </div>
+      <h1 style={{ margin: 0, fontSize: 22, fontWeight: 650 }}>Análise mensal de suporte</h1>
 
       <Card>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(155px, 1fr))', alignItems: 'end', gap: 10 }}>
@@ -334,13 +336,13 @@ export default function AnaliseSuporte() {
             <Select value={displayedSubjectKey} disabled={scopeLocked || subjectsLoading || !canRun} onChange={(event) => setSelectedSubjectKey(event.target.value)}>
               {subjectsLoading && <option value="">Carregando assuntos…</option>}
               {!subjectsLoading && !subjectOptions.length && <option value="">Nenhum assunto disponível</option>}
-              {scanSubjectOptionMissing && <option value={displayedSubjectKey}>{scanSubjectName || reportSettings?.ixc_subject_id}</option>}
-              {subjectOptions.map((item) => <option key={`${item.connection_id}:${item.id}`} value={JSON.stringify([item.connection_id, item.id])}>{item.name} · #{item.id} · {item.connection_name}</option>)}
+              {scanSubjectOptionMissing && <option value={displayedSubjectKey}>{formatSubjectName(scanSubjectName) || reportSettings?.ixc_subject_id}</option>}
+              {subjectOptions.map((item) => <option key={`${item.connection_id}:${item.id}`} value={JSON.stringify([item.connection_id, item.id])}>{formatSubjectName(item.name)}</option>)}
             </Select>
           </Field>}
           <Field label={<TipLabel tip="A conexão escolhida é gravada neste relatório e usada em todas as chamadas de IA.">Conexão de IA</TipLabel>}>
             <Select value={displayedConnectionId || 'none'} disabled={!canRun || connectionsLoading || savedSettingsLocked || !aiConnections.length} onChange={(event) => setSelectedConnectionId(event.target.value)}>
-              {aiConnections.length ? aiConnections.map((connection) => <option key={connection.id} value={connection.id}>{connection.name} · {connection.provider_key}</option>) : <option value="none">Nenhuma conexão ativa</option>}
+              {aiConnections.length ? aiConnections.map((connection) => <option key={connection.id} value={connection.id}>{connection.name}</option>) : <option value="none">Nenhuma conexão ativa</option>}
             </Select>
           </Field>
           <Field label={<TipLabel tip={selectedConnection?.provider_key === 'codex-cli' && displayedModel === 'default' ? 'A conta escolhe o modelo padrão. Selecione um modelo explícito para controlar o modelo desta análise.' : 'O identificador do modelo usado fica salvo no relatório.'}>Modelo</TipLabel>}>
@@ -375,9 +377,8 @@ export default function AnaliseSuporte() {
 
       {analysis && <Card>
         <div style={{ display: 'flex', gap: '4px 10px', alignItems: 'center', flexWrap: 'wrap' }}>
-          <strong>Relatório de {monthLabel(analysis.month)}{analysis.ixc_subject_id ? ` · ${analysis.ixc_subject_name || 'Assunto'} (#${analysis.ixc_subject_id})` : ''}</strong>
+          <strong>Relatório de {monthLabel(analysis.month)} · {analysis.ixc_subject_id ? formatSubjectName(analysis.ixc_subject_name) || 'Assunto selecionado' : 'Todos os assuntos'}</strong>
           {analysis.status !== 'COMPLETED' && <span style={{ color: 'hsl(var(--muted-foreground))', fontSize: 12.5 }}>{analysis.progress_detail || 'Aguardando início.'}</span>}
-          {analysis.status === 'COMPLETED' && <span style={{ color: 'hsl(var(--muted-foreground))', fontSize: 12 }}>Fontes: {formatInteger(analysis.source_connection_count)} conexões · {formatInteger(analysis.source_subject_count)} assuntos · {formatInteger(analysis.source_order_count)} O.S. na janela · modelo {analysis.model || 'sem chamada de IA'}</span>}
           <Badge tone={status?.tone || 'neutral'} style={{ marginLeft: 'auto' }}>{status?.label || analysis.status}</Badge>
         </div>
         {['QUEUED', 'RUNNING'].includes(analysis.status) && <div style={{ marginTop: 12, height: 7, borderRadius: 99, background: 'hsl(var(--muted))', overflow: 'hidden' }}><div style={{ width: analysis.progress_total ? `${Math.min(100, Math.round((analysis.progress_current / analysis.progress_total) * 100))}%` : '8%', height: '100%', background: 'hsl(var(--primary))', transition: 'width 250ms ease' }} /></div>}
@@ -394,12 +395,16 @@ export default function AnaliseSuporte() {
         </div>}
       </Card>}
 
-      {analysis && (analysis.status === 'COMPLETED' || monthReports.length > 1) && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'end' }}>
-        {analysis.status === 'COMPLETED' && <Field label={<TipLabel tip="Filtra os registros exibidos no relatório por cliente, assunto, data ou número de O.S.">Filtrar evidências</TipLabel>} style={{ flex: '1 1 280px' }}><Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Cliente, assunto, data ou O.S.…" /></Field>}
-        {monthReports.length > 1 && <Field label={<TipLabel tip="Cada versão pode cobrir todos os assuntos ou um assunto selecionado.">Versão</TipLabel>} style={{ minWidth: 230 }}><Select value={activeReport?.id} onChange={(event) => setSelectedReportId(event.target.value)}>{monthReports.map((item) => <option key={item.id} value={item.id}>{new Date(item.created_at).toLocaleString('pt-BR')} · {item.ixc_subject_id ? item.ixc_subject_name || `Assunto #${item.ixc_subject_id}` : 'Todos os assuntos'} · {REPORT_STATUS[item.status]?.label || item.status}</option>)}</Select></Field>}
-      </div>}
-
-      {loading ? <div style={{ display: 'grid', placeItems: 'center', padding: 42 }}><Spinner size="lg" /></div> : analysis?.status === 'COMPLETED' ? <SupportAnalysisDetails analysis={analysis} query={query} /> : !analysis ? <Card><div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}><span style={{ color: 'hsl(var(--muted-foreground))', fontSize: 13 }}>Nenhum relatório de {monthLabel(month)}.</span>{canRun && <Button variant="primary" onClick={handleGenerate} loading={starting}>Gerar análise</Button>}</div></Card> : null}
+      {loading && !reports.length
+        ? <div style={{ display: 'grid', placeItems: 'center', padding: 24 }}><Spinner size="lg" /></div>
+        : <SupportAnalysisHistory
+          reports={reports}
+          selectedId={activeReport?.id}
+          loading={loading}
+          onSelect={handleSelectSavedReport}
+          onDownloadMarkdown={handleDownloadPresentationReport}
+          onDownloadJson={handleDownload}
+        />}
 
       <ConfirmDialog
         open={reanalyzeConfirmOpen}
