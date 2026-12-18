@@ -1,8 +1,8 @@
 import React from 'react';
-import { Badge, Button, Card } from '@/components/ds';
-import { formatSubjectName, monthLabel, REPORT_STATUS } from './support-analysis.constants';
+import { Badge, Button, Card, IconButton } from '@/components/ds';
+import { formatSubjectName, monthLabel, REPORT_STATUS, supportAnalysisProgress } from './support-analysis.constants';
 
-export default function SupportAnalysisHistory({ reports, selectedId, loading, onSelect, onDownloadMarkdown, onDownloadJson }) {
+export default function SupportAnalysisHistory({ reports, selectedId, loading, canDelete, onSelect, onDelete, onDownloadMarkdown, onDownloadJson }) {
   return (
     <Card>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 10 }}>
@@ -25,6 +25,9 @@ export default function SupportAnalysisHistory({ reports, selectedId, loading, o
               : '';
             const selected = report.id === selectedId;
             const completed = report.status === 'COMPLETED';
+            const active = report.status === 'QUEUED' || report.status === 'RUNNING';
+            const progress = supportAnalysisProgress(report);
+            const deletable = report.status === 'COMPLETED' || report.status === 'FAILED';
 
             return (
               <div
@@ -48,7 +51,15 @@ export default function SupportAnalysisHistory({ reports, selectedId, loading, o
                 >
                   <span style={{ minWidth: 0 }}>
                     <strong style={{ fontSize: 13 }}>{monthLabel(report.month)} · {subject}</strong>
-                    {createdAt && <span style={{ display: 'block', color: 'hsl(var(--muted-foreground))', fontSize: 11.5, marginTop: 2 }}>{createdAt}</span>}
+                    <span style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '3px 10px', color: 'hsl(var(--muted-foreground))', fontSize: 11.5, marginTop: 2 }}>
+                      {createdAt && <span>{createdAt}</span>}
+                      {active && <span title="Percentual aproximado pelo avanço das etapas e dos lotes concluídos." style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                        <span role="progressbar" aria-label={`Progresso aproximado de ${monthLabel(report.month)} — ${subject}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress} style={{ display: 'inline-block', width: 94, height: 5, borderRadius: 99, background: 'hsl(var(--muted))', overflow: 'hidden', verticalAlign: 'middle' }}>
+                          <span style={{ display: 'block', width: `${progress}%`, height: '100%', borderRadius: 99, background: 'hsl(var(--primary))', transition: 'width 300ms ease' }} />
+                        </span>
+                        <span>{progress}%</span>
+                      </span>}
+                    </span>
                   </span>
                   <Badge tone={status.tone}>{status.label}</Badge>
                 </button>
@@ -67,6 +78,15 @@ export default function SupportAnalysisHistory({ reports, selectedId, loading, o
                     disabled={!completed}
                     onClick={() => onDownloadJson(report.id)}
                   >JSON</Button>
+                  {canDelete && deletable && <IconButton
+                    icon="trash"
+                    size="sm"
+                    variant="ghost"
+                    title="Excluir esta análise salva"
+                    label={`Excluir análise de ${monthLabel(report.month)} — ${subject}`}
+                    style={{ color: 'hsl(var(--destructive))' }}
+                    onClick={() => onDelete(report)}
+                  />}
                 </div>
               </div>
             );

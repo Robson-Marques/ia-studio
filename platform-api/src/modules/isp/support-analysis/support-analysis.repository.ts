@@ -44,4 +44,10 @@ export class SupportAnalysisRepository {
   transition(id: string, from: IspSupportAnalysisStatus, data: Prisma.IspSupportAnalysisUncheckedUpdateInput) {
     return this.prisma.ispSupportAnalysis.updateMany({ where: { id, status: from }, data });
   }
+
+  deleteTerminal(id: string) {
+    return this.prisma.ispSupportAnalysis.deleteMany({
+      where: { id, status: { in: [IspSupportAnalysisStatus.COMPLETED, IspSupportAnalysisStatus.FAILED] } },
+    });
+  }
 }

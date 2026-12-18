@@ -162,6 +162,13 @@ export async function reanalyzeSupportAnalysis(id, body) {
   } catch (err) { throw new Error(extractErrorMessage(err, 'Erro ao reanalisar o relatório mensal')); }
 }
 
+export async function deleteSupportAnalysis(id) {
+  try {
+    const { data } = await api.delete(`/isp/support-analysis/${id}`);
+    return data;
+  } catch (err) { throw new Error(extractErrorMessage(err, 'Erro ao excluir a análise de suporte')); }
+}
+
 export async function getIncident(id) {
   try {
     const { data } = await api.get(`/isp/incidents/${id}`);

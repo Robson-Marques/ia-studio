@@ -95,7 +95,7 @@ chamador. Nomes de operações e payloads públicos permanecem iguais.
 | `isp-tools.ts` | Registra as tools do agente ISP no `ToolRegistryService` (mesmo mecanismo das builtin). |
 | `isp.controller.ts` | Endpoints `/isp/incidents/*` com `@RequirePermissions`. |
 | `support-analysis/` | Leitura IXC paginada, agregação por assunto/cliente/data, fila persistente, configuração LLM por relatório e retomada. Não escreve no IXC nem persiste mensagens completas. |
-| `support-analysis.controller.ts` | Endpoints `/isp/support-analysis*` com permissões próprias de leitura e geração; `GET /subjects` consulta os assuntos IXC sob demanda. |
+| `support-analysis.controller.ts` | Endpoints `/isp/support-analysis*` com permissões de leitura, geração e gestão; `GET /subjects` consulta os assuntos IXC sob demanda, `DELETE /:id` remove somente análises concluídas/falhas e registra auditoria. |
 
 ## Relatório mensal de suporte por O.S.
 
@@ -181,7 +181,9 @@ apresentar um conjunto truncado como relatório completo.
 
 Permissões: `isp.support-analysis.read` para consultar;
 `isp.support-analysis.run` para iniciar coleta e análise (ação auditada, sem
-registrar os textos das O.S.) ou carregar o catálogo IXC de assuntos. Chamados `su_ticket` e
+registrar os textos das O.S.) ou carregar o catálogo IXC de assuntos;
+`isp.support-analysis.manage` para excluir análises concluídas/falhas (ação
+auditada; itens na fila/em execução são recusados). Chamados `su_ticket` e
 `atendimento.listar_chamados_recentes` (até cinco por cliente) continuam fora
 deste relatório. O dicionário dos campos, IDs exatos, filtros e lacunas está em
 `docs/capabilities/ixc-monthly-support-report-data-dictionary.md`; o exemplo da
@@ -374,6 +376,9 @@ endereço efetivo do ponto é: próprio do login → próprio do contrato → do
 
 ## ACL
 
-Grupo **ISP** em `permissions.constants.ts`: `isp.incidents.read/write/activate/
-dispatch` + `isp.tools.use`. Administrador herda tudo; Operador herda `.read`;
-perfil opcional **Operador ISP** (gerencia sem disparo em massa).
+Grupo **ISP** em `permissions.constants.ts`: incidentes, ferramentas ISP e
+relatório mensal de suporte. No relatório: `isp.support-analysis.read` consulta,
+`isp.support-analysis.run` coleta/análise, `isp.support-analysis.manage` apaga
+registros terminais e `isp.support-analysis.finance` habilita consulta financeira.
+Administrador herda tudo e recebe permissões novas no boot; os demais perfis
+recebem apenas as permissões explicitamente marcadas.

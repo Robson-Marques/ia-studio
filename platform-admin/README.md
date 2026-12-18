@@ -95,6 +95,10 @@ no relatório/exportação. A lista mantém uma linha por execução, com o assu
 nome amigável e a conexão de IA apenas pelo nome cadastrado; IDs e chaves técnicas
 continuam nos arquivos quando são necessários à reconciliação. Textos explicativos
 dos campos ficam em dicas ao passar o mouse, para manter a tela compacta.
+Execuções em andamento exibem percentual aproximado por etapa e lotes concluídos;
+análises concluídas ou falhas podem ser excluídas individualmente com confirmação,
+enquanto as ativas são protegidas. Excluir exige `isp.support-analysis.manage` e
+apaga permanentemente a coleta e o resultado daquela execução.
 Os detalhes do contrato de dados, status e limites vivem em
 [`platform-api/src/modules/isp/README.md`](../platform-api/src/modules/isp/README.md).
 

@@ -39,6 +39,13 @@ export class SupportAnalysisService {
 
   list() { return this.repository.list(); }
 
+  async delete(id: string) {
+    const result = await this.repository.deleteTerminal(id);
+    if (result.count) return { id, deleted: true };
+    if (!await this.repository.findById(id)) throw new NotFoundException('Relatório mensal não encontrado.');
+    throw new BadRequestException('Análises na fila ou em andamento não podem ser excluídas. Aguarde a conclusão.');
+  }
+
   async listSubjects() {
     const sources = await this.reader.listSubjects();
     return sources.flatMap(({ connection, subjects }) => subjects.map((subject) => ({
@@ -69,6 +76,8 @@ export class SupportAnalysisService {
     if (!report) throw new NotFoundException('Relatório mensal não encontrado.');
     if (report.include_financial_data && !canReadFinancial) throw new ForbiddenException('A continuação deste relatório exige a permissão financeira ISP.');
     const checkpoint = readCheckpoint(report.analysis_checkpoint);
+    const savedEvidence = reusableSupportEvidence(report.evidence);
+    const canReuseEvidence = savedEvidence?.schema_version === '2.3';
     if (!(report.ai_connection_id ?? checkpoint?.connection_id)
       || !(report.requested_model ?? checkpoint?.model ?? report.model)) {
       throw new BadRequestException('Esta tentativa antiga não salvou conexão e modelo com segurança. Escolha as opções e use “Reanalisar com outra configuração”.');
@@ -76,6 +85,7 @@ export class SupportAnalysisService {
     const claim = await this.repository.transition(id, IspSupportAnalysisStatus.FAILED, {
       status: IspSupportAnalysisStatus.QUEUED, stage: 'QUEUED', error_message: null,
       completed_at: null, progress_detail: 'Continuação na fila.',
+      ...(!canReuseEvidence ? { progress_current: 0, progress_total: 0 } : {}),
     });
     if (!claim.count) throw new BadRequestException('Somente uma análise que falhou pode ser continuada.');
     try {

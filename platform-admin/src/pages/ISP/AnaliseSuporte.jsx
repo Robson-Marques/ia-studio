@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Badge, Banner, Button, Card, ConfirmDialog, Field, Input, Screen, Select, Spinner, useToast } from '@/components/ds';
 import { usePermissions } from '../../hooks/usePermissions';
-import { continueSupportAnalysis, generateSupportAnalysis, getSupportAnalysis, listSupportAnalyses, listSupportAnalysisSubjects, reanalyzeSupportAnalysis } from '../../services/isp';
+import { continueSupportAnalysis, deleteSupportAnalysis, generateSupportAnalysis, getSupportAnalysis, listSupportAnalyses, listSupportAnalysisSubjects, reanalyzeSupportAnalysis } from '../../services/isp';
 import { discoverConnection, getCodexModels, listConnections } from '../../services/integrations';
 import SupportAnalysisHistory from './SupportAnalysisHistory';
 import { formatSubjectName, monthLabel, REPORT_STATUS } from './support-analysis.constants';
@@ -27,6 +27,8 @@ export default function AnaliseSuporte() {
   const [starting, setStarting] = useState(false);
   const [continuing, setContinuing] = useState(false);
   const [reanalyzing, setReanalyzing] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
   const [reanalyzeConfirmOpen, setReanalyzeConfirmOpen] = useState(false);
   const [reanalyzeSettingsMode, setReanalyzeSettingsMode] = useState(false);
   const [aiConnections, setAiConnections] = useState([]);
@@ -38,6 +40,7 @@ export default function AnaliseSuporte() {
   const [customModel, setCustomModel] = useState('');
   const [reasoningEffort, setReasoningEffort] = useState('low');
   const canRun = can('isp.support-analysis.run');
+  const canDelete = can('isp.support-analysis.manage');
   const canReadFinancial = can('isp.support-analysis.finance');
   const monthReports = useMemo(() => reports.filter((report) => report.year === 2026 && report.month === Number(month)), [reports, month]);
   const latestForMonth = monthReports[0] ?? null;
@@ -184,6 +187,14 @@ export default function AnaliseSuporte() {
       try {
         const latest = await getSupportAnalysis(analysis.id);
         setAnalysis(latest);
+        setReports((current) => current.map((report) => report.id === latest.id ? {
+          ...report,
+          status: latest.status,
+          stage: latest.stage,
+          progress_current: latest.progress_current,
+          progress_total: latest.progress_total,
+          progress_detail: latest.progress_detail,
+        } : report));
         if (latest.status === 'COMPLETED' || latest.status === 'FAILED') await loadList();
       } catch (error) { toast.error(error.message); }
     }, 4000);
@@ -310,6 +321,22 @@ export default function AnaliseSuporte() {
     setReanalyzeConfirmOpen(false);
   }
 
+  async function handleDeleteSavedReport() {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      await deleteSupportAnalysis(deleteTarget.id);
+      setReports((current) => current.filter((report) => report.id !== deleteTarget.id));
+      if (analysis?.id === deleteTarget.id || selectedReportId === deleteTarget.id) {
+        setAnalysis(null);
+        setSelectedReportId(null);
+      }
+      toast.success('Análise excluída.');
+      setDeleteTarget(null);
+    } catch (error) { toast.error(error.message); }
+    finally { setDeleting(false); }
+  }
+
   const status = analysis ? REPORT_STATUS[analysis.status] : null;
   const monthOptions = Array.from({ length: CURRENT_MONTH }, (_, index) => index + 1);
   const scanSubjectName = scopeLocked ? reportSettings?.ixc_subject_name : selectedSubject?.name;
@@ -375,10 +402,10 @@ export default function AnaliseSuporte() {
         {!canRun && <div style={{ display: 'flex', justifyContent: 'flex-end' }}><HelpTip text="Seu perfil pode consultar relatórios, mas não tem permissão para iniciar uma análise." /></div>}
       </Card>
 
-      {analysis && <Card>
+      {analysis?.status === 'FAILED' && <Card>
         <div style={{ display: 'flex', gap: '4px 10px', alignItems: 'center', flexWrap: 'wrap' }}>
           <strong>Relatório de {monthLabel(analysis.month)} · {analysis.ixc_subject_id ? formatSubjectName(analysis.ixc_subject_name) || 'Assunto selecionado' : 'Todos os assuntos'}</strong>
-          {analysis.status !== 'COMPLETED' && <span style={{ color: 'hsl(var(--muted-foreground))', fontSize: 12.5 }}>{analysis.progress_detail || 'Aguardando início.'}</span>}
+          <span style={{ color: 'hsl(var(--muted-foreground))', fontSize: 12.5 }}>{analysis.progress_detail || 'A geração foi interrompida.'}</span>
           <Badge tone={status?.tone || 'neutral'} style={{ marginLeft: 'auto' }}>{status?.label || analysis.status}</Badge>
         </div>
         {['QUEUED', 'RUNNING'].includes(analysis.status) && <div style={{ marginTop: 12, height: 7, borderRadius: 99, background: 'hsl(var(--muted))', overflow: 'hidden' }}><div style={{ width: analysis.progress_total ? `${Math.min(100, Math.round((analysis.progress_current / analysis.progress_total) * 100))}%` : '8%', height: '100%', background: 'hsl(var(--primary))', transition: 'width 250ms ease' }} /></div>}
@@ -401,10 +428,23 @@ export default function AnaliseSuporte() {
           reports={reports}
           selectedId={activeReport?.id}
           loading={loading}
+          canDelete={canDelete}
           onSelect={handleSelectSavedReport}
+          onDelete={setDeleteTarget}
           onDownloadMarkdown={handleDownloadPresentationReport}
           onDownloadJson={handleDownload}
         />}
+
+      <ConfirmDialog
+        open={!!deleteTarget}
+        onClose={() => !deleting && setDeleteTarget(null)}
+        onConfirm={handleDeleteSavedReport}
+        loading={deleting}
+        danger
+        title="Excluir análise salva?"
+        message="A análise, a coleta salva e os checkpoints serão apagados permanentemente do sistema. Esta ação não pode ser desfeita."
+        confirmLabel="Excluir análise"
+      />
 
       <ConfirmDialog
         open={reanalyzeConfirmOpen}

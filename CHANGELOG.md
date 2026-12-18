@@ -1,5 +1,13 @@
 # Changelog
 
+## [v0.13.50] - 2026-12-18 — Exclusão de análises e progresso visível
+
+- Cada análise concluída ou com falha pode ser excluída individualmente pela lixeira, após confirmação. A exclusão permanente apaga a coleta, o resultado e os checkpoints desse relatório; a ação fica auditada.
+- Análises na fila ou em execução não podem ser removidas. O endpoint valida o estado no próprio `DELETE`, inclusive contra corrida com worker/continuação.
+- Execuções em andamento mostram na lista uma barra pequena com percentual aproximado por etapa e lotes concluídos. A antiga faixa de resumo do relatório concluído foi removida; falhas mantêm as ações de continuidade/reanálise.
+- A exclusão usa a nova permissão `isp.support-analysis.manage`; o perfil Administrador a recebe na sincronização de permissões do boot.
+- **Validação:** builds de produção da API e do painel e `git diff --check`.
+
 ## [v0.13.49] - 2026-12-18 — Tela enxuta para análises de suporte
 
 - A tela deixou de exibir resumo, métricas, categorias, padrões e evidências completas. Esse conteúdo permanece nos arquivos exportados.

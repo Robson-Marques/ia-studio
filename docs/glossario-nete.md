@@ -32,6 +32,9 @@ Na tela, o assunto aparece pelo nome amigável e a conexão de IA pelo nome
 cadastrado, sem IDs ou chaves técnicas. As análises concluídas ficam em uma lista
 compacta selecionável; resumo, categorias, padrões e evidências completas são
 consultados nos arquivos Markdown ou JSON baixados para cada execução.
+Execuções ativas mostram progresso percentual aproximado por etapas e lotes. Uma
+execução concluída ou falha pode ser apagada individualmente após confirmação;
+o sistema bloqueia a exclusão enquanto ela estiver na fila ou rodando.
 
 **O que a análise pode concluir:** contagens e agrupamentos são calculados pelo
 sistema. A IA resume o que está escrito nas O.S., separa fatos de hipóteses,

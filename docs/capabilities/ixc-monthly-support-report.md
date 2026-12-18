@@ -2,7 +2,7 @@
 schema: prompt-framework/v1
 id: ia-studio.capability.ixc-monthly-support-report
 kind: capability
-version: 1.3.0
+version: 1.4.0
 status: in-progress
 title: Relatório mensal de suporte por O.S. do IXC
 policy_refs:
@@ -12,7 +12,7 @@ baseline_ref: docs/architecture-baseline.md
 owners: [robson]
 reviewers: [robson]
 reviewed_at: "2026-12-18"
-change_reason: Coletar histórico de 60 dias por cliente entre assuntos, validar contrato/acesso, exportar IDs exatos em JSON v2.3 e manter o detalhamento apenas nos arquivos baixados.
+change_reason: Histórico entre assuntos, exportação com IDs exatos, detalhamento apenas nos arquivos, exclusão auditada de análises terminais e percentual aproximado de progresso.
 ---
 
 # Capability Contract — relatório mensal de suporte por O.S. do IXC
@@ -37,7 +37,7 @@ que consulta até cinco `su_ticket` recentes por cliente.
 
 | Elemento | Definição |
 |---|---|
-| Ator | Usuário local com `isp.support-analysis.run`; leitura exige `isp.support-analysis.read`. Financeiro requer também `isp.support-analysis.finance`. |
+| Ator | Usuário local com `isp.support-analysis.run`; leitura exige `isp.support-analysis.read`, exclusão exige `isp.support-analysis.manage` e financeiro requer também `isp.support-analysis.finance`. |
 | Entrada | Mês de 2026, janela anterior de 30–180 dias (padrão 90), todas as conexões IXC ativas ou uma conexão + assunto, conexão/modelo/esforço de IA persistidos na execução e opção financeira explícita. |
 | Fonte de assuntos | `su_oss_assunto`, paginada por conexão, incluindo assuntos inativos para preservar histórico. |
 | Fonte de suporte | `su_oss_chamado`, consultada por `id_assunto` e por cada campo de data conhecido, além do snapshot atual de status não finalizado. |
@@ -52,6 +52,11 @@ apresentação e um JSON completo para análise com IA. Resumos, métricas,
 categorias, padrões e evidências não são duplicados na tela; permanecem nos
 arquivos exportados. O seletor mostra apenas o nome amigável do assunto e o nome
 cadastrado da conexão de IA; os IDs operacionais continuam nas exportações.
+O percentual exibido durante a execução é uma estimativa derivada da etapa e dos
+lotes concluídos; não representa uma previsão de tempo. Exclusão permanente
+somente é permitida para análises concluídas ou com falha, exige
+`isp.support-analysis.manage`, confirmação e auditoria. Itens em fila/execução
+não podem ser removidos.
 
 ## Fluxo e segurança
 

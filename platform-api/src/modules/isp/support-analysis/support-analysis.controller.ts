@@ -1,4 +1,4 @@
-import { Body, Controller, ForbiddenException, Get, Param, Post } from '@nestjs/common';
+import { Body, Controller, Delete, ForbiddenException, Get, Param, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { RequirePermissions } from '../../../shared/auth/permissions.decorator';
 import { CurrentUser } from '../../../shared/auth/current-user.decorator';
@@ -31,6 +31,12 @@ export class SupportAnalysisController {
   @Get(':id')
   @RequirePermissions(PERMISSIONS.ISP_SUPPORT_ANALYSIS_READ)
   findOne(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) { return this.service.findOne(id, this.canReadFinancial(user)); }
+
+  @Delete(':id')
+  @RequirePermissions(PERMISSIONS.ISP_SUPPORT_ANALYSIS_MANAGE)
+  @Auditable({ action: 'isp.support-analysis.delete', entityType: 'IspSupportAnalysis', extractEntityId: (args) => args[0] as string })
+  @ApiOperation({ summary: 'Exclui uma análise concluída ou com falha' })
+  delete(@Param('id') id: string) { return this.service.delete(id); }
 
   @Post(':id/continue')
   @RequirePermissions(PERMISSIONS.ISP_SUPPORT_ANALYSIS_RUN)
