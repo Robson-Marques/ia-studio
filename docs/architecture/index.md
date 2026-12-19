@@ -152,6 +152,7 @@ continuam sendo a documentação detalhada dos contratos e operações.
 
 | Record ID | Status | Escopo | Fonte autoritativa |
 |---|---|---|---|
+| `record.hotfix-badge-analise-suporte` | `completed` | Corrige `Badge` usado sem import na tela de falha da Análise de suporte, v0.13.54 | [`records/2026-12-19-hotfix-badge-analise-suporte.md`](records/2026-12-19-hotfix-badge-analise-suporte.md) |
 | `record.auditoria-limpeza` | `completed` | Faxina, remoção confirmada, organização documental e revisão estrutural concluídas em v0.13.29–v0.13.37 | [`records/2026-12-13-auditoria-limpeza.md`](records/2026-12-13-auditoria-limpeza.md) e [`../faxina/etapa-0-inventario-2026-12-14.md`](../faxina/etapa-0-inventario-2026-12-14.md) |
 | `record.controles-ia-suporte-json-preservado` | `completed` | Restaura a barra de conexão/modelo/esforço e o Markdown da IA; coleta e JSON v3 permanecem inalterados | [`records/2026-12-18-controles-ia-suporte-json-preservado.md`](records/2026-12-18-controles-ia-suporte-json-preservado.md) |
 | `record.selecao-janela-esforco-suporte` | `completed` | Janela histórica 30/60/90 e seletor de esforço funcionando; removidas opções de esforço não renderizadas e dados mortos do leitor; JSON v3 mantém o contrato | [`records/2026-12-19-selecao-janela-esforco-analise-suporte.md`](records/2026-12-19-selecao-janela-esforco-analise-suporte.md) |

@@ -1,5 +1,14 @@
 # Changelog
 
+## [v0.13.54] - 2026-12-19 — Hotfix da tela de análise de suporte
+
+- Corrige a tela em branco ao abrir uma análise com falha: `Badge` era usado no
+  bloco de erro sem ser importado do design system.
+- Revisados os componentes JSX usados por `AnaliseSuporte.jsx` contra as
+  importações do arquivo. Nenhuma alteração na API, coleta ou JSON v3.
+- **Validação:** build Vite e `git diff --check` passaram. Não houve smoke test
+  no navegador nem chamada real ao IXC/IA.
+
 ## [v0.13.53] - 2026-12-19 — Janela histórica e esforço selecionáveis
 
 - Janela de reincidência agora seleciona 30, 60 ou 90 dias; a opção segue da

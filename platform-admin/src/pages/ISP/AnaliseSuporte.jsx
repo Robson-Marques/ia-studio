@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Banner, Button, Card, ConfirmDialog, Field, Input, Screen, Select, Spinner, useToast } from '@/components/ds';
+import { Badge, Banner, Button, Card, ConfirmDialog, Field, Input, Screen, Select, Spinner, useToast } from '@/components/ds';
 import { usePermissions } from '../../hooks/usePermissions';
 import { continueSupportAnalysis, deleteSupportAnalysis, generateSupportAnalysis, getSupportAnalysis, listSupportAnalyses, listSupportAnalysisSubjects } from '../../services/isp';
 import { discoverConnection, getCodexModels, listConnections } from '../../services/integrations';
