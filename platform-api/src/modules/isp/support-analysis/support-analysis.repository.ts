@@ -32,10 +32,11 @@ export class SupportAnalysisRepository {
     return this.prisma.ispSupportAnalysis.findUnique({ where: { id } });
   }
 
-  findActiveForPeriod(year: number, month: number, connectionId: string | null, subjectId: string | null) {
+  findActiveForPeriod(year: number, month: number, connectionId: string | null, subjectId: string | null, lookbackDays: number) {
     return this.prisma.ispSupportAnalysis.findFirst({
       where: {
         year, month,
+        lookback_days: lookbackDays,
         ixc_connection_id: connectionId,
         ixc_subject_id: subjectId,
         status: { in: [IspSupportAnalysisStatus.QUEUED, IspSupportAnalysisStatus.RUNNING] },

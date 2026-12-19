@@ -34,10 +34,10 @@ cinco `su_ticket` recentes por cliente.
 | Elemento | Definição |
 |---|---|
 | Ator | Usuário local com `isp.support-analysis.run`; leitura exige `isp.support-analysis.read`; exclusão exige `isp.support-analysis.manage`. |
-| Entrada | Mês de 2026, todos os assuntos ou um assunto de uma conexão IXC; conexão de IA, modelo e esforço escolhidos. Histórico anterior fixo em 60 dias por O.S. principal. |
+| Entrada | Mês de 2026, janela histórica de 30, 60 ou 90 dias, todos os assuntos ou um assunto de uma conexão IXC; conexão de IA, modelo e esforço escolhidos. |
 | Catálogo | Todos os registros de `su_oss_assunto` são listados antes da coleta; a seleção por assunto restringe apenas as O.S. principais. |
 | Fonte principal | `su_oss_chamado`, consultada por cada campo temporal disponível, dentro do mês efetivamente coberto, e por `status = A` para capturar abertas antigas. |
-| Histórico de cliente | `su_oss_chamado`, todos os assuntos, filtrado pelo ID real do cliente e por `data_abertura` entre 60 dias antes de cada O.S. principal e a data local da coleta. |
+| Histórico de cliente | `su_oss_chamado`, todos os assuntos, filtrado pelo ID real do cliente e por `data_abertura` entre a janela escolhida antes de cada O.S. principal e a data local da coleta. |
 | Saída | JSON v3 intacto com `metadados_da_coleta`, `filtros_e_cobertura`, `ordens_principais`, `historico_clientes`, `vinculos_entre_os`, `dados_de_estrutura`, `catalogos_disponiveis` e `limitacoes_da_coleta`; relatório textual da IA em Markdown separado. |
 | Identidade | IDs reais da conexão, O.S., cliente, contrato-kit, acesso/login, assunto, técnico e atendente são preservados. Nenhum pseudônimo é gerado. |
 
@@ -62,8 +62,8 @@ disponível e não tem altura interna fixa.
 5. Definir como principais as O.S. com algum marco temporal no mês ou status
    atual `A`. `id_cliente = 2` e campos de estrutura não são excluídos.
 6. Para cada O.S. principal com `id_cliente` e `data_abertura` válidos, consultar
-   todos os assuntos do mesmo cliente, de 60 dias antes da abertura até a data
-   da coleta. O resultado histórico não altera a contagem principal.
+   todos os assuntos do mesmo cliente, durante a janela escolhida antes da
+   abertura até a data da coleta. O resultado histórico não altera a contagem principal.
 7. Deduplicar os registros históricos por conexão + ID da O.S. e guardar cada
    relação com a O.S. principal separadamente. Uma O.S. histórica que também
    está na seção principal é referenciada, não repetida como outro registro.

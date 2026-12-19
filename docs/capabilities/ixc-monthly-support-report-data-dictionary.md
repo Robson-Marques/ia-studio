@@ -52,8 +52,11 @@ de `campos_originais` preservam o conteúdo bruto já redigido de credenciais.
 ## Histórico por cliente
 
 Para cada O.S. principal com `id_cliente` e `data_abertura` utilizáveis, o
-sistema consulta O.S. de todos os assuntos entre 60 dias antes dessa abertura e
-o fim da data local da coleta. Inclui O.S. anteriores e posteriores à principal.
+sistema consulta O.S. de todos os assuntos entre 30, 60 ou 90 dias (conforme a
+janela selecionada) antes dessa abertura e o fim da data local da coleta.
+Inclui O.S. anteriores e posteriores à principal. `periodo.lookback_days`,
+`customer_history.lookback_days` e `filters.history_days_before_each_primary`
+registram o valor efetivamente escolhido.
 O recorte por contrato (`id_contrato_kit`) e acesso (`id_login`) fica visível
 para análise externa; não decide se duas O.S. são o mesmo serviço ou problema.
 

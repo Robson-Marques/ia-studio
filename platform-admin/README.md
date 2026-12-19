@@ -70,8 +70,8 @@ animação spring de abertura foi removida na v0.13.7 (entrada instantânea).
 
 src/pages/ISP/AnaliseSuporte.jsx inicia e acompanha a coleta e a análise;
 SupportAnalysisHistory.jsx lista, seleciona, continua e exclui execuções salvas.
-A barra preserva os controles de mês, janela fixa de 60 dias, escopo, conexão
-de IA, modelo e esforço. Cada execução oferece JSON v3 com a coleta original e,
+A barra preserva os controles de mês, janela histórica de 30/60/90 dias, escopo,
+conexão de IA, modelo e esforço. Cada execução oferece JSON v3 com a coleta original e,
 se a etapa de IA foi concluída, um Markdown separado. A resposta de IA nunca
 altera o JSON. A análise consome a cota da conexão escolhida.
 

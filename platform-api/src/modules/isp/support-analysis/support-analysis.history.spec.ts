@@ -30,7 +30,7 @@ function primaryOrder(id: string, opened: string): AnalysisWorkOrder {
   } as AnalysisWorkOrder;
 }
 
-test('consulta todos os assuntos por ID real do cliente na janela fixa e até a data local da coleta', async () => {
+test('consulta todos os assuntos por ID real do cliente na janela padrão de 60 dias e até a data local da coleta', async () => {
   const calls: Array<Record<string, unknown>> = [];
   const rows = [
     sourceOrder('38014', '3', '19/10/2026 09:00:00'),

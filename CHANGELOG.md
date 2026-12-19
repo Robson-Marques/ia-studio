@@ -1,5 +1,22 @@
 # Changelog
 
+## [v0.13.53] - 2026-12-19 — Janela histórica e esforço selecionáveis
+
+- Janela de reincidência agora seleciona 30, 60 ou 90 dias; a opção segue da
+  barra até a consulta histórica e fica registrada nos campos existentes do
+  JSON v3. O formato do JSON não mudou.
+- Corrigido o seletor de esforço: o componente compartilhado `Select` agora
+  percorre fragments e grupos de opções; o campo exibe as opções do modelo e
+  uma escolha incompatível volta para baixo em vez de ficar vazia.
+- Os textos e o número da janela nos campos existentes do JSON v3 refletem a
+  opção escolhida; a estrutura e os nomes dos campos não mudaram.
+- Removidos `rows_by_filter` e `orderId`, que não tinham consumidores, e
+  centralizada a lista de marcos de data duplicada no leitor do IXC.
+- Atualizados Capability Contract, dicionário v3, RMME, módulo ISP, README e
+  glossário da Nete conforme o Studio Workflow.
+- **Validação:** builds NestJS e Vite e `git diff --check` passaram. Testes
+  automatizados e chamadas reais IXC/IA não foram executados.
+
 ## [v0.13.52] - 2026-12-18 — Barra de IA restaurada; JSON v3 preservado
 
 - Restaurada a barra de geração com seleção de conexão de IA, modelo e esforço,

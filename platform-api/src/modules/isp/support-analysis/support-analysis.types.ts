@@ -210,7 +210,7 @@ export interface SupportAnalysisEvidence {
   connections: Array<{ id: string; name: string; provider_key: string; subjects: Array<{ id: string; name: string; source_type: string | null }> }>;
   customers: Array<{ connection_id: string; id_cliente: string; order_ids: string[] }>;
   customer_history: {
-    lookback_days: 60;
+    lookback_days: number;
     followup_through_extraction: true;
     available: boolean;
     complete: boolean;

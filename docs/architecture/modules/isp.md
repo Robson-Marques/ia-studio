@@ -6,7 +6,7 @@ status: active
 policy_refs:
   - workflow.structural-documentation@1.0.0
   - project.source-of-truth
-updated_at: 2026-12-18
+updated_at: 2026-12-19
 ---
 
 # Módulo ISP
@@ -38,9 +38,10 @@ o módulo não move regras ISP para core. A coleta mensal é somente leitura.
   dados financeiros.
 - A consulta principal considera cada campo de data e também o status atual A.
   IDs e os campos originais são preservados; credenciais são removidas.
-- Cada O.S. principal consulta todos os assuntos do cliente em janela de 60 dias
-  antes da abertura até o fim da data local da coleta. Histórico fica separado,
-  deduplicado por conexão IXC + ID da O.S. e vinculado sem inferir recorrência.
+- Cada O.S. principal consulta todos os assuntos do cliente em janela
+  selecionável de 30, 60 ou 90 dias antes da abertura até o fim da data local da
+  coleta. O histórico fica separado, deduplicado por conexão IXC + ID da O.S. e
+  vinculado sem inferir recorrência.
 - O cadastro estrutural id_cliente = 2 é preservado. Ao filtrar um assunto,
   existe uma coleta complementar para manter as O.S. desse cadastro nos demais
   assuntos do período.
@@ -63,6 +64,7 @@ o módulo não move regras ISP para core. A coleta mensal é somente leitura.
 | platform-api/src/modules/isp/isp.module.ts | Composição do ISP | Grafo de providers ativos |
 | platform-api/src/modules/isp/README.md | Contrato detalhado do módulo e permissões | Semântica operacional |
 | platform-api/src/modules/isp/support-analysis/support-analysis.reader.ts | Consultas paginadas de assunto, O.S., histórico e estrutura | Fronteira da leitura IXC |
+| platform-api/src/modules/isp/support-analysis/support-analysis.constants.ts | Janela padrão/opções permitidas e campos temporais consultados | Valores compartilhados pela validação e coleta |
 | platform-api/src/modules/isp/support-analysis/support-analysis.history.ts | Deduplicação e vínculos históricos por O.S. principal | Regras do histórico, sem interpretação gerencial |
 | platform-api/src/modules/isp/support-analysis/support-analysis.helpers.ts | Datas, disponibilidade de campos e métricas de cobertura | Projeção de evidências originais |
 | platform-api/src/modules/isp/support-analysis/support-analysis.service.ts | Fila, checkpoint, retomada e persistência | Execução da coleta |

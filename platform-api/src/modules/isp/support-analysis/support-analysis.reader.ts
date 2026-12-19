@@ -5,6 +5,7 @@ import { IspConnectionResolver } from '../isp-connection.resolver';
 import { SupportAnalysisRepository } from './support-analysis.repository';
 import { SafeIxcOrder } from './support-analysis.types';
 import { sanitizeIxcSourceFields } from './support-analysis.sanitizer';
+import { DEFAULT_LOOKBACK_DAYS, SUPPORT_ANALYSIS_DATE_FIELDS } from './support-analysis.constants';
 
 const SUBJECT_TABLE = 'su_oss_assunto';
 const ORDER_TABLE = 'su_oss_chamado';
@@ -19,7 +20,6 @@ export interface IxcOrderScan {
   orders: SafeIxcOrder[];
   queried_rows: number;
   deduplicated_rows: number;
-  rows_by_filter: Record<string, number>;
 }
 export interface IxcCustomerHistoryScan {
   orders: SafeIxcOrder[];
@@ -87,18 +87,19 @@ export class SupportAnalysisReader {
   /**
    * Busca O.S. de todos os assuntos dos clientes que têm O.S. principal no
    * relatório. A janela ampla reduz chamadas por cliente; cada vínculo é
-   * posteriormente restringido aos 60 dias anteriores à abertura específica.
+   * posteriormente restringido à janela escolhida antes da abertura específica.
    */
   async listCustomerHistoryOrders(
     analysisId: string,
     connection: Connection,
     primaryOrders: SafeIxcOrder[],
     extractionCutoffAt = new Date().toISOString(),
+    lookbackDays = DEFAULT_LOOKBACK_DAYS,
   ): Promise<IxcCustomerHistoryScan> {
     const primary = primaryOrders.flatMap((order) => {
       const opened = normalizedTimestamp(order.data_abertura);
       return order.id_cliente && /^[1-9]\d*$/.test(order.id_cliente) && opened
-        ? [{ clientId: order.id_cliente, opened, orderId: order.id }]
+        ? [{ clientId: order.id_cliente, opened }]
         : [];
     });
     const clients = [...new Set(primary.map((item) => item.clientId))];
@@ -111,7 +112,7 @@ export class SupportAnalysisReader {
       const chunkOrders = primary.filter((item) => allowed.has(item.clientId));
       const sortedOpenings = chunkOrders.map((item) => item.opened).sort();
       const earliestOpening = sortedOpenings[0];
-      const from = addDays(earliestOpening.slice(0, 10), -60);
+      const from = addDays(earliestOpening.slice(0, 10), -lookbackDays);
       const extractionDate = dateInSaoPaulo(new Date(extractionCutoffAt));
       const toExclusive = addDays(extractionDate, 1);
       let clientRows = 0;
@@ -164,18 +165,10 @@ export class SupportAnalysisReader {
     // O.S. tem mais de três marcos de data na própria linha. Consultamos cada
     // coluna temporal disponível para não perder registros cujo `ultima_atualizacao`
     // venha vazio ou não tenha acompanhado uma análise/agenda/execução.
-    const dateFields = [
-      'data_abertura', 'data_fechamento', 'ultima_atualizacao',
-      'data_hora_encaminhado', 'data_hora_assumido', 'data_hora_analise',
-      'data_inicio', 'data_hora_execucao', 'data_final', 'data_reagendar',
-      'data_agenda', 'data_agenda_final', 'data_reservada', 'data_prev_final',
-      'data_prazo_limite',
-    ];
     const collected = new Map<string, SafeIxcOrder>();
-    const rowsByFilter: Record<string, number> = {};
     let queriedRows = 0;
 
-    for (const field of dateFields) {
+    for (const field of SUPPORT_ANALYSIS_DATE_FIELDS) {
       const filters = [
         { TB: `${ORDER_TABLE}.id_assunto`, OP: '=', P: subject.id },
         // O IXC representa intervalo de data num único filtro BE (P/P2).
@@ -183,7 +176,6 @@ export class SupportAnalysisReader {
       ];
       const rows = await this.listFilteredOrders(analysisId, connection, subject, field, field, filters, from, toExclusive);
       queriedRows += rows.length;
-      rowsByFilter[field] = rows.length;
       this.mergeOrders(collected, rows, field);
     }
 
@@ -195,14 +187,13 @@ export class SupportAnalysisReader {
       ], null, null,
     );
     queriedRows += openRows.length;
-    rowsByFilter['status_A'] = openRows.length;
     this.mergeOrders(collected, openRows, 'status_A');
 
     const orders = [...collected.values()];
     if (orders.length > MAX_ROWS_PER_SUBJECT) {
       throw new BadRequestException(`O assunto ${subject.id} na conexão ${connection.name} ultrapassou o limite seguro de ${MAX_ROWS_PER_SUBJECT} O.S.; o relatório não será concluído parcialmente.`);
     }
-    return { orders, queried_rows: queriedRows, deduplicated_rows: queriedRows - orders.length, rows_by_filter: rowsByFilter };
+    return { orders, queried_rows: queriedRows, deduplicated_rows: queriedRows - orders.length };
   }
 
   /** Includes structure-customer records across all subjects when the main scan is scoped to one subject. */
@@ -212,13 +203,6 @@ export class SupportAnalysisReader {
     from: string,
     toExclusive: string,
   ): Promise<IxcCustomerHistoryScan> {
-    const dateFields = [
-      'data_abertura', 'data_fechamento', 'ultima_atualizacao',
-      'data_hora_encaminhado', 'data_hora_assumido', 'data_hora_analise',
-      'data_inicio', 'data_hora_execucao', 'data_final', 'data_reagendar',
-      'data_agenda', 'data_agenda_final', 'data_reservada', 'data_prev_final',
-      'data_prazo_limite',
-    ];
     const collected = new Map<string, SafeIxcOrder>();
     let queriedRows = 0;
     const append = (rows: SafeIxcOrder[], source: string) => {
@@ -230,7 +214,7 @@ export class SupportAnalysisReader {
       }
     };
 
-    for (const field of dateFields) {
+    for (const field of SUPPORT_ANALYSIS_DATE_FIELDS) {
       const rows = await this.readStructureOrders(analysisId, connection, field, [
         { TB: `${ORDER_TABLE}.id_cliente`, OP: '=', P: '2' },
         { TB: `${ORDER_TABLE}.${field}`, OP: 'BE', P: toIxcDateTime(from), P2: toIxcDateTimeBefore(toExclusive) },

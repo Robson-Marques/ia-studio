@@ -7,6 +7,7 @@ import {
 import { AnalysisWorkOrder } from './support-analysis.helpers';
 import { IxcSubject } from './support-analysis.reader';
 import { sanitizeIxcSourceFields, sanitizeIxcText } from './support-analysis.sanitizer';
+import { DEFAULT_LOOKBACK_DAYS } from './support-analysis.constants';
 
 export interface CustomerHistorySource {
   connection_id: string;
@@ -18,7 +19,7 @@ export interface CustomerHistorySource {
 
 /**
  * Links each in-period order to every same-customer order opened in the
- * preceding 60 days or after it through the extraction cutoff. Historical
+ * selected lookback days or after it through the extraction cutoff. Historical
  * orders are kept as source records; no recurrence or cause is inferred.
  */
 export function buildCustomerHistory(
@@ -27,12 +28,13 @@ export function buildCustomerHistory(
   catalogs: Map<string, IxcSubject[]>,
   historySourceErrors: number,
   extractionCutoffAt = new Date().toISOString(),
+  lookbackDays = DEFAULT_LOOKBACK_DAYS,
 ): SupportAnalysisEvidence['customer_history'] {
   const sourceByConnection = new Map(sources.map((source) => [source.connection_id, source]));
   const extractionDate = dateInSaoPaulo(new Date(extractionCutoffAt));
   const records: SupportAnalysisCustomerHistoryLink[] = primaryOrders.map((primary) => {
     const openedAt = timestamp(primary.data_abertura);
-    const windowStart = openedAt ? shiftTimestamp(openedAt, -60) : null;
+    const windowStart = openedAt ? shiftTimestamp(openedAt, -lookbackDays) : null;
     const source = sourceByConnection.get(primary.connection_id);
     const hasUsableCustomerId = !!primary.id_cliente && /^[1-9]\d*$/.test(primary.id_cliente);
     const collectionStatus: SupportAnalysisCustomerHistoryLink['collection_status'] =
@@ -42,7 +44,7 @@ export function buildCustomerHistory(
       : collectionStatus === 'no_customer_id'
         ? 'A O.S. principal não contém id_cliente válido para consultar o histórico.'
         : collectionStatus === 'no_opening_date'
-          ? 'A O.S. principal não contém data_abertura válida para calcular os 60 dias anteriores.'
+          ? `A O.S. principal não contém data_abertura válida para calcular os ${lookbackDays} dias anteriores.`
           : null;
     const subjects = new Map((catalogs.get(primary.connection_id) ?? []).map((subject) => [subject.id, subject.name]));
     const historicalOrders = collectionStatus === 'available'
@@ -102,7 +104,7 @@ export function buildCustomerHistory(
   const deduplicatedRows = sources.reduce((sum, source) => sum + source.deduplicated_rows, 0);
   const complete = historySourceErrors === 0 && records.every((record) => record.collection_status === 'available');
   return {
-    lookback_days: 60,
+    lookback_days: lookbackDays,
     followup_through_extraction: true,
     available: historySourceErrors === 0,
     complete,

@@ -34,9 +34,10 @@ preservados. As mensagens e demais campos retornados permanecem disponíveis;
 somente credenciais são removidas ou mascaradas.
 
 Para cada O.S. principal com ID do cliente e abertura válidos, a coleta consulta
-todos os assuntos do cliente desde 60 dias antes até o fim da data local da
-extração. Históricos e vínculos ficam em seções separadas e não aumentam o total
-principal. O cadastro de estrutura id_cliente = 2 é preservado; ao escolher um
+todos os assuntos do cliente desde a janela selecionada (30, 60 ou 90 dias)
+antes até o fim da data local da extração. Históricos e vínculos ficam em
+seções separadas e não aumentam o total principal. O cadastro de estrutura
+id_cliente = 2 é preservado; ao escolher um
 assunto, o sistema também busca esse cadastro nos demais assuntos do período.
 A coleta não conclui que atendimentos são reincidência, duplicidade ou o mesmo
 defeito. A exportação distingue campos presentes, vazios e não retornados,

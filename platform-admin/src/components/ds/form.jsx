@@ -67,8 +67,12 @@ import {
 
 function flattenOptions(children) {
   const out = [];
-  React.Children.forEach(children, (child) => {
-    if (!child) return;
+  const visit = (nodes) => React.Children.forEach(nodes, (child) => {
+    if (!React.isValidElement(child)) return;
+    if (child.type === React.Fragment) {
+      visit(child.props.children);
+      return;
+    }
     if (child.type === 'option') {
       out.push({
         value: String(child.props.value ?? child.props.children ?? ''),
@@ -78,16 +82,10 @@ function flattenOptions(children) {
     } else if (child.type === 'optgroup') {
       // optgroup vira cabeçalho + itens
       out.push({ group: child.props.label });
-      React.Children.forEach(child.props.children, (opt) => {
-        if (!opt) return;
-        out.push({
-          value: String(opt.props.value ?? opt.props.children ?? ''),
-          label: opt.props.children,
-          disabled: opt.props.disabled,
-        });
-      });
+      visit(child.props.children);
     }
   });
+  visit(children);
   return out;
 }
 

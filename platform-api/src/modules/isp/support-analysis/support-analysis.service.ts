@@ -13,7 +13,7 @@ import { LlmProviderService } from '../../ai/providers/llm-provider.service';
 import { SafeIxcOrder, SupportAnalysisAiCheckpoint, SupportAnalysisCollectionCheckpoint, SupportAnalysisGenerateOptions, SupportAnalysisJobData } from './support-analysis.types';
 import { SupportAnalysisAiService } from './support-analysis.ai';
 import { sanitizeIxcText } from './support-analysis.sanitizer';
-const HISTORY_DAYS = 60;
+import { DEFAULT_LOOKBACK_DAYS, SUPPORTED_LOOKBACK_DAYS } from './support-analysis.constants';
 
 @Injectable()
 export class SupportAnalysisService {
@@ -99,19 +99,19 @@ export class SupportAnalysisService {
     return this.findOne(id, canReadFinancial);
   }
 
-  async generate(month: number, lookbackDays = HISTORY_DAYS, userId?: string, options: SupportAnalysisGenerateOptions = {}) {
+  async generate(month: number, lookbackDays = DEFAULT_LOOKBACK_DAYS, userId?: string, options: SupportAnalysisGenerateOptions = {}) {
     if (!Number.isInteger(month) || month < 1 || month > 12) throw new BadRequestException('Informe um mês entre 1 e 12.');
     if (!monthHasStarted(2026, month)) {
       throw new BadRequestException('Só é possível gerar meses de 2026 que já começaram.');
     }
-    if (lookbackDays !== HISTORY_DAYS) {
-      throw new BadRequestException(`O histórico complementar usa uma janela fixa de ${HISTORY_DAYS} dias.`);
+    if (!SUPPORTED_LOOKBACK_DAYS.some((days) => days === lookbackDays)) {
+      throw new BadRequestException('Selecione uma janela de histórico de 30, 60 ou 90 dias.');
     }
     if (Boolean(options.ixc_connection_id) !== Boolean(options.ixc_subject_id)) {
       throw new BadRequestException('Para analisar um assunto, selecione o assunto e a conexão IXC correspondente.');
     }
     const aiSettings = await this.resolveAnalysisSettings(options);
-    const existing = await this.repository.findActiveForPeriod(2026, month, options.ixc_connection_id ?? null, options.ixc_subject_id ?? null);
+    const existing = await this.repository.findActiveForPeriod(2026, month, options.ixc_connection_id ?? null, options.ixc_subject_id ?? null, lookbackDays);
     if (existing) return existing;
 
     const report = await this.repository.create({
@@ -164,7 +164,8 @@ export class SupportAnalysisService {
           stage: 'DISCOVER_SUBJECTS', progress_current: 0,
           progress_detail: 'Listando os assuntos do IXC antes de coletar as O.S.',
         });
-        const bounds = monthBounds(report.year, report.month, HISTORY_DAYS);
+        const lookbackDays = report.lookback_days ?? DEFAULT_LOOKBACK_DAYS;
+        const bounds = monthBounds(report.year, report.month, lookbackDays);
         const extractionCutoffAt = new Date().toISOString();
         const sources = await this.reader.listSubjects(analysisId, {
           ixc_connection_id: report.ixc_connection_id,
@@ -233,7 +234,7 @@ export class SupportAnalysisService {
           }
         }
 
-        const built = buildEvidence(report.year, report.month, HISTORY_DAYS, sources, rawOrders, {
+        const built = buildEvidence(report.year, report.month, lookbackDays, sources, rawOrders, {
           queried_rows: queriedRows, deduplicated_rows: deduplicatedRows,
         });
         const structureOrders = new Map<string, { connection_id: string; connection_name: string; source_fields: Record<string, unknown>; field_availability: Record<string, 'present' | 'empty' | 'not_returned'> }>();
@@ -289,7 +290,7 @@ export class SupportAnalysisService {
           const primaryIds = new Set(mainOrders.map((order) => order.id));
           const primary = rawOrders.filter((item) => item.connection_id === connection.id && primaryIds.has(item.order.id)).map((item) => item.order);
           try {
-            const scan = await this.reader.listCustomerHistoryOrders(analysisId, connection, primary, extractionCutoffAt);
+            const scan = await this.reader.listCustomerHistoryOrders(analysisId, connection, primary, extractionCutoffAt, lookbackDays);
             customerHistorySources.push({ connection_id: connection.id, orders: scan.orders, queried_rows: scan.queried_rows, deduplicated_rows: scan.deduplicated_rows });
             built.evidence.filters['customer_history_queried_rows'] = Number(built.evidence.filters['customer_history_queried_rows'] ?? 0) + scan.queried_rows;
             built.evidence.filters['customer_history_deduplicated_rows'] = Number(built.evidence.filters['customer_history_deduplicated_rows'] ?? 0) + scan.deduplicated_rows;
@@ -307,7 +308,7 @@ export class SupportAnalysisService {
         }
 
         const primaryOrders = built.workOrders.filter((order) => hasPeriodActivity(order) || order.status.trim().toUpperCase() === 'A');
-        const customerHistory = buildCustomerHistory(primaryOrders, customerHistorySources, subjectCatalogs, historySourceErrors, extractionCutoffAt);
+        const customerHistory = buildCustomerHistory(primaryOrders, customerHistorySources, subjectCatalogs, historySourceErrors, extractionCutoffAt, lookbackDays);
         built.evidence.customer_history = customerHistory;
         built.evidence.all_subject_catalogs = [...subjectCatalogs.entries()].map(([connection_id, subjects]) => {
           const catalogStatus = subjectCatalogStatuses.get(connection_id) ?? {
@@ -351,7 +352,7 @@ export class SupportAnalysisService {
           source: customerHistory.available ? 'su_oss_chamado' : null,
           complete: customerHistory.complete,
           reason: customerHistory.complete
-            ? 'O.S. de todos os assuntos consultadas por id_cliente: 60 dias antes de cada O.S. principal e registros posteriores até a data de coleta.'
+            ? `O.S. de todos os assuntos consultadas por id_cliente: ${lookbackDays} dias antes de cada O.S. principal e registros posteriores até a data de coleta.`
             : 'Há vínculos sem cobertura completa; consulte collection_status e limitation em customer_history.records.',
         };
         evidence = built.evidence;

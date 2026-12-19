@@ -28,7 +28,7 @@ conexão.
 | `atendimento.listar_chamados_recentes` | até 5 `su_ticket` do cliente, por id desc; não infere encerramento por status ou data ausente |
 | `atendimento.listar_setor` | `su_ticket_setor` (departamentos ativos do atendimento) |
 | `atendimento.listar_motivo_atendimento` | `su_oss_assunto` |
-| `isp/support-analysis` | Coleta read-only de `su_oss_assunto` e `su_oss_chamado`, histórico de 60 dias por cliente, JSON v3 original e relatório Markdown separado da IA |
+| `isp/support-analysis` | Coleta read-only de `su_oss_assunto` e `su_oss_chamado`, histórico selecionável de 30/60/90 dias por cliente, JSON v3 original e relatório Markdown separado da IA |
 
 > **Verificação das operações preexistentes:** foram exercitadas contra uma
 > base real em 09/07/2026 (leitura, abertura de O.S. e desbloqueio de confiança).
@@ -107,10 +107,11 @@ O.S. abertas antigas; a cobertura mensal e as O.S. abertas na data da coleta sã
 contagens distintas. O status permanece como veio do IXC.
 
 A seleção pode cobrir todos os assuntos ou um assunto. Em qualquer escopo,
-cada O.S. principal busca O.S. dos mesmos clientes, de todos os assuntos, desde
-60 dias antes da abertura até o fim da data local da coleta. O histórico fica
-fora da contagem principal, é deduplicado por conexão IXC + ID da O.S. e ligado
-à principal por ID. O cadastro estrutural id_cliente = 2 é mantido; quando
+cada O.S. principal busca O.S. dos mesmos clientes, de todos os assuntos, pela
+janela selecionada de 30, 60 ou 90 dias antes da abertura até o fim da data
+local da coleta. O histórico fica fora da contagem principal, é deduplicado por
+conexão IXC + ID da O.S. e ligado à principal por ID. O cadastro estrutural
+id_cliente = 2 é mantido; quando
 o operador seleciona um assunto, há uma consulta complementar para localizar
 os registros desse cadastro em todos os assuntos no período.
 

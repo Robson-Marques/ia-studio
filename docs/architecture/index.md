@@ -4,8 +4,8 @@
 id: ia-studio.system-memory
 type: system-memory
 status: active
-updated_at: 2026-12-18
-# última atualização em 2026-12-18 (barra IA restaurada; JSON v3 preservado, v0.13.52)
+updated_at: 2026-12-19
+# última atualização em 2026-12-19 (janela e esforço selecionáveis, v0.13.53)
 policy_refs:
   - workflow.structural-documentation@1.0.0
   - project.source-of-truth
@@ -101,7 +101,8 @@ continuam sendo a documentação detalhada dos contratos e operações.
 | `platform-admin/src/pages/ISP/AnaliseSuporte.jsx` + `SupportAnalysisHistory.jsx` + `support-analysis.export.js` + `support-analysis.markdown.js` | Tela de coleta/IA e histórico de execuções salvas | Barra de mês/janela/escopo/IA, progresso, retomada, exclusão e downloads Markdown/JSON |
 | `platform-api/src/modules/isp/support-analysis/support-analysis.service.ts` + `dto/` | Fila, coleta IXC, etapa IA, checkpoints e persistência | Execução read-only da coleta e orquestração da análise |
 | `platform-api/src/modules/isp/support-analysis/support-analysis.ai.ts` | Processamento e consolidação da IA por lotes com checkpoint de retomada | Relatório Markdown separado; nunca modifica o JSON v3 |
-| `platform-api/src/modules/isp/support-analysis/support-analysis.reader.ts` + `support-analysis.history.ts` + `support-analysis.helpers.ts` + `support-analysis.sanitizer.ts` | Leitura de O.S., vínculos de histórico entre assuntos, catálogo e estrutura ID 2 | Fonte de evidências, cobertura e campos originais do JSON v3 |
+| `platform-api/src/modules/isp/support-analysis/support-analysis.reader.ts` + `support-analysis.history.ts` + `support-analysis.helpers.ts` + `support-analysis.sanitizer.ts` + `support-analysis.constants.ts` | Leitura de O.S., histórico, catálogo, estrutura ID 2 e parâmetros comuns de coleta | Fonte de evidências, cobertura e campos originais do JSON v3 |
+| `platform-admin/src/components/ds/form.jsx` | Converte a API legada `<option>` no Select compartilhado | Parser de opções, incluindo fragments e grupos |
 | `docs/capabilities/ixc-monthly-support-report.md` + `ixc-monthly-support-report-data-dictionary.md` + `docs/examples/isp-support-analysis-v3.example.json` | Escopo, filtros, cobertura, schema, limites e exemplo | Contrato e documentação vigente da coleta |
 | `platform-api/src/modules/ai/providers/llm.interface.ts` + `llm-provider.service.ts` | Contrato LLM e encaminhamento do esforço escolhido | Parâmetros provider-agnostic usados pelos consumidores |
 | `platform-api/src/modules/integration/registry/providers/codex-cli.service.ts` | Execução isolada do Codex CLI e catálogo por conexão | Flags de modelo/esforço e modelos visíveis à conta autenticada |
@@ -153,6 +154,7 @@ continuam sendo a documentação detalhada dos contratos e operações.
 |---|---|---|---|
 | `record.auditoria-limpeza` | `completed` | Faxina, remoção confirmada, organização documental e revisão estrutural concluídas em v0.13.29–v0.13.37 | [`records/2026-12-13-auditoria-limpeza.md`](records/2026-12-13-auditoria-limpeza.md) e [`../faxina/etapa-0-inventario-2026-12-14.md`](../faxina/etapa-0-inventario-2026-12-14.md) |
 | `record.controles-ia-suporte-json-preservado` | `completed` | Restaura a barra de conexão/modelo/esforço e o Markdown da IA; coleta e JSON v3 permanecem inalterados | [`records/2026-12-18-controles-ia-suporte-json-preservado.md`](records/2026-12-18-controles-ia-suporte-json-preservado.md) |
+| `record.selecao-janela-esforco-suporte` | `completed` | Janela histórica 30/60/90 e seletor de esforço funcionando; removidas opções de esforço não renderizadas e dados mortos do leitor; JSON v3 mantém o contrato | [`records/2026-12-19-selecao-janela-esforco-analise-suporte.md`](records/2026-12-19-selecao-janela-esforco-analise-suporte.md) |
 | `record.coleta-json-suporte-ixc-v3` | `completed` | Evidência IXC original, checkpoint, histórico todos os assuntos, estrutura ID 2 e contrato do JSON v3 | [`records/2026-12-18-coleta-json-suporte-ixc-v3.md`](records/2026-12-18-coleta-json-suporte-ixc-v3.md) |
 | `record.analise-mensal-suporte-ixc` | `superseded` | Implementação anterior da análise IA; substituída pela coleta v3 e pela etapa IA separada documentada em v0.13.52 | [`records/2026-12-15-analise-mensal-suporte-ixc.md`](records/2026-12-15-analise-mensal-suporte-ixc.md) |
 | `record.analise-suporte-tela-enxuta` | `superseded` | Tela anterior com exportação Markdown substituída pela superfície de coleta JSON v3 | [`records/2026-12-18-analise-suporte-tela-enxuta.md`](records/2026-12-18-analise-suporte-tela-enxuta.md) |

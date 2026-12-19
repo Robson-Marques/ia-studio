@@ -1,6 +1,7 @@
 import { SupportAnalysisEvidence, SupportAnalysisOrder, SafeIxcOrder, SupportLifecycleField } from './support-analysis.types';
 import { sanitizeIxcSourceFields, sanitizeIxcText } from './support-analysis.sanitizer';
 import type { IxcConnectionSubjects } from './support-analysis.reader';
+import { DEFAULT_LOOKBACK_DAYS, SUPPORT_ANALYSIS_DATE_FIELDS } from './support-analysis.constants';
 
 export type AnalysisWorkOrder = SupportAnalysisOrder;
 
@@ -10,12 +11,6 @@ const CHANGED_FIELDS: SupportLifecycleField[] = [
 ];
 const PLANNED_FIELDS: SupportLifecycleField[] = [
   'data_agenda', 'data_agenda_final', 'data_reservada', 'data_prev_final', 'data_prazo_limite',
-];
-const TIMELINE_FIELDS: SupportLifecycleField[] = [
-  'data_abertura', 'data_hora_encaminhado', 'data_hora_assumido', 'data_hora_analise',
-  'data_inicio', 'data_hora_execucao', 'data_final', 'data_fechamento', 'data_reagendar',
-  'data_agenda', 'data_agenda_final', 'data_reservada', 'data_prev_final', 'data_prazo_limite',
-  'ultima_atualizacao',
 ];
 const IXC_ORDER_FIELDS = [
   'id', 'apartamento', 'bairro', 'bloco', 'complemento', 'data_abertura', 'data_agenda', 'data_agenda_final',
@@ -41,7 +36,7 @@ export function isoDate(value: string | null | undefined): string | null {
   return br ? `${br[3]}-${br[2]}-${br[1]}` : null;
 }
 
-export function monthBounds(year: number, month: number, lookbackDays = 60) {
+export function monthBounds(year: number, month: number, lookbackDays = DEFAULT_LOOKBACK_DAYS) {
   const startDate = new Date(Date.UTC(year, month - 1, 1));
   const nextMonthDate = new Date(Date.UTC(year, month, 1));
   const endDate = new Date(nextMonthDate.getTime() - 86_400_000);
@@ -170,7 +165,7 @@ export function buildEvidence(
       subject_filter: 'su_oss_chamado.id_assunto = subject.id; all subjects or the selected subject',
       main_period_filter: 'all date fields exposed by the source row are scanned for dates inside the selected month',
       open_snapshot_filter: 'su_oss_chamado.status = A; status is preserved exactly and never used to infer historical state',
-      customer_history_filter: 'su_oss_chamado.id_cliente = primary.id_cliente AND data_abertura in [primary.data_abertura - 60 days, extraction local date]',
+      customer_history_filter: `su_oss_chamado.id_cliente = primary.id_cliente AND data_abertura in [primary.data_abertura - ${lookbackDays} days, extraction local date]`,
       customer_history_subject_filter: 'none; every subject is included in the linked customer history',
       deduplication_key: 'IXC connection id + su_oss_chamado.id',
       period_start: bounds.start,
@@ -179,15 +174,15 @@ export function buildEvidence(
       query_end_exclusive: bounds.query_end_exclusive,
       selected_month_fully_covered: bounds.period_complete,
       lookback_start: bounds.lookback_start,
-      history_days_before_each_primary: 60,
+      history_days_before_each_primary: lookbackDays,
       history_through_extraction: true,
-      queried_date_fields: TIMELINE_FIELDS,
+      queried_date_fields: SUPPORT_ANALYSIS_DATE_FIELDS,
     },
     period: {
       year, month, start: bounds.start, end: bounds.end, end_exclusive: bounds.end_exclusive,
       covered_start: bounds.covered_start, covered_end: bounds.covered_end,
       query_end_exclusive: bounds.query_end_exclusive, period_complete: bounds.period_complete,
-      lookback_start: bounds.lookback_start, lookback_days: 60,
+      lookback_start: bounds.lookback_start, lookback_days: lookbackDays,
     },
     coverage: {
       complete: bounds.period_complete,
@@ -233,7 +228,7 @@ export function buildEvidence(
       subjects: subjects.map(({ id, name, source_type }) => ({ id, name, source_type })),
     })),
     customers: [...customers.values()],
-    customer_history: { lookback_days: 60, followup_through_extraction: true, available: false, complete: false, queried_rows: 0, deduplicated_rows: 0, source_errors: 0, records: [] },
+    customer_history: { lookback_days: lookbackDays, followup_through_extraction: true, available: false, complete: false, queried_rows: 0, deduplicated_rows: 0, source_errors: 0, records: [] },
     orders,
     all_subject_catalogs: sources.map(({ connection, subjects }) => ({
       connection_id: connection.id,

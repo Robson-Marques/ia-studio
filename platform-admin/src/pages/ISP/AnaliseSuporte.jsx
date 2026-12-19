@@ -9,6 +9,8 @@ import { buildSupportAnalysisJsonPayload } from './support-analysis.export';
 import { buildSupportAnalysisMarkdown } from './support-analysis.markdown';
 
 const CURRENT_MONTH = Math.max(1, Math.min(12, new Date().getMonth() + 1));
+const DEFAULT_LOOKBACK_DAYS = 60;
+const LOOKBACK_OPTIONS = [30, 60, 90];
 
 export default function AnaliseSuporte() {
   const toast = useToast();
@@ -17,6 +19,7 @@ export default function AnaliseSuporte() {
   const [analysis, setAnalysis] = useState(null);
   const [selectedReportId, setSelectedReportId] = useState(null);
   const [month, setMonth] = useState(String(CURRENT_MONTH));
+  const [lookbackDays, setLookbackDays] = useState(String(DEFAULT_LOOKBACK_DAYS));
   const [scanScope, setScanScope] = useState('all');
   const [subjectOptions, setSubjectOptions] = useState([]);
   const [subjectCatalogLoaded, setSubjectCatalogLoaded] = useState(false);
@@ -61,7 +64,17 @@ export default function AnaliseSuporte() {
     || (selectedConnection?.provider_key === 'openai'
       && (/^gpt-6(?:[.-]|$)/i.test(displayedModel || '') || /^gpt-5\.(?:[4-9]|[1-9]\d)(?:[.-]|$)/i.test(displayedModel || '')));
   const displayedEffort = aiSettingsLocked ? activeReport?.reasoning_effort || reasoningEffort : reasoningEffort;
-  const effortSelectValue = canSetEffort ? displayedEffort : 'unavailable';
+  const effortOptions = canSetEffort
+    ? [
+      { value: 'low', label: 'Baixo' },
+      { value: 'medium', label: 'Médio' },
+      { value: 'high', label: 'Alto' },
+      ...(canSetExtraHigh ? [{ value: 'xhigh', label: 'Extra alto' }] : []),
+    ]
+    : [{ value: 'unavailable', label: 'Não disponível para este modelo' }];
+  const selectedEffort = effortOptions.some((option) => option.value === displayedEffort)
+    ? displayedEffort : canSetEffort ? 'low' : undefined;
+  const effortSelectValue = selectedEffort || 'unavailable';
   const requestedModel = displayedModel?.trim() || '';
 
   const loadList = useCallback(async () => {
@@ -84,6 +97,7 @@ export default function AnaliseSuporte() {
         const current = data.find((item) => item.year === 2026 && item.month === CURRENT_MONTH) || data[0];
         if (mounted && current) {
           setMonth(String(current.month));
+          setLookbackDays(String(current.lookback_days ?? DEFAULT_LOOKBACK_DAYS));
           setSelectedReportId(current.id);
           await loadDetail(current.id);
         }
@@ -208,10 +222,10 @@ export default function AnaliseSuporte() {
     try {
       const result = await generateSupportAnalysis({
         month: Number(month),
-        lookback_days: 60,
+        lookback_days: Number(lookbackDays),
         connection_id: displayedConnectionId,
         model: requestedModel,
-        ...(canSetEffort ? { reasoning_effort: reasoningEffort } : {}),
+        ...(selectedEffort ? { reasoning_effort: selectedEffort } : {}),
         ...(scanScope === 'subject' && selectedSubject
           ? { ixc_connection_id: selectedSubject.connection_id, ixc_subject_id: selectedSubject.id }
           : {}),
@@ -231,7 +245,7 @@ export default function AnaliseSuporte() {
       const result = await continueSupportAnalysis(analysis.id, savedAiSettings ? {} : {
         connection_id: displayedConnectionId,
         model: requestedModel,
-        ...(canSetEffort ? { reasoning_effort: reasoningEffort } : {}),
+        ...(selectedEffort ? { reasoning_effort: selectedEffort } : {}),
       });
       setSelectedReportId(result.id);
       setAnalysis(result);
@@ -269,6 +283,7 @@ export default function AnaliseSuporte() {
 
   function handleSelectSavedReport(report) {
     setMonth(String(report.month));
+    setLookbackDays(String(report.lookback_days ?? DEFAULT_LOOKBACK_DAYS));
     setSelectedReportId(report.id);
     if (report.ai_connection_id) setSelectedConnectionId(report.ai_connection_id);
     if (report.requested_model || report.model) setModel(report.requested_model || report.model);
@@ -299,13 +314,18 @@ export default function AnaliseSuporte() {
       <h1 style={{ margin: '0 0 12px', fontSize: 22, fontWeight: 650 }}>Análise mensal de suporte</h1>
       <Card>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', alignItems: 'end', gap: 10 }}>
-          <Field label={<TipLabel tip="O histórico complementar consulta todos os assuntos por cliente, 60 dias antes de cada O.S. principal e até o fim da data local da coleta.">Mês de 2026</TipLabel>}>
+          <Field label="Mês de 2026">
             <Select value={month} disabled={scopeLocked} onChange={(event) => { setMonth(event.target.value); setSelectedReportId(null); }}>
               {monthOptions.map((item) => <option key={item} value={item}>{monthLabel(item)}</option>)}
             </Select>
           </Field>
-          <Field label={<TipLabel tip="O histórico por cliente usa uma janela fixa de 60 dias. Essa janela também permanece registrada no JSON da coleta.">Janela de reincidência</TipLabel>}>
-            <Select value="60" disabled><option value="60">60 dias</option></Select>
+          <Field label={<TipLabel tip={`O histórico consulta todos os assuntos do cliente pelos ${lookbackDays} dias anteriores à abertura de cada O.S. e segue até a data da coleta.`}>Janela de reincidência</TipLabel>}>
+            <Select value={lookbackDays} disabled={!canRun || scopeLocked || !!runningReport} onChange={(event) => {
+              setLookbackDays(event.target.value);
+              setSelectedReportId(null);
+            }}>
+              {LOOKBACK_OPTIONS.map((days) => <option key={days} value={String(days)}>{days} dias</option>)}
+            </Select>
           </Field>
           <Field label="Escopo">
             <Select value={displayedScope} disabled={scopeLocked || !canRun} onChange={(event) => handleScopeChange(event.target.value)}>
@@ -354,12 +374,7 @@ export default function AnaliseSuporte() {
               disabled={!canRun || aiSettingsLocked || !canSetEffort}
               onChange={(event) => setReasoningEffort(event.target.value)}
             >
-              {canSetEffort ? <>
-                <option value="low">Baixo</option>
-                <option value="medium">Médio</option>
-                <option value="high">Alto</option>
-                {canSetExtraHigh && <option value="xhigh">Extra alto</option>}
-              </> : <option value="unavailable">Não disponível para este modelo</option>}
+              {effortOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
             </Select>
           </Field>
           <Button

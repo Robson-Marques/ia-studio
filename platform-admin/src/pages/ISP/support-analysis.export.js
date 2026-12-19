@@ -9,6 +9,8 @@ export function buildSupportAnalysisJsonPayload(analysis) {
   const historyLinks = Array.isArray(history.records) ? history.records : [];
   const catalogs = Array.isArray(evidence.all_subject_catalogs) ? evidence.all_subject_catalogs : [];
   const period = evidence.period || {};
+  const recordedLookbackDays = Number(history.lookback_days ?? period.lookback_days);
+  const lookbackDays = [30, 60, 90].includes(recordedLookbackDays) ? recordedLookbackDays : 60;
   const collectionAt = evidence?.filters?.extraction_cutoff_at || evidence.generated_at || analysis?.completed_at || null;
   const originalSchema = evidence.schema_version || null;
   const legacyEvidence = originalSchema !== '3.0';
@@ -141,7 +143,7 @@ export function buildSupportAnalysisJsonPayload(analysis) {
         assuntos: 'todos ou o assunto selecionado, conforme escopo da execução',
         atividade_periodo: 'campos de data consultados separadamente; abertura, fechamento, atualização, execução, agenda e demais marcos disponíveis',
         status_atual_aberto: 'consulta adicional de registros com status atual A',
-        historico_clientes: 'todos os assuntos, por id_cliente, de 60 dias antes da abertura da O.S. principal até a data da coleta',
+        historico_clientes: `todos os assuntos, por id_cliente, de ${lookbackDays} dias antes da abertura da O.S. principal até a data da coleta`,
         chave_deduplicacao: 'connection_id IXC + su_oss_chamado.id',
         id_cliente_2: 'preservado; não excluído da coleta',
       },
@@ -190,7 +192,7 @@ export function buildSupportAnalysisJsonPayload(analysis) {
         consultado: number(history.queried_rows),
         linhas_deduplicadas: number(history.deduplicated_rows),
         erros_de_origem: number(history.source_errors),
-        janela_anterior_dias: 60,
+        janela_anterior_dias: lookbackDays,
         data_limite_local_inclusiva: localDate(collectionAt, evidence.timezone || 'America/Sao_Paulo'),
       },
       estrutura: {
@@ -205,7 +207,7 @@ export function buildSupportAnalysisJsonPayload(analysis) {
     },
     ordens_principais: mainPayload,
     historico_clientes: {
-      criterio: 'OS de todos os assuntos do mesmo id_cliente, entre 60 dias antes da abertura da OS principal e o fim da data local da coleta.',
+      criterio: `OS de todos os assuntos do mesmo id_cliente, entre ${lookbackDays} dias antes da abertura da OS principal e o fim da data local da coleta.`,
       registros_unicos: historicalOrders,
       registros_que_tambem_constam_em_ordens_principais: [...historyByKey.entries()]
         .filter(([key]) => mainKeys.has(key))

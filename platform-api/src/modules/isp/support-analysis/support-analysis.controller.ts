@@ -8,6 +8,7 @@ import { PERMISSIONS } from '../../../shared/permissions.constants';
 import { SupportAnalysisService } from './support-analysis.service';
 import { GenerateSupportAnalysisDto } from './dto/generate-support-analysis.dto';
 import { ContinueSupportAnalysisDto } from './dto/continue-support-analysis.dto';
+import { DEFAULT_LOOKBACK_DAYS } from './support-analysis.constants';
 
 @ApiTags('ISP — Análise mensal de suporte')
 @ApiBearerAuth()
@@ -51,7 +52,7 @@ export class SupportAnalysisController {
   @Auditable({ action: 'isp.support-analysis.generate', entityType: 'IspSupportAnalysis' })
   @ApiOperation({ summary: 'Enfileira a coleta mensal do IXC e a análise IA com as opções selecionadas' })
   generate(@Body() body: GenerateSupportAnalysisDto, @CurrentUser() user: AuthenticatedUser) {
-    return this.service.generate(body.month, body.lookback_days ?? 60, user?.sub, {
+    return this.service.generate(body.month, body.lookback_days ?? DEFAULT_LOOKBACK_DAYS, user?.sub, {
       ixc_connection_id: body.ixc_connection_id,
       ixc_subject_id: body.ixc_subject_id,
       connection_id: body.connection_id,
