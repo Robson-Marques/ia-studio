@@ -2,7 +2,7 @@
 schema: prompt-framework/v1
 id: ia-studio.capability.ixc-monthly-support-report
 kind: capability
-version: 3.0.0
+version: 4.0.0
 status: in-progress
 title: Coleta mensal de suporte por O.S. do IXC
 policy_refs:
@@ -11,34 +11,34 @@ policy_refs:
 baseline_ref: docs/architecture-baseline.md
 owners: [robson]
 reviewers: [robson]
-reviewed_at: "2026-12-18"
-change_reason: Restaurar a barra de modelo/esforço e a análise de IA em Markdown separado, preservando sem alteração o JSON v3 de evidências originais.
+reviewed_at: "2026-12-19"
+change_reason: Acrescentar ao JSON a consulta autorizada de contratos e títulos financeiros relacionados a O.S. com referência financeira, preservando os dados operacionais e sem enviar o financeiro à IA interna.
 ---
 
 # Capability Contract — coleta mensal de suporte por O.S. do IXC
 
 ## Objetivo e fronteira
 
-Coletar os registros de suporte do IXC e entregar um JSON v3 fiel para análise
+Coletar os registros de suporte do IXC e entregar um JSON v4 fiel para análise
 externa e interativa, junto de um relatório Markdown gerado pela conexão de IA
 selecionada. O painel permite escolher conexão, modelo e esforço, iniciar,
 acompanhar, continuar, baixar e excluir execuções. O relatório Markdown é
 separado: não modifica nem acrescenta campos ao JSON de evidências.
 
-A consulta é somente leitura e usa `su_oss_assunto` e `su_oss_chamado`. Não
-altera dados do ERP e não substitui `ixc-ticket-analysis`, que consulta até
-cinco `su_ticket` recentes por cliente.
+A consulta é somente leitura e usa `su_oss_assunto`, `su_oss_chamado`,
+`cliente_contrato` e `fn_areceber`. Não altera dados do ERP e não substitui
+`ixc-ticket-analysis`, que consulta até cinco `su_ticket` recentes por cliente.
 
 ## Atores, entradas e saída
 
 | Elemento | Definição |
 |---|---|
-| Ator | Usuário local com `isp.support-analysis.run`; leitura exige `isp.support-analysis.read`; exclusão exige `isp.support-analysis.manage`. |
+| Ator | Usuário local com `isp.support-analysis.run`; leitura exige `isp.support-analysis.read`; financeiro exige também `isp.support-analysis.finance`; exclusão exige `isp.support-analysis.manage`. |
 | Entrada | Mês de 2026, janela histórica de 30, 60 ou 90 dias, todos os assuntos ou um assunto de uma conexão IXC; conexão de IA, modelo e esforço escolhidos. |
 | Catálogo | Todos os registros de `su_oss_assunto` são listados antes da coleta; a seleção por assunto restringe apenas as O.S. principais. |
 | Fonte principal | `su_oss_chamado`, consultada por cada campo temporal disponível, dentro do mês efetivamente coberto, e por `status = A` para capturar abertas antigas. |
 | Histórico de cliente | `su_oss_chamado`, todos os assuntos, filtrado pelo ID real do cliente e por `data_abertura` entre a janela escolhida antes de cada O.S. principal e a data local da coleta. |
-| Saída | JSON v3 intacto com `metadados_da_coleta`, `filtros_e_cobertura`, `ordens_principais`, `historico_clientes`, `vinculos_entre_os`, `dados_de_estrutura`, `catalogos_disponiveis` e `limitacoes_da_coleta`; relatório textual da IA em Markdown separado. |
+| Saída | JSON v4 com as seções v3 preservadas e `quadro_financeiro_cliente`; relatório textual da IA em Markdown separado. |
 | Identidade | IDs reais da conexão, O.S., cliente, contrato-kit, acesso/login, assunto, técnico e atendente são preservados. Nenhum pseudônimo é gerado. |
 
 Execuções são selecionáveis na lista e oferecem download do JSON, download do
@@ -73,16 +73,31 @@ disponível e não tem altura interna fixa.
 8. Preservar todos os campos retornados pela origem em `campos_originais`.
    `disponibilidade_dos_campos` distingue valor presente, campo vazio e campo
    não retornado. Textos mantêm os detalhes, com remoção de senhas e credenciais.
-9. Salvar checkpoint depois de cada assunto concluído, incluindo O.S. redigidas,
+9. Quando o usuário que iniciou a execução tem `isp.support-analysis.finance`,
+   verificar todas as O.S. principais e históricas para encontrar referências
+   financeiras. Assunto cujo nome confirma cancelamento ou ID 6 da Newnet
+   sempre aciona a consulta, mesmo sem `id_receber` na O.S. Abertura, resposta,
+   solução, referência `id_receber` e campos textuais são examinados para
+   cancelamento/rescisão, retirada ou devolução de material, inadimplência,
+   cobrança, renegociação, valores proporcionais, juros, multas, descontos,
+   isenção e bloqueio financeiro.
+10. Para cada cliente acionado, consultar `cliente_contrato` e todos os registros
+    de `fn_areceber` pelo ID real do cliente, sem restringir o período dos
+    títulos. Validar `id_cliente` retornado. Separar títulos pelo ID de contrato
+    disponível e manter títulos antigos/renegociados como linhas únicas ligadas
+    por seus campos de renegociação. Nunca somar saldos nem duplicar a dívida.
+    Dados de título e contrato são snapshots no instante da coleta; a situação
+    exata numa data passada de O.S. não é inferida.
+11. Salvar checkpoint depois de cada assunto concluído, incluindo O.S. redigidas,
    totais e assinatura do catálogo/escopo. **Continuar coleta** verifica essa
    assinatura e retoma no próximo assunto ainda não coletado. Se o escopo mudou,
-   o checkpoint incompatível é descartado; evidência v3 completa pode ser
+   o checkpoint incompatível é descartado; evidência de suporte já salva pode ser
    finalizada sem nova leitura do IXC.
-10. Após salvar a coleta, enviar à conexão/modelo/esforço escolhidos os campos
-    operacionais necessários para gerar o relatório Markdown. Credenciais e
-    dados pessoais dispensáveis são removidos do texto enviado. Cada lote e
-    etapa de consolidação salva o resultado e os contadores antes de avançar.
-11. Concluir sem gravação no IXC. A etapa de IA não altera o JSON v3, e o
+12. Após salvar a coleta, enviar à conexão/modelo/esforço escolhidos somente os
+    campos operacionais de suporte necessários ao relatório Markdown. O quadro
+    financeiro não é enviado à IA interna. Cada lote e etapa de consolidação
+    salva o resultado e os contadores antes de avançar.
+13. Concluir sem gravação no IXC. A etapa de IA não altera o JSON v4, e o
     relatório Markdown permanece como arquivo separado.
 
 Chamadas IXC passam por `ConnectionsService.execute` e Provider Registry.
@@ -128,17 +143,56 @@ Credenciais do IXC permanecem no Secrets Manager; o JSON não exporta segredos.
 - `dados_de_estrutura` referencia os registros com `id_cliente = 2` e O.S. com
   campos de estrutura/POP/equipamento, sem remover os registros ou afirmar sua
   classificação.
+- `quadro_financeiro_cliente` existe em toda execução v4. Pode indicar
+  `not_triggered`, `not_authorized`, `complete` ou `partial`; esses estados não
+  são intercambiáveis com saldo zero. Sem permissão financeira, nenhuma tabela
+  financeira é consultada e a seção não expõe dados de clientes.
+- A coleta financeira é acionada por O.S. com referência identificada nos
+  assuntos, texto, resposta, solução ou campos disponíveis. O assunto ID 6 da
+  Newnet aciona por ID mesmo se o catálogo não trouxer o nome. A consulta cobre
+  todos os títulos retornados para cada cliente, sem janela de data, e consulta
+  todos os contratos atuais desse cliente. `id_contrato_kit` só é associado a
+  `cliente_contrato.id` por igualdade do ID; títulos conservam `id_contrato`,
+  `id_contrato_principal` e `id_contrato_avulso` originais.
+- O JSON mantém cada título uma vez por conexão + ID do `fn_areceber`, preserva
+  valores originais e status atual e lista relações de renegociação. Grupos por
+  contrato guardam referências a IDs de títulos, sem copiar ou somar títulos.
+  `id_receber` da O.S. só é relacionado quando o título do mesmo cliente foi
+  localizado.
+- `cliente_contrato` inclui IDs/descrição/tipo de contrato, status de contrato,
+  internet, velocidade e recorrência; datas de ciclo; cobrança, vencimento,
+  isenção, fidelidade e parcelas de ativação; cancelamento, desistência e
+  negativação com datas, responsáveis, motivos, observações e protocolo;
+  suspensão, bloqueio/liberação e situação financeira, quando retornados.
+  Endereço, contato, assinatura e geolocalização ficam fora da projeção.
+  `fn_areceber` inclui documento, duplicata, nosso número, IDs de
+  conta e classificação financeira, competência, emissão/vencimento, valores,
+  pagamento/baixa, juros, multas, descontos, status, modalidade e referências
+  de renegociação. URLs de gateway, conteúdo de boleto/base64, linha digitável,
+  tokens, cartão e assinatura não entram na projeção.
+- Campos de `cliente_contrato` e `fn_areceber` são uma fotografia da coleta,
+  não um histórico temporal. Datas de baixa/pagamento e valores que constam no
+  título são preservados, mas não reconstruem múltiplas movimentações nem o
+  saldo exato numa data histórica de cancelamento. A coleção recebida documenta
+  `fn_areceber_recebimentos_baixas_novo` como operação de escrita; ela nunca é
+  chamada. A disponibilidade de histórico de recebimentos fica explícita como
+  indisponível se nenhuma rota de leitura autorizada estiver documentada.
+- `cliente_contrato` é projetada por lista de campos financeiros/cancelamento
+  permitidos. Tokens, dados de cartão, assinatura e demais campos não
+  necessários não são exportados. Campos textuais financeiros removem
+  credenciais, URLs, e-mail, CPF/CNPJ e telefone reconhecidos.
 - Se uma O.S. principal não tiver `id_cliente`, abertura válida ou a consulta
   histórica falhar, o JSON registra `collection_status` e a limitação daquele
   vínculo. A cobertura fica incompleta.
-- O contrato não consulta cliente_contrato, fn_areceber, dados financeiros,
-  incidentes de rede, logs de eventos, confirmação do cliente ou tabelas não
-  presentes nas fontes autorizadas.
+- A consulta financeira depende da permissão independente
+  `isp.support-analysis.finance`; não ter permissão não é interpretado como
+  ausência de débito. Falhas de tabela/paginação ficam por cliente em
+  `quadro_financeiro_cliente`.
 - A IA usa a conexão, o modelo e o esforço escolhidos na barra. Baixo esforço
   pode reduzir tokens de raciocínio; não garante menor custo nem evita limites
   da conta. Um erro de cota marca a execução como falha, mantém a evidência e
   os lotes concluídos, e permite continuar sem repetir a coleta IXC. O Markdown
-  é uma síntese separada; o JSON v3 continua sendo a fonte auditável original.
+  é uma síntese separada; o JSON v4 continua sendo a fonte auditável original.
 - Relatórios já salvos em esquemas anteriores continuam na lista. Seus JSONs
   podem não conter `campos_originais` completos; a exportação registra a versão
   de origem e essa limitação.
@@ -146,5 +200,5 @@ Credenciais do IXC permanecem no Secrets Manager; o JSON não exporta segredos.
 ## Documentos associados
 
 - Dicionário de campos: [`ixc-monthly-support-report-data-dictionary.md`](ixc-monthly-support-report-data-dictionary.md).
-- Exemplo da exportação: [`../examples/isp-support-analysis-v3.example.json`](../examples/isp-support-analysis-v3.example.json).
-- Record de implementação: [`../architecture/records/2026-12-18-coleta-json-suporte-ixc-v3.md`](../architecture/records/2026-12-18-coleta-json-suporte-ixc-v3.md).
+- Exemplo atual: [`../examples/isp-support-analysis-v4.example.json`](../examples/isp-support-analysis-v4.example.json); exemplo histórico v3 permanece disponível para execuções antigas.
+- Record atual: [`../architecture/records/2026-12-19-quadro-financeiro-coleta-ixc-v4.md`](../architecture/records/2026-12-19-quadro-financeiro-coleta-ixc-v4.md).

@@ -5,7 +5,7 @@ id: ia-studio.system-memory
 type: system-memory
 status: active
 updated_at: 2026-12-19
-# última atualização em 2026-12-19 (barra responsiva da análise de suporte, v0.13.57)
+# última atualização em 2026-12-19 (coleta financeira IXC no JSON de suporte, v0.13.58)
 policy_refs:
   - workflow.structural-documentation@1.0.0
   - project.source-of-truth
@@ -98,12 +98,12 @@ continuam sendo a documentação detalhada dos contratos e operações.
 | `platform-admin/src/pages/Conversas/TransferModal.jsx`, `atendimento/`, `platform-admin/src/services/attendance.js` | UI e serviço de atendimento compartilhado | Cadastro de equipes/filas/operadores e coleta do destino; cada canal executa sua própria transferência |
 | `platform-admin/src/lib/contact-format.js` | Formatação neutra de contato | Telefone plausível, apresentação sem ID falso e iniciais para os dois canais |
 | `platform-admin/src/pages/Conversas/components/AudioPlayer.jsx` | UI de áudio compartilhada | Player reutilizado pelo ConnectChat e pelas telas/composer do WhatsApp |
-| `platform-admin/src/pages/ISP/AnaliseSuporte.jsx` + `SupportAnalysisHistory.jsx` + `support-analysis.export.js` + `support-analysis.markdown.js` | Tela de coleta/IA e histórico de execuções salvas | Barra de mês/janela/escopo/IA, progresso, retomada, exclusão e downloads Markdown/JSON |
-| `platform-api/src/modules/isp/support-analysis/support-analysis.service.ts` + `dto/` | Fila, coleta IXC, etapa IA, checkpoints e persistência | Execução read-only da coleta e orquestração da análise |
-| `platform-api/src/modules/isp/support-analysis/support-analysis.ai.ts` | Processamento e consolidação da IA por lotes com checkpoint de retomada | Relatório Markdown separado; nunca modifica o JSON v3 |
-| `platform-api/src/modules/isp/support-analysis/support-analysis.reader.ts` + `support-analysis.history.ts` + `support-analysis.helpers.ts` + `support-analysis.sanitizer.ts` + `support-analysis.constants.ts` | Leitura de O.S., histórico, catálogo, estrutura ID 2 e parâmetros comuns de coleta | Fonte de evidências, cobertura e campos originais do JSON v3 |
+| `platform-admin/src/pages/ISP/AnaliseSuporte.jsx` + `SupportAnalysisHistory.jsx` + `support-analysis.export.js` + `support-analysis.markdown.js` | Tela de coleta/IA e histórico de execuções salvas | Barra de mês/janela/escopo/IA, progresso, retomada, exclusão e downloads Markdown/JSON v3/v4 |
+| `platform-api/src/modules/isp/support-analysis/support-analysis.service.ts` + `dto/` | Fila, coleta IXC, etapa IA, coleta financeira autorizada, checkpoints e persistência | Execução somente leitura, checkpoints por fonte/cliente e orquestração |
+| `platform-api/src/modules/isp/support-analysis/support-analysis.ai.ts` | Processamento e consolidação da IA por lotes com checkpoint de retomada | Relatório Markdown separado; nunca modifica o JSON nem recebe o quadro financeiro |
+| `platform-api/src/modules/isp/support-analysis/support-analysis.reader.ts` + `support-analysis.financial-reader.ts` + `support-analysis.financial.ts` + `support-analysis.history.ts` + `support-analysis.helpers.ts` + `support-analysis.sanitizer.ts` + `support-analysis.constants.ts` | Leitura de O.S., histórico, catálogo, estrutura ID 2 e contratos/títulos financeiros com whitelist | Evidências, cobertura, gatilhos financeiros e campos originais do JSON v4 |
 | `platform-admin/src/components/ds/form.jsx` | Converte a API legada `<option>` no Select compartilhado | Parser de opções, incluindo fragments e grupos |
-| `docs/capabilities/ixc-monthly-support-report.md` + `ixc-monthly-support-report-data-dictionary.md` + `docs/examples/isp-support-analysis-v3.example.json` | Escopo, filtros, cobertura, schema, limites e exemplo | Contrato e documentação vigente da coleta |
+| `docs/capabilities/ixc-monthly-support-report.md` + `ixc-monthly-support-report-data-dictionary.md` + `docs/examples/isp-support-analysis-v4.example.json` | Escopo, filtros, cobertura, schema, limites e exemplo atuais; v3 documenta execuções antigas | Contrato e documentação vigente da coleta |
 | `platform-api/src/modules/ai/providers/llm.interface.ts` + `llm-provider.service.ts` | Contrato LLM e encaminhamento do esforço escolhido | Parâmetros provider-agnostic usados pelos consumidores |
 | `platform-api/src/modules/integration/registry/providers/codex-cli.service.ts` | Execução isolada do Codex CLI e catálogo por conexão | Flags de modelo/esforço, modelos visíveis e mensagens seguras por categoria de falha |
 | `platform-admin/src/pages/Integracoes/AiConnectionDefaults.jsx` + `Integracoes/ConexaoEditar.jsx` | Configuração dos padrões não secretos de modelo/esforço da conexão | Preferências persistidas da conexão, substituíveis em uma análise mensal |
@@ -153,6 +153,7 @@ continuam sendo a documentação detalhada dos contratos e operações.
 | Record ID | Status | Escopo | Fonte autoritativa |
 |---|---|---|---|
 | `record.barra-responsiva-analise-suporte` | `completed` | Reduz os campos de janela, conexão, modelo e esforço e mantém a ação na mesma linha em telas largas, v0.13.57 | [`records/2026-12-19-barra-responsiva-analise-suporte.md`](records/2026-12-19-barra-responsiva-analise-suporte.md) |
+| `record.quadro-financeiro-coleta-ixc-v4` | `completed` | Consulta autorizada de contratos/títulos financeiros acionada por referências nas O.S. e separada da IA interna, v0.13.58 | [`records/2026-12-19-quadro-financeiro-coleta-ixc-v4.md`](records/2026-12-19-quadro-financeiro-coleta-ixc-v4.md) |
 | `record.diagnostico-falhas-codex-cli` | `completed` | Expõe diagnóstico categorizado da falha Codex sem devolver stderr ou conteúdo da conta, v0.13.56 | [`records/2026-12-19-diagnostico-falhas-codex-cli.md`](records/2026-12-19-diagnostico-falhas-codex-cli.md) |
 | `record.checkpoint-jsonb-ixc` | `completed` | Remove U+0000 das chaves de checkpoint persistidas em JSONB, corrigindo erro PostgreSQL 22P05, v0.13.55 | [`records/2026-12-19-checkpoint-jsonb-ixc.md`](records/2026-12-19-checkpoint-jsonb-ixc.md) |
 | `record.hotfix-badge-analise-suporte` | `completed` | Corrige `Badge` usado sem import na tela de falha da Análise de suporte, v0.13.54 | [`records/2026-12-19-hotfix-badge-analise-suporte.md`](records/2026-12-19-hotfix-badge-analise-suporte.md) |

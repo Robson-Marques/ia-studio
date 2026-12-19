@@ -58,6 +58,6 @@ export class SupportAnalysisController {
       connection_id: body.connection_id,
       model: body.model,
       reasoning_effort: body.reasoning_effort,
-    });
+    }, this.canReadFinancial(user));
   }
 }

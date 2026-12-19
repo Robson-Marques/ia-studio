@@ -37,6 +37,7 @@ import { SupportAnalysisService } from './support-analysis/support-analysis.serv
 import { SupportAnalysisController } from './support-analysis/support-analysis.controller';
 import { SupportAnalysisProcessor } from './support-analysis/support-analysis.processor';
 import { SupportAnalysisAiService } from './support-analysis/support-analysis.ai';
+import { SupportAnalysisFinancialReader } from './support-analysis/support-analysis.financial-reader';
 
 @Module({
   imports: [IntegrationModule, CommModule, AutomationModule, AiModule, SettingsModule],
@@ -60,6 +61,7 @@ import { SupportAnalysisAiService } from './support-analysis/support-analysis.ai
     SupportAnalysisReader,
     SupportAnalysisService,
     SupportAnalysisAiService,
+    SupportAnalysisFinancialReader,
     SupportAnalysisProcessor,
   ],
   // IncidentLookupService exportado pra futura reuso (nos de automacao ISP).

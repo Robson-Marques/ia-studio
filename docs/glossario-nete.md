@@ -19,7 +19,7 @@
 ## Coleta mensal de suporte por O.S.
 
 A tela **ISP → Análise de suporte** consulta os dados do IXC de um mês de 2026
-e salva a coleta original em JSON v3. O escopo pode incluir todos os assuntos
+e salva a coleta original em JSON v4. O escopo pode incluir todos os assuntos
 ou um assunto de uma conexão. A barra também seleciona a conexão de IA, o
 modelo e o esforço usados para produzir um relatório Markdown separado. Essa
 etapa consome a cota da conexão escolhida, tem checkpoint próprio e não altera
@@ -41,14 +41,18 @@ id_cliente = 2 é preservado; ao escolher um
 assunto, o sistema também busca esse cadastro nos demais assuntos do período.
 A coleta não conclui que atendimentos são reincidência, duplicidade ou o mesmo
 defeito. A exportação distingue campos presentes, vazios e não retornados,
-e declara cobertura parcial e falhas.
+e declara cobertura parcial e falhas. Para O.S. com referência financeira, e
+sempre para o assunto ID 6 da Newnet, a coleta autorizada consulta contratos e
+contas a receber do cliente. Ela preserva motivos de cancelamento e dados
+atuais de pagamento/baixa, sem inferir a situação financeira em datas antigas.
+Esses dados ficam somente no JSON e não são enviados à etapa interna de IA.
 
 Limites conhecidos: a fonte consultada fornece a mensagem e resposta atuais,
 mas não documenta a sequência integral de interações; também não documenta uma
 fonte autorizada de transições de status ou o catálogo de diagnósticos. Esses
 limites ficam expressos no JSON. A documentação normativa está no
 [Capability Contract](capabilities/ixc-monthly-support-report.md) e no
-[dicionário v3](capabilities/ixc-monthly-support-report-data-dictionary.md).
+[dicionário v4](capabilities/ixc-monthly-support-report-data-dictionary.md).
 
 ---
 ## Abertura de chamado / O.S.

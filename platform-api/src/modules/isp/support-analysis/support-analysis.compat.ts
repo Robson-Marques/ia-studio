@@ -3,7 +3,7 @@ import { SupportAnalysisCollectionCheckpoint, SupportAnalysisEvidence } from './
 /** Only the current raw-collection contract can resume without re-reading IXC. */
 export function reusableSupportEvidence(value: unknown): SupportAnalysisEvidence | null {
   const saved = object(value);
-  if (!saved || saved['schema_version'] !== '3.0'
+  if (!saved || !['3.0', '4.0'].includes(String(saved['schema_version']))
     || !object(saved['period']) || !object(saved['coverage'])
     || !Array.isArray(saved['connections']) || !Array.isArray(saved['customers'])
     || !Array.isArray(saved['orders']) || !object(saved['customer_history'])

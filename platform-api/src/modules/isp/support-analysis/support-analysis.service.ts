@@ -1,5 +1,5 @@
 import { BadRequestException, ForbiddenException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { IspSupportAnalysisStatus, Prisma } from '@prisma/client';
+import { Connection, IspSupportAnalysisStatus, Prisma } from '@prisma/client';
 import { randomUUID } from 'crypto';
 import { IMessageBroker, MESSAGE_BROKER, QUEUES } from '../../../shared/broker/message-broker.interface';
 import { processorsEnabled } from '../../automation/worker/processors.gate';
@@ -10,9 +10,12 @@ import type { IxcSubject } from './support-analysis.reader';
 import { buildCustomerHistory, CustomerHistorySource } from './support-analysis.history';
 import { buildEvidence, buildFieldAvailability, hasPeriodActivity, monthBounds, monthHasStarted } from './support-analysis.helpers';
 import { LlmProviderService } from '../../ai/providers/llm-provider.service';
-import { SafeIxcOrder, SupportAnalysisAiCheckpoint, SupportAnalysisCollectionCheckpoint, SupportAnalysisGenerateOptions, SupportAnalysisJobData } from './support-analysis.types';
+import { SafeIxcOrder, SupportAnalysisAiCheckpoint, SupportAnalysisCollectionCheckpoint, SupportAnalysisEvidence, SupportAnalysisFinancialCustomer, SupportAnalysisFinancialEvidence, SupportAnalysisFinancialQuery, SupportAnalysisGenerateOptions, SupportAnalysisJobData } from './support-analysis.types';
 import { SupportAnalysisAiService } from './support-analysis.ai';
 import { sanitizeIxcText } from './support-analysis.sanitizer';
+import { IspConnectionResolver } from '../isp-connection.resolver';
+import { SupportAnalysisFinancialReader } from './support-analysis.financial-reader';
+import { buildFinancialEvidence, emptyFinancialQuery, findFinancialCustomerGroups, financialCustomerFromScan } from './support-analysis.financial';
 import { DEFAULT_LOOKBACK_DAYS, SUPPORTED_LOOKBACK_DAYS } from './support-analysis.constants';
 
 @Injectable()
@@ -24,6 +27,8 @@ export class SupportAnalysisService {
     private readonly reader: SupportAnalysisReader,
     private readonly llm: LlmProviderService,
     private readonly aiAnalysis: SupportAnalysisAiService,
+    private readonly connectionResolver: IspConnectionResolver,
+    private readonly financialReader: SupportAnalysisFinancialReader,
     @Inject(MESSAGE_BROKER) private readonly broker: IMessageBroker,
   ) {}
 
@@ -49,9 +54,38 @@ export class SupportAnalysisService {
   async findOne(id: string, canReadFinancial = false) {
     const item = await this.repository.findById(id);
     if (!item) throw new NotFoundException('Relatório mensal não encontrado.');
-    if (item.include_financial_data && !canReadFinancial) throw new ForbiddenException('Este relatório inclui dados financeiros; solicite a permissão financeira ISP.');
     const { analysis_checkpoint: _checkpoint, ...publicItem } = item;
-    return publicItem;
+    if (!item.include_financial_data || canReadFinancial || !isPlainRecord(item.evidence)) return publicItem;
+    const evidence = item.evidence;
+    const filters = isPlainRecord(evidence['filters']) ? { ...evidence['filters'] } : {};
+    const availability = isPlainRecord(evidence['availability']) ? { ...evidence['availability'] } : {};
+    availability['financial_data'] = {
+      available: false, source: null, complete: false,
+      reason: 'Dados financeiros ocultados: o usuário não tem a permissão ISP de consulta financeira.',
+    };
+    return {
+      ...publicItem,
+      evidence: {
+        ...evidence,
+        filters,
+        availability,
+        quadro_financeiro_cliente: {
+          schema_version: 'newnet-ixc-support-financial/1.0',
+          status: 'not_authorized',
+          collected_at: null,
+          trigger_rule: null,
+          trigger_order_count: 0,
+          customer_count: 0,
+          queried_contract_rows: 0,
+          queried_title_rows: 0,
+          unique_title_count: 0,
+          deduplicated_title_rows: 0,
+          payment_history: { available: false, source: null, reason: 'Dados financeiros ocultados por permissão.' },
+          customers: [],
+          limitations: ['Dados financeiros ocultados: o usuário não tem a permissão ISP de consulta financeira.'],
+        },
+      } as Prisma.JsonObject,
+    };
   }
 
   async continueAnalysis(
@@ -72,11 +106,14 @@ export class SupportAnalysisService {
       model: settings.model,
     });
     const savedEvidence = reusableSupportEvidence(report.evidence);
-    const canReuseEvidence = savedEvidence?.schema_version === '3.0';
+    const canReuseEvidence = savedEvidence !== null;
     const canResumeCheckpoint = reusableSupportCheckpoint(report.analysis_checkpoint) !== null;
     const claim = await this.repository.transition(id, IspSupportAnalysisStatus.FAILED, {
       status: IspSupportAnalysisStatus.QUEUED, stage: 'QUEUED', error_message: null,
       completed_at: null,
+      // Recheck the finance permission when resuming; a report's old authorization
+      // must not grant a later caller permission to trigger new IXC finance reads.
+      include_financial_data: canReadFinancial,
       progress_detail: canReuseEvidence ? 'Continuando com a coleta IXC já salva.'
         : canResumeCheckpoint ? 'Continuando do último assunto coletado.' : 'Reiniciando a coleta IXC incompleta.',
       ...(!canReuseEvidence && !canResumeCheckpoint ? { progress_current: 0, progress_total: 0 } : {}),
@@ -99,7 +136,13 @@ export class SupportAnalysisService {
     return this.findOne(id, canReadFinancial);
   }
 
-  async generate(month: number, lookbackDays = DEFAULT_LOOKBACK_DAYS, userId?: string, options: SupportAnalysisGenerateOptions = {}) {
+  async generate(
+    month: number,
+    lookbackDays = DEFAULT_LOOKBACK_DAYS,
+    userId?: string,
+    options: SupportAnalysisGenerateOptions = {},
+    canReadFinancial = false,
+  ) {
     if (!Number.isInteger(month) || month < 1 || month > 12) throw new BadRequestException('Informe um mês entre 1 e 12.');
     if (!monthHasStarted(2026, month)) {
       throw new BadRequestException('Só é possível gerar meses de 2026 que já começaram.');
@@ -116,7 +159,7 @@ export class SupportAnalysisService {
 
     const report = await this.repository.create({
       id: randomUUID(), year: 2026, month, lookback_days: lookbackDays,
-      include_financial_data: false,
+      include_financial_data: canReadFinancial,
       status: IspSupportAnalysisStatus.QUEUED, stage: 'QUEUED', created_by: userId ?? null,
       ai_connection_id: aiSettings.connection_id,
       requested_model: aiSettings.model,
@@ -148,7 +191,7 @@ export class SupportAnalysisService {
     const report = await this.repository.findById(analysisId);
     if (!report) return;
     const storedEvidence = reusableSupportEvidence(report.evidence);
-    const collectionIsReady = storedEvidence?.schema_version === '3.0';
+    const collectionIsReady = storedEvidence !== null;
     const claim = await this.repository.transition(analysisId, IspSupportAnalysisStatus.QUEUED, {
       status: IspSupportAnalysisStatus.RUNNING, started_at: report.started_at ?? new Date(),
       stage: collectionIsReady ? 'AI_ANALYSIS' : 'DISCOVER_SUBJECTS',
@@ -157,7 +200,6 @@ export class SupportAnalysisService {
     if (!claim.count) return;
     try {
       let evidence = storedEvidence;
-      if (evidence?.schema_version !== '3.0') evidence = null;
       const savedCheckpoint = reusableSupportCheckpoint(report.analysis_checkpoint);
       if (!evidence) {
         await this.repository.update(analysisId, {
@@ -368,6 +410,12 @@ export class SupportAnalysisService {
         });
       }
 
+      if (evidence) {
+        evidence.schema_version = '4.0';
+        evidence = await this.collectFinancialEvidence(analysisId, evidence, report.include_financial_data);
+      }
+      if (!evidence) throw new BadRequestException('A coleta não produziu evidências que possam ser analisadas.');
+
       const aiCheckpoint = reusableAnalysisAiCheckpoint(report.analysis_checkpoint);
       const aiResult = await this.aiAnalysis.generate(evidence, {
         connection_id: report.ai_connection_id ?? '',
@@ -403,6 +451,101 @@ export class SupportAnalysisService {
         completed_at: new Date(), progress_detail: 'A coleta ou análise foi interrompida. Veja o motivo registrado.',
       });
     }
+  }
+
+  private async collectFinancialEvidence(
+    analysisId: string,
+    evidence: SupportAnalysisEvidence,
+    accessGranted: boolean,
+  ): Promise<SupportAnalysisEvidence> {
+    const collectionAt = typeof evidence.filters['extraction_cutoff_at'] === 'string'
+      ? evidence.filters['extraction_cutoff_at'] : evidence.generated_at;
+    const groups = findFinancialCustomerGroups(evidence);
+    if (groups.length === 0) {
+      const financial = buildFinancialEvidence([], true, collectionAt);
+      this.applyFinancialEvidence(evidence, financial);
+      await this.repository.update(analysisId, { evidence: evidence as object });
+      return evidence;
+    }
+
+    if (!accessGranted) {
+      const financial = buildFinancialEvidence([], false, collectionAt);
+      this.applyFinancialEvidence(evidence, financial);
+      await this.repository.update(analysisId, {
+        stage: 'FINANCIAL_SCAN', progress_current: 1, progress_total: 1,
+        progress_detail: 'Dados financeiros não consultados: permissão financeira ISP ausente.',
+        evidence: evidence as object,
+      });
+      return evidence;
+    }
+
+    let activeConnections: Connection[] = [];
+    let connectionResolutionFailed = false;
+    try {
+      activeConnections = await this.connectionResolver.resolveAll();
+    } catch {
+      connectionResolutionFailed = true;
+    }
+    const connectionById = new Map(activeConnections.map((connection) => [connection.id, connection]));
+    const customers = new Map<string, SupportAnalysisFinancialCustomer>(
+      evidence.quadro_financeiro_cliente?.customers.map((customer) => [financialCustomerKey(customer), customer]) ?? [],
+    );
+
+    for (let index = 0; index < groups.length; index += 1) {
+      const group = groups[index];
+      const key = `${group.connection_id}\u0000${group.id_cliente ?? `sem_cliente:${group.os_com_referencia_financeira[0]?.id_os ?? index}`}`;
+      const saved = customers.get(key);
+      if (saved?.status === 'complete') continue;
+
+      let customer: SupportAnalysisFinancialCustomer;
+      if (!group.id_cliente || !/^[1-9]\d*$/.test(group.id_cliente)) {
+        customer = financialCustomerFromScan(group,
+          emptyFinancialQuery('no_customer_id'), emptyFinancialQuery('no_customer_id'));
+      } else {
+        const connection = connectionById.get(group.connection_id);
+        if (!connection) {
+          const limitation = connectionResolutionFailed
+            ? 'Nenhuma conexão IXC ativa pôde ser resolvida para a consulta financeira.'
+            : 'A conexão IXC usada na coleta principal não está ativa para a consulta financeira.';
+          const unavailable = failedFinancialQuery(limitation);
+          customer = financialCustomerFromScan(group, unavailable, unavailable);
+        } else {
+          try {
+            const scan = await this.financialReader.collectCustomer(connection, group.id_cliente);
+            customer = financialCustomerFromScan(group, scan.contracts, scan.titles);
+          } catch {
+            const unavailable = failedFinancialQuery('A consulta financeira foi interrompida antes de concluir; confira o acesso à conexão IXC e continue a execução.');
+            customer = financialCustomerFromScan(group, unavailable, unavailable);
+          }
+        }
+      }
+
+      customers.set(key, customer);
+      const financial = buildFinancialEvidence([...customers.values()], true, collectionAt);
+      this.applyFinancialEvidence(evidence, financial);
+      await this.repository.update(analysisId, {
+        stage: 'FINANCIAL_SCAN', progress_current: index + 1, progress_total: groups.length,
+        progress_detail: `Consulta financeira: cliente ${index + 1}/${groups.length} · ${group.id_cliente ?? 'ID ausente'} · ${customer.titulos.unique_records} títulos encontrados.`,
+        evidence: evidence as object,
+      });
+    }
+    return evidence;
+  }
+
+  private applyFinancialEvidence(evidence: SupportAnalysisEvidence, financial: SupportAnalysisFinancialEvidence) {
+    evidence.quadro_financeiro_cliente = financial;
+    evidence.availability.financial_data = {
+      available: financial.status === 'complete' || financial.status === 'partial',
+      source: financial.customers.length ? ['cliente_contrato', 'fn_areceber'] : null,
+      complete: financial.status === 'complete' || financial.status === 'not_triggered',
+      reason: financial.status === 'complete'
+        ? 'Contratos e títulos consultados para todas as O.S. com referência financeira identificada.'
+        : financial.status === 'partial'
+          ? 'A consulta financeira ficou parcial; veja estados e limitações por cliente em quadro_financeiro_cliente.'
+          : financial.status === 'not_authorized'
+            ? 'A permissão ISP de consulta financeira não estava concedida; nenhuma tabela financeira foi consultada.'
+            : 'Nenhuma referência financeira foi identificada nos registros de O.S. consultados.',
+    };
   }
 
   private async resolveAnalysisSettings(options: SupportAnalysisGenerateOptions) {
@@ -456,6 +599,23 @@ function reusableAnalysisAiCheckpoint(value: Prisma.JsonValue | null): SupportAn
 function safeError(error: unknown): string {
   const message = error instanceof Error ? error.message : 'falha desconhecida';
   return sanitizeIxcText(message).slice(0, 500) || 'Falha ao consultar o IXC. Confira a conexão ERP e a fila do worker; depois continue a coleta.';
+}
+
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === 'object' && !Array.isArray(value);
+}
+
+function financialCustomerKey(customer: SupportAnalysisFinancialCustomer): string {
+  const customerPart = customer.id_cliente
+    ?? `sem_cliente:${customer.os_com_referencia_financeira[0]?.id_os ?? 'desconhecido'}`;
+  return `${customer.connection_id}\u0000${customerPart}`;
+}
+
+function failedFinancialQuery(limitation: string): SupportAnalysisFinancialQuery {
+  return {
+    status: 'failed', queried_rows: 0, unique_records: 0, deduplicated_rows: 0,
+    records: [], limitation,
+  };
 }
 
 /** Checkpoint strings are stored as PostgreSQL JSONB, which cannot contain U+0000. */

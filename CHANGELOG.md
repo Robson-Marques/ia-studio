@@ -1,5 +1,24 @@
 # Changelog
 
+## [v0.13.58] - 2026-12-19 — Quadro financeiro na coleta JSON de suporte
+
+- Acrescenta ao JSON v4 uma consulta somente leitura, por cliente, a
+  `cliente_contrato` e `fn_areceber` quando uma O.S. principal/histórica
+  contém referência financeira; o assunto ID 6 da Newnet sempre aciona.
+- Preserva IDs de cliente/contrato/título e dados de ciclo, cobrança,
+  cancelamento, desistência, negativação, suspensão, vencimento, valor,
+  pagamento/baixa, juros, multas, descontos, boleto em referência e
+  vínculos de renegociação. Títulos antigos e renegociados não são somados.
+- Salva o avanço por cliente para permitir continuar. Falhas e ausência de
+  permissão ficam explícitas e não viram saldo zero. A consulta financeira não
+  é enviada à IA interna. Valores de pagamento/baixa são snapshots; a origem
+  enviada não documenta histórico temporal de cada movimentação.
+- Mantém v3 para execuções antigas, sem promovê-las a v4. Documenta a projeção,
+  segurança, cobertura, campos e limites em Capability Contract, dicionário,
+  glossário, README ISP, RMME, record e exemplo v4.
+- **Validação:** builds de produção da API e do painel e `git diff --check`.
+  Nenhuma consulta real ao IXC ou teste automatizado foi executado neste checkout.
+
 ## [v0.13.57] - 2026-12-19 — Barra responsiva da análise de suporte
 
 - Reduz a largura preferida dos seletores de janela, conexão, modelo e esforço

@@ -13,7 +13,16 @@ export function buildSupportAnalysisJsonPayload(analysis) {
   const lookbackDays = [30, 60, 90].includes(recordedLookbackDays) ? recordedLookbackDays : 60;
   const collectionAt = evidence?.filters?.extraction_cutoff_at || evidence.generated_at || analysis?.completed_at || null;
   const originalSchema = evidence.schema_version || null;
-  const legacyEvidence = originalSchema !== '3.0';
+  const legacyEvidence = !['3.0', '4.0'].includes(String(originalSchema));
+  const financialEvidence = evidence.quadro_financeiro_cliente && typeof evidence.quadro_financeiro_cliente === 'object'
+    ? exportFinancialEvidence(evidence.quadro_financeiro_cliente)
+    : {
+      schema_version: 'newnet-ixc-support-financial/1.0',
+      status: 'not_collected',
+      collected_at: null,
+      clientes: [],
+      limitacoes: ['Esta execução não tem evidência financeira persistida. Execuções criadas antes do schema 4.0 não consultaram cliente_contrato nem fn_areceber.'],
+    };
   const periodStart = period.start || null;
   const periodEndExclusive = period.end_exclusive || null;
   const isOpen = (order) => STATUS_OPEN.has(String(order.status_atual ?? order.source_fields?.status ?? '').trim().toUpperCase());
@@ -116,7 +125,7 @@ export function buildSupportAnalysisJsonPayload(analysis) {
   const diagnosisIds = collectDiagnosisIds(mainPayload, historicalOrders);
 
   return {
-    schema: 'newnet-ixc-support-collection/3.0',
+    schema: `newnet-ixc-support-collection/${originalSchema === '4.0' ? '4.0' : '3.0'}`,
     metadados_da_coleta: {
       schema_original_da_execucao: originalSchema,
       coletado_em: collectionAt,
@@ -232,6 +241,7 @@ export function buildSupportAnalysisJsonPayload(analysis) {
         .filter((order) => order.id_cliente !== '2' && hasStructureFields(order.campos_originais))
         .map((order) => ({ conexao_ixc_id: order.conexao_ixc_id, id_os: order.id_os, campos_de_estrutura_presentes: structureFieldNames(order.campos_originais) })),
     },
+    quadro_financeiro_cliente: financialEvidence,
     catalogos_disponiveis: {
       conexoes: catalogs.map((catalog) => ({
         conexao_ixc_id: catalog.connection_id,
@@ -256,12 +266,169 @@ export function buildSupportAnalysisJsonPayload(analysis) {
       ...(history.complete === true ? [] : ['Histórico por cliente incompleto ou indisponível em uma ou mais conexões; ver filtros_e_cobertura.historico e vínculos sem registros.']),
       ...(evidence.structure_collection?.available === false ? [evidence.structure_collection.limitation || 'A consulta complementar do cadastro de estrutura ID 2 falhou.'] : []),
       ...(number(evidence.coverage?.subject_catalog_errors) > 0 ? ['Um ou mais catálogos completos de assuntos não puderam ser consultados; confira catalogos_disponiveis.conexoes.'] : []),
+      ...(financialEvidence.status === 'not_collected' ? financialEvidence.limitacoes : []),
+      ...(financialEvidence.status === 'not_authorized' ? financialEvidence.limitacoes : []),
+      ...(financialEvidence.status === 'partial' ? ['A coleta financeira ficou parcial; confira quadro_financeiro_cliente.clientes e suas limitações por fonte.'] : []),
+      ...(financialEvidence.status !== 'not_collected' && financialEvidence.status !== 'not_authorized'
+        ? financialEvidence.limitacoes || [] : []),
       'A linha de su_oss_chamado contém mensagem e resposta atuais da O.S.; não representa necessariamente toda a aba de interações/comentários.',
       'A origem consultada não fornece as transições de status (estado anterior, estado novo e operador); datas da própria linha não reconstroem esse log.',
       'O catálogo de diagnósticos não foi consultado. Os IDs de diagnóstico existentes são preservados nos campos originais das O.S.',
       'A última atualização não é tratada como data de abertura nem como evento de status.',
       'Campos não retornados, vazios ou preenchidos são distinguidos em disponibilidade_dos_campos de cada registro.',
     ],
+  };
+}
+
+function exportFinancialEvidence(finance) {
+  return {
+    schema_versao: finance.schema_version || 'newnet-ixc-support-financial/1.0',
+    status: finance.status || 'partial',
+    coletado_em: finance.collected_at || null,
+    regra_de_acionamento: finance.trigger_rule || null,
+    quantidade_os_com_referencia_financeira: number(finance.trigger_order_count),
+    quantidade_clientes_consultados: number(finance.customer_count),
+    quantidade_linhas_cliente_contrato: number(finance.queried_contract_rows),
+    quantidade_linhas_fn_areceber: number(finance.queried_title_rows),
+    quantidade_titulos_unicos: number(finance.unique_title_count),
+    titulos_repetidos_deduplicados: number(finance.deduplicated_title_rows),
+    situacao_na_data_da_coleta: {
+      instante: finance.collected_at || null,
+      semantica: 'Snapshot dos campos retornados pelo IXC no instante da coleta; não reconstrói saldos ou status em datas históricas.',
+    },
+    historico_de_movimentacoes: finance.payment_history || {
+      available: false,
+      source: null,
+      reason: 'A fonte de movimentações/baixas não foi documentada para leitura.',
+    },
+    clientes: (finance.customers || []).map(exportFinancialCustomer),
+    limitacoes: finance.limitations || [],
+  };
+}
+
+function exportFinancialCustomer(customer) {
+  const contractRecords = customer.contratos?.records || [];
+  const titleRecords = customer.titulos?.records || [];
+  const contractById = new Map(contractRecords.map((record) => [String(record.id), record]));
+  const titleContract = (record) => {
+    const ids = [...new Set([
+      positiveIxcId(record.source_fields?.id_contrato),
+      positiveIxcId(record.source_fields?.id_contrato_principal),
+      positiveIxcId(record.source_fields?.id_contrato_avulso),
+    ].filter(Boolean))];
+    return ids.length === 1 ? ids[0] : null;
+  };
+  const titlesByContract = new Map();
+  for (const title of titleRecords) {
+    const contractId = titleContract(title);
+    const key = contractId === null ? '(sem_id_de_contrato)' : String(contractId);
+    const group = titlesByContract.get(key) || { id_contrato: contractId, titulos: [], title_ids: new Set() };
+    group.titulos.push(title);
+    group.title_ids.add(String(title.id));
+    titlesByContract.set(key, group);
+  }
+  const relatedOrders = customer.os_relacionadas_do_cliente || [];
+  const contractGroups = [...titlesByContract.values()].map((group) => {
+    const contract = group.id_contrato === null ? null : contractById.get(String(group.id_contrato)) || null;
+    const titleIds = group.title_ids;
+    const orderRefs = relatedOrders.filter((order) => order.id_contrato_kit === String(group.id_contrato)
+      || (order.id_receber && titleIds.has(String(order.id_receber))));
+    return {
+      id_contrato: group.id_contrato,
+      contrato_encontrado_em_cliente_contrato: group.id_contrato === null ? null : Boolean(contract),
+      contrato: contract ? exportFinancialRecord(contract, 'id_contrato') : null,
+      ids_titulos: [...titleIds],
+      os_relacionadas: orderRefs.map(exportFinancialOrderRef),
+    };
+  });
+  const titles = titleRecords.map((record) => ({
+    ...exportFinancialRecord(record, 'id_titulo'),
+    id_contrato: first(record.source_fields?.id_contrato, null),
+    id_contrato_principal: first(record.source_fields?.id_contrato_principal, null),
+    id_contrato_avulso: first(record.source_fields?.id_contrato_avulso, null),
+  }));
+  return {
+    conexao_ixc_id: customer.connection_id,
+    nome_conexao: customer.connection_name,
+    id_cliente: customer.id_cliente,
+    status_da_coleta: customer.status,
+    os_com_referencia_financeira: (customer.os_com_referencia_financeira || []).map(exportFinancialOrderRef),
+    os_relacionadas_do_cliente: relatedOrders.map(exportFinancialOrderRef),
+    contratos: exportFinancialQuery(customer.contratos, 'id_contrato'),
+    titulos: exportFinancialQuery(customer.titulos, 'id_titulo'),
+    grupos_por_contrato: contractGroups,
+    pagamentos_e_baixas: titleRecords.map((record) => ({
+      id_titulo: record.id,
+      id_cliente: record.id_cliente,
+      id_contrato: titleContract(record),
+      campos_de_pagamento_e_baixa: Object.fromEntries(
+        ['status', 'valor', 'valor_aberto', 'valor_recebido', 'pagamento_valor', 'pagamento_data', 'credito_data', 'baixa_data', 'baixa_id_operador', 'cancelamento_id_operador', 'valor_juros', 'valor_multas', 'desconto_condicional_valor', 'valor_cancelado', 'estornado', 'recebido_via_pix', 'recebido_por_recorrencia', 'status_cobranca', 'tipo_recebimento', 'forma_recebimento', 'id_conta', 'id_saida']
+          .filter((field) => Object.prototype.hasOwnProperty.call(record.source_fields || {}, field))
+          .map((field) => [field, record.source_fields[field]]),
+      ),
+      semantica: 'Valores e datas atuais do registro do título; não representam o histórico completo de movimentações.',
+    })),
+    vinculos_os_titulo: (customer.vinculos_os_titulo || []).map((link) => ({
+      ...link,
+      os_ref: link.os_ref,
+    })),
+    referencias_de_renegociacao: titleRecords.flatMap((record) => {
+      const fields = record.source_fields || {};
+      const oldRef = first(fields.id_renegociacao, null);
+      const newRef = first(fields.id_renegociacao_novo, null);
+      const hasRenegotiation = oldRef || newRef || fields.titulo_renegociado || fields.tipo_renegociacao;
+      return hasRenegotiation ? [{
+        id_titulo: record.id,
+        id_cliente: record.id_cliente,
+        id_contrato: titleContract(record),
+        id_renegociacao: oldRef,
+        id_renegociacao_novo: newRef,
+        titulo_renegociado: first(fields.titulo_renegociado, null),
+        tipo_renegociacao: first(fields.tipo_renegociacao, null),
+        valor: first(fields.valor, null),
+        valor_aberto: first(fields.valor_aberto, null),
+        status: first(fields.status, null),
+      }] : [];
+    }),
+    situacao_na_data_do_evento: customer.situacao_por_evento || [],
+    limitacoes: customer.limitacoes || [],
+  };
+}
+
+function exportFinancialQuery(query, idField) {
+  return {
+    status: query?.status || 'not_queried',
+    linhas_retornadas: number(query?.queried_rows),
+    registros_unicos: number(query?.unique_records),
+    duplicados: number(query?.deduplicated_rows),
+    registros: (query?.records || []).map((record) => exportFinancialRecord(record, idField)),
+    limitacao: query?.limitation || null,
+  };
+}
+
+function exportFinancialRecord(record, idField) {
+  return {
+    [idField]: record.id,
+    id_cliente: record.id_cliente,
+    campos_originais: record.source_fields || {},
+    disponibilidade_dos_campos: record.field_availability || {},
+  };
+}
+
+function exportFinancialOrderRef(order) {
+  return {
+    conexao_ixc_id: order.connection_id,
+    id_os: order.id_os,
+    referencia_os: order.evidence_ref,
+    secao_da_os: order.section,
+    id_assunto: order.id_assunto,
+    assunto: order.assunto,
+    data_abertura: order.data_abertura,
+    id_contrato_kit: order.id_contrato_kit,
+    id_login: order.id_login,
+    id_receber: order.id_receber,
+    motivos_do_gatilho: order.trigger_reasons,
+    os_principais_relacionadas: order.related_primary_refs,
   };
 }
 
@@ -327,6 +494,10 @@ function subjectName(catalogs, connectionId, subjectId) {
 
 function orderKey(order) { return `${order.connection_id || ''}\u0000${order.id || ''}`; }
 function first(...values) { return values.find((value) => value !== null && value !== undefined && value !== '') ?? null; }
+function positiveIxcId(value) {
+  const id = value === null || value === undefined ? '' : String(value).trim();
+  return /^[1-9]\d*$/.test(id) ? id : null;
+}
 function number(value) { return Number.isFinite(Number(value)) ? Number(value) : 0; }
 function localDate(value, timeZone) {
   if (!value) return null;

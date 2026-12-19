@@ -1,4 +1,4 @@
-# Dicionário — coleta mensal de suporte IXC v3
+# Dicionário — coleta mensal de suporte IXC v4
 
 Este dicionário descreve o JSON operacional gerado pelo sistema. A coleta não
 classifica defeitos, causas, reincidências ou resultados e não chama uma IA. Os
@@ -19,6 +19,48 @@ O IXC pode devolver campos ausentes, `null` ou string vazia. Cada O.S. possui
 `disponibilidade_dos_campos`: `present`, `empty` ou `not_returned`. O mapa cobre
 campos esperados e também os campos encontrados na própria resposta. Os valores
 de `campos_originais` preservam o conteúdo bruto já redigido de credenciais.
+
+## Quadro financeiro do cliente
+
+O v4 acrescenta `quadro_financeiro_cliente`, com coleta somente leitura
+condicionada à permissão `isp.support-analysis.finance` e a um gatilho em O.S.
+principal ou histórica. O assunto com nome de cancelamento ou ID 6 da Newnet
+sempre aciona a consulta, mesmo que `id_receber` esteja vazio/zerado ou o nome
+não tenha sido retornado.
+Também são examinados abertura, resposta, solução, `id_receber` e campos
+textuais disponíveis para cancelamento/rescisão, retirada/devolução de material,
+inadimplência, cobrança, renegociação, valores proporcionais, juros, multas,
+descontos, isenções e bloqueio financeiro.
+
+| Fonte | Seleção e campos projetados | Integridade |
+|---|---|---|
+| `cliente_contrato` | IDs reais do cliente/contrato, contrato principal, filial, tipo, venda e responsáveis; descrição e tipo de contrato; status de contrato, internet, velocidade e recorrência; cadastro, assinatura, ativação, atualização, expiração, renovação, retomada e permanência; cobrança, carteira, vencimento, isenção, fidelidade e valores/parcelas de ativação; cancelamento, desistência e negativação (datas, responsáveis, motivos, observações, origem e protocolo); suspensão, bloqueio/desbloqueio, liberações e restrições automáticas; `pago_ate_data`, situação financeira, parcelas em atraso e datas de inadimplência | Consulta paginada por `id_cliente`; cada linha precisa retornar exatamente o cliente solicitado. A projeção inclui somente campos operacionais, financeiros e de ciclo contratual; endereço, contato, geolocalização, foto, assinatura e credenciais não entram. Textos financeiros são redigidos para remover URLs, credenciais, e-mail, documentos e telefones reconhecidos. |
+| `fn_areceber` | Todos os títulos do cliente, sem filtro de data ou status: IDs do título/cliente/contratos/conta; documento, duplicata e nosso número; parcela/competência, emissão/vencimento/cancelamento, valor original/em aberto/recebido, crédito/pagamento/baixa, desconto, juros, multas, status, tipo/forma de cobrança, sinais de estorno/recebimento e referências de renegociação | Consulta paginada por `id_cliente`; deduplicação por conexão IXC + ID do título. Se a API falhar, tiver paginação truncada ou devolver outro cliente, o estado fica parcial/falhou, nunca “zero”. URLs de gateway, conteúdo de boleto/base64 e linha digitável (código que permite pagar o título) não são exportados. |
+
+`quadro_financeiro_cliente.status` pode ser `complete`, `partial`,
+`not_authorized` ou `not_triggered`. Cada cliente apresenta estado/linhas/limitações
+separados para contratos e títulos. `titulos` mantém cada registro original uma
+vez; `grupos_por_contrato` referencia IDs dos títulos sem duplicá-los. A
+igualdade exata entre `id_contrato_kit` da O.S. e `cliente_contrato.id` é exigida
+antes de afirmar o vínculo. Os campos `id_contrato`, `id_contrato_principal` e
+`id_contrato_avulso` do título permanecem separados; o grupo só associa um
+contrato quando há exatamente um ID positivo entre eles. Se houver mais de um,
+preserva os valores originais e registra a ambiguidade, sem escolher um. `id_receber`
+da O.S. só é ligado a título localizado pelo mesmo cliente.
+
+Os valores e datas de pagamento presentes em `fn_areceber` são mantidos em
+`pagamentos_e_baixas` e nos campos originais do título como snapshot do instante
+da consulta; isso não é histórico de cada recebimento. `situacao_na_data_da_coleta`
+identifica o instante desse snapshot. A
+collection entregue não documenta uma rota autorizada de leitura das
+movimentações/baixas; `fn_areceber_recebimentos_baixas_novo` é uma rota de
+escrita e não é chamada. A situação financeira numa data antiga de O.S. é
+marcada como não reconstruível. Renegociações permanecem como referências
+originais e títulos antigos/novos ficam na lista sem somar dívida duas vezes.
+
+Sem permissão, a seção indica `not_authorized` e não devolve dados financeiros.
+Campos textuais financeiros removem credenciais, URLs, e-mail, CPF/CNPJ e
+telefone reconhecidos. IDs IXC reais permanecem disponíveis para auditoria.
 
 ## Período, inclusão e contagens
 
@@ -96,7 +138,8 @@ identifica essa consulta, portanto o catálogo é marcado como não consultado.
 
 ## Schema do JSON
 
-O único arquivo exportado é `newnet-ixc-support-collection/3.0`, com as seções:
+O único arquivo exportado para novas execuções é
+`newnet-ixc-support-collection/4.0`, com as seções:
 
 1. `metadados_da_coleta`
 2. `filtros_e_cobertura`
@@ -104,12 +147,17 @@ O único arquivo exportado é `newnet-ixc-support-collection/3.0`, com as seçõ
 4. `historico_clientes`
 5. `vinculos_entre_os`
 6. `dados_de_estrutura`
-7. `catalogos_disponiveis`
-8. `limitacoes_da_coleta`
+7. `quadro_financeiro_cliente` (`titulos`, `grupos_por_contrato`,
+   `pagamentos_e_baixas`, `referencias_de_renegociacao`,
+   `situacao_na_data_do_evento` e situação snapshot na coleta)
+8. `catalogos_disponiveis`
+9. `limitacoes_da_coleta`
 
 Execuções antigas continuam exportáveis, mas recebem `schema_original_da_execucao`,
 `cobertura_completa: false` e uma limitação indicando que podem não conter os
-campos originais completos. Não são convertidas silenciosamente em evidência v3.
+campos originais completos. Execuções v3 permanecem exportadas como v3 e
+declaram que o financeiro não foi consultado; não são promovidas silenciosamente
+a v4.
 
 ## Limites de origem
 
@@ -121,10 +169,11 @@ campos originais completos. Não são convertidas silenciosamente em evidência 
 - Uma falha de catálogo, histórico ou consulta estrutural é exposta na cobertura
   e em `limitacoes_da_coleta`; nunca transforma uma resposta parcial em cobertura
   completa.
-- A coleta é somente leitura; não consulta financeiro, não altera o IXC e não
-  gera resumo gerencial, Markdown ou análise de IA.
+- A coleta é somente leitura e não altera o IXC. A etapa de IA/Markdown existente
+  permanece separada e não recebe o quadro financeiro.
 
 ## Referências
 
 - Contrato: [`ixc-monthly-support-report.md`](ixc-monthly-support-report.md).
-- Exemplo: [`../examples/isp-support-analysis-v3.example.json`](../examples/isp-support-analysis-v3.example.json).
+- Exemplo v4: [`../examples/isp-support-analysis-v4.example.json`](../examples/isp-support-analysis-v4.example.json).
+- Exemplo legado v3: [`../examples/isp-support-analysis-v3.example.json`](../examples/isp-support-analysis-v3.example.json).

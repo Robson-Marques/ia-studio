@@ -152,8 +152,86 @@ export interface SupportAnalysisCustomerHistoryLink {
   historical_orders: SupportAnalysisCustomerHistoryOrder[];
 }
 
+export type SupportAnalysisFinancialQueryStatus = 'complete' | 'partial' | 'failed' | 'not_queried' | 'no_customer_id';
+
+export interface SupportAnalysisFinancialRecord {
+  id: string;
+  id_cliente: string;
+  source_fields: Record<string, unknown>;
+  field_availability: FieldAvailability;
+}
+
+export interface SupportAnalysisFinancialQuery {
+  status: SupportAnalysisFinancialQueryStatus;
+  queried_rows: number;
+  unique_records: number;
+  deduplicated_rows: number;
+  records: SupportAnalysisFinancialRecord[];
+  limitation: string | null;
+}
+
+export interface SupportAnalysisFinancialOrderRef {
+  connection_id: string;
+  id_os: string;
+  evidence_ref: string;
+  section: 'ordens_principais' | 'historico_clientes';
+  id_assunto: string | null;
+  assunto: string | null;
+  data_abertura: string | null;
+  id_contrato_kit: string | null;
+  id_login: string | null;
+  id_receber: string | null;
+  trigger_reasons: string[];
+  related_primary_refs: string[];
+}
+
+export interface SupportAnalysisFinancialCustomer {
+  connection_id: string;
+  connection_name: string;
+  id_cliente: string | null;
+  status: 'complete' | 'partial' | 'failed' | 'no_customer_id';
+  os_com_referencia_financeira: SupportAnalysisFinancialOrderRef[];
+  os_relacionadas_do_cliente: SupportAnalysisFinancialOrderRef[];
+  contratos: SupportAnalysisFinancialQuery;
+  titulos: SupportAnalysisFinancialQuery;
+  vinculos_os_titulo: Array<{
+    os_ref: string;
+    id_receber: string;
+    titulo_localizado: boolean;
+    id_contrato_do_titulo: string | null;
+  }>;
+  situacao_por_evento: Array<{
+    os_ref: string;
+    data_evento: string | null;
+    financeira_na_data_do_evento: 'nao_reconstruivel_com_as_fontes_consultadas';
+    motivo: string;
+    motivos_do_gatilho: string[];
+  }>;
+  limitacoes: string[];
+}
+
+export interface SupportAnalysisFinancialEvidence {
+  schema_version: 'newnet-ixc-support-financial/1.0';
+  status: 'complete' | 'partial' | 'not_authorized' | 'not_triggered';
+  collected_at: string;
+  trigger_rule: string;
+  trigger_order_count: number;
+  customer_count: number;
+  queried_contract_rows: number;
+  queried_title_rows: number;
+  unique_title_count: number;
+  deduplicated_title_rows: number;
+  payment_history: {
+    available: false;
+    source: null;
+    reason: string;
+  };
+  customers: SupportAnalysisFinancialCustomer[];
+  limitations: string[];
+}
+
 export interface SupportAnalysisEvidence {
-  schema_version: '3.0';
+  schema_version: '3.0' | '4.0';
   generated_at: string;
   timezone: 'America/Sao_Paulo';
   filters: Record<string, unknown>;
@@ -206,6 +284,7 @@ export interface SupportAnalysisEvidence {
     status_events: { available: false; source: null; reason: string };
     diagnosis_catalog: { available: false; source: null; reason: string };
     customer_history: { available: boolean; source: 'su_oss_chamado' | null; complete: boolean; reason: string };
+    financial_data?: { available: boolean; source: string[] | null; complete: boolean; reason: string };
   };
   connections: Array<{ id: string; name: string; provider_key: string; subjects: Array<{ id: string; name: string; source_type: string | null }> }>;
   customers: Array<{ connection_id: string; id_cliente: string; order_ids: string[] }>;
@@ -234,6 +313,7 @@ export interface SupportAnalysisEvidence {
     source_errors: number;
     limitation: string | null;
   };
+  quadro_financeiro_cliente?: SupportAnalysisFinancialEvidence;
 }
 
 export interface SupportAnalysisJobData { analysis_id: string }

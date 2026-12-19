@@ -1,0 +1,154 @@
+{
+  "schema": "newnet-ixc-support-collection/4.0",
+  "metadados_da_coleta": {
+    "schema_original_da_execucao": "4.0",
+    "coletado_em": "2026-12-18T18:00:00Z",
+    "fuso_horario": "America/Sao_Paulo",
+    "ano": 2026,
+    "mes": 12,
+    "periodo_solicitado": {
+      "inicio": "2026-12-01",
+      "fim": "2026-12-31",
+      "fim_exclusivo": "2027-01-01"
+    },
+    "periodo_efetivamente_consultado": {
+      "inicio": "2026-12-01",
+      "fim": "2026-12-18",
+      "fim_exclusivo": "2026-12-19",
+      "mes_completo": false
+    },
+    "escopo_selecionado": {
+      "assunto": "todos os assuntos das conexões IXC consultadas"
+    },
+    "finalidade": "Exemplo estrutural sem dados IXC: coleta para análise externa, sem análise por IA.",
+    "ids": "Na execução real, os IDs originais retornados pelo IXC são preservados."
+  },
+  "filtros_e_cobertura": {
+    "filtros": {
+      "tabela_principal": "su_oss_chamado",
+      "catalogo_assuntos": "su_oss_assunto",
+      "assuntos": "todos ou o assunto selecionado, conforme escopo da execução",
+      "atividade_periodo": "campos de data consultados separadamente",
+      "status_atual_aberto": "status atual A",
+      "historico_clientes": "todos os assuntos, por id_cliente, 60 dias antes da abertura até o fim da data local da coleta",
+      "chave_deduplicacao": "connection_id IXC + su_oss_chamado.id",
+      "id_cliente_2": "preservado"
+    },
+    "paginacao": {
+      "tamanho_da_pagina": 500,
+      "limite_de_linhas_por_filtro_de_coleta": 200000,
+      "ordenacao": "ID crescente; leitura encerra na primeira página com menos registros que o tamanho configurado",
+      "observacao": "As linhas consultadas e deduplicadas são informadas por fonte. A API do IXC não fornece total de páginas no envelope da resposta."
+    },
+    "quantidade_linhas_retornadas_em_consultas": 0,
+    "quantidade_os_unicas_na_coleta_principal": 0,
+    "quantidade_os_unicas_na_coleta_principal_e_historico": 0,
+    "quantidade_os_principais_exportadas": 0,
+    "quantidade_os_status_A_com_atividade_no_periodo": 0,
+    "quantidade_os_com_abertura_no_periodo": 0,
+    "quantidade_os_com_data_de_fechamento_no_periodo": 0,
+    "quantidade_os_com_outros_marcos_no_periodo": 0,
+    "quantidade_os_abertas_no_instante_da_coleta": 0,
+    "quantidade_os_historicas_unicas_fora_da_secao_principal": 0,
+    "quantidade_vinculos_historicos": 0,
+    "quantidade_consultas_de_historico_por_os_principal": 0,
+    "quantidade_os_historicas_que_tambem_sao_principais": 0,
+    "quantidade_os_estruturais_referenciadas": 0,
+    "linhas_retornadas_por_fonte": {
+      "coleta_principal_su_oss_chamado": 0,
+      "historico_clientes_su_oss_chamado": 0,
+      "complemento_estrutura_su_oss_chamado": 0,
+      "soma_sem_deduplicar_consultas": 0
+    },
+    "quantidade_os_por_status_atual": {},
+    "tempos_de_atendimento": {
+      "calculos_validos": 0,
+      "calculos_com_horario_completo": 0,
+      "duracoes_acima_de_30_dias": 0,
+      "datas_invalidas_ou_fim_anterior_ao_inicio": 0,
+      "datas_ausentes": 0,
+      "media_minutos_apenas_horarios_completos_ate_30_dias": null,
+      "limite_de_excepcionalidade_dias": 30
+    },
+    "quantidade_de_transicoes_de_status": null,
+    "transicoes_de_status": "indisponíveis: a origem consultada não fornece o log de cada alteração",
+    "linhas_deduplicadas": 0,
+    "historico": {
+      "disponivel": true,
+      "completo": true,
+      "consultado": 0,
+      "linhas_deduplicadas": 0,
+      "erros_de_origem": 0,
+      "janela_anterior_dias": 60,
+      "data_limite_local_inclusiva": "2026-12-18"
+    },
+    "estrutura": {
+      "disponivel": true,
+      "os_unicas": 0,
+      "consulta_complementar": 0,
+      "linhas_deduplicadas": 0,
+      "erros_de_origem": 0
+    },
+    "cobertura_completa": false,
+    "limitacoes_registradas": 0
+  },
+  "ordens_principais": [],
+  "historico_clientes": {
+    "criterio": "OS de todos os assuntos do mesmo id_cliente, 60 dias antes da abertura até o fim da data local da coleta.",
+    "registros_unicos": [],
+    "registros_que_tambem_constam_em_ordens_principais": []
+  },
+  "vinculos_entre_os": [],
+  "dados_de_estrutura": {
+    "origem": "su_oss_chamado",
+    "cadastro_estrutural_id_cliente": "2",
+    "coleta_complementar": {
+      "disponivel": true,
+      "linhas_retornadas": 0,
+      "linhas_deduplicadas": 0,
+      "erros_de_origem": 0,
+      "limitacao": null
+    },
+    "registros_completos": [],
+    "registros_ja_incluidos_em_ordens_principais": [],
+    "registros_ja_incluidos_em_historico_clientes": [],
+    "outros_registros_principais_com_campos_de_estrutura": []
+  },
+  "catalogos_disponiveis": {
+    "conexoes": [],
+    "assuntos": [],
+    "diagnosticos": {
+      "catalogo_consultado": false,
+      "codigos_referenciados_nas_os": [],
+      "limitacao": "O exemplo não contém registros. A consulta do catálogo depende de endpoint autorizado documentado."
+    }
+  },
+  "limitacoes_da_coleta": [
+    "Exemplo estrutural sem dados IXC; na execução real, cada O.S. contém os campos retornados pela origem em campos_originais."
+  ],
+  "quadro_financeiro_cliente": {
+    "schema_versao": "newnet-ixc-support-financial/1.0",
+    "status": "not_triggered",
+    "coletado_em": "2026-12-18T18:00:00.000Z",
+    "regra_de_acionamento": "Referência financeira nas O.S. principais/históricas; assunto ID 6 da Newnet sempre aciona.",
+    "quantidade_os_com_referencia_financeira": 0,
+    "quantidade_clientes_consultados": 0,
+    "quantidade_linhas_cliente_contrato": 0,
+    "quantidade_linhas_fn_areceber": 0,
+    "quantidade_titulos_unicos": 0,
+    "titulos_repetidos_deduplicados": 0,
+    "situacao_na_data_da_coleta": {
+      "instante": "2026-12-18T18:00:00.000Z",
+      "semantica": "Snapshot dos campos retornados pelo IXC no instante da coleta; não reconstrói saldos ou status em datas históricas."
+    },
+    "historico_de_movimentacoes": {
+      "available": false,
+      "source": null,
+      "reason": "A coleção fornecida documenta valores/datas de pagamento e baixa no título, mas não a trilha de movimentos."
+    },
+    "clientes": [],
+    "limitacoes": [
+      "Exemplo sem O.S. acionadoras: nenhuma consulta financeira foi feita."
+    ]
+  }
+}

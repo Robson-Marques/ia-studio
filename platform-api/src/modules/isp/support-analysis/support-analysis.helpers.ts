@@ -157,7 +157,7 @@ export function buildEvidence(
   }
 
   const evidence: SupportAnalysisEvidence = {
-    schema_version: '3.0',
+    schema_version: '4.0',
     generated_at: generatedAt,
     timezone: 'America/Sao_Paulo',
     filters: {
