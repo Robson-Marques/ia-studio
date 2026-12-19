@@ -1,5 +1,14 @@
 # Changelog
 
+## [v0.13.55] - 2026-12-19 — Corrige checkpoint de coleta IXC
+
+- Corrige falha `22P05` ao salvar o checkpoint: chaves compostas persistidas
+  deixaram de conter U+0000, caractere não aceito em valores PostgreSQL JSONB.
+- A continuação da análise passa a salvar o avanço após cada assunto sem alterar
+  o schema JSON v3 nem o formato externo da coleta.
+- **Validação:** build NestJS e `git diff --check` passaram. Testes automatizados
+  e chamadas reais IXC/IA não foram executados.
+
 ## [v0.13.54] - 2026-12-19 — Hotfix da tela de análise de suporte
 
 - Corrige a tela em branco ao abrir uma análise com falha: `Badge` era usado no

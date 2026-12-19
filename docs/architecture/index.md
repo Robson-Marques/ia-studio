@@ -5,7 +5,7 @@ id: ia-studio.system-memory
 type: system-memory
 status: active
 updated_at: 2026-12-19
-# última atualização em 2026-12-19 (janela e esforço selecionáveis, v0.13.53)
+# última atualização em 2026-12-19 (checkpoint JSONB da coleta, v0.13.55)
 policy_refs:
   - workflow.structural-documentation@1.0.0
   - project.source-of-truth
@@ -152,6 +152,7 @@ continuam sendo a documentação detalhada dos contratos e operações.
 
 | Record ID | Status | Escopo | Fonte autoritativa |
 |---|---|---|---|
+| `record.checkpoint-jsonb-ixc` | `completed` | Remove U+0000 das chaves de checkpoint persistidas em JSONB, corrigindo erro PostgreSQL 22P05, v0.13.55 | [`records/2026-12-19-checkpoint-jsonb-ixc.md`](records/2026-12-19-checkpoint-jsonb-ixc.md) |
 | `record.hotfix-badge-analise-suporte` | `completed` | Corrige `Badge` usado sem import na tela de falha da Análise de suporte, v0.13.54 | [`records/2026-12-19-hotfix-badge-analise-suporte.md`](records/2026-12-19-hotfix-badge-analise-suporte.md) |
 | `record.auditoria-limpeza` | `completed` | Faxina, remoção confirmada, organização documental e revisão estrutural concluídas em v0.13.29–v0.13.37 | [`records/2026-12-13-auditoria-limpeza.md`](records/2026-12-13-auditoria-limpeza.md) e [`../faxina/etapa-0-inventario-2026-12-14.md`](../faxina/etapa-0-inventario-2026-12-14.md) |
 | `record.controles-ia-suporte-json-preservado` | `completed` | Restaura a barra de conexão/modelo/esforço e o Markdown da IA; coleta e JSON v3 permanecem inalterados | [`records/2026-12-18-controles-ia-suporte-json-preservado.md`](records/2026-12-18-controles-ia-suporte-json-preservado.md) |

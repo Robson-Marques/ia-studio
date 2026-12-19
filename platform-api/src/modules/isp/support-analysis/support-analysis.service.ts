@@ -180,7 +180,7 @@ export class SupportAnalysisService {
           connection_id: connection.id, connection_name: connection.name,
           subject_id: subject.id, subject_name: subject.name, source_type: subject.source_type,
         }))).sort((a, b) => `${a.connection_id}:${a.subject_id}`.localeCompare(`${b.connection_id}:${b.subject_id}`));
-        const subjectKeys = scope.map((item) => `${item.connection_id}\u0000${item.subject_id}`);
+        const subjectKeys = scope.map((item) => checkpointSubjectKey(item.connection_id, item.subject_id));
         const scopeSignature = JSON.stringify(scope);
         const checkpoint = savedCheckpoint?.scope_signature === scopeSignature
           && JSON.stringify(savedCheckpoint.subject_keys) === JSON.stringify(subjectKeys) ? savedCheckpoint : null;
@@ -197,7 +197,7 @@ export class SupportAnalysisService {
         let subjectCount = processedSubjectKeys.size;
         for (const { connection, subjects } of sources) {
           for (const subject of subjects) {
-            const subjectKey = `${connection.id}\u0000${subject.id}`;
+            const subjectKey = checkpointSubjectKey(connection.id, subject.id);
             if (processedSubjectKeys.has(subjectKey)) continue;
             const scan = await this.reader.listRelevantOrders(analysisId, connection, subject, bounds.start, bounds.query_end_exclusive);
             queriedRows += scan.queried_rows;
@@ -456,4 +456,9 @@ function reusableAnalysisAiCheckpoint(value: Prisma.JsonValue | null): SupportAn
 function safeError(error: unknown): string {
   const message = error instanceof Error ? error.message : 'falha desconhecida';
   return sanitizeIxcText(message).slice(0, 500) || 'Falha ao consultar o IXC. Confira a conexão ERP e a fila do worker; depois continue a coleta.';
+}
+
+/** Checkpoint strings are stored as PostgreSQL JSONB, which cannot contain U+0000. */
+function checkpointSubjectKey(connectionId: string, subjectId: string): string {
+  return `${connectionId.length}:${connectionId}${subjectId}`;
 }
