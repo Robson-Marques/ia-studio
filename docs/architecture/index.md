@@ -5,7 +5,7 @@ id: ia-studio.system-memory
 type: system-memory
 status: active
 updated_at: 2026-12-19
-# última atualização em 2026-12-19 (diagnóstico seguro de falhas Codex, v0.13.56)
+# última atualização em 2026-12-19 (barra responsiva da análise de suporte, v0.13.57)
 policy_refs:
   - workflow.structural-documentation@1.0.0
   - project.source-of-truth
@@ -152,6 +152,7 @@ continuam sendo a documentação detalhada dos contratos e operações.
 
 | Record ID | Status | Escopo | Fonte autoritativa |
 |---|---|---|---|
+| `record.barra-responsiva-analise-suporte` | `completed` | Reduz os campos de janela, conexão, modelo e esforço e mantém a ação na mesma linha em telas largas, v0.13.57 | [`records/2026-12-19-barra-responsiva-analise-suporte.md`](records/2026-12-19-barra-responsiva-analise-suporte.md) |
 | `record.diagnostico-falhas-codex-cli` | `completed` | Expõe diagnóstico categorizado da falha Codex sem devolver stderr ou conteúdo da conta, v0.13.56 | [`records/2026-12-19-diagnostico-falhas-codex-cli.md`](records/2026-12-19-diagnostico-falhas-codex-cli.md) |
 | `record.checkpoint-jsonb-ixc` | `completed` | Remove U+0000 das chaves de checkpoint persistidas em JSONB, corrigindo erro PostgreSQL 22P05, v0.13.55 | [`records/2026-12-19-checkpoint-jsonb-ixc.md`](records/2026-12-19-checkpoint-jsonb-ixc.md) |
 | `record.hotfix-badge-analise-suporte` | `completed` | Corrige `Badge` usado sem import na tela de falha da Análise de suporte, v0.13.54 | [`records/2026-12-19-hotfix-badge-analise-suporte.md`](records/2026-12-19-hotfix-badge-analise-suporte.md) |

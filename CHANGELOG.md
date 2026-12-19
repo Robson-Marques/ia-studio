@@ -1,5 +1,16 @@
 # Changelog
 
+## [v0.13.57] - 2026-12-19 — Barra responsiva da análise de suporte
+
+- Reduz a largura preferida dos seletores de janela, conexão, modelo e esforço
+  e usa flexibilidade nos campos para manter o botão de análise junto deles em
+  telas largas, mesmo quando um assunto está selecionado.
+- Em telas menores, os controles continuam quebrando de linha de forma
+  responsiva; o botão fica alinhado ao fundo dos campos na mesma linha.
+- Nenhuma alteração na coleta IXC, no JSON v3 ou na execução da análise.
+- **Validação:** build de produção do painel (`vite build`) e `git diff --check`
+  passaram. Não houve smoke test visual no navegador.
+
 ## [v0.13.56] - 2026-12-19 — Diagnóstico seguro de falhas do Codex CLI
 
 - A execução do Codex CLI agora classifica falhas conhecidas de cota,

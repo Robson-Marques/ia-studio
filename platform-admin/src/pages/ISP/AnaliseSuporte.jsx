@@ -313,13 +313,13 @@ export default function AnaliseSuporte() {
     <Screen wide>
       <h1 style={{ margin: '0 0 12px', fontSize: 22, fontWeight: 650 }}>Análise mensal de suporte</h1>
       <Card>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', alignItems: 'end', gap: 10 }}>
-          <Field label="Mês de 2026">
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', gap: 10 }}>
+          <Field label="Mês de 2026" style={{ flex: '1 1 180px' }}>
             <Select value={month} disabled={scopeLocked} onChange={(event) => { setMonth(event.target.value); setSelectedReportId(null); }}>
               {monthOptions.map((item) => <option key={item} value={item}>{monthLabel(item)}</option>)}
             </Select>
           </Field>
-          <Field label={<TipLabel tip={`O histórico consulta todos os assuntos do cliente pelos ${lookbackDays} dias anteriores à abertura de cada O.S. e segue até a data da coleta.`}>Janela de reincidência</TipLabel>}>
+          <Field label={<TipLabel tip={`O histórico consulta todos os assuntos do cliente pelos ${lookbackDays} dias anteriores à abertura de cada O.S. e segue até a data da coleta.`}>Janela de reincidência</TipLabel>} style={{ flex: '0.85 1 145px' }}>
             <Select value={lookbackDays} disabled={!canRun || scopeLocked || !!runningReport} onChange={(event) => {
               setLookbackDays(event.target.value);
               setSelectedReportId(null);
@@ -327,13 +327,13 @@ export default function AnaliseSuporte() {
               {LOOKBACK_OPTIONS.map((days) => <option key={days} value={String(days)}>{days} dias</option>)}
             </Select>
           </Field>
-          <Field label="Escopo">
+          <Field label="Escopo" style={{ flex: '0.9 1 155px' }}>
             <Select value={displayedScope} disabled={scopeLocked || !canRun} onChange={(event) => handleScopeChange(event.target.value)}>
               <option value="all">Todos os assuntos</option>
               <option value="subject">Um assunto</option>
             </Select>
           </Field>
-          {displayedScope === 'subject' && <Field label="Assunto">
+          {displayedScope === 'subject' && <Field label="Assunto" style={{ flex: '1 1 175px' }}>
             <Select value={displayedSubjectKey} disabled={scopeLocked || subjectsLoading || !canRun} onChange={(event) => setSelectedSubjectKey(event.target.value)}>
               {subjectsLoading && <option value="">Carregando assuntos…</option>}
               {!subjectsLoading && !subjectOptions.length && <option value="">Nenhum assunto disponível</option>}
@@ -341,7 +341,7 @@ export default function AnaliseSuporte() {
               {subjectOptions.map((item) => <option key={`${item.connection_id}:${item.id}`} value={JSON.stringify([item.connection_id, item.id])}>{formatSubjectName(item.name)}</option>)}
             </Select>
           </Field>}
-          <Field label={<TipLabel tip="A conexão escolhida executa a análise de IA. Ela fica salva junto desta análise; o JSON original não depende desta opção e não será alterado.">Conexão de IA</TipLabel>}>
+          <Field label={<TipLabel tip="A conexão escolhida executa a análise de IA. Ela fica salva junto desta análise; o JSON original não depende desta opção e não será alterado.">Conexão de IA</TipLabel>} style={{ flex: '0.9 1 150px' }}>
             <Select
               value={displayedConnectionId || 'none'}
               disabled={!canRun || connectionsLoading || aiSettingsLocked || !aiConnections.length}
@@ -352,7 +352,7 @@ export default function AnaliseSuporte() {
                 : <option value="none">Nenhuma conexão ativa</option>}
             </Select>
           </Field>
-          <Field label={<TipLabel tip="O modelo efetivamente usado fica salvo na análise. Na ausência de padrão, é priorizado um modelo mini, nano, haiku ou flash quando disponível.">Modelo</TipLabel>}>
+          <Field label={<TipLabel tip="O modelo efetivamente usado fica salvo na análise. Na ausência de padrão, é priorizado um modelo mini, nano, haiku ou flash quando disponível.">Modelo</TipLabel>} style={{ flex: '0.9 1 150px' }}>
             {modelOptions.length ? <Select
               value={displayedModel || ''}
               disabled={!canRun || modelLoading || aiSettingsLocked || !selectedConnection}
@@ -368,7 +368,7 @@ export default function AnaliseSuporte() {
               placeholder={selectedConnection?.provider_key === 'codex-cli' ? 'default' : 'ID do modelo'}
             />}
           </Field>
-          <Field label={<TipLabel tip="Baixo tende a usar menos tokens de raciocínio. Esforço maior pode consumir mais; modelo e cota da conta também afetam a duração.">Esforço</TipLabel>}>
+          <Field label={<TipLabel tip="Baixo tende a usar menos tokens de raciocínio. Esforço maior pode consumir mais; modelo e cota da conta também afetam a duração.">Esforço</TipLabel>} style={{ flex: '0.75 1 125px' }}>
             <Select
               value={effortSelectValue}
               disabled={!canRun || aiSettingsLocked || !canSetEffort}
@@ -380,6 +380,7 @@ export default function AnaliseSuporte() {
           <Button
             variant="primary"
             icon={failedReportSelected ? 'refresh' : 'spark'}
+            style={{ flex: '0 0 auto', alignSelf: 'flex-end' }}
             loading={failedReportSelected ? continuing : starting}
             disabled={!canRun || !!runningReport || subjectsLoading || connectionsLoading || modelLoading
               || !displayedConnectionId || !requestedModel

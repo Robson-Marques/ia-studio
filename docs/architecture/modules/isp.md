@@ -48,8 +48,10 @@ o módulo não move regras ISP para core. A coleta mensal é somente leitura.
 - O JSON v3 é a coleta integral e independente de qualquer análise de IA. A
   execução também pode gerar um relatório Markdown separado; o resultado da IA
   nunca é inserido nem altera o JSON v3. Não há PDF.
-- A tela deixa os controles de conexão, modelo e esforço visíveis na barra. A
-  conexão e o modelo usados são salvos na execução. A IA trabalha sobre os
+- A barra da análise usa colunas flexíveis para manter os seletores e o botão
+  principal na mesma linha em telas largas; em telas estreitas, os controles
+  quebram em linhas responsivas. Conexão, modelo e esforço continuam visíveis.
+  A conexão e o modelo usados são salvos na execução. A IA trabalha sobre os
   campos operacionais necessários, com credenciais e dados pessoais removidos
   do conteúdo enviado; sua etapa tem checkpoint próprio para continuar após
   falha sem repetir a consulta IXC ou lotes concluídos.
