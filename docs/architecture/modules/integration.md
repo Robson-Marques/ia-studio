@@ -38,6 +38,9 @@ instância local configurada. O módulo não é dono de dados de negócio.
   informado. Chamadas explícitas podem sobrescrever esses padrões; a
   análise mensal registra a seleção por relatório. Credenciais permanecem no
   Secrets Manager.
+- O executor Codex categoriza falhas conhecidas sem expor `stderr`, prompt ou
+  dados da conta. Falhas sem classificação são reportadas com o código de saída
+  e confirmação de que a coleta IXC foi preservada.
 
 ## Arquivos-fonte autoritativos
 

@@ -5,7 +5,7 @@ id: ia-studio.system-memory
 type: system-memory
 status: active
 updated_at: 2026-12-19
-# última atualização em 2026-12-19 (checkpoint JSONB da coleta, v0.13.55)
+# última atualização em 2026-12-19 (diagnóstico seguro de falhas Codex, v0.13.56)
 policy_refs:
   - workflow.structural-documentation@1.0.0
   - project.source-of-truth
@@ -105,7 +105,7 @@ continuam sendo a documentação detalhada dos contratos e operações.
 | `platform-admin/src/components/ds/form.jsx` | Converte a API legada `<option>` no Select compartilhado | Parser de opções, incluindo fragments e grupos |
 | `docs/capabilities/ixc-monthly-support-report.md` + `ixc-monthly-support-report-data-dictionary.md` + `docs/examples/isp-support-analysis-v3.example.json` | Escopo, filtros, cobertura, schema, limites e exemplo | Contrato e documentação vigente da coleta |
 | `platform-api/src/modules/ai/providers/llm.interface.ts` + `llm-provider.service.ts` | Contrato LLM e encaminhamento do esforço escolhido | Parâmetros provider-agnostic usados pelos consumidores |
-| `platform-api/src/modules/integration/registry/providers/codex-cli.service.ts` | Execução isolada do Codex CLI e catálogo por conexão | Flags de modelo/esforço e modelos visíveis à conta autenticada |
+| `platform-api/src/modules/integration/registry/providers/codex-cli.service.ts` | Execução isolada do Codex CLI e catálogo por conexão | Flags de modelo/esforço, modelos visíveis e mensagens seguras por categoria de falha |
 | `platform-admin/src/pages/Integracoes/AiConnectionDefaults.jsx` + `Integracoes/ConexaoEditar.jsx` | Configuração dos padrões não secretos de modelo/esforço da conexão | Preferências persistidas da conexão, substituíveis em uma análise mensal |
 | `platform-admin/src/pages/Conversas/AiViewModal.jsx` | Modal "O que a Nete fez nesta conversa" | Visão da IA reusada nos dois canais (botão no cabeçalho) |
 | `platform-admin/src/pages/ConnectChat/Conversas.jsx` + `MessageAttachment.jsx` + `conversation.helpers.js` | Estado e operações da tela do ConnectChat; apresentação de anexos; helpers puros de mensagens | Transporte e tipos de mídia continuam no serviço/página do canal |
@@ -152,6 +152,7 @@ continuam sendo a documentação detalhada dos contratos e operações.
 
 | Record ID | Status | Escopo | Fonte autoritativa |
 |---|---|---|---|
+| `record.diagnostico-falhas-codex-cli` | `completed` | Expõe diagnóstico categorizado da falha Codex sem devolver stderr ou conteúdo da conta, v0.13.56 | [`records/2026-12-19-diagnostico-falhas-codex-cli.md`](records/2026-12-19-diagnostico-falhas-codex-cli.md) |
 | `record.checkpoint-jsonb-ixc` | `completed` | Remove U+0000 das chaves de checkpoint persistidas em JSONB, corrigindo erro PostgreSQL 22P05, v0.13.55 | [`records/2026-12-19-checkpoint-jsonb-ixc.md`](records/2026-12-19-checkpoint-jsonb-ixc.md) |
 | `record.hotfix-badge-analise-suporte` | `completed` | Corrige `Badge` usado sem import na tela de falha da Análise de suporte, v0.13.54 | [`records/2026-12-19-hotfix-badge-analise-suporte.md`](records/2026-12-19-hotfix-badge-analise-suporte.md) |
 | `record.auditoria-limpeza` | `completed` | Faxina, remoção confirmada, organização documental e revisão estrutural concluídas em v0.13.29–v0.13.37 | [`records/2026-12-13-auditoria-limpeza.md`](records/2026-12-13-auditoria-limpeza.md) e [`../faxina/etapa-0-inventario-2026-12-14.md`](../faxina/etapa-0-inventario-2026-12-14.md) |

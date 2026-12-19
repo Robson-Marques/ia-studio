@@ -475,8 +475,11 @@ export class CodexCliService implements OnModuleDestroy {
         } catch { /* Ignorar linhas que não são eventos JSON. */ }
       }
       if (result.code !== 0 || error) {
-        this.logger.warn('Falha de execução do Codex CLI (sem detalhes de credenciais).');
-        throw new Error(error.slice(0, 350) || 'Codex CLI não concluiu a execução.');
+        // The CLI can emit a generic JSON failure event and put the actionable
+        // reason in stderr. Inspect both, but never return/log their raw text.
+        const diagnosis = classifyCodexFailure(`${error}\n${result.stderr}`, result.code, Boolean(error));
+        this.logger.warn(`Falha de execução do Codex CLI: ${diagnosis}`);
+        throw new Error(diagnosis);
       }
       if (!lastMessage) throw new Error('Codex CLI não retornou uma resposta final.');
       let response: { content?: unknown; tool_calls?: unknown };
@@ -516,4 +519,37 @@ export class CodexCliService implements OnModuleDestroy {
       if (session.stage === 'waiting') this.stopLogin(session);
     }
   }
+}
+
+/** Categorize CLI failures without exposing stderr, prompts, or account data. */
+function classifyCodexFailure(details: string, exitCode: number, failureEvent: boolean): string {
+  const text = details.toLowerCase();
+  if (/quota|usage.?limit|rate.?limit|insufficient[_ ]quota|too many requests|\b429\b|credits? (?:exhausted|depleted|expired)|payment required/.test(text)) {
+    return 'A conta ChatGPT/Codex atingiu um limite de uso ou cota. Verifique os limites da conta e tente novamente quando estiver disponível.';
+  }
+  if (/\b401\b|unauthorized|not authenticated|login required|please log in|session.{0,20}expired|invalid[_ ]grant|authentication.{0,20}(?:failed|required|expired)/.test(text)) {
+    return 'A sessão do Codex CLI não está autenticada ou expirou. Atualize o status e reconecte a conta ChatGPT.';
+  }
+  if (/unknown model|invalid model|model.{0,60}(?:not found|not available|unsupported)|unsupported.{0,30}model|model_not_found|unsupported_model/.test(text)) {
+    return 'O modelo selecionado não está disponível para essa conta Codex. Escolha um modelo oferecido pelo catálogo da conexão.';
+  }
+  if (/reasoning[_ ]effort|unknown config|unsupported config|invalid config/.test(text)) {
+    return 'O Codex CLI recusou uma opção de modelo ou esforço. Selecione outro esforço/modelo e tente continuar.';
+  }
+  if (/context length|maximum context|too many tokens|prompt.{0,30}too (?:large|long)|input.{0,30}too large|context_length_exceeded/.test(text)) {
+    return 'O lote excedeu o limite de contexto do modelo. A coleta IXC continua salva; tente um modelo com maior contexto.';
+  }
+  if (/time(?:d)?\s*out|timeout|deadline exceeded/.test(text)) {
+    return 'A chamada do Codex CLI excedeu o tempo máximo de execução de 180 segundos.';
+  }
+  if (/econn|enotfound|network|fetch failed|socket|connection refused|dns/.test(text)) {
+    return 'O Codex CLI não conseguiu conectar ao serviço. Verifique o estado da conexão e tente continuar.';
+  }
+  if (/\b5\d\d\b|service unavailable|internal server error|upstream error/.test(text)) {
+    return 'O serviço ChatGPT/Codex retornou uma falha temporária. Tente continuar mais tarde.';
+  }
+  if (failureEvent) {
+    return `O Codex CLI informou falha sem detalhar a causa (código ${exitCode}). A coleta IXC continua salva; envie esta mensagem para investigarmos.`;
+  }
+  return `O Codex CLI encerrou com código ${exitCode} sem causa identificável. A coleta IXC continua salva; envie esta mensagem para investigarmos.`;
 }

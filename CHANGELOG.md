@@ -1,5 +1,19 @@
 # Changelog
 
+## [v0.13.56] - 2026-12-19 — Diagnóstico seguro de falhas do Codex CLI
+
+- A execução do Codex CLI agora classifica falhas conhecidas de cota,
+  autenticação, modelo/esforço, contexto, timeout, rede e indisponibilidade do
+  serviço. O erro da análise deixa de ser sempre o genérico “não concluiu”.
+- O executor considera tanto o evento JSON de falha quanto `stderr`, porque o
+  evento pode ser genérico enquanto a causa está no canal de erro. O texto bruto
+  não é devolvido nem registrado para evitar expor prompt ou dados da conta.
+- Se a causa não corresponder a uma categoria conhecida, a mensagem informa o
+  código de saída e aponta o histórico da conexão para diagnóstico adicional.
+- **Validação:** build de produção NestJS (`node node_modules/@nestjs/cli/bin/nest.js build`)
+  e `git diff --check` passaram. Testes automatizados e chamadas reais Codex/IXC
+  não foram executados.
+
 ## [v0.13.55] - 2026-12-19 — Corrige checkpoint de coleta IXC
 
 - Corrige falha `22P05` ao salvar o checkpoint: chaves compostas persistidas
