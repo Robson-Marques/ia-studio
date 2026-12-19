@@ -16,51 +16,38 @@
 
 ---
 
-## Relatório mensal de suporte por O.S.
+## Coleta mensal de suporte por O.S.
 
-**Objetivo:** o painel **ISP → Análise de suporte** percorre um mês de 2026 por
-vez. Primeiro lista os assuntos de cada conexão IXC ativa; depois consulta as
-O.S. finalizadas em cada assunto, preservando IDs de cliente, assunto e ordem,
-além das datas de abertura e fechamento. O período anterior configurado ajuda a
-identificar reincidências antes de um cancelamento. A leitura não altera o IXC.
+A tela **ISP → Análise de suporte** consulta os dados do IXC de um mês de 2026
+e salva uma coleta para download em um único JSON. O escopo pode incluir todos
+os assuntos ou um assunto de uma conexão. A leitura não altera o IXC, não chama
+IA e não consome créditos de modelo. A tela serve para selecionar, acompanhar,
+continuar e excluir execuções; os detalhes ficam no JSON.
 
-O operador pode pedir todos os assuntos ou um assunto de uma conexão IXC. O
-segundo modo limita o relatório àquele assunto e tende a terminar antes; ele não
-inclui automaticamente as outras categorias nem deve ser lido como resumo do
-mês inteiro. Cada assunto escolhido fica identificado como uma versão separada.
-Na tela, o assunto aparece pelo nome amigável e a conexão de IA pelo nome
-cadastrado, sem IDs ou chaves técnicas. As análises concluídas ficam em uma lista
-compacta selecionável; resumo, categorias, padrões e evidências completas são
-consultados nos arquivos Markdown ou JSON baixados para cada execução.
-Execuções ativas mostram progresso percentual aproximado por etapas e lotes. Uma
-execução concluída ou falha pode ser apagada individualmente após confirmação;
-o sistema bloqueia a exclusão enquanto ela estiver na fila ou rodando.
+O coletor lista o catálogo de assuntos e consulta su_oss_chamado por cada campo
+de data disponível. Também captura O.S. ainda abertas com status atual A,
+inclusive antigas; isso é separado da atividade ocorrida no mês. Os IDs originais
+de conexão, O.S., cliente, contrato, login, assunto, equipe e responsáveis são
+preservados. As mensagens e demais campos retornados permanecem disponíveis;
+somente credenciais são removidas ou mascaradas.
 
-**O que a análise pode concluir:** contagens e agrupamentos são calculados pelo
-sistema. A IA resume o que está escrito nas O.S., separa fatos de hipóteses,
-aponta lacunas e só registra um motivo de cancelamento como documentado quando
-há evidência textual. A classificação de assunto é uma heurística pelo nome e
-deve ser conferida no relatório. Dados pessoais reconhecidos são removidos antes
-da análise.
+Para cada O.S. principal com ID do cliente e abertura válidos, a coleta consulta
+todos os assuntos do cliente desde 60 dias antes até o fim da data local da
+extração. Históricos e vínculos ficam em seções separadas e não aumentam o total
+principal. O cadastro de estrutura id_cliente = 2 é preservado; ao escolher um
+assunto, o sistema também busca esse cadastro nos demais assuntos do período.
+A coleta não conclui que atendimentos são reincidência, duplicidade ou o mesmo
+defeito. A exportação distingue campos presentes, vazios e não retornados,
+e declara cobertura parcial e falhas.
 
-**Modelo, esforço e consumo:** a conexão/modelo/esforço usados ficam registrados
-no relatório. A análise começa pelos padrões salvos na conexão, quando existem;
-cada relatório pode usar outra configuração explicitamente. Esforço baixo tende
-a usar menos tokens de raciocínio, mas não contorna cotas nem garante menor custo
-total. O provedor/modelo determina quais níveis de esforço são aceitos.
-
-**Quando a execução falha:** **Continuar análise** retoma a coleta e os lotes de
-IA já persistidos; uma resposta só conta como concluída depois de validada e
-salva. Se a coleta IXC ainda não foi salva, ela é refeita. Para mudar conexão,
-modelo ou esforço, usa-se **Reanalisar com outra configuração**: a ação confirma
-que respostas parciais de IA serão descartadas e chamadas novas consumirão cota.
-Quando a coleta completa está salva, ela é mantida durante essa reanálise.
-
-O relatório Markdown serve para apresentação; o JSON contém evidências para
-análise complementar. Revise o material antes de compartilhá-lo fora do sistema.
+Limites conhecidos: a fonte consultada fornece a mensagem e resposta atuais,
+mas não documenta a sequência integral de interações; também não documenta uma
+fonte autorizada de transições de status ou o catálogo de diagnósticos. Esses
+limites ficam expressos no JSON. A documentação normativa está no
+[Capability Contract](capabilities/ixc-monthly-support-report.md) e no
+[dicionário v3](capabilities/ixc-monthly-support-report-data-dictionary.md).
 
 ---
-
 ## Abertura de chamado / O.S.
 
 ### Caminho (como ela abre)

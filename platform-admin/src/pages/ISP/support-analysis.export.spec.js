@@ -1,90 +1,117 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { buildSupportAnalysisJsonPayload, buildSupportAnalysisMarkdown } from './support-analysis.export.js';
+import { buildSupportAnalysisJsonPayload } from './support-analysis.export.js';
 
-test('JSON externo único preserva IDs reais de conexão, cliente, O.S. e serviço', () => {
+const baseSource = {
+  id: '38694', id_cliente: '2070', id_assunto: '11', id_contrato_kit: '71', id_login: '82',
+  status: 'A', data_abertura: '30/11/2026 13:00:00', mensagem: 'Sem conexão',
+  mensagem_resposta: 'Sinal restabelecido', id_su_diagnostico: '5',
+};
+
+test('JSON v3 mantém IDs reais, campos originais e histórico único com vínculos separados', () => {
   const input = {
-    year: 2026, month: 11, completed_at: '2026-12-17T13:00:00Z',
-    ixc_connection_id: 'CONNECTION-UUID-PRIVATE', ixc_subject_id: '20', ixc_subject_name: 'Suporte',
+    year: 2026, month: 11, completed_at: '2026-12-18T18:00:00.000Z',
+    ixc_connection_id: 'IXC-CONN-REAL', ixc_subject_id: '11', ixc_subject_name: 'OUTROS ASSUNTOS',
     evidence: {
-      schema_version: '2.3',
-      connections: [
-        { id: 'CONNECTION-EMPTY', name: 'Conexão sem O.S.', provider_key: 'ixc', subjects: [] },
-        { id: 'CONNECTION-UUID-PRIVATE', name: 'Filial identificável', provider_key: 'ixc', subjects: [{ id: '20', name: 'Suporte', category: 'SUPORTE' }] },
+      schema_version: '3.0', timezone: 'America/Sao_Paulo',
+      generated_at: '2026-12-18T18:00:00.000Z', filters: { extraction_cutoff_at: '2026-12-18T18:00:00.000Z' },
+      period: {
+        year: 2026, month: 11, start: '2026-11-01', end: '2026-11-30', end_exclusive: '2026-12-01',
+        covered_start: '2026-11-01', covered_end: '2026-11-30', query_end_exclusive: '2026-12-01', period_complete: true,
+      },
+      coverage: {
+        complete: true, queried_rows: 32, deduplicated_rows: 8, errors: 0,
+        subject_catalog_errors: 0, current_status_counts: { A: 1, F: 1 }, open_at_extraction_count: 1,
+      },
+      orders: [
+        {
+          connection_id: 'IXC-CONN-REAL', connection_name: 'IXC Newnet', id: '38694', id_cliente: '2070',
+          id_contrato_kit: '71', id_login: '82', id_assunto: '11', status: 'A', source_fields: baseSource,
+          field_availability: { id: 'present', id_cliente: 'present', id_login: 'present', id_su_diagnostico: 'present' },
+          activity_in_month: { opened: true, closed: false, changed_fields: [], planned_fields: [] },
+        },
+        {
+          connection_id: 'IXC-CONN-REAL', connection_name: 'IXC Newnet', id: '38700', id_cliente: '2070',
+          id_contrato_kit: '71', id_login: '82', id_assunto: '11', status: 'F',
+          source_fields: { id: '38700', id_cliente: '2070', id_assunto: '11', status: 'F', data_hora_analise: '10/11/2026 12:00:00' },
+          field_availability: { id: 'present', id_cliente: 'present', data_hora_analise: 'present' },
+          activity_in_month: { opened: false, closed: false, changed_fields: ['data_hora_analise'], planned_fields: [] },
+        },
       ],
-      customers: [{ connection_id: 'CONNECTION-UUID-PRIVATE', id_cliente: '2070', cliente_ref: 'CLI-0001', order_ids: ['CONN-002:55'] }],
-      customer_contracts: [{ connection_id: 'CONNECTION-UUID-PRIVATE', id_cliente: '2070', id_contrato: '72', connection_ref: 'CONN-002', cliente_ref: 'CLI-0001', contract_ref: 'CONTRATO-0001', plan_name: 'Plano Fibra', contract_status: 'A' }],
-      orders: [{ connection_id: 'CONNECTION-UUID-PRIVATE', connection_name: 'Filial identificável', id: '55', id_cliente: '2070', id_assunto: '20', cliente_ref: 'CLI-0001', evidence_ref: 'CONN-002:55', id_contrato_kit: '71', id_login: '80', contract_kit_ref: 'CONTRATO-KIT-0001', access_login_ref: 'ACESSO-0001' }],
-      customer_history: { lookback_days: 60, available: true, complete: true, queried_rows: 1, deduplicated_rows: 0, source_errors: 0, records: [{ connection_id: 'CONNECTION-UUID-PRIVATE', primary_order_id: '55', primary_order_ref: 'CONN-002:55', id_cliente: '2070', id_contrato_kit: '71', id_login: '80', window_start: '2026-09-06T09:00:00', window_end: '2026-11-05T09:00:00', collection_status: 'available', limitation: null, historical_orders: [{ connection_id: 'CONNECTION-UUID-PRIVATE', id: '54', evidence_ref: 'CONN-002:54', id_cliente: '2070', id_assunto: '10', assunto: 'LENTIDÃO', id_contrato_kit: '71', id_login: '80', contract_access_match: 'compatible', contract_access_ids: ['id_contrato_kit', 'id_login'], subject_relation: 'different_subject', data_abertura: '2026-10-20', data_fechamento: '2026-10-20', status_atual: 'F', id_tecnico: '4', id_atendente: '2', setor: '1', mensagem: 'Lentidão', resposta: 'Normalizado', solucao: 'Ajuste', status_events_available: false, initial_assessment: 'possible_recurrence', recurrence_window_days: 7, symptom_match: 'not_assessed', reopening_assessment: 'not_verifiable_without_status_events' }] }] },
-      cancellation_candidates: [{ connection_id: 'CONNECTION-UUID-PRIVATE', id_cliente: '2070', cliente_ref: 'CLI-0001' }],
-      recurrence_candidates: [{ connection_id: 'CONNECTION-UUID-PRIVATE', customer_ref: 'CLI-0001' }],
-    },
-    report: {
-      summary: 'Cliente CLI-0001 abriu a O.S. CONN-002:55.',
-      order_reviews: [{ order_ref: 'CONN-002:55', problem_reported: 'Sem conexão' }],
-      subject_totals: [{ connection_id: 'CONNECTION-UUID-PRIVATE', connection_name: 'Filial identificável', id_assunto: '20', assunto: 'Suporte', categoria: 'SUPORTE', quantidade: 1 }],
-      cancellation_candidates: [{ connection_id: 'CONNECTION-UUID-PRIVATE', id_cliente: '2070', cliente_ref: 'CLI-0001' }],
-      recurrence_candidates: [{ connection_id: 'CONNECTION-UUID-PRIVATE', customer_ref: 'CLI-0001' }],
+      all_subject_catalogs: [{
+        connection_id: 'IXC-CONN-REAL', collection_status: 'complete', limitation: null,
+        subjects: [{ id: '11', name: 'OUTROS ASSUNTOS', source_fields: { id: '11', assunto: 'OUTROS ASSUNTOS' } }],
+      }],
+      customer_history: {
+        available: true, complete: true, queried_rows: 4, deduplicated_rows: 0, source_errors: 0,
+        records: [
+          {
+            connection_id: 'IXC-CONN-REAL', primary_order_id: '38694', primary_id_cliente: '2070',
+            primary_data_abertura: '30/11/2026 13:00:00', window_start: '2026-10-01T13:00:00',
+            window_end: '2026-12-18', extraction_cutoff_at: '2026-12-18T18:00:00.000Z',
+            extraction_date_through: '2026-12-18', collection_status: 'available', limitation: null,
+            historical_orders: [{
+              connection_id: 'IXC-CONN-REAL', id: '38014', id_cliente: '2070', id_assunto: '3',
+              id_contrato_kit: '71', id_login: '82', data_abertura: '19/10/2026 09:00:00',
+              status_atual: 'F', relation_to_primary: 'opened_before_primary', days_from_primary_opening: -42,
+              source_fields: { id: '38014', id_cliente: '2070', id_assunto: '3', status: 'F', mensagem: 'Lentidão' },
+              field_availability: { id: 'present', id_cliente: 'present', mensagem: 'present' },
+            }],
+          },
+          {
+            connection_id: 'IXC-CONN-REAL', primary_order_id: '38700', primary_id_cliente: '2070',
+            primary_data_abertura: '10/11/2026 12:00:00', window_start: '2026-09-11T12:00:00',
+            window_end: '2026-12-18', extraction_cutoff_at: '2026-12-18T18:00:00.000Z',
+            extraction_date_through: '2026-12-18', collection_status: 'available', limitation: null,
+            historical_orders: [{
+              connection_id: 'IXC-CONN-REAL', id: '38694', id_cliente: '2070', id_assunto: '11',
+              id_contrato_kit: '71', id_login: '82', data_abertura: '30/11/2026 13:00:00',
+              status_atual: 'A', relation_to_primary: 'opened_after_primary', days_from_primary_opening: 20,
+              source_fields: baseSource, field_availability: { id: 'present' },
+            }],
+          },
+        ],
+      },
+      structure_orders: [{
+        connection_id: 'IXC-CONN-REAL', connection_name: 'IXC Newnet',
+        source_fields: { id: '39005', id_cliente: '2', id_assunto: '11', id_estrutura: '44', mensagem: 'POP Marques' },
+        field_availability: { id: 'present', id_cliente: 'present', id_estrutura: 'present' },
+      }],
+      structure_collection: { available: true, queried_rows: 1, deduplicated_rows: 0, source_errors: 0, limitation: null },
     },
   };
   const payload = buildSupportAnalysisJsonPayload(input);
   const json = JSON.stringify(payload);
 
-  assert.equal(json.includes('CONNECTION-UUID-PRIVATE'), true);
-  assert.equal(json.includes('CUSTOMER-ID-PRIVATE'), false);
-  assert.equal(json.includes('Filial identificável'), true);
-  assert.equal(payload.evidence.orders[0].id, '55');
-  assert.equal(payload.evidence.orders[0].id_cliente, '2070');
-  assert.equal(payload.evidence.orders[0].id_contrato_kit, '71');
-  assert.equal(payload.evidence.orders[0].id_login, '80');
-  assert.equal(payload.evidence.orders[0].id_assunto, '20');
-  assert.equal(payload.evidence.orders[0].connection_ref, 'CONNECTION-UUID-PRIVATE');
-  assert.equal(payload.evidence.orders[0].evidence_ref, 'CONNECTION-UUID-PRIVATE:55');
-  assert.equal(payload.evidence.orders[0].cliente_ref, 'CONNECTION-UUID-PRIVATE:2070');
-  assert.equal(payload.evidence.connections[0].connection_ref, 'CONNECTION-EMPTY');
-  assert.equal(payload.evidence.customers[0].id_cliente, '2070');
-  assert.equal(payload.evidence.customer_history.records[0].historical_orders[0].id, '54');
-  assert.equal(payload.evidence.customer_history.records[0].historical_orders[0].id_cliente, '2070');
-  assert.equal(payload.evidence.customer_history.records[0].historical_orders[0].id_contrato_kit, '71');
-  assert.equal(payload.evidence.customer_history.records[0].historical_orders[0].id_login, '80');
-  assert.equal(payload.evidence.customer_history.records[0].primary_order_ref, 'CONNECTION-UUID-PRIVATE:55');
-  assert.equal(payload.evidence.customers[0].cliente_ref, 'CONNECTION-UUID-PRIVATE:2070');
-  assert.equal(payload.evidence.customer_contracts[0].contract_ref, 'CONNECTION-UUID-PRIVATE:72');
-  assert.equal(payload.report.order_reviews[0].order_ref, 'CONNECTION-UUID-PRIVATE:55');
-  assert.equal(payload.report.summary, 'Cliente CONNECTION-UUID-PRIVATE:2070 abriu a O.S. CONNECTION-UUID-PRIVATE:55.');
-  assert.doesNotMatch(json, /\b(?:CLI|CONN|CONTRATO|ACESSO|TITULO)-\d{3,5}\b/);
-  assert.equal(payload.evidence.orders.some((order) => order.id === '54'), false);
-  assert.match(payload.instructions_for_external_ai, /IDs de cliente, O\.S\., contrato, acesso/);
+  assert.equal(payload.schema, 'newnet-ixc-support-collection/3.0');
+  assert.equal(payload.metadados_da_coleta.schema_original_da_execucao, '3.0');
+  assert.equal(payload.ordens_principais.length, 2);
+  assert.equal(payload.ordens_principais[0].id_os, '38694');
+  assert.equal(payload.ordens_principais[0].id_cliente, '2070');
+  assert.equal(payload.ordens_principais[0].id_contrato_kit, '71');
+  assert.equal(payload.ordens_principais[0].id_login, '82');
+  assert.equal(payload.ordens_principais[0].id_diagnostico, '5');
+  assert.equal(payload.ordens_principais[0].campos_originais.mensagem, 'Sem conexão');
+  assert.equal(payload.historico_clientes.registros_unicos.length, 1);
+  assert.equal(payload.historico_clientes.registros_unicos[0].id_os, '38014');
+  assert.equal(payload.historico_clientes.registros_que_tambem_constam_em_ordens_principais[0].id_os, '38694');
+  assert.equal(payload.vinculos_entre_os.length, 2);
+  assert.equal(payload.dados_de_estrutura.registros_completos[0].id_cliente, '2');
+  assert.equal(payload.dados_de_estrutura.registros_completos[0].campos_originais.id_estrutura, '44');
+  assert.equal(payload.filtros_e_cobertura.quantidade_os_com_outros_marcos_no_periodo, 1);
+  assert.equal(payload.filtros_e_cobertura.cobertura_completa, true);
+  assert.equal(json.includes('CLI-0001'), false);
+  assert.equal(json.includes('CONTRATO-0001'), false);
 });
 
-test('Markdown informa atividade do mês, snapshot atual e limites de histórico', () => {
-  const markdown = buildSupportAnalysisMarkdown({
-    year: 2026, month: 11, completed_at: '2026-12-17T13:00:00Z', model: 'mini',
-    evidence: {
-      period: { year: 2026, month: 11, start: '2026-11-01', end: '2026-11-30', lookback_days: 90 },
-      coverage: { connection_count: 1, subject_count: 1, monthly_order_count: 1, lookback_order_count: 0, client_count: 1, opened_in_month_count: 1, closed_in_month_count: 0, changed_in_month_count: 0, planned_in_month_count: 0, customer_history_order_count: 1 },
-      connections: [{ id: 'CONNECTION-UUID-PRIVATE', name: 'Filial identificável', subjects: [] }],
-      orders: [{
-        connection_id: 'CONNECTION-UUID-PRIVATE', id_cliente: 'CUSTOMER-ID-PRIVATE', cliente_ref: 'CLI-0001',
-        id: '55', evidence_ref: 'CONN-001:55', assunto: 'Suporte', id_assunto: '20', categoria: 'SUPORTE',
-        data_abertura: '2026-11-05 08:00:00', status_atual: 'A', status_as_of: '2026-12-17T13:00:00Z',
-        activity_in_month: { opened: true }, lifecycle_timeline: [{ source_field: 'data_abertura', timestamp: '2026-11-05 08:00:00' }],
-        mensagem_sanitizada: 'Sem conexão', resposta_sanitizada: '',
-      }],
-      customer_contracts: [{ connection_id: 'CONNECTION-UUID-PRIVATE', id_cliente: 'CUSTOMER-ID-PRIVATE', id_contrato: '71', cliente_ref: 'CLI-0001', contract_ref: 'CONTRATO-0001', plan_name: 'Fibra', contract_status: 'A', internet_status: 'A' }],
-      customer_history: { lookback_days: 60, available: true, complete: true, queried_rows: 1, records: [{ connection_id: 'CONNECTION-UUID-PRIVATE', primary_order_id: '55', primary_order_ref: 'CONN-001:55', id_cliente: '2070', id_contrato_kit: '71', id_login: '80', window_start: '2026-09-06T09:00:00', window_end: '2026-11-05T09:00:00', collection_status: 'available', limitation: null, historical_orders: [{ connection_id: 'CONNECTION-UUID-PRIVATE', id: '54', evidence_ref: 'CONN-001:54', id_cliente: '2070', id_assunto: '10', assunto: 'LENTIDÃO', id_contrato_kit: '71', id_login: '80', contract_access_match: 'compatible', contract_access_ids: ['id_contrato_kit', 'id_login'], subject_relation: 'different_subject', data_abertura: '2026-10-20 09:00:00', data_fechamento: '2026-11-01 10:00:00', status_atual: 'F', id_tecnico: '4', id_atendente: '2', setor: '1', mensagem: 'Sem conexão', resposta: 'Sinal corrigido', solucao: 'Teste realizado', reopening_assessment: 'not_verifiable_without_status_events', initial_assessment: 'possible_recurrence', recurrence_window_days: 7 }] }] },
-      availability: { status_events: { available: false, reason: 'Sem linhas históricas de status.' }, customer_history: { available: true, complete: true, reason: 'Histórico coletado.' } },
+test('exportação antiga não se apresenta como cobertura completa do v3', () => {
+  const payload = buildSupportAnalysisJsonPayload({
+    year: 2026, month: 11, evidence: {
+      schema_version: '2.3', period: { year: 2026, month: 11, start: '2026-11-01', end: '2026-11-30' },
+      coverage: { complete: true }, orders: [], customer_history: { records: [] },
     },
-    report: { summary: 'Resumo', subject_totals: [], cancellation_candidates: [], order_reviews: [], findings: [], cancellation_cases: [], data_gaps: [], customer_history_reviews: [{ primary_order_ref: 'CONN-001:55', historical_order_ref: 'CONN-001:54', classification: 'possible_recurrence', symptom_comparison: 'Sintoma compatível.', previous_resolution: 'Sinal corrigido.', evidence_summary: 'Mesmo contrato e acesso.', confidence: 'media' }] },
   });
-
-  assert.match(markdown, /O\.S\. com atividade no mês/);
-  assert.match(markdown, /Cliente IXC CUSTOMER-ID-PRIVATE/);
-  assert.match(markdown, /Histórico anterior por cliente e serviço/);
-  assert.match(markdown, /O\.S\. 54/);
-  assert.match(markdown, /Mesmo contrato e acesso\./);
-  assert.match(markdown, /Sem linhas históricas de status/);
-  assert.equal(markdown.includes('CUSTOMER-ID-PRIVATE'), true);
-  assert.equal(markdown.includes('Filial identificável (CONNECTION-UUID-PRIVATE)'), true);
-  assert.equal(markdown.includes('CLI-0001'), false);
+  assert.equal(payload.metadados_da_coleta.schema_original_da_execucao, '2.3');
+  assert.equal(payload.filtros_e_cobertura.cobertura_completa, false);
+  assert.match(payload.limitacoes_da_coleta[0], /esquema 2\.3/);
 });

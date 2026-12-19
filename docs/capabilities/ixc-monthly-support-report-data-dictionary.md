@@ -1,85 +1,127 @@
-# Dicionário de dados — relatório mensal IXC
+# Dicionário — coleta mensal de suporte IXC v3
 
-Este documento descreve o contrato que o código usa, não uma promessa de que a
-instalação IXC contém todos os valores. Campos ausentes ou vazios permanecem
-`null`/vazios e são contados como lacuna. A fonte da API é a collection de
-listagem `su_oss_chamado` fornecida para esta revisão.
+Este dicionário descreve o JSON operacional gerado pelo sistema. A coleta não
+classifica defeitos, causas, reincidências ou resultados e não chama uma IA. Os
+campos de origem são mantidos em `campos_originais`; somente campos de
+credenciais são removidos ou mascarados. IDs são os valores reais retornados
+pelo IXC.
 
-## Origem e coleta
+## Fontes e identificação
 
-| Origem/campo IXC | Uso no relatório | Regra |
+| Fonte | Campos considerados | Regra |
 |---|---|---|
-| `su_oss_assunto.id`, `assunto`/`descricao`/`nome`, `tipo` | Catálogo, nome, categoria heurística e filtro da varredura | Listar primeiro, todas as páginas; assunto inativo também é preservado. |
-| `su_oss_chamado.id`, `id_assunto`, `id_cliente`, `status` | Identidade da O.S., cliente, assunto e situação atual | O.S. deduplicada por conexão IXC + `id`; os IDs originais são preservados no JSON v2.3. |
-| `data_abertura`, `data_fechamento`, `ultima_atualizacao` | Abertura, fechamento e atividade registrada | Cada coluna é consultada separadamente no intervalo para não perder fechamento de mês diferente da abertura. |
-| `data_hora_encaminhado`, `data_hora_assumido`, `data_hora_analise` | Marcos de encaminhamento, aceite e análise | Preservados como datas da própria linha; não têm evento/status anterior associado. |
-| `data_inicio`, `data_hora_execucao`, `data_final` | Início, execução e finalização técnica registrada | `data_final` não substitui `data_fechamento`. |
-| `data_agenda`, `data_agenda_final`, `data_reservada`, `data_reagendar`, `data_prev_final`, `data_prazo_limite` | Planejamento e prazo | Contam como atividade planejada se estiverem no mês. |
-| `mensagem`, `mensagem_resposta` | Problema relatado e resposta/fechamento textual | Usados pela IA e exportação após mascaramento de PII. Não são o histórico completo da aba de mensagens. |
-| `tipo`, `origem_os_aberta`, `id_estrutura`, `id_cliente` | Classificação do registro | Apenas rótulos reconhecidos e IDs estruturais presentes sustentam classificação; o restante fica `unknown`. |
-| `id_contrato_kit`, `id_login`, `id_tecnico`, `setor`, `id_ticket` | Contexto e rastreio | IDs originais ficam no JSON v2.3 para consulta. Referências de serviço usam `connection_id:id`; `id_ticket` permanece como referência técnica da O.S. |
-| `id_su_diagnostico`, `id_diagnostico_especifico` | Indica que a O.S. aponta para cadastro de diagnóstico | IDs não são descrições; a collection enviada não identifica a rota/tabela de leitura do catálogo e não se cria causa confirmada a partir deles. |
-| `cliente_contrato.id`, `id_cliente`, `contrato`, `status`, `status_internet`, `data_ativacao` | Snapshot do plano/situação atual dos clientes encontrados na coleta | Consulta por lotes de `id_cliente`; IDs do contrato e do cliente permanecem exatos, com `contract_ref` no formato `connection_id:id_contrato`. É fotografia atual, não histórico de contrato/cancelamento. |
-| `su_oss_chamado.solucao`, `justificativa_sla_atrasado`, `id_atendente`, `status_pesquisa_satisfacao` | Solução, justificativa de atraso, atendente e status de pesquisa disponíveis na própria O.S. | Texto sanitizado; atendente vira `COLAB-*`; status de pesquisa é preservado como código sem interpretação. |
-| `fn_areceber.id_cliente`, `data_vencimento`, `pagamento_data`, `valor`, `valor_aberto`, `status`, `liberado` | Títulos do cliente relacionados a O.S. de cancelamento, se incluídos por perfil autorizado | `isp.support-analysis.finance`; apenas valores necessários, sem dados bancários, documento, linha digitável ou observação. Títulos quitados no mês mostram o valor original do título, não soma de baixas parciais. |
-| Histórico complementar: `su_oss_chamado.id_cliente`, `id`, `id_assunto`, `id_contrato_kit`, `id_login`, datas, `status`, `mensagem`, `mensagem_resposta`, `solucao`, `id_tecnico`, `id_atendente`, `setor` | O.S. dos mesmos clientes nos 60 dias antes da abertura de cada O.S. principal, em todos os assuntos | `customer_history.records` liga cada histórico por `primary_order_id`; valida contrato e acesso, inclui nome do assunto pelo catálogo e sanitiza os textos. Históricas não entram na contagem principal. ID de cliente ausente/inválido, data ausente, falha de catálogo ou consulta ficam explícitos. |
+| `su_oss_assunto` | Todos os campos retornados, incluindo ID, assunto/descrição, tipo e campos originais | O catálogo é consultado antes da coleta. No escopo de um assunto, o catálogo completo é consultado para rotular o histórico. Falha e cobertura parcial são declaradas por conexão. |
+| `su_oss_chamado` — principal | Todos os campos retornados pela leitura, sem projeção destrutiva; IDs, mensagens, resposta, solução, diagnóstico, responsáveis, setor, estrutura, valores e datas permanecem em `campos_originais` | Deduplicação por ID da conexão IXC + `id`. Os campos de credencial removidos pelo provider/sanitizador não são exportados. |
+| `su_oss_chamado` — histórico | O mesmo registro original e todos os campos retornados | Consulta por `id_cliente` real, sem filtro de assunto, vinculada à O.S. principal. O JSON armazena cada O.S. histórica única uma vez. |
+| `su_oss_chamado` — estrutura | O.S. do `id_cliente = 2`, sem excluir as que têm dados de POP/equipamento/estrutura | Em “todos os assuntos”, os dados vêm da varredura principal. Ao escolher um assunto, há uma consulta complementar do cadastro 2 em todos os assuntos para o período; falha é explícita. |
 
-## Janela, contagens e status
+O IXC pode devolver campos ausentes, `null` ou string vazia. Cada O.S. possui
+`disponibilidade_dos_campos`: `present`, `empty` ou `not_returned`. O mapa cobre
+campos esperados e também os campos encontrados na própria resposta. Os valores
+de `campos_originais` preservam o conteúdo bruto já redigido de credenciais.
 
-- O mês usa datas civis de `America/Sao_Paulo`; as datas textuais do IXC são
-  preservadas como recebidas. `generated_at` é instante UTC da geração.
-- Para a janela de mês + contexto, a consulta usa o filtro IXC `BE` com `P` e
-  `P2` em um único `grid_param` por campo de data. A borda final é exclusiva na
-  validação local e convertida para 23:59:59 na consulta IXC.
-- A janela selecionada é aplicada literalmente entre 30 e 180 dias; 30 dias não
-  é convertido silenciosamente para 60.
-- Registros com status atual diferente de `F` são consultados à parte, sem
-  limite de data, para capturar O.S. ainda abertas. O relatório pode incluir
-  O.S. antigas no snapshot; isso não significa atividade no mês.
-- `opened_in_month_count`, `closed_in_month_count`, `changed_in_month_count` e
-  `planned_in_month_count` são dimensões independentes. A mesma O.S. pode
-  compor mais de uma dessas contagens.
-- A situação armazenada é a da hora de extração. Não se reconstrói status no
-  fim do mês sem um log de transições.
+## Período, inclusão e contagens
 
-## Candidatos e limites
+- O período usa datas civis de `America/Sao_Paulo`. `coletado_em` é o instante
+  ISO da extração; `periodo_efetivamente_consultado` termina no último dia local
+  coberto. Mês ainda em curso tem `mes_completo: false`.
+- A API consulta, separadamente, cada campo temporal disponível na linha da O.S.
+  (`data_abertura`, `data_fechamento`, `ultima_atualizacao`, análise, execução,
+  agenda, reagendamento, prazo e demais campos conhecidos). A atualização nunca
+  é tratada como abertura.
+- Também consulta o status atual `A`, sem filtro de data. O.S. antigas ainda
+  abertas podem constar em `ordens_principais`; `atividade_no_periodo` mostra se
+  houve algum marco dentro do mês. Nenhuma transição histórica é inferida.
+- A mesma O.S. pode ter abertura, fechamento e outros marcos no período. As
+  contagens são dimensões sobrepostas e são reconciliáveis com as O.S.
+  individuais. `linhas_retornadas_por_fonte` diferencia consultas principais,
+  históricas e complementares de estrutura; `quantidade_os_unicas...` não soma
+  novamente uma O.S. repetida em várias consultas.
+- `status_atual` é o valor devolvido pelo IXC na extração. `A` é contado como
+  aberto. Outros códigos permanecem sem tradução automática.
+- `duracao_abertura_ao_encerramento_calculada` usa `data_abertura` e, quando
+  disponível, `data_fechamento`; na falta deste, usa `data_final` somente com
+  status atual `F`. Exporta os campos e valores originais usados, precisão,
+  resultado em dias/horas/minutos e erros de data. `campos_originais` continua
+  sendo a referência de auditoria. A média considera apenas timestamps com
+  hora/minuto/segundo completos e até 30 dias; casos excepcionais ficam
+  separados, sem serem descartados da O.S.
+- `tempos_de_atendimento` contém os totais desses cálculos e as limitações de
+  precisão. Não altera o status IXC nem afirma causa, qualidade ou resultado.
 
-- `cancellation_candidates`: O.S. cujo assunto foi classificado como
-  cancelamento pela heurística; busca fechamentos anteriores do mesmo cliente
-  na janela configurada. A data candidata vem de `data_fechamento`; uma O.S.
-  aberta sem fechamento não recebe data efetivada. É proximidade temporal, não
-  causa comprovada.
-- `customer_history.records`: O.S. de todos os assuntos aberta nos 60 dias
-  anteriores à abertura de cada O.S. principal. `contract_access_match`
-  (`compatible`, `different`, `unknown`) compara os IDs exatos que existem em
-  comum de contrato-kit e acesso; compatível só significa que não há conflito
-  nos IDs comparáveis, não que seja a mesma demanda ou defeito. `subject_relation`
-  registra se o assunto é igual, diferente ou desconhecido. Um histórico do
-  mesmo cliente não é tratado automaticamente como reincidência.
-- `customer_history_reviews`: a IA compara sintoma, resposta e solução para
-  classificar cada par como possível recorrência, possível duplicidade, nova
-  demanda ou incerto. Candidatos de recorrência usam fechamento anterior e
-  janela de 7, 15 ou 30 dias; nunca equivalem a confirmação.
-- O IXC oferece linha do tempo da O.S. no produto. A collection de API recebida
-  não identifica sua rota/tabela de leitura; por isso `reopening_assessment`
-  marca a relação como não verificável nesta integração até encontrar esse
-  contrato. Não significa que o histórico não exista no IXC.
-- `status_events`, reabertura confirmada, operador de cada transição, eventos
-  de comentário, incidente de rede, confirmação do cliente e vínculo físico:
-  indisponíveis no contrato consultado. Não são inferidos.
-- `fn_areceber` é opcional e protegido por permissão. O estado de títulos
-  abertos é um snapshot da coleta; não reconstrói saldo histórico na data da
-  solicitação. A collection consultada não confirma eventos de suspensão nem o
-  extrato de baixas parciais.
-- Os textos sanitizados ainda devem ser revisados antes de compartilhar fora
-  da instalação; mascaramento automático não garante remoção de qualquer dado
-  pessoal escrito de forma atípica.
+## Histórico por cliente
 
-## Campos do JSON externo
+Para cada O.S. principal com `id_cliente` e `data_abertura` utilizáveis, o
+sistema consulta O.S. de todos os assuntos entre 60 dias antes dessa abertura e
+o fim da data local da coleta. Inclui O.S. anteriores e posteriores à principal.
+O recorte por contrato (`id_contrato_kit`) e acesso (`id_login`) fica visível
+para análise externa; não decide se duas O.S. são o mesmo serviço ou problema.
 
-O único JSON exportado preserva os IDs reais de conexão, cliente, O.S., assunto,
-contrato-kit, acesso, técnico e atendente para consulta direta no IXC. Os campos
-`*_ref` de cliente/serviço usam os IDs exatos, isolados ou combinados como
-`connection_id:id`; não geram apelidos como `CLI-0001`. Documentos, telefones,
-e-mails e credenciais reconhecidos são mascarados no texto livre antes da
-análise/exportação.
+- `historico_clientes.registros_unicos`: cada registro histórico fora da seção
+  principal aparece uma vez, com seus campos originais.
+- `historico_clientes.registros_que_tambem_constam_em_ordens_principais`:
+  referências para não duplicar a O.S. original.
+- `dados_de_estrutura.registros_ja_incluidos_em_historico_clientes`: referência
+  a uma O.S. estrutural cujo registro completo já está no histórico único.
+- `vinculos_entre_os`: uma relação por par O.S. principal/histórica, incluindo
+  limites temporais e estado da consulta. A mesma O.S. pode ter vários vínculos,
+  sem cópia do registro original.
+- ID de cliente inválido, data de abertura ausente ou falha de consulta deixam
+  o vínculo explícito e tornam a cobertura parcial.
+- Não são calculadas reincidência, duplicidade, continuidade, reabertura ou
+  equivalência de serviço.
+
+## Estrutura e catálogos
+
+`dados_de_estrutura.registros_completos` contém campos originais das O.S. do
+cadastro 2 que ainda não aparecem em outra seção. O.S. já presentes em
+`ordens_principais` ou em `historico_clientes.registros_unicos` aparecem como
+referências nessa seção, sem cópia dos campos. As O.S. principais de outros
+clientes com campos de estrutura também são apontadas com os nomes desses
+campos. Nada é classificado como POP ou assinante por heurística.
+
+`filtros_e_cobertura.paginacao` registra tamanho de página, limite e ordenação
+usados. O IXC não devolve total de páginas no envelope de listagem; por isso,
+as linhas retornadas e deduplicadas são exibidas por fonte, sem estimar páginas
+que não foram informadas pela API.
+
+`catalogos_disponiveis.assuntos` contém IDs, descrições e campos originais do
+catálogo. IDs de diagnóstico são preservados dentro da O.S. e listados em
+`catalogos_disponiveis.diagnosticos`; descrição só será preenchida se houver
+consulta autorizada ao catálogo. A collection entregue para este trabalho não
+identifica essa consulta, portanto o catálogo é marcado como não consultado.
+
+## Schema do JSON
+
+O único arquivo exportado é `newnet-ixc-support-collection/3.0`, com as seções:
+
+1. `metadados_da_coleta`
+2. `filtros_e_cobertura`
+3. `ordens_principais`
+4. `historico_clientes`
+5. `vinculos_entre_os`
+6. `dados_de_estrutura`
+7. `catalogos_disponiveis`
+8. `limitacoes_da_coleta`
+
+Execuções antigas continuam exportáveis, mas recebem `schema_original_da_execucao`,
+`cobertura_completa: false` e uma limitação indicando que podem não conter os
+campos originais completos. Não são convertidas silenciosamente em evidência v3.
+
+## Limites de origem
+
+- `su_oss_chamado` entrega a mensagem e resposta atuais da linha. Isso não prova
+  que a resposta contém toda a aba de interações/comentários do IXC.
+- A collection recebida não documenta endpoint/tabela autorizado para eventos
+  de status nem catálogo de diagnósticos. O sistema não inventa histórico,
+  diagnóstico ou descrição.
+- Uma falha de catálogo, histórico ou consulta estrutural é exposta na cobertura
+  e em `limitacoes_da_coleta`; nunca transforma uma resposta parcial em cobertura
+  completa.
+- A coleta é somente leitura; não consulta financeiro, não altera o IXC e não
+  gera resumo gerencial, Markdown ou análise de IA.
+
+## Referências
+
+- Contrato: [`ixc-monthly-support-report.md`](ixc-monthly-support-report.md).
+- Exemplo: [`../examples/isp-support-analysis-v3.example.json`](../examples/isp-support-analysis-v3.example.json).

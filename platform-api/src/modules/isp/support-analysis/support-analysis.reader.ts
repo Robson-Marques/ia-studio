@@ -3,18 +3,16 @@ import { Connection } from '@prisma/client';
 import { ConnectionsService } from '../../integration/connections/connections.service';
 import { IspConnectionResolver } from '../isp-connection.resolver';
 import { SupportAnalysisRepository } from './support-analysis.repository';
-import { SafeIxcContract, SafeIxcOrder, SupportSubjectCategory } from './support-analysis.types';
+import { SafeIxcOrder } from './support-analysis.types';
+import { sanitizeIxcSourceFields } from './support-analysis.sanitizer';
 
 const SUBJECT_TABLE = 'su_oss_assunto';
 const ORDER_TABLE = 'su_oss_chamado';
 const PAGE_SIZE = 500;
 const MAX_ROWS_PER_SUBJECT = 200_000;
 const MAX_PAGES_PER_SUBJECT = Math.ceil(MAX_ROWS_PER_SUBJECT / PAGE_SIZE) + 1;
-const CONTRACT_CLIENT_CHUNK = 50;
-const FINANCE_CLIENT_CHUNK = 20;
-const FINANCE_TABLE = 'fn_areceber';
 
-export interface IxcSubject { id: string; name: string; category: SupportSubjectCategory; source_type: string | null }
+export interface IxcSubject { id: string; name: string; source_type: string | null; source_fields: Record<string, unknown> }
 export interface IxcConnectionSubjects { connection: Connection; subjects: IxcSubject[] }
 export interface SupportAnalysisSubjectFilter { ixc_connection_id?: string | null; ixc_subject_id?: string | null }
 export interface IxcOrderScan {
@@ -22,16 +20,6 @@ export interface IxcOrderScan {
   queried_rows: number;
   deduplicated_rows: number;
   rows_by_filter: Record<string, number>;
-}
-export interface IxcFinancialRecord {
-  id: string;
-  id_cliente: string;
-  due_date: string | null;
-  payment_date: string | null;
-  amount: string | null;
-  open_amount: string | null;
-  status: string | null;
-  released: boolean;
 }
 export interface IxcCustomerHistoryScan {
   orders: SafeIxcOrder[];
@@ -62,7 +50,7 @@ export class SupportAnalysisReader {
         const id = scalar(row['id']);
         if (!id) throw new BadRequestException(`O IXC devolveu uma linha sem id na tabela ${SUBJECT_TABLE}; a varredura foi interrompida.`);
         const name = scalar(row['assunto']) ?? scalar(row['descricao']) ?? scalar(row['nome']) ?? `Assunto ${id}`;
-        return { id, name, category: categorizeSubject(name), source_type: scalar(row['tipo']) };
+        return { id, name, source_type: scalar(row['tipo']), source_fields: sanitizeIxcSourceFields(row) };
       });
       const subjects = filter.ixc_subject_id
         ? discovered.filter((subject) => subject.id === filter.ixc_subject_id)
@@ -92,7 +80,7 @@ export class SupportAnalysisReader {
       const id = scalar(row['id']);
       if (!id) throw new BadRequestException(`O IXC devolveu uma linha sem id na tabela ${SUBJECT_TABLE}; o histórico não pode ser rotulado.`);
       const name = scalar(row['assunto']) ?? scalar(row['descricao']) ?? scalar(row['nome']) ?? `Assunto ${id}`;
-      return { id, name, category: categorizeSubject(name), source_type: scalar(row['tipo']) };
+      return { id, name, source_type: scalar(row['tipo']), source_fields: sanitizeIxcSourceFields(row) };
     });
   }
 
@@ -105,6 +93,7 @@ export class SupportAnalysisReader {
     analysisId: string,
     connection: Connection,
     primaryOrders: SafeIxcOrder[],
+    extractionCutoffAt = new Date().toISOString(),
   ): Promise<IxcCustomerHistoryScan> {
     const primary = primaryOrders.flatMap((order) => {
       const opened = normalizedTimestamp(order.data_abertura);
@@ -122,9 +111,9 @@ export class SupportAnalysisReader {
       const chunkOrders = primary.filter((item) => allowed.has(item.clientId));
       const sortedOpenings = chunkOrders.map((item) => item.opened).sort();
       const earliestOpening = sortedOpenings[0];
-      const latestOpening = sortedOpenings[sortedOpenings.length - 1];
       const from = addDays(earliestOpening.slice(0, 10), -60);
-      const toExclusive = addDays(latestOpening.slice(0, 10), 1);
+      const extractionDate = dateInSaoPaulo(new Date(extractionCutoffAt));
+      const toExclusive = addDays(extractionDate, 1);
       let clientRows = 0;
       for (let page = 1; page <= MAX_PAGES_PER_SUBJECT; page += 1) {
         const rows = await this.readPage(connection, ORDER_TABLE, {
@@ -149,6 +138,8 @@ export class SupportAnalysisReader {
         }
         await this.repository.update(analysisId, {
           stage: 'CUSTOMER_HISTORY_SCAN',
+          progress_current: Math.min(offset + chunkSize, clients.length),
+          progress_total: clients.length,
           progress_detail: `${connection.name}: histórico de todos os assuntos · clientes ${Math.min(offset + chunkSize, clients.length)}/${clients.length} · ${out.size} O.S. históricas lidas.`,
         });
         if (rows.length < PAGE_SIZE) break;
@@ -196,17 +187,16 @@ export class SupportAnalysisReader {
       this.mergeOrders(collected, rows, field);
     }
 
-    // Captura as O.S. ainda não finalizadas, inclusive as abertas antes da
-    // janela temporal. A API IXC documenta o operador NI (não contido).
-    const nonFinalRows = await this.listFilteredOrders(
-      analysisId, connection, subject, 'status_non_final', null, [
+    // Captura O.S. com o código de status A, inclusive as abertas antes do mês.
+    const openRows = await this.listFilteredOrders(
+      analysisId, connection, subject, 'status_A', null, [
         { TB: `${ORDER_TABLE}.id_assunto`, OP: '=', P: subject.id },
-        { TB: `${ORDER_TABLE}.status`, OP: 'NI', P: 'F' },
+        { TB: `${ORDER_TABLE}.status`, OP: '=', P: 'A' },
       ], null, null,
     );
-    queriedRows += nonFinalRows.length;
-    rowsByFilter['status_non_final'] = nonFinalRows.length;
-    this.mergeOrders(collected, nonFinalRows, 'status_non_final');
+    queriedRows += openRows.length;
+    rowsByFilter['status_A'] = openRows.length;
+    this.mergeOrders(collected, openRows, 'status_A');
 
     const orders = [...collected.values()];
     if (orders.length > MAX_ROWS_PER_SUBJECT) {
@@ -215,134 +205,91 @@ export class SupportAnalysisReader {
     return { orders, queried_rows: queriedRows, deduplicated_rows: queriedRows - orders.length, rows_by_filter: rowsByFilter };
   }
 
-  /** Snapshot contratual dos clientes presentes no recorte de O.S. */
-  async listCustomerContracts(
+  /** Includes structure-customer records across all subjects when the main scan is scoped to one subject. */
+  async listStructureOrders(
     analysisId: string,
     connection: Connection,
-    customerIds: string[],
-  ): Promise<{ contracts: SafeIxcContract[]; queried_rows: number }> {
-    const invalidIds = customerIds.filter((id) => !/^[1-9]\d*$/.test(id));
-    if (invalidIds.length) {
-      throw new BadRequestException('A coleta de contratos foi interrompida porque uma O.S. não tem um id_cliente IXC válido.');
-    }
-    const ids = [...new Set(customerIds)];
-    const contracts = new Map<string, SafeIxcContract>();
-    let queriedRows = 0;
-    for (let offset = 0; offset < ids.length; offset += CONTRACT_CLIENT_CHUNK) {
-      const clientChunk = ids.slice(offset, offset + CONTRACT_CLIENT_CHUNK);
-      const allowed = new Set(clientChunk);
-      for (let page = 1; page <= MAX_PAGES_PER_SUBJECT; page += 1) {
-        const rows = await this.readPage(connection, 'cliente_contrato', {
-          page: String(page), rp: String(PAGE_SIZE), sortname: 'cliente_contrato.id', sortorder: 'asc',
-          grid_param: [{ TB: 'cliente_contrato.id_cliente', OP: 'IN', P: clientChunk.join(',') }],
-        });
-        queriedRows += rows.length;
-        for (const row of rows) {
-          const id = scalar(row['id']);
-          const clientId = scalar(row['id_cliente']);
-          if (!id || !clientId || !allowed.has(clientId)) {
-            throw new BadRequestException(`O IXC ignorou ou devolveu dados fora do filtro de cliente em cliente_contrato (${connection.name}).`);
-          }
-          contracts.set(id, {
-            id,
-            id_cliente: clientId,
-            plan_name: scalar(row['contrato']),
-            contract_status: scalar(row['status']),
-            internet_status: scalar(row['status_internet']),
-            activation_date: dateValue(row['data_ativacao']),
-          });
-        }
-        await this.repository.update(analysisId, {
-          stage: 'CONTRACT_SCAN',
-          progress_detail: `${connection.name}: contratos dos clientes em O.S. de cancelamento · página ${page} · ${contracts.size} registros.`,
-        });
-        if (rows.length < PAGE_SIZE) break;
-        if (page === MAX_PAGES_PER_SUBJECT) {
-          throw new BadRequestException(`A consulta de cliente_contrato atingiu o limite de paginação em ${connection.name}.`);
-        }
-      }
-    }
-    return { contracts: [...contracts.values()], queried_rows: queriedRows };
-  }
-
-  /**
-   * Histórico financeiro somente dos clientes com O.S. de cancelamento no
-   * recorte. Retorna valores mínimos; nunca projeta documento, linha digitável,
-   * dados bancários ou observações do título.
-   */
-  async listCustomerFinancialRecords(
-    analysisId: string,
-    connection: Connection,
-    customerIds: string[],
     from: string,
     toExclusive: string,
-  ): Promise<{ records: IxcFinancialRecord[]; queried_rows: number; deduplicated_rows: number }> {
-    const invalidIds = customerIds.filter((id) => !/^[1-9]\d*$/.test(id));
-    if (invalidIds.length) throw new BadRequestException('A coleta financeira foi interrompida: há id_cliente inválido.');
-    const ids = [...new Set(customerIds)];
-    const records = new Map<string, IxcFinancialRecord>();
+  ): Promise<IxcCustomerHistoryScan> {
+    const dateFields = [
+      'data_abertura', 'data_fechamento', 'ultima_atualizacao',
+      'data_hora_encaminhado', 'data_hora_assumido', 'data_hora_analise',
+      'data_inicio', 'data_hora_execucao', 'data_final', 'data_reagendar',
+      'data_agenda', 'data_agenda_final', 'data_reservada', 'data_prev_final',
+      'data_prazo_limite',
+    ];
+    const collected = new Map<string, SafeIxcOrder>();
     let queriedRows = 0;
-    const merge = (rows: Record<string, unknown>[], allowed: Set<string>, dateField: string | null) => {
+    const append = (rows: SafeIxcOrder[], source: string) => {
       for (const row of rows) {
-        const id = scalar(row['id']);
-        const clientId = scalar(row['id_cliente']);
-        const status = scalar(row['status']);
-        if (!id || !clientId || !allowed.has(clientId)) {
-          throw new BadRequestException(`O IXC ignorou ou devolveu dados fora do filtro em ${FINANCE_TABLE} (${connection.name}).`);
-        }
-        if (dateField) {
-          const date = normalizedDate(scalar(row[dateField]));
-          if (!date || date < from || date >= toExclusive) {
-            throw new BadRequestException(`O IXC devolveu um título fora do filtro ${dateField} em ${FINANCE_TABLE} (${connection.name}).`);
-          }
-        } else if (String(row['liberado'] ?? '').toUpperCase() !== 'S' || ['C', 'R'].includes((status ?? '').toUpperCase())) {
-          throw new BadRequestException(`O IXC ignorou o filtro de títulos em aberto em ${FINANCE_TABLE} (${connection.name}).`);
-        }
-        records.set(id, {
-          id, id_cliente: clientId,
-          due_date: dateValue(row['data_vencimento']),
-          payment_date: dateValue(row['pagamento_data']),
-          amount: scalar(row['valor']),
-          open_amount: scalar(row['valor_aberto']),
-          status, released: String(row['liberado'] ?? '').toUpperCase() === 'S',
-        });
+        const existing = collected.get(row.id);
+        collected.set(row.id, existing
+          ? { ...existing, collected_by: [...new Set([...existing.collected_by, source])] }
+          : { ...row, collected_by: [source] });
       }
     };
 
-    for (let offset = 0; offset < ids.length; offset += FINANCE_CLIENT_CHUNK) {
-      const clientChunk = ids.slice(offset, offset + FINANCE_CLIENT_CHUNK);
-      const allowed = new Set(clientChunk);
-      const clientFilter = { TB: `${FINANCE_TABLE}.id_cliente`, OP: 'IN', P: clientChunk.join(',') };
-      for (const field of ['data_vencimento', 'pagamento_data']) {
-        for (let page = 1; page <= MAX_PAGES_PER_SUBJECT; page += 1) {
-          const rows = await this.readPage(connection, FINANCE_TABLE, {
-            page: String(page), rp: String(PAGE_SIZE), sortname: `${FINANCE_TABLE}.id`, sortorder: 'asc',
-            grid_param: [clientFilter, { TB: `${FINANCE_TABLE}.${field}`, OP: 'BE', P: toIxcDateTime(from), P2: toIxcDateTimeBefore(toExclusive) }],
-          });
-          queriedRows += rows.length;
-          merge(rows, allowed, field);
-          if (rows.length < PAGE_SIZE) break;
-          if (page === MAX_PAGES_PER_SUBJECT) throw new BadRequestException(`A consulta de ${FINANCE_TABLE}.${field} atingiu o limite de paginação.`);
+    for (const field of dateFields) {
+      const rows = await this.readStructureOrders(analysisId, connection, field, [
+        { TB: `${ORDER_TABLE}.id_cliente`, OP: '=', P: '2' },
+        { TB: `${ORDER_TABLE}.${field}`, OP: 'BE', P: toIxcDateTime(from), P2: toIxcDateTimeBefore(toExclusive) },
+      ], field, from, toExclusive);
+      queriedRows += rows.length;
+      append(rows, field);
+    }
+    const openRows = await this.readStructureOrders(analysisId, connection, 'status_A', [
+      { TB: `${ORDER_TABLE}.id_cliente`, OP: '=', P: '2' },
+      { TB: `${ORDER_TABLE}.status`, OP: '=', P: 'A' },
+    ], null, null, null);
+    queriedRows += openRows.length;
+    append(openRows, 'status_A');
+    if (collected.size > MAX_ROWS_PER_SUBJECT) {
+      throw new BadRequestException(`A coleta de estrutura em ${connection.name} ultrapassou o limite seguro de ${MAX_ROWS_PER_SUBJECT} O.S.`);
+    }
+    return { orders: [...collected.values()], queried_rows: queriedRows, deduplicated_rows: queriedRows - collected.size };
+  }
+
+  private async readStructureOrders(
+    analysisId: string,
+    connection: Connection,
+    label: string,
+    filters: Array<{ TB: string; OP: string; P: string; P2?: string }>,
+    dateField: string | null,
+    from: string | null,
+    toExclusive: string | null,
+  ): Promise<SafeIxcOrder[]> {
+    const out: SafeIxcOrder[] = [];
+    for (let page = 1; page <= MAX_PAGES_PER_SUBJECT; page += 1) {
+      const rows = await this.readPage(connection, ORDER_TABLE, {
+        page: String(page), rp: String(PAGE_SIZE), sortname: `${ORDER_TABLE}.id`, sortorder: 'asc', grid_param: filters,
+      });
+      const projected = rows.map((row) => projectOrder(row, null));
+      for (const order of projected) {
+        if (order.id_cliente !== '2') {
+          throw new BadRequestException(`O IXC ignorou o filtro do cadastro de estrutura ID 2 em ${label}; a leitura foi interrompida.`);
+        }
+        if (label === 'status_A' && order.status.trim().toUpperCase() !== 'A') {
+          throw new BadRequestException(`O IXC ignorou o filtro de status A para o cadastro de estrutura ID 2; a leitura foi interrompida.`);
+        }
+        if (dateField && from && toExclusive) {
+          const date = normalizedDate(scalar((order as unknown as Record<string, unknown>)[dateField]));
+          if (!date || date < from || date >= toExclusive) {
+            throw new BadRequestException(`O IXC devolveu uma O.S. de estrutura fora do filtro ${label}; a leitura foi interrompida.`);
+          }
         }
       }
-      for (let page = 1; page <= MAX_PAGES_PER_SUBJECT; page += 1) {
-        const rows = await this.readPage(connection, FINANCE_TABLE, {
-          page: String(page), rp: String(PAGE_SIZE), sortname: `${FINANCE_TABLE}.id`, sortorder: 'asc',
-          grid_param: [clientFilter,
-            { TB: `${FINANCE_TABLE}.liberado`, OP: '=', P: 'S' },
-            { TB: `${FINANCE_TABLE}.status`, OP: '!=', P: 'C' },
-            { TB: `${FINANCE_TABLE}.status`, OP: '!=', P: 'R' }],
-        });
-        queriedRows += rows.length;
-        merge(rows, allowed, null);
-        await this.repository.update(analysisId, {
-          stage: 'FINANCE_SCAN', progress_detail: `${connection.name}: consulta financeira dos clientes com O.S. de cancelamento · página ${page} · ${records.size} títulos.`,
-        });
-        if (rows.length < PAGE_SIZE) break;
-        if (page === MAX_PAGES_PER_SUBJECT) throw new BadRequestException(`A consulta de ${FINANCE_TABLE} atingiu o limite de paginação.`);
+      out.push(...projected);
+      if (out.length > MAX_ROWS_PER_SUBJECT) {
+        throw new BadRequestException(`O filtro ${label} do cadastro de estrutura ID 2 ultrapassou o limite seguro de ${MAX_ROWS_PER_SUBJECT} linhas.`);
       }
+      await this.repository.update(analysisId, {
+        stage: 'STRUCTURE_SCAN',
+        progress_detail: `${connection.name}: coleta complementar do cadastro de estrutura ID 2 · ${label} · página ${page} · ${out.length} O.S. lidas.`,
+      });
+      if (rows.length < PAGE_SIZE) return out;
     }
-    return { records: [...records.values()], queried_rows: queriedRows, deduplicated_rows: queriedRows - records.size };
+    throw new BadRequestException(`A coleta do cadastro de estrutura ID 2 em ${connection.name} atingiu o limite seguro de paginação.`);
   }
 
   private mergeOrders(target: Map<string, SafeIxcOrder>, rows: SafeIxcOrder[], source: string) {
@@ -374,8 +321,8 @@ export class SupportAnalysisReader {
         if (order.id_assunto !== subject.id) {
           throw new BadRequestException(`O IXC ignorou o filtro de assunto ${subject.id} em ${label}; a leitura foi interrompida.`);
         }
-        if (label === 'status_non_final' && order.status.toUpperCase() === 'F') {
-          throw new BadRequestException(`O IXC ignorou o filtro de status não finalizado no assunto ${subject.id}; a leitura foi interrompida.`);
+        if (label === 'status_A' && order.status.trim().toUpperCase() !== 'A') {
+          throw new BadRequestException(`O IXC ignorou o filtro de status A no assunto ${subject.id}; a leitura foi interrompida.`);
         }
         if (dateField && from && toExclusive) {
           const date = normalizedDate(scalar((order as unknown as Record<string, unknown>)[dateField]));
@@ -439,11 +386,12 @@ function projectOrder(row: Record<string, unknown>, subjectType: string | null):
   const id = scalar(row['id']);
   const customerId = scalar(row['id_cliente']);
   const subjectId = scalar(row['id_assunto']);
-  if (!id || !subjectId) {
-    throw new BadRequestException(`O IXC devolveu uma O.S. sem id ou id_assunto na tabela ${ORDER_TABLE}.`);
+  if (!id) {
+    throw new BadRequestException(`O IXC devolveu uma O.S. sem id na tabela ${ORDER_TABLE}; a leitura não pode deduplicar esse registro.`);
   }
   return {
     id,
+    source_fields: sanitizeIxcSourceFields(row),
     id_cliente: customerId,
     id_assunto: subjectId,
     status: scalar(row['status']) ?? '',
@@ -507,6 +455,14 @@ function addDays(value: string, days: number): string {
   return new Date(date.getTime() + days * 86_400_000).toISOString().slice(0, 10);
 }
 
+function dateInSaoPaulo(date: Date): string {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).formatToParts(date);
+  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  return `${values['year']}-${values['month']}-${values['day']}`;
+}
+
 function toIxcDateTime(isoDate: string): string {
   return `${isoDate} 00:00:00`;
 }
@@ -515,13 +471,4 @@ function toIxcDateTimeBefore(isoDate: string): string {
   const [year, month, day] = isoDate.split('-').map(Number);
   const previousDay = new Date(Date.UTC(year, month - 1, day) - 86_400_000).toISOString().slice(0, 10);
   return `${previousDay} 23:59:59`;
-}
-
-export function categorizeSubject(name: string): SupportSubjectCategory {
-  const normalized = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-  if (/(cancel|encerramento|desativ)/.test(normalized)) return 'CANCELAMENTO';
-  if (/(retirada|recolha|material|equipamento|comodato)/.test(normalized)) return 'RETIRADA_MATERIAL';
-  if (/(sincron|sync)/.test(normalized)) return 'SINCRONIZACAO';
-  if (/(suporte|tecnico|tecnica|atendimento)/.test(normalized)) return 'SUPORTE';
-  return 'OUTROS';
 }

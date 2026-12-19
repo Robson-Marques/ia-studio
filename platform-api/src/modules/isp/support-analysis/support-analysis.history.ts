@@ -2,11 +2,11 @@ import {
   SupportAnalysisCustomerHistoryLink,
   SupportAnalysisCustomerHistoryOrder,
   SupportAnalysisEvidence,
-  SupportAnalysisOrder,
   SafeIxcOrder,
 } from './support-analysis.types';
-import { AnalysisWorkOrder, isoDate, sanitizeIxcText } from './support-analysis.helpers';
+import { AnalysisWorkOrder } from './support-analysis.helpers';
 import { IxcSubject } from './support-analysis.reader';
+import { sanitizeIxcSourceFields, sanitizeIxcText } from './support-analysis.sanitizer';
 
 export interface CustomerHistorySource {
   connection_id: string;
@@ -16,13 +16,20 @@ export interface CustomerHistorySource {
   failed?: boolean;
 }
 
+/**
+ * Links each in-period order to every same-customer order opened in the
+ * preceding 60 days or after it through the extraction cutoff. Historical
+ * orders are kept as source records; no recurrence or cause is inferred.
+ */
 export function buildCustomerHistory(
   primaryOrders: AnalysisWorkOrder[],
   sources: CustomerHistorySource[],
   catalogs: Map<string, IxcSubject[]>,
   historySourceErrors: number,
+  extractionCutoffAt = new Date().toISOString(),
 ): SupportAnalysisEvidence['customer_history'] {
   const sourceByConnection = new Map(sources.map((source) => [source.connection_id, source]));
+  const extractionDate = dateInSaoPaulo(new Date(extractionCutoffAt));
   const records: SupportAnalysisCustomerHistoryLink[] = primaryOrders.map((primary) => {
     const openedAt = timestamp(primary.data_abertura);
     const windowStart = openedAt ? shiftTimestamp(openedAt, -60) : null;
@@ -33,58 +40,41 @@ export function buildCustomerHistory(
     const limitation = collectionStatus === 'unavailable'
       ? 'A consulta do histórico por cliente falhou nesta conexão.'
       : collectionStatus === 'no_customer_id'
-        ? 'A O.S. principal não contém um id_cliente válido para consulta; não é possível localizar o histórico do cliente.'
+        ? 'A O.S. principal não contém id_cliente válido para consultar o histórico.'
         : collectionStatus === 'no_opening_date'
-          ? 'A O.S. principal não contém data_abertura válida; não é possível calcular a janela de 60 dias.'
+          ? 'A O.S. principal não contém data_abertura válida para calcular os 60 dias anteriores.'
           : null;
     const subjects = new Map((catalogs.get(primary.connection_id) ?? []).map((subject) => [subject.id, subject.name]));
     const historicalOrders = collectionStatus === 'available'
-      ? (source?.orders ?? []).flatMap((history) => {
+      ? (source?.orders ?? []).flatMap((history): SupportAnalysisCustomerHistoryOrder[] => {
         if (history.id_cliente !== primary.id_cliente || history.id === primary.id) return [];
         const historyOpened = timestamp(history.data_abertura);
-        if (!historyOpened || !windowStart || historyOpened < windowStart || historyOpened >= openedAt!) return [];
-        const contractAccess = compareContractAccess(primary, history);
-        const close = timestamp(history.data_fechamento);
-        const daysAfterClose = close && close < openedAt! ? elapsedFullDays(close, openedAt!) : null;
-        const subjectRelation: SupportAnalysisCustomerHistoryOrder['subject_relation'] = !history.id_assunto || !primary.id_assunto
-          ? 'unknown'
-          : history.id_assunto === primary.id_assunto ? 'same_subject' : 'different_subject';
-        const recurrenceWindow = daysAfterClose !== null && daysAfterClose <= 30
-          ? ([7, 15, 30] as const).find((days) => daysAfterClose <= days) ?? null
-          : null;
-        const initialAssessment: SupportAnalysisCustomerHistoryOrder['initial_assessment'] = contractAccess.value === 'different'
-          ? 'contract_access_conflict'
-          : contractAccess.value !== 'compatible'
-            ? 'uncertain'
-            : recurrenceWindow !== null
-              ? 'possible_recurrence'
-              : 'uncertain';
+        if (!historyOpened || !windowStart || historyOpened < windowStart || historyOpened.slice(0, 10) > extractionDate) return [];
+        const daysFromPrimary = Math.trunc((Date.parse(historyOpened) - Date.parse(openedAt!)) / 86_400_000);
+        const relationToPrimary: SupportAnalysisCustomerHistoryOrder['relation_to_primary'] = historyOpened === openedAt
+          ? 'same_timestamp' : historyOpened < openedAt! ? 'opened_before_primary' : 'opened_after_primary';
         return [{
           connection_id: primary.connection_id,
           id: history.id,
-          evidence_ref: `${connectionRef(primary.evidence_ref)}:${history.id}`,
+          evidence_ref: `${primary.connection_id}:${history.id}`,
           id_cliente: history.id_cliente!,
+          source_fields: sanitizeIxcSourceFields(history.source_fields ?? {}),
+          field_availability: fieldAvailability(history.source_fields ?? {}),
           id_assunto: history.id_assunto,
-          assunto: subjects.get(history.id_assunto) ?? null,
+          assunto: history.id_assunto ? subjects.get(history.id_assunto) ?? null : null,
           id_contrato_kit: history.id_contrato_kit,
           id_login: history.id_login,
-          contract_access_match: contractAccess.value,
-          contract_access_ids: contractAccess.ids,
-          subject_relation: subjectRelation,
           data_abertura: history.data_abertura,
           data_fechamento: history.data_fechamento,
           status_atual: history.status,
+          relation_to_primary: relationToPrimary,
+          days_from_primary_opening: daysFromPrimary,
           id_tecnico: history.id_tecnico,
           id_atendente: history.id_atendente,
           setor: history.setor,
           mensagem: sanitizeIxcText(history.mensagem),
           resposta: sanitizeIxcText(history.mensagem_resposta),
           solucao: history.solucao ? sanitizeIxcText(history.solucao) : null,
-          status_events_available: false as const,
-          initial_assessment: initialAssessment,
-          recurrence_window_days: recurrenceWindow,
-          symptom_match: 'not_assessed' as const,
-          reopening_assessment: 'not_verifiable_without_status_events' as const,
         }];
       }).sort((a, b) => (timestamp(a.data_abertura) ?? '').localeCompare(timestamp(b.data_abertura) ?? '')
         || a.id.localeCompare(b.id, 'en', { numeric: true }))
@@ -93,11 +83,16 @@ export function buildCustomerHistory(
       connection_id: primary.connection_id,
       primary_order_id: primary.id,
       primary_order_ref: primary.evidence_ref,
+      primary_id_cliente: primary.id_cliente ?? '',
+      primary_data_abertura: primary.data_abertura,
       id_cliente: primary.id_cliente ?? '',
       id_contrato_kit: primary.id_contrato_kit,
       id_login: primary.id_login,
       window_start: windowStart,
-      window_end: openedAt,
+      window_end: extractionDate,
+      extraction_cutoff_at: extractionCutoffAt,
+      extraction_date_through: extractionDate,
+      linked_historical_order_count: historicalOrders.length,
       collection_status: collectionStatus,
       limitation,
       historical_orders: historicalOrders,
@@ -108,6 +103,7 @@ export function buildCustomerHistory(
   const complete = historySourceErrors === 0 && records.every((record) => record.collection_status === 'available');
   return {
     lookback_days: 60,
+    followup_through_extraction: true,
     available: historySourceErrors === 0,
     complete,
     queried_rows: queriedRows,
@@ -117,51 +113,13 @@ export function buildCustomerHistory(
   };
 }
 
-export function appendCustomerHistoryRecurrenceCandidates(
-  evidence: SupportAnalysisEvidence,
-): SupportAnalysisEvidence['recurrence_candidates'] {
-  const candidates = [...evidence.recurrence_candidates];
-  const existing = new Set(candidates.map((item) => `${item.connection_id}\u0000${item.related_order_ref}\u0000${item.order_ref}`));
-  const clienteRefs = new Map(evidence.customers.map((customer) => [`${customer.connection_id}\u0000${customer.id_cliente}`, customer.cliente_ref]));
-  for (const record of evidence.customer_history.records) {
-    const clienteRef = clienteRefs.get(`${record.connection_id}\u0000${record.id_cliente}`);
-    if (!clienteRef) continue;
-    for (const previous of record.historical_orders) {
-      if (previous.initial_assessment !== 'possible_recurrence' || !previous.recurrence_window_days) continue;
-      const key = `${record.connection_id}\u0000${record.primary_order_ref}\u0000${previous.evidence_ref}`;
-      if (existing.has(key)) continue;
-      existing.add(key);
-      candidates.push({
-        connection_id: record.connection_id,
-        order_ref: previous.evidence_ref,
-        related_order_ref: record.primary_order_ref,
-        customer_ref: clienteRef,
-        window_days: previous.recurrence_window_days,
-        rule: previous.subject_relation === 'different_subject'
-          ? 'same_contract_or_access_after_recorded_close_cross_subject'
-          : 'same_contract_or_access_after_recorded_close',
-        confirmed: false,
-        symptom_match: 'not_assessed',
-      });
-    }
-  }
-  evidence.recurrence_candidates = candidates;
-  evidence.coverage.confirmed_recurrence_count = null;
-  return candidates;
-}
-
-function compareContractAccess(
-  primary: SupportAnalysisOrder,
-  history: SafeIxcOrder,
-): { value: 'compatible' | 'different' | 'unknown'; ids: Array<'id_contrato_kit' | 'id_login'> } {
-  const comparisons: Array<{ field: 'id_contrato_kit' | 'id_login'; primary: string | null; history: string | null }> = [
-    { field: 'id_contrato_kit', primary: primary.id_contrato_kit, history: history.id_contrato_kit },
-    { field: 'id_login', primary: primary.id_login, history: history.id_login },
-  ];
-  const comparable = comparisons.filter((item) => item.primary && item.history);
-  if (!comparable.length) return { value: 'unknown', ids: [] };
-  if (comparable.some((item) => item.primary !== item.history)) return { value: 'different', ids: comparable.map((item) => item.field) };
-  return { value: 'compatible', ids: comparable.map((item) => item.field) };
+function fieldAvailability(fields: Record<string, unknown>): Record<string, 'present' | 'empty' | 'not_returned'> {
+  const names = new Set([...['id', 'id_cliente', 'id_contrato_kit', 'id_login', 'id_assunto', 'setor', 'tipo', 'id_tecnico', 'id_atendente', 'mensagem', 'mensagem_resposta', 'solucao', 'id_su_diagnostico', 'id_diagnostico_especifico', 'status', 'data_abertura', 'data_agenda', 'data_agenda_final', 'data_inicio', 'data_hora_execucao', 'data_final', 'data_fechamento', 'ultima_atualizacao', 'id_estrutura', 'id_filial', 'origem_endereco_estrutura'], ...Object.keys(fields)]);
+  return Object.fromEntries([...names].sort().map((name) => {
+    if (!Object.prototype.hasOwnProperty.call(fields, name)) return [name, 'not_returned'];
+    const value = fields[name];
+    return [name, value === null || value === undefined || value === '' ? 'empty' : 'present'];
+  }));
 }
 
 function timestamp(value: string | null): string | null {
@@ -181,10 +139,10 @@ function shiftTimestamp(value: string, days: number): string {
   return `${shiftDays(date, days)}T${time}`;
 }
 
-function elapsedFullDays(start: string, end: string): number {
-  return Math.floor((Date.parse(end) - Date.parse(start)) / 86_400_000);
-}
-
-function connectionRef(evidenceRef: string): string {
-  return evidenceRef.split(':')[0] || 'CONN-SEM-REF';
+function dateInSaoPaulo(date: Date): string {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).formatToParts(date);
+  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  return `${values['year']}-${values['month']}-${values['day']}`;
 }

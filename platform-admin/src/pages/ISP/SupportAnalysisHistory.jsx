@@ -2,7 +2,7 @@ import React from 'react';
 import { Badge, Button, Card, IconButton } from '@/components/ds';
 import { formatSubjectName, monthLabel, REPORT_STATUS, supportAnalysisProgress } from './support-analysis.constants';
 
-export default function SupportAnalysisHistory({ reports, selectedId, loading, canDelete, onSelect, onDelete, onDownloadMarkdown, onDownloadJson }) {
+export default function SupportAnalysisHistory({ reports, selectedId, loading, canDelete, onSelect, onDelete, onDownloadJson }) {
   return (
     <Card>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 10 }}>
@@ -14,7 +14,7 @@ export default function SupportAnalysisHistory({ reports, selectedId, loading, c
           {loading ? 'Carregando análises…' : 'Nenhuma análise salva ainda.'}
         </p>
       ) : (
-        <div style={{ display: 'grid', gap: 6, maxHeight: 360, overflowY: 'auto', overscrollBehavior: 'contain' }}>
+        <div style={{ display: 'grid', gap: 6, minWidth: 0, overflow: 'visible' }}>
           {reports.map((report) => {
             const status = REPORT_STATUS[report.status] || { label: report.status, tone: 'neutral' };
             const subject = report.ixc_subject_id
@@ -63,18 +63,11 @@ export default function SupportAnalysisHistory({ reports, selectedId, loading, c
                   </span>
                   <Badge tone={status.tone}>{status.label}</Badge>
                 </button>
-                <div style={{ display: 'flex', gap: 6 }}>
-                  <Button
-                    icon="file-text"
-                    title="Baixar relatório para apresentação (.md)"
-                    aria-label={`Baixar relatório Markdown de ${monthLabel(report.month)} — ${subject}`}
-                    disabled={!completed}
-                    onClick={() => onDownloadMarkdown(report.id)}
-                  >MD</Button>
+                <div style={{ display: 'flex', gap: 6, flex: '0 0 auto' }}>
                   <Button
                     icon="download"
-                    title="Baixar dados completos para IA (JSON)"
-                    aria-label={`Baixar relatório JSON de ${monthLabel(report.month)} — ${subject}`}
+                    title="Baixar coleta completa do IXC (JSON)"
+                    aria-label={`Baixar coleta JSON de ${monthLabel(report.month)} — ${subject}`}
                     disabled={!completed}
                     onClick={() => onDownloadJson(report.id)}
                   >JSON</Button>

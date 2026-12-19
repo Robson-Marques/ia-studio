@@ -1,9 +1,10 @@
 ---
 record_id: record.analise-mensal-suporte-ixc
 type: change-record
-status: completed
+status: superseded
 created_at: 2026-12-15
 updated_at: 2026-12-17
+superseded_by: docs/architecture/records/2026-12-18-coleta-json-suporte-ixc-v3.md
 contract: workflow.system-change-base@2.1.0
 policy_refs:
   - workflow.structural-documentation@1.0.0
@@ -12,6 +13,9 @@ rmme: docs/architecture/index.md
 ---
 
 # Análise mensal de suporte por O.S. do IXC
+
+> Registro histórico supersedido: a execução atual não gera análise por IA nem
+> relatório de apresentação; consulte o contrato v3 para a coleta operacional.
 
 ## Objetivo
 

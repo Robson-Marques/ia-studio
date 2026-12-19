@@ -1,10 +1,8 @@
-import { SupportAnalysisEvidence, SupportAnalysisOrder, SupportAnalysisSubjectTotal, SupportSubjectCategory, SafeIxcContract, SafeIxcOrder, SupportLifecycleField } from './support-analysis.types';
+import { SupportAnalysisEvidence, SupportAnalysisOrder, SafeIxcOrder, SupportLifecycleField } from './support-analysis.types';
+import { sanitizeIxcSourceFields, sanitizeIxcText } from './support-analysis.sanitizer';
 import type { IxcConnectionSubjects } from './support-analysis.reader';
 
-export interface AnalysisWorkOrder extends SupportAnalysisOrder {
-  mensagem: string;
-  mensagem_resposta: string;
-}
+export type AnalysisWorkOrder = SupportAnalysisOrder;
 
 const CHANGED_FIELDS: SupportLifecycleField[] = [
   'ultima_atualizacao', 'data_hora_encaminhado', 'data_hora_assumido', 'data_hora_analise',
@@ -19,6 +17,20 @@ const TIMELINE_FIELDS: SupportLifecycleField[] = [
   'data_agenda', 'data_agenda_final', 'data_reservada', 'data_prev_final', 'data_prazo_limite',
   'ultima_atualizacao',
 ];
+const IXC_ORDER_FIELDS = [
+  'id', 'apartamento', 'bairro', 'bloco', 'complemento', 'data_abertura', 'data_agenda', 'data_agenda_final',
+  'data_fechamento', 'data_final', 'data_hora_analise', 'data_hora_assumido', 'data_hora_encaminhado',
+  'data_hora_execucao', 'data_inicio', 'data_prazo_limite', 'data_prev_final', 'data_reagendar', 'data_reservada',
+  'dica_assinatura_digital', 'endereco', 'gera_comissao', 'habilita_assinatura_cliente', 'id_assunto', 'id_atendente',
+  'id_cidade', 'id_cliente', 'id_condominio', 'id_contrato_kit', 'id_estrutura', 'id_filial', 'id_login', 'id_receber',
+  'id_su_diagnostico', 'id_tecnico', 'id_ticket', 'id_wfl_param_os', 'id_wfl_tarefa', 'ids_login_regiao_manutencao',
+  'idx', 'impresso', 'justificativa_sla_atrasado', 'latitude', 'liberado', 'longitude', 'melhor_horario_agenda',
+  'mensagem', 'mensagem_resposta', 'origem_cadastro', 'origem_change_endereco', 'origem_endereco',
+  'origem_endereco_estrutura', 'origem_os_aberta', 'preview', 'prioridade', 'protocolo', 'referencia',
+  'regiao_manutencao', 'setor', 'solucao', 'status', 'status_assinatura', 'status_conexao',
+  'status_pesquisa_satisfacao', 'status_sla', 'tipo', 'ultima_atualizacao', 'valor_outras_despesas',
+  'valor_total', 'valor_total_comissao', 'valor_unit_comissao', 'id_diagnostico_especifico',
+];
 
 export function isoDate(value: string | null | undefined): string | null {
   if (!value) return null;
@@ -29,26 +41,26 @@ export function isoDate(value: string | null | undefined): string | null {
   return br ? `${br[3]}-${br[2]}-${br[1]}` : null;
 }
 
-export function monthBounds(year: number, month: number, lookbackDays: number) {
-  const monthStart = new Date(Date.UTC(year, month - 1, 1));
-  const nextMonthStart = new Date(Date.UTC(year, month, 1));
-  const monthEnd = new Date(nextMonthStart.getTime() - 86_400_000);
-  const extractionDate = dateInSaoPaulo(new Date());
-  const extractionDayAfter = new Date(Date.parse(`${extractionDate}T00:00:00Z`) + 86_400_000);
-  const maxLookaheadExclusive = new Date(nextMonthStart.getTime() + 30 * 86_400_000);
-  const lookaheadEndExclusive = new Date(Math.min(extractionDayAfter.getTime(), maxLookaheadExclusive.getTime()));
-  // Mantém a janela completa mesmo em janeiro: o contexto pode começar no ano anterior.
-  const lookbackStart = new Date(monthStart.getTime() - lookbackDays * 86_400_000);
+export function monthBounds(year: number, month: number, lookbackDays = 60) {
+  const startDate = new Date(Date.UTC(year, month - 1, 1));
+  const nextMonthDate = new Date(Date.UTC(year, month, 1));
+  const endDate = new Date(nextMonthDate.getTime() - 86_400_000);
+  const lookbackStartDate = new Date(startDate.getTime() - lookbackDays * 86_400_000);
+  const todayInSaoPaulo = dateInSaoPaulo(new Date());
+  const todayExclusive = new Date(Date.parse(`${todayInSaoPaulo}T00:00:00Z`) + 86_400_000);
+  const queryEndExclusiveDate = new Date(Math.min(nextMonthDate.getTime(), todayExclusive.getTime()));
+  const coveredEndDate = new Date(queryEndExclusiveDate.getTime() - 86_400_000);
   const iso = (date: Date) => date.toISOString().slice(0, 10);
-  const lookaheadEnd = new Date(lookaheadEndExclusive.getTime() - 86_400_000);
   return {
-    start: iso(monthStart),
-    end: iso(monthEnd),
-    end_exclusive: iso(nextMonthStart),
-    lookback_start: iso(lookbackStart),
-    lookahead_end: iso(lookaheadEnd),
-    query_end_exclusive: iso(lookaheadEndExclusive),
-    lookahead_days: Math.max(0, Math.round((lookaheadEndExclusive.getTime() - nextMonthStart.getTime()) / 86_400_000)),
+    start: iso(startDate),
+    end: iso(endDate),
+    end_exclusive: iso(nextMonthDate),
+    covered_start: iso(startDate),
+    covered_end: iso(coveredEndDate),
+    query_end_exclusive: iso(queryEndExclusiveDate),
+    period_complete: queryEndExclusiveDate.getTime() >= nextMonthDate.getTime(),
+    lookback_start: iso(lookbackStartDate),
+    lookback_days: lookbackDays,
   };
 }
 
@@ -60,75 +72,55 @@ function dateInSaoPaulo(date: Date): string {
   return `${values['year']}-${values['month']}-${values['day']}`;
 }
 
+export function monthHasStarted(year: number, month: number, now = new Date()): boolean {
+  const start = `${year}-${String(month).padStart(2, '0')}-01`;
+  return dateInSaoPaulo(now) >= start;
+}
+
 export function buildEvidence(
   year: number,
   month: number,
   lookbackDays: number,
   sources: IxcConnectionSubjects[],
-  rawOrders: Array<{ connection_id: string; connection_name: string; subject_name: string; category: SupportSubjectCategory; order: SafeIxcOrder }>,
-  scanTotals: {
-    queried_rows: number;
-    deduplicated_rows: number;
-    contract_snapshots: Array<{ connection_id: string; connection_name: string; contract: SafeIxcContract }>;
-    contract_rows_queried: number;
-    contract_source_errors: number;
-  },
+  rawOrders: Array<{ connection_id: string; connection_name: string; subject_name: string; order: SafeIxcOrder }>,
+  scanTotals: { queried_rows: number; deduplicated_rows: number },
 ) {
-  const clientKeys = [...new Set(rawOrders.flatMap(({ connection_id, order }) => order.id_cliente ? [`${connection_id}\u0000${order.id_cliente}`] : []))].sort();
-  const clientRef = new Map(clientKeys.map((key) => [key, key.replace('\u0000', ':')]));
-  const connectionKeys = [...new Set(sources.map(({ connection }) => connection.id))].sort();
-  const connectionRef = new Map(connectionKeys.map((key) => [key, key]));
   const bounds = monthBounds(year, month, lookbackDays);
-  const pseudonyms = (values: Array<string | null>, prefix: string) => new Map(
-    [...new Set(values.filter((value): value is string => !!value))].sort()
-      .map((value, index) => [value, `${prefix}-${String(index + 1).padStart(4, '0')}`]),
-  );
-  const collaboratorRefs = pseudonyms(rawOrders.flatMap(({ order }) => [order.id_tecnico, order.id_atendente]), 'COLAB');
-  const teamRefs = pseudonyms(rawOrders.map(({ order }) => order.setor), 'EQUIPE');
-  const contractKitRefs = new Map(rawOrders.flatMap(({ connection_id, order }) => order.id_contrato_kit
-    ? [[`${connection_id}\u0000${order.id_contrato_kit}`, `${connection_id}:${order.id_contrato_kit}`] as const] : []));
-  const contractRefs = new Map(scanTotals.contract_snapshots.map(({ connection_id, contract }) => [
-    `${connection_id}\u0000${contract.id}`, `${connection_id}:${contract.id}`,
-  ]));
-  const loginRefs = new Map(rawOrders.flatMap(({ connection_id, order }) => order.id_login
-    ? [[`${connection_id}\u0000${order.id_login}`, `${connection_id}:${order.id_login}`] as const] : []));
   const generatedAt = new Date().toISOString();
-  const orders: AnalysisWorkOrder[] = rawOrders.map(({ connection_id, connection_name, subject_name, category, order }) => {
-    const opened = inMonth(order.data_abertura, bounds.start, bounds.end_exclusive);
-    const closed = inMonth(order.data_fechamento, bounds.start, bounds.end_exclusive);
-    const changedFields = CHANGED_FIELDS.filter((field) => inMonth(order[field], bounds.start, bounds.end_exclusive));
-    const plannedFields = PLANNED_FIELDS.filter((field) => inMonth(order[field], bounds.start, bounds.end_exclusive));
-    const changed = changedFields.length > 0;
-    const planned = plannedFields.length > 0;
-    const lifecycleTimeline = TIMELINE_FIELDS.flatMap((source_field) => {
-      const timestamp = order[source_field];
-      return timestamp ? [{ source_field, timestamp }] : [];
-    }).sort((a, b) => sortableTimestamp(a.timestamp).localeCompare(sortableTimestamp(b.timestamp))
-      || a.source_field.localeCompare(b.source_field));
-    const evidenceRef = `${connection_id}:${order.id}`;
+  const orders: AnalysisWorkOrder[] = rawOrders.map(({ connection_id, connection_name, subject_name, order }) => {
+    const opened = inMonth(order.data_abertura, bounds.start, bounds.query_end_exclusive);
+    const closed = inMonth(order.data_fechamento, bounds.start, bounds.query_end_exclusive);
+    const changedFields = CHANGED_FIELDS.filter((field) => inMonth(order[field], bounds.start, bounds.query_end_exclusive));
+    const plannedFields = PLANNED_FIELDS.filter((field) => inMonth(order[field], bounds.start, bounds.query_end_exclusive));
+    const rawFields = sanitizeIxcSourceFields(order.source_fields ?? {});
     return {
       connection_id,
       connection_name,
       id: order.id,
-      evidence_ref: evidenceRef,
+      evidence_ref: `${connection_id}:${order.id}`,
       id_cliente: order.id_cliente,
-      cliente_ref: order.id_cliente ? clientRef.get(`${connection_id}\u0000${order.id_cliente}`) ?? null : null,
-      entity_type: classifyEntityType(order),
       id_contrato_kit: order.id_contrato_kit,
       id_login: order.id_login,
-      id_tecnico: order.id_tecnico,
-      id_atendente: order.id_atendente,
-      setor: order.setor,
-      contract_kit_ref: order.id_contrato_kit ? contractKitRefs.get(`${connection_id}\u0000${order.id_contrato_kit}`) ?? null : null,
-      access_login_ref: order.id_login ? loginRefs.get(`${connection_id}\u0000${order.id_login}`) ?? null : null,
       id_estrutura: order.id_estrutura,
-      // `connection_id` é a conexão da integração IXC, não um enlace físico.
-      physical_connection_id: null,
-      source_order_type: order.tipo,
-      source_open_origin: order.origem_os_aberta,
       id_assunto: order.id_assunto,
       assunto: subject_name,
-      categoria: category,
+      tipo: order.tipo,
+      setor: order.setor,
+      id_tecnico: order.id_tecnico,
+      id_atendente: order.id_atendente,
+      id_ticket: order.id_ticket,
+      id_su_diagnostico: order.id_su_diagnostico,
+      id_diagnostico_especifico: order.id_diagnostico_especifico,
+      status: order.status,
+      status_conexao: order.status_conexao,
+      status_assinatura: order.status_assinatura,
+      status_sla: order.status_sla,
+      status_pesquisa_satisfacao: order.status_pesquisa_satisfacao,
+      origem_os_aberta: order.origem_os_aberta,
+      mensagem: sanitizeIxcText(order.mensagem),
+      mensagem_resposta: sanitizeIxcText(order.mensagem_resposta),
+      solucao: order.solucao === null ? null : sanitizeIxcText(order.solucao),
+      justificativa_sla_atrasado: order.justificativa_sla_atrasado === null ? null : sanitizeIxcText(order.justificativa_sla_atrasado),
       data_abertura: order.data_abertura,
       data_hora_encaminhado: order.data_hora_encaminhado,
       data_hora_assumido: order.data_hora_assumido,
@@ -142,272 +134,122 @@ export function buildEvidence(
       data_reservada: order.data_reservada,
       data_reagendar: order.data_reagendar,
       data_prev_final: order.data_prev_final,
-      ultima_atualizacao: order.ultima_atualizacao,
       data_prazo_limite: order.data_prazo_limite,
-      status_atual: order.status,
-      status_classification: classifyCurrentStatus(order.status),
-      status_as_of: generatedAt,
-      status_at_period_end: null,
-      status_at_period_end_availability: { available: false as const, reason: 'A origem consultada fornece o estado atual, sem histórico de status para reconstruir o fechamento do período.' },
-      status_events: null,
-      status_events_availability: { available: false as const, reason: 'A coleção su_oss_chamado confirma marcos de data e situação atual, mas não identifica uma fonte com cada alteração de status, status anterior/novo e operador. Os marcos da linha são exportados separadamente em lifecycle_timeline.' },
+      ultima_atualizacao: order.ultima_atualizacao,
       collected_by: order.collected_by,
-      activity_in_month: { opened, closed, changed, planned, changed_fields: changedFields, planned_fields: plannedFields },
-      lifecycle_timeline: lifecycleTimeline,
-      analysis_included: opened || closed || changed || planned,
-      diagnosis: {
-        cause_code: null,
-        confirmed: false as const,
-        source_diagnosis_id: order.id_su_diagnostico,
-        source_detailed_diagnosis_id: order.id_diagnostico_especifico,
-        availability: 'diagnosis_catalog_not_collected' as const,
-      },
-      reported_symptom: sanitizeIxcText(order.mensagem) || null,
-      technical_conclusion: order.solucao ? sanitizeIxcText(order.solucao) || null : null,
-      actions: { items: order.solucao ? [{ source_field: 'solucao', text: sanitizeIxcText(order.solucao) }] : [], availability: order.solucao ? 'solution_field_only' as const : 'interaction_history_not_collected' as const },
-      resolution: {
-        // Status operacional finalizado não prova resolução técnica nem aceite do cliente.
-        technical_status: 'unknown' as const,
-        customer_confirmation: null,
-        availability: 'customer_confirmation_not_collected' as const,
-      },
-      id_tecnico_ref: order.id_tecnico ? collaboratorRefs.get(order.id_tecnico) ?? null : null,
-      id_atendente_ref: order.id_atendente ? collaboratorRefs.get(order.id_atendente) ?? null : null,
-      setor_ref: order.setor ? teamRefs.get(order.setor) ?? null : null,
-      solucao: order.solucao ? sanitizeIxcText(order.solucao) || null : null,
-      justificativa_sla_atrasado: order.justificativa_sla_atrasado ? sanitizeIxcText(order.justificativa_sla_atrasado) || null : null,
-      status_pesquisa_satisfacao: order.status_pesquisa_satisfacao,
-      status_conexao: order.status_conexao,
-      status_assinatura: order.status_assinatura,
-      status_sla: order.status_sla,
-      infrastructure: {
-        pop_id: null,
-        tower_id: null,
-        ap_id: null,
-        link_id: null,
-        port_id: null,
-        equipment_ids: [],
-        incident_id: null,
-        availability: 'infrastructure_and_incident_links_not_collected' as const,
-      },
-      relationship: { parent_order_id: null, related_order_ids: [], duplicate_of: null, availability: 'relationships_not_collected' as const },
-      cancellation: null,
-      id_ticket: order.id_ticket,
-      mensagem: sanitizeIxcText(order.mensagem),
-      mensagem_resposta: sanitizeIxcText(order.mensagem_resposta),
-      mensagem_sanitizada: sanitizeIxcText(order.mensagem),
-      resposta_sanitizada: sanitizeIxcText(order.mensagem_resposta),
+      activity_in_month: { opened, closed, changed_fields: changedFields, planned_fields: plannedFields },
+      service_duration: calculateServiceDuration(order),
+      source_fields: rawFields,
+      field_availability: buildFieldAvailability(rawFields),
     };
   }).sort((a, b) => a.connection_id.localeCompare(b.connection_id)
     || String(a.id_cliente ?? '').localeCompare(String(b.id_cliente ?? ''))
     || (isoDate(a.data_abertura) ?? '').localeCompare(isoDate(b.data_abertura) ?? '')
     || a.id.localeCompare(b.id));
 
-  const monthlyOrders = orders.filter((order) => order.activity_in_month.opened || order.activity_in_month.closed || order.activity_in_month.changed || order.activity_in_month.planned);
-  const customers = new Map<string, { connection_id: string; id_cliente: string; cliente_ref: string; order_ids: string[] }>();
-  const byDate = new Map<string, string[]>();
+  const monthlyOrders = orders.filter((order) => hasPeriodActivity(order));
+  const customers = new Map<string, { connection_id: string; id_cliente: string; order_ids: string[] }>();
+  const statusCounts: Record<string, number> = {};
   for (const order of orders) {
-    if (order.id_cliente && order.cliente_ref) {
+    if (order.id_cliente) {
       const key = `${order.connection_id}\u0000${order.id_cliente}`;
-      const group = customers.get(key) ?? { connection_id: order.connection_id, id_cliente: order.id_cliente, cliente_ref: order.cliente_ref, order_ids: [] };
+      const group = customers.get(key) ?? { connection_id: order.connection_id, id_cliente: order.id_cliente, order_ids: [] };
       group.order_ids.push(order.evidence_ref);
       customers.set(key, group);
     }
-    const date = orderDate(order) ?? 'data-ausente';
-    const ids = byDate.get(date) ?? [];
-    ids.push(order.evidence_ref);
-    byDate.set(date, ids);
+    const status = order.status.trim() || '(vazio)';
+    statusCounts[status] = (statusCounts[status] ?? 0) + 1;
   }
-
-  const cancellationCandidates = monthlyOrders.filter((order) => order.categoria === 'CANCELAMENTO' && order.id_cliente && order.cliente_ref).map((cancel) => {
-    const customerId = cancel.id_cliente!;
-    const customerRef = cancel.cliente_ref!;
-    // Só uma data real de fechamento ancora a janela de atendimentos anteriores.
-    // Abertura/última atualização não são data de cancelamento efetivado.
-    const cancelledAt = isoDate(cancel.data_fechamento);
-    const cutoff = cancelledAt ? new Date(new Date(`${cancelledAt}T00:00:00Z`).getTime() - lookbackDays * 86_400_000).toISOString().slice(0, 10) : null;
-    const preceding = orders.filter((candidate) => {
-      if (candidate.connection_id !== cancel.connection_id || candidate.id_cliente !== customerId || candidate.id === cancel.id) return false;
-      const date = isoDate(candidate.data_fechamento);
-      return !!date && !!cancelledAt && !!cutoff && date >= cutoff && date < cancelledAt;
-    });
-    return {
-      connection_id: cancel.connection_id,
-      id_cliente: customerId,
-      cliente_ref: customerRef,
-      cancellation_order_id: cancel.evidence_ref,
-      cancellation_subject_id: cancel.id_assunto,
-      cancellation_date: cancelledAt,
-      preceding_order_ids: preceding.map((order) => order.evidence_ref),
-    };
-  });
-
-  const customerContracts = scanTotals.contract_snapshots.flatMap(({ connection_id, contract }) => {
-    const connectionRefValue = connectionRef.get(connection_id);
-    const customerRefValue = contract.id_cliente ? clientRef.get(`${connection_id}\u0000${contract.id_cliente}`) : null;
-    const contractRefValue = contractRefs.get(`${connection_id}\u0000${contract.id}`);
-    if (!connectionRefValue || !customerRefValue || !contractRefValue) return [];
-    return [{
-      connection_id,
-      id_cliente: contract.id_cliente,
-      id_contrato: contract.id,
-      connection_ref: connectionRefValue,
-      cliente_ref: customerRefValue,
-      contract_ref: contractRefValue,
-      plan_name: contract.plan_name ? sanitizeIxcText(contract.plan_name) : null,
-      contract_status: contract.contract_status,
-      internet_status: contract.internet_status,
-      activation_date: contract.activation_date,
-      status_as_of: generatedAt,
-    }];
-  });
-
-  const recurrenceCandidates: SupportAnalysisEvidence['recurrence_candidates'] = [];
-  for (const resolved of monthlyOrders) {
-    const resolvedAt = isoDate(resolved.data_fechamento);
-    if (resolved.entity_type !== 'subscriber' || !resolved.id_cliente || !resolvedAt || resolved.status_atual.toUpperCase() !== 'F') continue;
-    for (const returned of orders) {
-      if (returned.connection_id !== resolved.connection_id || returned.id_cliente !== resolved.id_cliente || returned.id === resolved.id) continue;
-      if (!sameService(resolved, returned)) continue;
-      const returnedAt = isoDate(returned.data_abertura);
-      if (!returnedAt || returnedAt <= resolvedAt || returnedAt > bounds.lookahead_end || returned.entity_type !== 'subscriber') continue;
-      const days = Math.floor((Date.parse(`${returnedAt}T00:00:00Z`) - Date.parse(`${resolvedAt}T00:00:00Z`)) / 86_400_000);
-      const window = ([7, 15, 30] as const).find((value) => days <= value);
-      if (!window || !resolved.cliente_ref) continue;
-      recurrenceCandidates.push({
-        connection_id: resolved.connection_id,
-        order_ref: resolved.evidence_ref,
-        related_order_ref: returned.evidence_ref,
-        customer_ref: resolved.cliente_ref,
-        window_days: window,
-        rule: 'same_contract_or_access_after_recorded_close',
-        confirmed: false,
-        symptom_match: 'not_assessed',
-      });
-    }
-  }
-
-  // O JSON inclui contexto e acompanhamento. Apenas as O.S. com atividade no
-  // mês são enviadas à IA; a relação de casos vizinhos fica rastreável no JSON.
-  const analyzedRefs = new Set(monthlyOrders.map((order) => order.evidence_ref));
-  for (const candidate of cancellationCandidates) {
-    for (const ref of candidate.preceding_order_ids) analyzedRefs.add(ref);
-  }
-  for (const candidate of recurrenceCandidates) {
-    analyzedRefs.add(candidate.order_ref);
-    analyzedRefs.add(candidate.related_order_ref);
-  }
-  for (const order of orders) order.analysis_included = analyzedRefs.has(order.evidence_ref);
-
-  const countsByEntityType = { subscriber: 0, infrastructure: 0, test: 0, unknown: 0 };
-  for (const order of orders) if (order.activity_in_month.opened || order.activity_in_month.closed || order.activity_in_month.changed || order.activity_in_month.planned) countsByEntityType[order.entity_type] += 1;
-  const lookbackCount = orders.filter((order) => {
-    const dates = TIMELINE_FIELDS.map((field) => isoDate(order[field])).filter((date): date is string => !!date);
-    return !monthlyOrders.includes(order) && dates.some((date) => date >= bounds.lookback_start && date < bounds.start);
-  }).length;
-  const followupCount = orders.filter((order) => {
-    const dates = TIMELINE_FIELDS.map((field) => isoDate(order[field])).filter((date): date is string => !!date);
-    return !monthlyOrders.includes(order) && dates.some((date) => date >= bounds.end_exclusive && date <= bounds.lookahead_end);
-  }).length;
 
   const evidence: SupportAnalysisEvidence = {
-    schema_version: '2.3',
-    generated_at: new Date().toISOString(),
+    schema_version: '3.0',
+    generated_at: generatedAt,
     timezone: 'America/Sao_Paulo',
     filters: {
-      source_tables: ['su_oss_assunto', 'su_oss_chamado', 'cliente_contrato'],
-      subject_filter: 'su_oss_chamado.id_assunto = subject.id',
-      customer_history_filter: 'su_oss_chamado.id_cliente = customer.id AND data_abertura in [primary.data_abertura - 60 days, primary.data_abertura)',
-      customer_history_subject_filter: 'none; all subject IDs are included in customer_history only',
-      customer_history_service_validation: 'Compare id_contrato_kit and id_login; any conflicting populated identifier marks a different service; missing identifiers remain unknown.',
-      time_fields: TIMELINE_FIELDS,
-      changed_fields: CHANGED_FIELDS,
-      planned_fields: PLANNED_FIELDS,
-      date_operator: 'BE (P/P2 inclusive in IXC)',
+      source_tables: ['su_oss_assunto', 'su_oss_chamado'],
+      subject_filter: 'su_oss_chamado.id_assunto = subject.id; all subjects or the selected subject',
+      main_period_filter: 'all date fields exposed by the source row are scanned for dates inside the selected month',
+      open_snapshot_filter: 'su_oss_chamado.status = A; status is preserved exactly and never used to infer historical state',
+      customer_history_filter: 'su_oss_chamado.id_cliente = primary.id_cliente AND data_abertura in [primary.data_abertura - 60 days, extraction local date]',
+      customer_history_subject_filter: 'none; every subject is included in the linked customer history',
+      deduplication_key: 'IXC connection id + su_oss_chamado.id',
       period_start: bounds.start,
       period_end: bounds.end,
-      lookback_start: bounds.lookback_start,
+      covered_period_end: bounds.covered_end,
       query_end_exclusive: bounds.query_end_exclusive,
-      non_finalized_filter: 'su_oss_chamado.status NI F',
-      deduplication_key: 'IXC connection id + su_oss_chamado.id',
-      financial_fields: 'not queried',
+      selected_month_fully_covered: bounds.period_complete,
+      lookback_start: bounds.lookback_start,
+      history_days_before_each_primary: 60,
+      history_through_extraction: true,
+      queried_date_fields: TIMELINE_FIELDS,
     },
-    period: { year, month, start: bounds.start, end: bounds.end, end_exclusive: bounds.end_exclusive, lookback_start: bounds.lookback_start, lookback_days: lookbackDays, lookahead_end: bounds.lookahead_end, lookahead_days: bounds.lookahead_days },
+    period: {
+      year, month, start: bounds.start, end: bounds.end, end_exclusive: bounds.end_exclusive,
+      covered_start: bounds.covered_start, covered_end: bounds.covered_end,
+      query_end_exclusive: bounds.query_end_exclusive, period_complete: bounds.period_complete,
+      lookback_start: bounds.lookback_start, lookback_days: 60,
+    },
     coverage: {
-      // Eventos, finance and network-incident relations aren't available in the confirmed source contract.
-      complete: false,
+      complete: bounds.period_complete,
       connection_count: sources.length,
       subject_count: sources.reduce((sum, source) => sum + source.subjects.length, 0),
       order_count: orders.length,
       client_count: customers.size,
       monthly_order_count: monthlyOrders.length,
-      contract_rows_queried: scanTotals.contract_rows_queried,
-      contract_rows_exported: customerContracts.length,
-      contract_source_errors: scanTotals.contract_source_errors,
-      lookback_order_count: lookbackCount,
-      followup_order_count: followupCount,
       queried_rows: scanTotals.queried_rows,
       exported_orders: orders.length,
       deduplicated_rows: scanTotals.deduplicated_rows,
-      excluded_rows: 0,
-      errors: scanTotals.contract_source_errors,
+      errors: 0,
+      subject_catalog_errors: 0,
       opened_in_month_count: monthlyOrders.filter((order) => order.activity_in_month.opened).length,
       closed_in_month_count: monthlyOrders.filter((order) => order.activity_in_month.closed).length,
-      changed_in_month_count: monthlyOrders.filter((order) => order.activity_in_month.changed).length,
-      planned_in_month_count: monthlyOrders.filter((order) => order.activity_in_month.planned).length,
-      non_finalized_snapshot_count: orders.filter((order) => order.collected_by.includes('status_non_final')).length,
-      open_at_extraction_count: orders.filter((order) => order.status_classification === 'open' && order.collected_by.includes('status_non_final')).length,
-      confirmed_reopened_count: null,
-      confirmed_recurrence_count: null,
-      counts_by_entity_type: countsByEntityType,
+      other_date_marker_in_month_count: monthlyOrders.filter((order) => order.activity_in_month.changed_fields.length > 0 || order.activity_in_month.planned_fields.length > 0).length,
+      open_in_month_count: monthlyOrders.filter((order) => order.status.trim().toUpperCase() === 'A').length,
+      open_at_extraction_count: orders.filter((order) => order.status.trim().toUpperCase() === 'A').length,
+      status_movement_count: null,
+      current_status_counts: statusCounts,
       customer_history_order_count: 0,
+      customer_history_link_count: 0,
+      customer_history_followup_order_count: 0,
       customer_history_query_rows: 0,
       customer_history_deduplicated_rows: 0,
       customer_history_source_errors: 0,
+      structure_order_count: 0,
+      structure_query_rows: 0,
+      structure_deduplicated_rows: 0,
+      structure_source_errors: 0,
+      duration_metrics: buildDurationMetrics(monthlyOrders),
     },
     availability: {
       os_fields: { available: true, source: 'su_oss_chamado' },
-      status_events: { available: false, source: null, reason: 'A coleção su_oss_chamado confirma marcos de data e situação atual, mas não identifica uma fonte com cada alteração de status, status anterior/novo e operador. Os marcos da linha são exportados separadamente em lifecycle_timeline.' },
-      diagnosis_catalog: { available: false, source: null, reason: 'A O.S. pode fornecer IDs de diagnóstico, mas a tabela/catálogo e sua descrição ainda não foram consultados.' },
-      incident_links: { available: false, source: null, reason: 'A coleção de O.S. não fornece vínculo de incidente de rede.' },
-      financial_data: { available: false, source: null, reason: 'Dados financeiros não solicitados ou indisponíveis nesta coleta.' },
-      customer_contract_data: {
-        available: customers.size > 0 && scanTotals.contract_source_errors === 0,
-        source: customers.size > 0 ? 'cliente_contrato' : null,
-        reason: customers.size === 0
-          ? 'Não há O.S. com id_cliente válido para consultar contratos.'
-          : scanTotals.contract_source_errors > 0
-            ? 'A consulta de cliente_contrato falhou em uma ou mais conexões; os contratos encontrados são snapshots incompletos.'
-            : 'Snapshot atual de plano/status do cliente; não contém histórico contratual nem comprova data ou motivo de cancelamento.',
-      },
-      physical_connection_id: { available: false, source_field: null, reason: 'id_login representa acesso/login e id_estrutura representa estrutura; nenhum campo foi validado como enlace físico.' },
-      customer_history: { available: false, source: null, complete: false, reason: 'O histórico complementar de todos os assuntos ainda não foi consultado.' },
+      status_events: { available: false, source: null, reason: 'A coleção consultada não identifica uma fonte de transições com situação anterior/nova e operador.' },
+      diagnosis_catalog: { available: false, source: null, reason: 'A coleção fornecida não documenta a consulta do catálogo de diagnósticos; os IDs presentes na O.S. são preservados.' },
+      customer_history: { available: false, source: null, complete: false, reason: 'O histórico complementar ainda não foi consultado.' },
     },
     connections: sources.map(({ connection, subjects }) => ({
       id: connection.id,
       name: connection.name,
       provider_key: connection.provider_key,
-      subjects: subjects.map(({ id, name, category, source_type }) => ({ id, name, category, source_type })),
+      subjects: subjects.map(({ id, name, source_type }) => ({ id, name, source_type })),
     })),
     customers: [...customers.values()],
-    customer_history: {
-      lookback_days: 60,
-      available: false,
-      complete: false,
-      queried_rows: 0,
-      deduplicated_rows: 0,
-      source_errors: 0,
-      records: [],
-    },
-    customer_contracts: customerContracts,
-    financial_records: [],
-    customer_financial_summaries: [],
-    by_date: [...byDate.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([date, order_ids]) => ({ date, order_ids })),
-    orders: orders.map(({ mensagem: _message, mensagem_resposta: _reply, ...metadata }) => metadata),
-    cancellation_candidates: cancellationCandidates,
-    recurrence_candidates: recurrenceCandidates,
+    customer_history: { lookback_days: 60, followup_through_extraction: true, available: false, complete: false, queried_rows: 0, deduplicated_rows: 0, source_errors: 0, records: [] },
+    orders,
+    all_subject_catalogs: sources.map(({ connection, subjects }) => ({
+      connection_id: connection.id,
+      collection_status: 'complete' as const,
+      limitation: null,
+      subjects: subjects.map(({ id, name, source_type, source_fields }) => ({ id, name, source_type, source_fields: sanitizeIxcSourceFields(source_fields ?? {}) })),
+    })),
+    structure_orders: [],
+    structure_collection: { available: true, queried_rows: 0, deduplicated_rows: 0, source_errors: 0, limitation: null },
   };
-  return { evidence, workOrders: orders, monthlyOrders, analysisOrders: orders.filter((order) => order.analysis_included) };
+  return { evidence, workOrders: orders, monthlyOrders };
+}
+
+export function hasPeriodActivity(order: Pick<SupportAnalysisOrder, 'activity_in_month'>): boolean {
+  return order.activity_in_month.opened || order.activity_in_month.closed
+    || order.activity_in_month.changed_fields.length > 0 || order.activity_in_month.planned_fields.length > 0;
 }
 
 function inMonth(value: string | null, start: string, endExclusive: string): boolean {
@@ -415,118 +257,66 @@ function inMonth(value: string | null, start: string, endExclusive: string): boo
   return !!date && date >= start && date < endExclusive;
 }
 
-function orderDate(order: Pick<SupportAnalysisOrder, 'data_abertura' | 'data_fechamento' | 'ultima_atualizacao'>): string | null {
-  return isoDate(order.data_fechamento) ?? isoDate(order.ultima_atualizacao) ?? isoDate(order.data_abertura);
+function calculateServiceDuration(order: SafeIxcOrder): SupportAnalysisOrder['service_duration'] {
+  const startRaw = order.data_abertura;
+  const endField: SupportAnalysisOrder['service_duration']['end_field'] = order.data_fechamento
+    ? 'data_fechamento' : order.status.toUpperCase() === 'F' && order.data_final ? 'data_final' : null;
+  const endRaw = endField === 'data_fechamento' ? order.data_fechamento : endField === 'data_final' ? order.data_final : null;
+  const empty = (issue: NonNullable<SupportAnalysisOrder['service_duration']['issue']>): SupportAnalysisOrder['service_duration'] => ({
+    start_raw: startRaw, end_raw: endRaw, start_field: 'data_abertura' as const, end_field: endField,
+    valid: false, precision: null, duration_minutes: null, days: null, hours: null, minutes: null, exceptional: false, issue,
+  });
+  if (!startRaw) return empty('missing_start');
+  if (!endRaw) return empty('missing_end');
+  const start = parseIxcDateTime(startRaw);
+  const end = parseIxcDateTime(endRaw);
+  if (!start || !end) return empty('invalid_date');
+  if (end.epoch < start.epoch) return empty('end_before_start');
+  const duration = Math.round((end.epoch - start.epoch) / 60_000);
+  return {
+    start_raw: startRaw, end_raw: endRaw, start_field: 'data_abertura', end_field: endField,
+    valid: true, precision: start.precision === 'second' && end.precision === 'second' ? 'second' : 'day',
+    duration_minutes: duration, days: Math.floor(duration / 1440), hours: Math.floor((duration % 1440) / 60), minutes: duration % 60,
+    exceptional: duration > 30 * 1440, issue: null,
+  };
 }
 
-export function classifyEntityType(order: Pick<SafeIxcOrder, 'tipo' | 'subject_type' | 'origem_os_aberta' | 'id_estrutura' | 'id_cliente'>): SupportAnalysisOrder['entity_type'] {
-  const values = [order.tipo, order.subject_type, order.origem_os_aberta]
-    .filter((value): value is string => !!value)
-    .map((value) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase());
-  if (values.some((value) => ['estrutura', 'infraestrutura', 'estrutura_propria', 'propria'].includes(value))) return 'infrastructure';
-  if (values.some((value) => ['teste', 'test', 'homologacao'].includes(value))) return 'test';
-  if (values.some((value) => ['c', 'cliente', 'assinante', 'subscriber'].includes(value))) return 'subscriber';
-  if (order.id_estrutura && !order.id_cliente) return 'infrastructure';
-  return 'unknown';
+function parseIxcDateTime(value: string): { epoch: number; precision: 'second' | 'day' } | null {
+  const iso = value.trim().match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}):(\d{2}))?$/);
+  const br = value.trim().match(/^(\d{2})\/(\d{2})\/(\d{4})(?:\s+(\d{2}):(\d{2}):(\d{2}))?$/);
+  const parts = iso ? [Number(iso[1]), Number(iso[2]), Number(iso[3]), Number(iso[4] ?? 0), Number(iso[5] ?? 0), Number(iso[6] ?? 0)]
+    : br ? [Number(br[3]), Number(br[2]), Number(br[1]), Number(br[4] ?? 0), Number(br[5] ?? 0), Number(br[6] ?? 0)] : null;
+  if (!parts) return null;
+  const [year, month, day, hour, minute, second] = parts;
+  const epoch = Date.UTC(year, month - 1, day, hour, minute, second);
+  const date = new Date(epoch);
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() + 1 !== month || date.getUTCDate() !== day
+    || hour > 23 || minute > 59 || second > 59) return null;
+  return { epoch, precision: iso?.[4] || br?.[4] ? 'second' : 'day' };
 }
 
-function classifyCurrentStatus(status: string): SupportAnalysisOrder['status_classification'] {
-  const normalized = status.trim().toUpperCase();
-  if (!normalized) return 'unknown';
-  if (normalized === 'F') return 'finalized';
-  if (normalized === 'A' || normalized === 'AN') return 'open';
-  return 'other';
+function buildDurationMetrics(orders: AnalysisWorkOrder[]): SupportAnalysisEvidence['coverage']['duration_metrics'] {
+  const durations = orders.map((order) => order.service_duration);
+  const valid = durations.filter((duration) => duration.valid && duration.duration_minutes !== null);
+  const exact = valid.filter((duration) => duration.precision === 'second');
+  const averagePool = exact.filter((duration) => !duration.exceptional);
+  const sum = averagePool.reduce((total, duration) => total + (duration.duration_minutes ?? 0), 0);
+  return {
+    valid_order_count: valid.length,
+    full_timestamp_order_count: exact.length,
+    exceptional_order_count: valid.filter((duration) => duration.exceptional).length,
+    invalid_date_order_count: durations.filter((duration) => ['invalid_date', 'end_before_start'].includes(duration.issue || '')).length,
+    missing_date_order_count: durations.filter((duration) => ['missing_start', 'missing_end'].includes(duration.issue || '')).length,
+    mean_duration_minutes: averagePool.length ? Math.round(sum / averagePool.length) : null,
+    exceptional_threshold_days: 30,
+  };
 }
 
-function sameService(left: SupportAnalysisOrder, right: SupportAnalysisOrder): boolean {
-  const comparisons = [
-    [left.id_contrato_kit, right.id_contrato_kit],
-    [left.id_login, right.id_login],
-  ].filter(([a, b]) => !!a && !!b);
-  return comparisons.length > 0 && comparisons.every(([a, b]) => a === b);
-}
-
-function sortableTimestamp(value: string): string {
-  const iso = value.match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}):(\d{2}))?/);
-  if (iso) return `${iso[1]}${iso[2]}${iso[3]}${iso[4] ?? '00'}${iso[5] ?? '00'}${iso[6] ?? '00'}`;
-  const br = value.match(/^(\d{2})\/(\d{2})\/(\d{4})(?:\s+(\d{2}):(\d{2}):(\d{2}))?/);
-  if (br) return `${br[3]}${br[2]}${br[1]}${br[4] ?? '00'}${br[5] ?? '00'}${br[6] ?? '00'}`;
-  return value;
-}
-
-export function buildSubjectTotals(
-  connections: SupportAnalysisEvidence['connections'],
-  orders: SupportAnalysisOrder[],
-): SupportAnalysisSubjectTotal[] {
-  const totals = new Map<string, SupportAnalysisSubjectTotal>();
-  for (const connection of connections) {
-    for (const subject of connection.subjects) {
-      const key = `${connection.id}\u0000${subject.id}`;
-      totals.set(key, {
-        connection_id: connection.id,
-        connection_name: connection.name,
-        id_assunto: subject.id,
-        assunto: subject.name,
-        categoria: subject.category,
-        quantidade: 0,
-      });
-    }
-  }
-  for (const order of orders) {
-    const total = totals.get(`${order.connection_id}\u0000${order.id_assunto}`);
-    if (total) total.quantidade += 1;
-  }
-  return [...totals.values()].sort((a, b) => b.quantidade - a.quantidade || a.assunto.localeCompare(b.assunto));
-}
-
-export function sanitizeIxcText(value: string): string {
-  return value
-    .replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, '[e-mail removido]')
-    .replace(/\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/g, '[documento removido]')
-    .replace(/\b\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}\b/g, '[documento removido]')
-    .replace(/(?:\+?55\s*)?(?:\(?\d{2}\)?\s*)?9?\d{4}[-.\s]?\d{4}/g, '[telefone removido]')
-    .replace(/\b\d+:[A-Za-z0-9+/=._-]{8,}\b/g, '[credencial removida]')
-    .replace(/\b(senha|password|token|chave)\s*[:=]\s*[^\s,;]+/gi, '$1: [removido]')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
-
-export function splitWorkOrders(orders: AnalysisWorkOrder[], maxChars = 22_000): AnalysisWorkOrder[][] {
-  const pieces: AnalysisWorkOrder[] = [];
-  for (const order of orders) {
-    const messageParts = splitText(order.mensagem, 7_000);
-    const replyParts = splitText(order.mensagem_resposta, 7_000);
-    const count = Math.max(messageParts.length, replyParts.length);
-    for (let index = 0; index < count; index += 1) {
-      pieces.push({
-        ...order,
-        mensagem: messageParts[index] ?? '',
-        mensagem_resposta: replyParts[index] ?? '',
-        _part: `${index + 1}/${count}`,
-      } as AnalysisWorkOrder);
-    }
-  }
-  const batches: AnalysisWorkOrder[][] = [];
-  let current: AnalysisWorkOrder[] = [];
-  let size = 0;
-  for (const piece of pieces) {
-    const pieceSize = JSON.stringify(piece).length;
-    if (current.length && size + pieceSize > maxChars) {
-      batches.push(current);
-      current = [];
-      size = 0;
-    }
-    current.push(piece);
-    size += pieceSize;
-  }
-  if (current.length) batches.push(current);
-  return batches;
-}
-
-function splitText(text: string, size: number): string[] {
-  const cleaned = sanitizeIxcText(text);
-  if (!cleaned) return [''];
-  const parts: string[] = [];
-  for (let offset = 0; offset < cleaned.length; offset += size) parts.push(cleaned.slice(offset, offset + size));
-  return parts;
+export function buildFieldAvailability(fields: Record<string, unknown>): Record<string, 'present' | 'empty' | 'not_returned'> {
+  const names = new Set([...IXC_ORDER_FIELDS, ...Object.keys(fields)]);
+  return Object.fromEntries([...names].sort().map((name) => {
+    if (!Object.prototype.hasOwnProperty.call(fields, name)) return [name, 'not_returned'];
+    const value = fields[name];
+    return [name, value === null || value === undefined || value === '' ? 'empty' : 'present'];
+  }));
 }

@@ -5,7 +5,7 @@ id: ia-studio.system-memory
 type: system-memory
 status: active
 updated_at: 2026-12-18
-# última atualização em 2026-12-18 (exclusão e progresso na análise de suporte, v0.13.50)
+# última atualização em 2026-12-18 (coleta IXC em JSON v3, v0.13.51)
 policy_refs:
   - workflow.structural-documentation@1.0.0
   - project.source-of-truth
@@ -98,10 +98,10 @@ continuam sendo a documentação detalhada dos contratos e operações.
 | `platform-admin/src/pages/Conversas/TransferModal.jsx`, `atendimento/`, `platform-admin/src/services/attendance.js` | UI e serviço de atendimento compartilhado | Cadastro de equipes/filas/operadores e coleta do destino; cada canal executa sua própria transferência |
 | `platform-admin/src/lib/contact-format.js` | Formatação neutra de contato | Telefone plausível, apresentação sem ID falso e iniciais para os dois canais |
 | `platform-admin/src/pages/Conversas/components/AudioPlayer.jsx` | UI de áudio compartilhada | Player reutilizado pelo ConnectChat e pelas telas/composer do WhatsApp |
-| `platform-admin/src/pages/ISP/AnaliseSuporte.jsx` + `SupportAnalysisHistory.jsx` + `support-analysis.export.js` | Tela mensal enxuta e histórico de execuções | Seleção de mês/escopo/conexão/modelo/esforço, progresso estimado, exclusão auditada de análises terminais e exportações completas Markdown/JSON |
-| `platform-api/src/modules/isp/support-analysis/support-analysis.service.ts` + `support-analysis/dto/` | Criação, retomada, reanálise, escopo por assunto, seleção de conexão/modelo/esforço e persistência | Contrato executável da análise mensal e validação da entrada |
-| `platform-api/src/modules/isp/support-analysis/support-analysis.reader.ts`, `support-analysis.history.ts` + `support-analysis.helpers.ts` | Leitura de O.S. principal e histórico de 60 dias entre assuntos, validação de contrato/acesso, contagens mensais | Fonte da coleta e regras do JSON v2.3 |
-| `docs/capabilities/ixc-monthly-support-report.md` + `docs/capabilities/ixc-monthly-support-report-data-dictionary.md` + `docs/examples/isp-support-analysis-v2.3.example.json` | Escopo, campos, filtros, limites e exemplo exportado com IDs originais | Contrato de produto, dicionário e fixture documental |
+| `platform-admin/src/pages/ISP/AnaliseSuporte.jsx` + `SupportAnalysisHistory.jsx` + `support-analysis.export.js` | Tela de coleta e histórico de execuções salvas | Seleção de mês/escopo, progresso, continuação, exclusão terminal e download único JSON v3 |
+| `platform-api/src/modules/isp/support-analysis/support-analysis.service.ts` + `dto/` | Fila, checkpoint por assunto, retomada e persistência | Execução read-only da coleta IXC |
+| `platform-api/src/modules/isp/support-analysis/support-analysis.reader.ts` + `support-analysis.history.ts` + `support-analysis.helpers.ts` + `support-analysis.sanitizer.ts` | Leitura de O.S., vínculos de histórico entre assuntos, catálogo e estrutura ID 2 | Fonte de evidências, cobertura e campos originais do JSON v3 |
+| `docs/capabilities/ixc-monthly-support-report.md` + `ixc-monthly-support-report-data-dictionary.md` + `docs/examples/isp-support-analysis-v3.example.json` | Escopo, filtros, cobertura, schema, limites e exemplo | Contrato e documentação vigente da coleta |
 | `platform-api/src/modules/ai/providers/llm.interface.ts` + `llm-provider.service.ts` | Contrato LLM e encaminhamento do esforço escolhido | Parâmetros provider-agnostic usados pelos consumidores |
 | `platform-api/src/modules/integration/registry/providers/codex-cli.service.ts` | Execução isolada do Codex CLI e catálogo por conexão | Flags de modelo/esforço e modelos visíveis à conta autenticada |
 | `platform-admin/src/pages/Integracoes/AiConnectionDefaults.jsx` + `Integracoes/ConexaoEditar.jsx` | Configuração dos padrões não secretos de modelo/esforço da conexão | Preferências persistidas da conexão, substituíveis em uma análise mensal |
@@ -151,8 +151,9 @@ continuam sendo a documentação detalhada dos contratos e operações.
 | Record ID | Status | Escopo | Fonte autoritativa |
 |---|---|---|---|
 | `record.auditoria-limpeza` | `completed` | Faxina, remoção confirmada, organização documental e revisão estrutural concluídas em v0.13.29–v0.13.37 | [`records/2026-12-13-auditoria-limpeza.md`](records/2026-12-13-auditoria-limpeza.md) e [`../faxina/etapa-0-inventario-2026-12-14.md`](../faxina/etapa-0-inventario-2026-12-14.md) |
-| `record.analise-mensal-suporte-ixc` | `completed` | Relatório mensal IXC, retomada, histórico de 60 dias entre assuntos, validação contrato/acesso e exportação v2.3 com IDs originais; reconciliação real segue na Capability | [`records/2026-12-15-analise-mensal-suporte-ixc.md`](records/2026-12-15-analise-mensal-suporte-ixc.md) |
-| `record.analise-suporte-tela-enxuta` | `completed` | Conteúdo analítico removido da tela; histórico compacto com seleção e downloads por execução; rótulos sem IDs/chaves técnicas | [`records/2026-12-18-analise-suporte-tela-enxuta.md`](records/2026-12-18-analise-suporte-tela-enxuta.md) |
+| `record.coleta-json-suporte-ixc-v3` | `completed` | Evidência IXC original, checkpoint, histórico todos os assuntos, estrutura ID 2 e exportação JSON v3; sem análise por IA/Markdown | [`records/2026-12-18-coleta-json-suporte-ixc-v3.md`](records/2026-12-18-coleta-json-suporte-ixc-v3.md) |
+| `record.analise-mensal-suporte-ixc` | `superseded` | Contrato antigo de relatório IA/Markdown substituído pela coleta JSON v3 | [`records/2026-12-15-analise-mensal-suporte-ixc.md`](records/2026-12-15-analise-mensal-suporte-ixc.md) |
+| `record.analise-suporte-tela-enxuta` | `superseded` | Tela anterior com exportação Markdown substituída pela superfície de coleta JSON v3 | [`records/2026-12-18-analise-suporte-tela-enxuta.md`](records/2026-12-18-analise-suporte-tela-enxuta.md) |
 | `record.analise-suporte-progresso-e-exclusao` | `completed` | Exclusão auditada de análises concluídas/falhas, proteção das ativas e percentual aproximado no histórico | [`records/2026-12-18-analise-suporte-progresso-e-exclusao.md`](records/2026-12-18-analise-suporte-progresso-e-exclusao.md) |
 | `record.waha-store-e-limpeza` | `completed` | Store NOWEB em sessões novas, recriação confirmada de sessões existentes e limpeza SQL por conexão | [`records/2026-12-15-waha-store-e-limpeza.md`](records/2026-12-15-waha-store-e-limpeza.md) |
 | `record.git-hygiene-2026-12` | `completed` | Diagnóstico de 44 branches remotas + execução das 3 fases: 39 branches em tag apagadas, `main` avançada para `v0.13.10`, 6 órfãs apagadas | [`records/2026-12-11-git-hygiene.md`](records/2026-12-11-git-hygiene.md) |
@@ -168,7 +169,7 @@ continuam sendo a documentação detalhada dos contratos e operações.
 | `saas-to-dedicated-installation` | `accepted` | [`docs/capabilities/saas-to-dedicated-installation.md`](../capabilities/saas-to-dedicated-installation.md) |
 | `nete-autonomous-technical-support` | `in-progress` | [`docs/capabilities/nete-autonomous-technical-support.md`](../capabilities/nete-autonomous-technical-support.md) |
 | `ixc-ticket-analysis` | `in-progress` | [`docs/capabilities/ixc-ticket-analysis.md`](../capabilities/ixc-ticket-analysis.md) |
-| `ixc-monthly-support-report` | `in-progress` | [`docs/capabilities/ixc-monthly-support-report.md`](../capabilities/ixc-monthly-support-report.md) |
+| `ixc-monthly-support-report` | `in-progress` | Implementação e builds concluídos; aguardando reconciliação em conexão IXC real, indisponível neste checkout. [`docs/capabilities/ixc-monthly-support-report.md`](../capabilities/ixc-monthly-support-report.md) |
 
 Índice curto: [`docs/ESTADO-e-handoff.md`](../ESTADO-e-handoff.md) — aponta pro RMME, pros records, pro CHANGELOG e pro histórico; não é estado. A narrativa pré-RMME (2026-07 → 2026-12-05) foi preservada em [`docs/architecture/historico/2026-pre-rmme.md`](historico/2026-pre-rmme.md) — read-only, consultável.
 

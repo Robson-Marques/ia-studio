@@ -7,7 +7,6 @@ import { Auditable } from '../../../shared/audit/auditable.decorator';
 import { PERMISSIONS } from '../../../shared/permissions.constants';
 import { SupportAnalysisService } from './support-analysis.service';
 import { GenerateSupportAnalysisDto } from './dto/generate-support-analysis.dto';
-import { ReanalyzeSupportAnalysisDto } from './dto/reanalyze-support-analysis.dto';
 
 @ApiTags('ISP — Análise mensal de suporte')
 @ApiBearerAuth()
@@ -44,30 +43,14 @@ export class SupportAnalysisController {
   @ApiOperation({ summary: 'Continua uma análise interrompida a partir do progresso salvo' })
   continueAnalysis(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) { return this.service.continueAnalysis(id, this.canReadFinancial(user)); }
 
-  @Post(':id/reanalyze')
-  @RequirePermissions(PERMISSIONS.ISP_SUPPORT_ANALYSIS_RUN)
-  @Auditable({ action: 'isp.support-analysis.reanalyze', entityType: 'IspSupportAnalysis' })
-  @ApiOperation({ summary: 'Reanalisa a coleta salva usando uma nova configuração de IA' })
-  reanalyze(@Param('id') id: string, @Body() body: ReanalyzeSupportAnalysisDto, @CurrentUser() user: AuthenticatedUser) {
-    return this.service.reanalyze(id, body, this.canReadFinancial(user));
-  }
-
   @Post()
   @RequirePermissions(PERMISSIONS.ISP_SUPPORT_ANALYSIS_RUN)
   @Auditable({ action: 'isp.support-analysis.generate', entityType: 'IspSupportAnalysis' })
-  @ApiOperation({ summary: 'Enfileira a varredura mensal das O.S. finalizadas do IXC' })
+  @ApiOperation({ summary: 'Enfileira a coleta mensal de O.S. do IXC para exportação JSON' })
   generate(@Body() body: GenerateSupportAnalysisDto, @CurrentUser() user: AuthenticatedUser) {
-    const includeFinancialData = body.include_financial_data === true;
-    if (includeFinancialData && !this.canReadFinancial(user)) {
-      throw new ForbiddenException('A inclusão de dados financeiros exige a permissão financeira ISP.');
-    }
-    return this.service.generate(body.month, body.lookback_days ?? 90, user?.sub, {
-      connection_id: body.connection_id,
-      model: body.model,
-      reasoning_effort: body.reasoning_effort,
+    return this.service.generate(body.month, body.lookback_days ?? 60, user?.sub, {
       ixc_connection_id: body.ixc_connection_id,
       ixc_subject_id: body.ixc_subject_id,
-      include_financial_data: includeFinancialData,
     });
   }
 }

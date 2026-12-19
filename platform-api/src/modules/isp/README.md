@@ -28,13 +28,13 @@ conexão.
 | `atendimento.listar_chamados_recentes` | até 5 `su_ticket` do cliente, por id desc; não infere encerramento por status ou data ausente |
 | `atendimento.listar_setor` | `su_ticket_setor` (departamentos ativos do atendimento) |
 | `atendimento.listar_motivo_atendimento` | `su_oss_assunto` |
-| `isp/support-analysis` | Lista assuntos e consulta `su_oss_chamado` por assunto, marcos de data/status, solução e justificativa; lê snapshot contratual e, com permissão explícita, `fn_areceber` para clientes com O.S. de cancelamento |
+| `isp/support-analysis` | Coleta read-only de `su_oss_assunto` e `su_oss_chamado`, histórico de 60 dias por cliente e JSON v3; sem consulta financeira nem chamada de IA |
 
-> **Verificação das operações preexistentes:** elas foram exercitadas contra uma
-> base real em 09/07/2026 (leitura, abertura de OS e desbloqueio de confiança).
-> O relatório mensal de suporte entrou na v0.13.40 e ainda aguarda a primeira
-> leitura real; os filtros e o formato de resposta precisam ser conferidos na
-> instalação antes de marcar essa capability como aceita.
+> **Verificação das operações preexistentes:** foram exercitadas contra uma
+> base real em 09/07/2026 (leitura, abertura de O.S. e desbloqueio de confiança).
+> O coletor v3 compila, mas ainda não foi reconciliado contra uma conexão IXC
+> real neste checkout. A limitação de execução real está registrada no
+> Capability Contract e na primeira coleta da instalação.
 >
 > **A API do IXC erra calado.** Ela raramente levanta erro — devolve menos. Sete
 > exemplos encontrados: `radusuarios.online` vale `"S"` (a collection mostra
@@ -94,102 +94,50 @@ chamador. Nomes de operações e payloads públicos permanecem iguais.
 | `isp-outage-detection.cron.ts` | **Detecção automática de outage — OFF por default**. Sugere rascunho + alerta in-app **e** aciona o plantão (mesmo cooldown); nunca dispara aos clientes sozinho. |
 | `isp-tools.ts` | Registra as tools do agente ISP no `ToolRegistryService` (mesmo mecanismo das builtin). |
 | `isp.controller.ts` | Endpoints `/isp/incidents/*` com `@RequirePermissions`. |
-| `support-analysis/` | Leitura IXC paginada, agregação por assunto/cliente/data, fila persistente, configuração LLM por relatório e retomada. Não escreve no IXC nem persiste mensagens completas. |
+| `support-analysis/` | Coleta IXC paginada, histórico por cliente, checkpoint de retomada e evidência original em JSON v3. Não escreve no IXC nem chama IA. |
 | `support-analysis.controller.ts` | Endpoints `/isp/support-analysis*` com permissões de leitura, geração e gestão; `GET /subjects` consulta os assuntos IXC sob demanda, `DELETE /:id` remove somente análises concluídas/falhas e registra auditoria. |
 
-## Relatório mensal de suporte por O.S.
+## Coleta mensal de suporte por O.S.
 
-A tela **ISP → Análise de suporte** percorre um mês de 2026 por execução. O
-backend pagina `su_oss_assunto` antes de percorrer os registros de
-`su_oss_chamado` por assunto. A coorte inclui O.S. abertas, fechadas, alteradas
-ou com data de agenda/prazo no mês. Cada coluna temporal documentada pela
-collection é consultada com `BE` (`P`/`P2`), e a leitura também consulta o
-snapshot atual `status NI F` para não perder O.S. ainda abertas. As páginas são
-unidas por conexão IXC + ID da O.S.; o resultado valida localmente assunto,
-data e status e falha se o IXC ignorar filtro ou paginação. A janela anterior
-configurável é de 30–180 dias (padrão 90); há acompanhamento por até 30 dias,
-limitado à data de extração. Janeiro pode buscar contexto desde o ano anterior.
+A tela **ISP → Análise de suporte** coleta um mês de 2026 por execução. O backend
+lista su_oss_assunto e consulta su_oss_chamado por conexão, assunto e cada campo
+de data conhecido. Uma consulta adicional captura o status atual A, inclusive
+O.S. abertas antigas; a cobertura mensal e as O.S. abertas na data da coleta são
+contagens distintas. O status permanece como veio do IXC.
 
-O operador pode manter a análise completa ou selecionar um assunto e sua conexão
-IXC. O recorte específico consulta apenas aquele assunto, reduzindo a coleta e a
-análise daquele relatório; para o resumo amplo do mês, use todos os assuntos.
-Cada recorte fica salvo como uma versão própria e aparece identificado no
-relatório e nos arquivos exportados. O painel descobre os assuntos sob demanda,
-quando o operador escolhe esse modo.
+A seleção pode cobrir todos os assuntos ou um assunto. Em qualquer escopo,
+cada O.S. principal busca O.S. dos mesmos clientes, de todos os assuntos, desde
+60 dias antes da abertura até o fim da data local da coleta. O histórico fica
+fora da contagem principal, é deduplicado por conexão IXC + ID da O.S. e ligado
+à principal por ID. O cadastro estrutural id_cliente = 2 é mantido; quando
+o operador seleciona um assunto, há uma consulta complementar para localizar
+os registros desse cadastro em todos os assuntos no período.
 
-O relatório agrupa evidências por conexão + `id_cliente`, assunto e data. A
-`lifecycle_timeline` preserva os marcos datados da própria linha da O.S.:
-abertura, encaminhamento, assunção, análise, agenda, início/execução,
-reagendamento, finalização, fechamento, prazo e atualização. O `status_atual`
-é fotografado no instante de extração. Esses campos não são um log de eventos:
-não informam status anterior/novo nem o operador de cada transição; por isso
-`status_events` e `status_at_period_end` permanecem indisponíveis.
+O JSON v3 contém os campos originais retornados em campos_originais, IDs
+reais, disponibilidade de campos, filtros, cobertura, catálogos, históricos,
+vínculos e limitações. Somente credenciais são removidas ou mascaradas.
+A coleta não classifica causa, reincidência, duplicidade, tipo de entidade ou
+resultado. Não chama IA, não usa crédito, não consulta financeiro e não gera
+Markdown/PDF. A tela é compacta e mantém seleção, progresso aproximado, lixeira
+para execuções terminais e continuidade a partir do último assunto já salvo.
 
-O sistema lê `mensagem` e `mensagem_resposta` em `su_oss_chamado`; ambos são
-sanitizados e já entram na análise. Esses dois campos são o texto da linha atual,
-não o histórico de comentários da aba Mensagens. Para os clientes identificados
-na coleta, consulta também `cliente_contrato` por lotes de `id_cliente IN` e
-exporta plano/status como snapshot atual com IDs IXC exatos. Isso
-não é histórico de contrato, data efetiva nem motivo de cancelamento. O Provider
-IXC já possui `financeiro.historico` para consultas individuais por cliente;
-essa operação não é chamada pela análise mensal. A collection deste relatório
-não identifica qual endpoint/tabela fornece a sequência completa de eventos e
-comentários da O.S. A categoria de assunto
-(cancelamento, retirada/material, sincronização, suporte ou outros) é heurística
-pelo nome e fica visível para revisão. A IA resume cada O.S. (problema, ação,
-desfecho, fatos e hipóteses) e consolida padrões. O motivo de cancelamento só é
-documentado quando a frase aparece no texto sanitizado da própria O.S.
+A origem consultada fornece a mensagem e resposta atuais da O.S., mas não
+documenta a leitura integral da aba de interações, o catálogo de diagnósticos
+nem eventos de transição de status. Os IDs de diagnóstico e todos os valores
+disponíveis ficam preservados; a ausência dessas fontes aparece explicitamente
+no JSON. Falha em histórico, catálogo ou coleta estrutural torna a cobertura
+parcial. Uma execução antiga pode ser baixada, mas a exportação marca sua versão
+original e não a declara como JSON v3 completo.
 
-A consulta passa por `ConnectionsService.execute('ixc.listar')`, com redação e
-logs do Provider Registry. Nenhuma operação de escrita é exposta. Progresso,
-contagens, IDs de evidência, análises e textos sanitizados são persistidos em
-`isp_support_analyses`; o texto original integral não é guardado. O JSON externo
-v2.3 mantém IDs exatos de cliente, contrato-kit, acesso, conexão, O.S. e assunto.
-Para cada O.S. principal do mês e assunto escolhido, consulta O.S. anteriores do
-mesmo cliente nos 60 dias antes de sua abertura, independentemente do assunto;
-o resultado é separado em `customer_history`, confere contrato/acesso e não
-entra nas contagens principais. Mensagens, resposta técnica e solução são
-sanitizadas. O
-Markdown de apresentação mostra atividades e marcos disponíveis sem afirmar
-histórico de status que a origem não fornece.
-A tela permite escolher conexão de IA e modelo antes de iniciar. Modelos
-disponíveis são descobertos na própria conexão; para Codex CLI, a lista vem do
-catálogo da conta autenticada. Em modelos compatíveis, o operador também escolhe
-esforço baixo, médio, alto ou extra alto quando suportados. Extra alto só aparece
-para Codex CLI e modelos OpenAI conhecidos por aceitá-lo. Baixo e um modelo
-mini/nano/haiku/flash disponível são priorizados na lista inicial quando a
-conexão não tem um modelo padrão salvo; o operador confirma a escolha. Padrões
-da conexão podem ser editados em Integrações → Conexões → Editar conexão. O
-relatório salva a conexão, modelo e esforço efetivamente escolhidos em colunas
-explícitas e mantém esses valores durante a continuação. Uma escolha por relatório
-substitui o padrão da conexão; sem escolha explícita, o modelo padrão da conta
-fica visível.
-
-A ação **Continuar análise** reutiliza a coleta completa, os lotes de IA e as
-consolidações salvos após cada resposta válida. A ação principal da tela muda
-para continuação após uma falha, evitando criar outra varredura por engano. Se
-a coleta não foi salva, ela é refeita. Relatórios antigos sem respostas parciais
-reiniciam a análise de IA. A ação separada **Reanalisar com outra configuração**
-exige confirmação, reaproveita a coleta completa quando disponível, apaga as
-respostas parciais da IA e começa os lotes novamente com a conexão/modelo/esforço
-escolhidos. O uso já contabilizado permanece nos contadores do relatório. O esforço
-mais baixo pode reduzir tokens de raciocínio, mas não aumenta nem contorna os
-limites da conta e não garante menor custo total; o custo depende também do modelo,
-do volume das mensagens e da cota/plano da conexão.
-Se filtros, datas ou paginação não corresponderem, a execução falha em vez de
-apresentar um conjunto truncado como relatório completo.
-
-Permissões: `isp.support-analysis.read` para consultar;
-`isp.support-analysis.run` para iniciar coleta e análise (ação auditada, sem
-registrar os textos das O.S.) ou carregar o catálogo IXC de assuntos;
-`isp.support-analysis.manage` para excluir análises concluídas/falhas (ação
-auditada; itens na fila/em execução são recusados). Chamados `su_ticket` e
-`atendimento.listar_chamados_recentes` (até cinco por cliente) continuam fora
-deste relatório. O dicionário dos campos, IDs exatos, filtros e lacunas está em
-`docs/capabilities/ixc-monthly-support-report-data-dictionary.md`; o exemplo da
-exportação com IDs operacionais demonstrativos está em
-`docs/examples/isp-support-analysis-v2.3.example.json`.
-
+As fontes autoritativas são o
+[Capability Contract](../../../../docs/capabilities/ixc-monthly-support-report.md),
+o [dicionário v3](../../../../docs/capabilities/ixc-monthly-support-report-data-dictionary.md)
+e o [exemplo JSON](../../../../docs/examples/isp-support-analysis-v3.example.json).
+Permissões: isp.support-analysis.read consulta; isp.support-analysis.run
+inicia/continua coleta e lista assuntos; isp.support-analysis.manage apaga
+execuções concluídas ou falhas, com auditoria. A collection su_ticket e a
+tool atendimento.listar_chamados_recentes (até cinco por cliente) continuam
+separadas.
 ## Modos de comunicação (`comm_mode`)
 
 - **REACTIVE** (default): nenhum disparo. As tools do agente informam a
@@ -378,7 +326,8 @@ endereço efetivo do ponto é: próprio do login → próprio do contrato → do
 
 Grupo **ISP** em `permissions.constants.ts`: incidentes, ferramentas ISP e
 relatório mensal de suporte. No relatório: `isp.support-analysis.read` consulta,
-`isp.support-analysis.run` coleta/análise, `isp.support-analysis.manage` apaga
-registros terminais e `isp.support-analysis.finance` habilita consulta financeira.
+`isp.support-analysis.run` coleta/continua, `isp.support-analysis.manage` apaga
+registros terminais. A permissão financeira continua disponível somente para
+leitura de registros legados que a contenham.
 Administrador herda tudo e recebe permissões novas no boot; os demais perfis
 recebem apenas as permissões explicitamente marcadas.

@@ -1,5 +1,33 @@
 # Changelog
 
+## [v0.13.51] - 2026-12-18 — Coleta IXC fiel em JSON único
+
+- A análise mensal passa a ser uma coleta read-only de `su_oss_assunto` e
+  `su_oss_chamado`. Exporta um único JSON v3 com campos originais e IDs reais;
+  remove apenas credenciais. Não classifica eventos, defeitos ou reincidências,
+  não consulta financeiro e não chama IA/Markdown/PDF.
+- A consulta percorre cada marco de data e captura separadamente status atual
+  `A`. Os totais distinguem O.S. com atividade no período, abertura, fechamento,
+  outros marcos, abertas na extração, linhas consultadas e O.S. únicas.
+- O JSON documenta paginação e limites do leitor e inclui duração abertura/
+  encerramento com datas originais, precisão, dias/horas/minutos e exceções.
+- Cada O.S. principal recebe histórico de todos os assuntos do mesmo cliente,
+  desde 60 dias antes da abertura até o fim da data local da coleta. O JSON
+  deduplica os registros originais e mantém vínculos independentes. Quando o
+  escopo seleciona um assunto, uma coleta complementar preserva as O.S. do
+  cadastro estrutural `id_cliente = 2` nos demais assuntos do período.
+- Checkpoint persistido depois de cada assunto permite **Continuar** a partir
+  do último assunto completo, após validar se catálogo e escopo não mudaram.
+  Execuções antigas continuam baixáveis, mas não são apresentadas como evidência
+  v3 completa.
+- A tela mantém seleção compacta, progresso aproximado, histórico responsivo,
+  download JSON e lixeira com confirmação. Documentação Studio Workflow,
+  dicionário, exemplo v3, glossário, READMEs, RMME e records foram alinhados;
+  os records anteriores de IA/Markdown ficam marcados como `superseded`.
+- **Validação:** builds de produção NestJS e Vite. Testes automatizados não
+  foram executados. Nenhuma consulta a uma conexão IXC real foi feita neste
+  checkout; o contrato registra essa limitação para a conferência na instalação.
+
 ## [v0.13.50] - 2026-12-18 — Exclusão de análises e progresso visível
 
 - Cada análise concluída ou com falha pode ser excluída individualmente pela lixeira, após confirmação. A exclusão permanente apaga a coleta, o resultado e os checkpoints desse relatório; a ação fica auditada.

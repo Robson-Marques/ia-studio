@@ -337,7 +337,7 @@ export const PERMISSION_LABELS: Record<string, string> = {
   [PERMISSIONS.ISP_INCIDENTS_ACTIVATE]: 'Ativar/encerrar incidentes (ISP)',
   [PERMISSIONS.ISP_INCIDENTS_DISPATCH]: 'Disparar informativo em massa (ISP)',
   [PERMISSIONS.ISP_SUPPORT_ANALYSIS_READ]: 'Ver análises mensais de suporte (ISP)',
-  [PERMISSIONS.ISP_SUPPORT_ANALYSIS_RUN]: 'Gerar análises mensais de suporte com IA (ISP)',
+  [PERMISSIONS.ISP_SUPPORT_ANALYSIS_RUN]: 'Coletar ordens de serviço do IXC (ISP)',
   [PERMISSIONS.ISP_SUPPORT_ANALYSIS_MANAGE]: 'Excluir análises mensais de suporte (ISP)',
   [PERMISSIONS.ISP_SUPPORT_ANALYSIS_FINANCE]: 'Consultar dados financeiros na análise de suporte (ISP)',
   [PERMISSIONS.ISP_TOOLS_USE]: 'Usar ferramentas ISP do agente',
