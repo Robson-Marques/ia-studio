@@ -12,17 +12,18 @@ baseline_ref: docs/architecture-baseline.md
 owners: [robson]
 reviewers: [robson]
 reviewed_at: "2026-12-18"
-change_reason: Coleta de evidências originais do IXC em JSON único, com histórico completo por cliente e sem classificação interna por IA.
+change_reason: Restaurar a barra de modelo/esforço e a análise de IA em Markdown separado, preservando sem alteração o JSON v3 de evidências originais.
 ---
 
 # Capability Contract — coleta mensal de suporte por O.S. do IXC
 
 ## Objetivo e fronteira
 
-Coletar os registros de suporte do IXC e entregar um único JSON fiel para análise
-externa e interativa. O painel inicia, acompanha, continua, seleciona, baixa e
-exclui execuções salvas. Não produz resumo gerencial nem chama IA, portanto a
-coleta não consome créditos de modelo.
+Coletar os registros de suporte do IXC e entregar um JSON v3 fiel para análise
+externa e interativa, junto de um relatório Markdown gerado pela conexão de IA
+selecionada. O painel permite escolher conexão, modelo e esforço, iniciar,
+acompanhar, continuar, baixar e excluir execuções. O relatório Markdown é
+separado: não modifica nem acrescenta campos ao JSON de evidências.
 
 A consulta é somente leitura e usa `su_oss_assunto` e `su_oss_chamado`. Não
 altera dados do ERP e não substitui `ixc-ticket-analysis`, que consulta até
@@ -33,19 +34,19 @@ cinco `su_ticket` recentes por cliente.
 | Elemento | Definição |
 |---|---|
 | Ator | Usuário local com `isp.support-analysis.run`; leitura exige `isp.support-analysis.read`; exclusão exige `isp.support-analysis.manage`. |
-| Entrada | Mês de 2026, todos os assuntos ou um assunto de uma conexão IXC. Histórico anterior fixo em 60 dias por O.S. principal. |
+| Entrada | Mês de 2026, todos os assuntos ou um assunto de uma conexão IXC; conexão de IA, modelo e esforço escolhidos. Histórico anterior fixo em 60 dias por O.S. principal. |
 | Catálogo | Todos os registros de `su_oss_assunto` são listados antes da coleta; a seleção por assunto restringe apenas as O.S. principais. |
 | Fonte principal | `su_oss_chamado`, consultada por cada campo temporal disponível, dentro do mês efetivamente coberto, e por `status = A` para capturar abertas antigas. |
 | Histórico de cliente | `su_oss_chamado`, todos os assuntos, filtrado pelo ID real do cliente e por `data_abertura` entre 60 dias antes de cada O.S. principal e a data local da coleta. |
-| Saída | Um JSON v3 com `metadados_da_coleta`, `filtros_e_cobertura`, `ordens_principais`, `historico_clientes`, `vinculos_entre_os`, `dados_de_estrutura`, `catalogos_disponiveis` e `limitacoes_da_coleta`. |
+| Saída | JSON v3 intacto com `metadados_da_coleta`, `filtros_e_cobertura`, `ordens_principais`, `historico_clientes`, `vinculos_entre_os`, `dados_de_estrutura`, `catalogos_disponiveis` e `limitacoes_da_coleta`; relatório textual da IA em Markdown separado. |
 | Identidade | IDs reais da conexão, O.S., cliente, contrato-kit, acesso/login, assunto, técnico e atendente são preservados. Nenhum pseudônimo é gerado. |
 
-Execuções são selecionáveis na lista compacta e cada uma oferece download do
-JSON e exclusão permanente quando terminal. A tela não renderiza relatório,
-resumo, métricas ou classificação. Execuções ativas mostram percentual
-aproximado pelo avanço das etapas; falhas podem ser continuadas do último
-assunto salvo. A lista se ajusta à largura disponível e não tem altura interna
-fixa.
+Execuções são selecionáveis na lista e oferecem download do JSON, download do
+Markdown quando disponível e exclusão permanente quando terminal. A tela não
+renderiza o conteúdo do relatório nem métricas/classificações. Execuções ativas
+mostram percentual aproximado pelo avanço das etapas; falhas podem ser
+continuadas do último assunto ou lote de IA salvo. A lista se ajusta à largura
+disponível e não tem altura interna fixa.
 
 ## Fluxo e segurança
 
@@ -77,7 +78,12 @@ fixa.
    assinatura e retoma no próximo assunto ainda não coletado. Se o escopo mudou,
    o checkpoint incompatível é descartado; evidência v3 completa pode ser
    finalizada sem nova leitura do IXC.
-10. Concluir sem chamada de IA, sem relatório Markdown e sem gravação no IXC.
+10. Após salvar a coleta, enviar à conexão/modelo/esforço escolhidos os campos
+    operacionais necessários para gerar o relatório Markdown. Credenciais e
+    dados pessoais dispensáveis são removidos do texto enviado. Cada lote e
+    etapa de consolidação salva o resultado e os contadores antes de avançar.
+11. Concluir sem gravação no IXC. A etapa de IA não altera o JSON v3, e o
+    relatório Markdown permanece como arquivo separado.
 
 Chamadas IXC passam por `ConnectionsService.execute` e Provider Registry.
 Credenciais do IXC permanecem no Secrets Manager; o JSON não exporta segredos.
@@ -128,6 +134,11 @@ Credenciais do IXC permanecem no Secrets Manager; o JSON não exporta segredos.
 - O contrato não consulta cliente_contrato, fn_areceber, dados financeiros,
   incidentes de rede, logs de eventos, confirmação do cliente ou tabelas não
   presentes nas fontes autorizadas.
+- A IA usa a conexão, o modelo e o esforço escolhidos na barra. Baixo esforço
+  pode reduzir tokens de raciocínio; não garante menor custo nem evita limites
+  da conta. Um erro de cota marca a execução como falha, mantém a evidência e
+  os lotes concluídos, e permite continuar sem repetir a coleta IXC. O Markdown
+  é uma síntese separada; o JSON v3 continua sendo a fonte auditável original.
 - Relatórios já salvos em esquemas anteriores continuam na lista. Seus JSONs
   podem não conter `campos_originais` completos; a exportação registra a versão
   de origem e essa limitação.

@@ -13,6 +13,12 @@ rmme: docs/architecture/index.md
 
 # Coleta IXC de suporte em JSON v3
 
+> Este record registra o contrato da coleta/exportação publicado em v0.13.51.
+> A v0.13.52 restaura conexão/modelo/esforço e uma análise Markdown separada;
+> o JSON v3 e seu exportador permanecem inalterados. O estado atual da barra e
+> da etapa de IA está em
+> [`2026-12-18-controles-ia-suporte-json-preservado.md`](2026-12-18-controles-ia-suporte-json-preservado.md).
+
 ## Objetivo
 
 Entregar uma extração mensal fiel de O.S. do IXC para análise externa. A tela

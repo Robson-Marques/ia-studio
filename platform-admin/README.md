@@ -68,15 +68,17 @@ animação spring de abertura foi removida na v0.13.7 (entrada instantânea).
 
 ## Coleta mensal de suporte ISP
 
-src/pages/ISP/AnaliseSuporte.jsx inicia e acompanha a coleta; SupportAnalysisHistory.jsx
-lista, seleciona, continua e exclui execuções salvas. O painel oferece mês de
-2026, todos os assuntos ou um assunto, e um único download JSON por execução.
-Não renderiza resumo gerencial, métricas, categorias, Markdown/PDF nem chama IA.
-A coleta não consome créditos de modelo.
+src/pages/ISP/AnaliseSuporte.jsx inicia e acompanha a coleta e a análise;
+SupportAnalysisHistory.jsx lista, seleciona, continua e exclui execuções salvas.
+A barra preserva os controles de mês, janela fixa de 60 dias, escopo, conexão
+de IA, modelo e esforço. Cada execução oferece JSON v3 com a coleta original e,
+se a etapa de IA foi concluída, um Markdown separado. A resposta de IA nunca
+altera o JSON. A análise consome a cota da conexão escolhida.
 
 A lista se ajusta à largura da tela. Execuções ativas mostram uma barra e um
 percentual aproximado por etapas concluídas, sem estimar tempo restante. Falhas
-podem ser continuadas: o backend retoma a partir do último assunto salvo. A
+podem ser continuadas: o backend retoma a partir do último assunto salvo e dos
+lotes de IA já concluídos. A
 lixeira exclui permanentemente execuções concluídas ou com falha após confirmação;
 itens ativos são protegidos. Consultar requer isp.support-analysis.read; iniciar
 ou continuar requer isp.support-analysis.run; excluir requer

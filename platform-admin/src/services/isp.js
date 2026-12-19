@@ -148,9 +148,9 @@ export async function generateSupportAnalysis(body) {
   } catch (err) { throw new Error(extractErrorMessage(err, 'Erro ao iniciar o relatório mensal')); }
 }
 
-export async function continueSupportAnalysis(id) {
+export async function continueSupportAnalysis(id, body = {}) {
   try {
-    const { data } = await api.post(`/isp/support-analysis/${id}/continue`);
+    const { data } = await api.post(`/isp/support-analysis/${id}/continue`, body);
     return data;
   } catch (err) { throw new Error(extractErrorMessage(err, 'Erro ao continuar o relatório mensal')); }
 }

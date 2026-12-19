@@ -28,7 +28,7 @@ conexão.
 | `atendimento.listar_chamados_recentes` | até 5 `su_ticket` do cliente, por id desc; não infere encerramento por status ou data ausente |
 | `atendimento.listar_setor` | `su_ticket_setor` (departamentos ativos do atendimento) |
 | `atendimento.listar_motivo_atendimento` | `su_oss_assunto` |
-| `isp/support-analysis` | Coleta read-only de `su_oss_assunto` e `su_oss_chamado`, histórico de 60 dias por cliente e JSON v3; sem consulta financeira nem chamada de IA |
+| `isp/support-analysis` | Coleta read-only de `su_oss_assunto` e `su_oss_chamado`, histórico de 60 dias por cliente, JSON v3 original e relatório Markdown separado da IA |
 
 > **Verificação das operações preexistentes:** foram exercitadas contra uma
 > base real em 09/07/2026 (leitura, abertura de O.S. e desbloqueio de confiança).
@@ -94,7 +94,8 @@ chamador. Nomes de operações e payloads públicos permanecem iguais.
 | `isp-outage-detection.cron.ts` | **Detecção automática de outage — OFF por default**. Sugere rascunho + alerta in-app **e** aciona o plantão (mesmo cooldown); nunca dispara aos clientes sozinho. |
 | `isp-tools.ts` | Registra as tools do agente ISP no `ToolRegistryService` (mesmo mecanismo das builtin). |
 | `isp.controller.ts` | Endpoints `/isp/incidents/*` com `@RequirePermissions`. |
-| `support-analysis/` | Coleta IXC paginada, histórico por cliente, checkpoint de retomada e evidência original em JSON v3. Não escreve no IXC nem chama IA. |
+| `support-analysis/` | Coleta IXC paginada, histórico por cliente, checkpoint de retomada e evidência original em JSON v3; a etapa separada de IA gera um relatório Markdown e retoma lotes sem refazer a coleta. |
+| `support-analysis.ai.ts` | Resumo factual em lotes usando a conexão, o modelo e o esforço escolhidos na barra; checkpoint separado da coleta JSON. |
 | `support-analysis.controller.ts` | Endpoints `/isp/support-analysis*` com permissões de leitura, geração e gestão; `GET /subjects` consulta os assuntos IXC sob demanda, `DELETE /:id` remove somente análises concluídas/falhas e registra auditoria. |
 
 ## Coleta mensal de suporte por O.S.
@@ -117,9 +118,12 @@ O JSON v3 contém os campos originais retornados em campos_originais, IDs
 reais, disponibilidade de campos, filtros, cobertura, catálogos, históricos,
 vínculos e limitações. Somente credenciais são removidas ou mascaradas.
 A coleta não classifica causa, reincidência, duplicidade, tipo de entidade ou
-resultado. Não chama IA, não usa crédito, não consulta financeiro e não gera
-Markdown/PDF. A tela é compacta e mantém seleção, progresso aproximado, lixeira
-para execuções terminais e continuidade a partir do último assunto já salvo.
+resultado. Depois de salvar a coleta, a IA selecionada pode produzir um
+relatório factual Markdown separado. Modelo, conexão e esforço são registrados
+na execução e controlam essa etapa. O resultado da IA não é inserido no JSON:
+seu formato, campos e conteúdo permanecem inalterados. O relatório não consulta
+financeiro e não gera PDF. A tela mantém seleção, progresso aproximado, lixeira
+para execuções terminais e continuidade dos checkpoints da coleta e da IA.
 
 A origem consultada fornece a mensagem e resposta atuais da O.S., mas não
 documenta a leitura integral da aba de interações, o catálogo de diagnósticos
@@ -134,7 +138,7 @@ As fontes autoritativas são o
 o [dicionário v3](../../../../docs/capabilities/ixc-monthly-support-report-data-dictionary.md)
 e o [exemplo JSON](../../../../docs/examples/isp-support-analysis-v3.example.json).
 Permissões: isp.support-analysis.read consulta; isp.support-analysis.run
-inicia/continua coleta e lista assuntos; isp.support-analysis.manage apaga
+inicia/continua coleta e análise e lista assuntos; isp.support-analysis.manage apaga
 execuções concluídas ou falhas, com auditoria. A collection su_ticket e a
 tool atendimento.listar_chamados_recentes (até cinco por cliente) continuam
 separadas.

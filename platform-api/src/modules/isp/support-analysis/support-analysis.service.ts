@@ -9,7 +9,9 @@ import { reusableSupportCheckpoint, reusableSupportEvidence } from './support-an
 import type { IxcSubject } from './support-analysis.reader';
 import { buildCustomerHistory, CustomerHistorySource } from './support-analysis.history';
 import { buildEvidence, buildFieldAvailability, hasPeriodActivity, monthBounds, monthHasStarted } from './support-analysis.helpers';
-import { SafeIxcOrder, SupportAnalysisCollectionCheckpoint, SupportAnalysisGenerateOptions, SupportAnalysisJobData } from './support-analysis.types';
+import { LlmProviderService } from '../../ai/providers/llm-provider.service';
+import { SafeIxcOrder, SupportAnalysisAiCheckpoint, SupportAnalysisCollectionCheckpoint, SupportAnalysisGenerateOptions, SupportAnalysisJobData } from './support-analysis.types';
+import { SupportAnalysisAiService } from './support-analysis.ai';
 import { sanitizeIxcText } from './support-analysis.sanitizer';
 const HISTORY_DAYS = 60;
 
@@ -20,6 +22,8 @@ export class SupportAnalysisService {
   constructor(
     private readonly repository: SupportAnalysisRepository,
     private readonly reader: SupportAnalysisReader,
+    private readonly llm: LlmProviderService,
+    private readonly aiAnalysis: SupportAnalysisAiService,
     @Inject(MESSAGE_BROKER) private readonly broker: IMessageBroker,
   ) {}
 
@@ -50,17 +54,30 @@ export class SupportAnalysisService {
     return publicItem;
   }
 
-  async continueAnalysis(id: string, canReadFinancial = false) {
+  async continueAnalysis(
+    id: string,
+    canReadFinancial = false,
+    aiOptions: Pick<SupportAnalysisGenerateOptions, 'connection_id' | 'model' | 'reasoning_effort'> = {},
+  ) {
     const report = await this.repository.findById(id);
     if (!report) throw new NotFoundException('Relatório mensal não encontrado.');
     if (report.include_financial_data && !canReadFinancial) throw new ForbiddenException('A continuação deste relatório exige a permissão financeira ISP.');
+    const settings = report.ai_connection_id && report.requested_model
+      ? { connection_id: report.ai_connection_id, model: report.requested_model, reasoning_effort: asReasoningEffort(report.reasoning_effort) }
+      : await this.resolveAnalysisSettings(aiOptions);
+    if (!report.ai_connection_id || !report.requested_model) await this.repository.update(id, {
+      ai_connection_id: settings.connection_id,
+      requested_model: settings.model,
+      reasoning_effort: settings.reasoning_effort,
+      model: settings.model,
+    });
     const savedEvidence = reusableSupportEvidence(report.evidence);
     const canReuseEvidence = savedEvidence?.schema_version === '3.0';
     const canResumeCheckpoint = reusableSupportCheckpoint(report.analysis_checkpoint) !== null;
     const claim = await this.repository.transition(id, IspSupportAnalysisStatus.FAILED, {
       status: IspSupportAnalysisStatus.QUEUED, stage: 'QUEUED', error_message: null,
       completed_at: null,
-      progress_detail: canReuseEvidence ? 'Finalizando a coleta IXC já salva.'
+      progress_detail: canReuseEvidence ? 'Continuando com a coleta IXC já salva.'
         : canResumeCheckpoint ? 'Continuando do último assunto coletado.' : 'Reiniciando a coleta IXC incompleta.',
       ...(!canReuseEvidence && !canResumeCheckpoint ? { progress_current: 0, progress_total: 0 } : {}),
     });
@@ -93,6 +110,7 @@ export class SupportAnalysisService {
     if (Boolean(options.ixc_connection_id) !== Boolean(options.ixc_subject_id)) {
       throw new BadRequestException('Para analisar um assunto, selecione o assunto e a conexão IXC correspondente.');
     }
+    const aiSettings = await this.resolveAnalysisSettings(options);
     const existing = await this.repository.findActiveForPeriod(2026, month, options.ixc_connection_id ?? null, options.ixc_subject_id ?? null);
     if (existing) return existing;
 
@@ -100,7 +118,10 @@ export class SupportAnalysisService {
       id: randomUUID(), year: 2026, month, lookback_days: lookbackDays,
       include_financial_data: false,
       status: IspSupportAnalysisStatus.QUEUED, stage: 'QUEUED', created_by: userId ?? null,
-      ai_connection_id: null, requested_model: null, reasoning_effort: null,
+      ai_connection_id: aiSettings.connection_id,
+      requested_model: aiSettings.model,
+      reasoning_effort: aiSettings.reasoning_effort,
+      model: aiSettings.model,
       ixc_connection_id: options.ixc_connection_id ?? null,
       ixc_subject_id: options.ixc_subject_id ?? null,
       progress_detail: 'Na fila para coletar os registros do IXC.',
@@ -126,13 +147,16 @@ export class SupportAnalysisService {
   async process(analysisId: string): Promise<void> {
     const report = await this.repository.findById(analysisId);
     if (!report) return;
+    const storedEvidence = reusableSupportEvidence(report.evidence);
+    const collectionIsReady = storedEvidence?.schema_version === '3.0';
     const claim = await this.repository.transition(analysisId, IspSupportAnalysisStatus.QUEUED, {
       status: IspSupportAnalysisStatus.RUNNING, started_at: report.started_at ?? new Date(),
+      stage: collectionIsReady ? 'AI_ANALYSIS' : 'DISCOVER_SUBJECTS',
       error_message: null, completed_at: null,
     });
     if (!claim.count) return;
     try {
-      let evidence = reusableSupportEvidence(report.evidence);
+      let evidence = storedEvidence;
       if (evidence?.schema_version !== '3.0') evidence = null;
       const savedCheckpoint = reusableSupportCheckpoint(report.analysis_checkpoint);
       if (!evidence) {
@@ -201,7 +225,7 @@ export class SupportAnalysisService {
               deduplicated_rows: deduplicatedRows,
             };
             await this.repository.update(analysisId, {
-              progress_current: subjectCount, progress_total: totalSubjects,
+              stage: 'SUBJECT_SCAN', progress_current: subjectCount, progress_total: totalSubjects,
               source_order_count: rawOrders.length,
               analysis_checkpoint: checkpointToSave as object,
               progress_detail: `Coleta de O.S. ${subjectCount}/${totalSubjects}: ${connection.name} · ${subject.name} · ${rawOrders.length} registros únicos.`,
@@ -247,6 +271,7 @@ export class SupportAnalysisService {
         let historySourceErrors = 0;
         let subjectCatalogErrors = 0;
         const subjectCatalogStatuses = new Map<string, { collection_status: 'complete' | 'partial'; limitation: string | null }>();
+        let historyConnectionCount = 0;
         for (const { connection, subjects } of sources) {
           try {
             subjectCatalogs.set(connection.id, await this.reader.listSubjectCatalog(connection));
@@ -273,6 +298,12 @@ export class SupportAnalysisService {
             customerHistorySources.push({ connection_id: connection.id, orders: [], queried_rows: 0, deduplicated_rows: 0, failed: true });
             this.logger.warn(`Histórico complementar indisponível em ${connection.name}: ${(error as Error).message}`);
           }
+          historyConnectionCount += 1;
+          await this.repository.update(analysisId, {
+            stage: 'CUSTOMER_HISTORY_SCAN', progress_current: historyConnectionCount,
+            progress_total: sources.length,
+            progress_detail: `Histórico de clientes: ${historyConnectionCount}/${sources.length} conexões consultadas.`,
+          });
         }
 
         const primaryOrders = built.workOrders.filter((order) => hasPeriodActivity(order) || order.status.trim().toUpperCase() === 'A');
@@ -325,7 +356,7 @@ export class SupportAnalysisService {
         };
         evidence = built.evidence;
         await this.repository.update(analysisId, {
-          stage: 'EVIDENCE_READY',
+          stage: 'EVIDENCE_READY', progress_current: 1, progress_total: 1,
           source_connection_count: evidence.coverage.connection_count,
           source_subject_count: evidence.coverage.subject_count,
           source_order_count: evidence.coverage.order_count,
@@ -336,24 +367,89 @@ export class SupportAnalysisService {
         });
       }
 
+      const aiCheckpoint = reusableAnalysisAiCheckpoint(report.analysis_checkpoint);
+      const aiResult = await this.aiAnalysis.generate(evidence, {
+        connection_id: report.ai_connection_id ?? '',
+        model: report.requested_model ?? report.model ?? '',
+        reasoning_effort: asReasoningEffort(report.reasoning_effort),
+      }, aiCheckpoint, async ({ checkpoint, current, total, detail }) => {
+        await this.repository.update(analysisId, {
+          stage: 'AI_ANALYSIS', progress_current: current, progress_total: total,
+          progress_detail: detail, analysis_checkpoint: checkpoint as object,
+          model: report.requested_model ?? report.model,
+          prompt_tokens: checkpoint.prompt_tokens,
+          completion_tokens: checkpoint.completion_tokens,
+          cost_usd: checkpoint.cost_usd,
+        });
+      });
+
       await this.repository.update(analysisId, {
         status: IspSupportAnalysisStatus.COMPLETED, stage: 'COMPLETED',
-        progress_current: evidence.coverage.subject_count, progress_total: evidence.coverage.subject_count,
-        progress_detail: 'Coleta IXC concluída. Baixe o JSON para análise externa.',
-        report: Prisma.DbNull, analysis_checkpoint: Prisma.DbNull,
-        model: null, prompt_tokens: 0, completion_tokens: 0, cost_usd: 0,
+        progress_current: 100, progress_total: 100,
+        progress_detail: 'Análise concluída. O JSON de evidências IXC permanece disponível para download.',
+        report: aiResult.report as object, analysis_checkpoint: Prisma.DbNull,
+        model: aiResult.report.model,
+        prompt_tokens: aiResult.checkpoint.prompt_tokens,
+        completion_tokens: aiResult.checkpoint.completion_tokens,
+        cost_usd: aiResult.checkpoint.cost_usd,
         completed_at: new Date(), error_message: null,
       });
     } catch (error) {
       const message = safeError(error);
-      this.logger.error(`Coleta mensal ${analysisId} falhou: ${message}`);
+      this.logger.error(`Análise mensal ${analysisId} falhou: ${message}`);
       await this.repository.update(analysisId, {
         status: IspSupportAnalysisStatus.FAILED, stage: 'FAILED', error_message: message,
-        completed_at: new Date(), progress_detail: 'A coleta foi interrompida. Veja o motivo registrado.',
+        completed_at: new Date(), progress_detail: 'A coleta ou análise foi interrompida. Veja o motivo registrado.',
       });
     }
   }
 
+  private async resolveAnalysisSettings(options: SupportAnalysisGenerateOptions) {
+    if (!options.connection_id || !options.model) {
+      throw new BadRequestException('Selecione a conexão de IA e o modelo para iniciar a análise.');
+    }
+    const resolved = await this.llm.resolveConnection(options.connection_id);
+    const model = options.model.trim();
+    if (!/^[a-zA-Z0-9._:/-]{1,120}$/.test(model)
+      || (model === 'default' && resolved.connection.provider_key !== 'codex-cli')) {
+      throw new BadRequestException('Selecione um modelo válido para a conexão de IA.');
+    }
+    const provider = resolved.connection.provider_key;
+    const supportsEffort = provider === 'codex-cli' || (provider === 'openai' && /^(gpt-[56]|o\d)/i.test(model));
+    const effort = supportsEffort ? options.reasoning_effort ?? 'low' : null;
+    if (effort === 'xhigh' && provider === 'openai'
+      && !(/^gpt-6(?:[.-]|$)/i.test(model) || /^gpt-5\.(?:[4-9]|[1-9]\d)(?:[.-]|$)/i.test(model))) {
+      throw new BadRequestException('Esforço extra alto não está disponível para este modelo.');
+    }
+    return { connection_id: resolved.connection.id, model, reasoning_effort: effort };
+  }
+
+}
+
+function asReasoningEffort(value: string | null): 'low' | 'medium' | 'high' | 'xhigh' | null {
+  return value === 'low' || value === 'medium' || value === 'high' || value === 'xhigh' ? value : null;
+}
+
+function reusableAnalysisAiCheckpoint(value: Prisma.JsonValue | null): SupportAnalysisAiCheckpoint | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const checkpoint = value as Record<string, unknown>;
+  if (checkpoint['schema_version'] !== 'newnet-ixc-support-ai-checkpoint/1'
+    || !Array.isArray(checkpoint['batch_summaries'])
+    || !checkpoint['batch_summaries'].every((item) => typeof item === 'string')) return null;
+  return {
+    schema_version: 'newnet-ixc-support-ai-checkpoint/1',
+    phase: checkpoint['phase'] === 'merge' ? 'merge' : 'batches',
+    batch_summaries: checkpoint['batch_summaries'] as string[],
+    merge_input: Array.isArray(checkpoint['merge_input'])
+      ? checkpoint['merge_input'].filter((item): item is string => typeof item === 'string') : [],
+    merge_output: Array.isArray(checkpoint['merge_output'])
+      ? checkpoint['merge_output'].filter((item): item is string => typeof item === 'string') : [],
+    merge_index: typeof checkpoint['merge_index'] === 'number' ? checkpoint['merge_index'] : 0,
+    completed_calls: typeof checkpoint['completed_calls'] === 'number' ? checkpoint['completed_calls'] : 0,
+    prompt_tokens: typeof checkpoint['prompt_tokens'] === 'number' ? checkpoint['prompt_tokens'] : 0,
+    completion_tokens: typeof checkpoint['completion_tokens'] === 'number' ? checkpoint['completion_tokens'] : 0,
+    cost_usd: typeof checkpoint['cost_usd'] === 'number' ? checkpoint['cost_usd'] : 0,
+  };
 }
 
 function safeError(error: unknown): string {

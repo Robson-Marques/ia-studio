@@ -1,10 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Banner, Button, Card, ConfirmDialog, Field, Screen, Select, Spinner, useToast } from '@/components/ds';
+import { Banner, Button, Card, ConfirmDialog, Field, Input, Screen, Select, Spinner, useToast } from '@/components/ds';
 import { usePermissions } from '../../hooks/usePermissions';
 import { continueSupportAnalysis, deleteSupportAnalysis, generateSupportAnalysis, getSupportAnalysis, listSupportAnalyses, listSupportAnalysisSubjects } from '../../services/isp';
+import { discoverConnection, getCodexModels, listConnections } from '../../services/integrations';
 import SupportAnalysisHistory from './SupportAnalysisHistory';
 import { formatSubjectName, monthLabel, REPORT_STATUS } from './support-analysis.constants';
 import { buildSupportAnalysisJsonPayload } from './support-analysis.export';
+import { buildSupportAnalysisMarkdown } from './support-analysis.markdown';
 
 const CURRENT_MONTH = Math.max(1, Math.min(12, new Date().getMonth() + 1));
 
@@ -20,6 +22,13 @@ export default function AnaliseSuporte() {
   const [subjectCatalogLoaded, setSubjectCatalogLoaded] = useState(false);
   const [subjectsLoading, setSubjectsLoading] = useState(false);
   const [selectedSubjectKey, setSelectedSubjectKey] = useState('');
+  const [aiConnections, setAiConnections] = useState([]);
+  const [connectionsLoading, setConnectionsLoading] = useState(true);
+  const [selectedConnectionId, setSelectedConnectionId] = useState('');
+  const [modelOptions, setModelOptions] = useState([]);
+  const [modelLoading, setModelLoading] = useState(false);
+  const [model, setModel] = useState('');
+  const [reasoningEffort, setReasoningEffort] = useState('low');
   const [loading, setLoading] = useState(true);
   const [starting, setStarting] = useState(false);
   const [continuing, setContinuing] = useState(false);
@@ -41,6 +50,19 @@ export default function AnaliseSuporte() {
   const displayedSubjectKey = scopeLocked ? savedSubjectKey : selectedSubjectKey;
   const subjectMissing = displayedScope === 'subject' && displayedSubjectKey
     && !subjectOptions.some((item) => JSON.stringify([item.connection_id, item.id]) === displayedSubjectKey);
+  const savedAiSettings = Boolean(activeReport?.ai_connection_id && (activeReport?.requested_model || activeReport?.model));
+  const aiSettingsLocked = ['QUEUED', 'RUNNING'].includes(activeReport?.status) || (failedReportSelected && savedAiSettings);
+  const displayedConnectionId = aiSettingsLocked ? activeReport?.ai_connection_id || selectedConnectionId : selectedConnectionId;
+  const selectedConnection = aiConnections.find((item) => item.id === displayedConnectionId);
+  const displayedModel = aiSettingsLocked ? activeReport?.requested_model || activeReport?.model || model : model;
+  const canSetEffort = selectedConnection?.provider_key === 'codex-cli'
+    || (selectedConnection?.provider_key === 'openai' && /^(gpt-[56]|o\d)/i.test(displayedModel || ''));
+  const canSetExtraHigh = selectedConnection?.provider_key === 'codex-cli'
+    || (selectedConnection?.provider_key === 'openai'
+      && (/^gpt-6(?:[.-]|$)/i.test(displayedModel || '') || /^gpt-5\.(?:[4-9]|[1-9]\d)(?:[.-]|$)/i.test(displayedModel || '')));
+  const displayedEffort = aiSettingsLocked ? activeReport?.reasoning_effort || reasoningEffort : reasoningEffort;
+  const effortSelectValue = canSetEffort ? displayedEffort : 'unavailable';
+  const requestedModel = displayedModel?.trim() || '';
 
   const loadList = useCallback(async () => {
     const data = await listSupportAnalyses();
@@ -70,6 +92,73 @@ export default function AnaliseSuporte() {
     })();
     return () => { mounted = false; };
   }, [loadList, loadDetail, toast]);
+
+  useEffect(() => {
+    let mounted = true;
+    setConnectionsLoading(true);
+    listConnections()
+      .then(({ items }) => {
+        if (!mounted) return;
+        const available = items.filter((connection) => connection.status === 'ACTIVE'
+          && ['openai', 'anthropic', 'openrouter', 'groq', 'deepseek', 'mistral', 'azure-openai', 'cohere', 'codex-cli'].includes(connection.provider_key));
+        setAiConnections(available);
+        setSelectedConnectionId((current) => available.some((connection) => connection.id === current)
+          ? current : available[0]?.id || '');
+      })
+      .catch((error) => { if (mounted) toast.error(error.message); })
+      .finally(() => { if (mounted) setConnectionsLoading(false); });
+    return () => { mounted = false; };
+  }, [toast]);
+
+  useEffect(() => {
+    const connection = aiConnections.find((item) => item.id === displayedConnectionId);
+    if (!connection) {
+      setModelOptions([]);
+      setModel('');
+      return undefined;
+    }
+    let mounted = true;
+    setModelLoading(true);
+    setModelOptions([]);
+    const config = connection.config && typeof connection.config === 'object' ? connection.config : {};
+    const configuredModel = typeof config.default_model === 'string' && config.default_model ? config.default_model
+      : typeof config.model === 'string' && config.model ? config.model
+        : connection.provider_key === 'codex-cli' ? 'default'
+          : connection.provider_key === 'openai' ? 'gpt-4o-mini'
+            : connection.provider_key === 'anthropic' ? 'claude-3-5-haiku' : '';
+    const configuredEffort = ['low', 'medium', 'high', 'xhigh'].includes(config.default_reasoning_effort)
+      ? config.default_reasoning_effort : 'low';
+    setReasoningEffort(configuredEffort);
+    if (!['codex-cli', 'openai', 'anthropic'].includes(connection.provider_key)) {
+      setModel(configuredModel);
+      setModelLoading(false);
+      return undefined;
+    }
+    const request = connection.provider_key === 'codex-cli'
+      ? getCodexModels(connection.id).then((result) => result?.models || [])
+      : discoverConnection(connection.id).then((resources) => (resources || [])
+        .filter((resource) => resource.kind === 'model' && !/(embedding|whisper|transcri|moderation|dall-e|tts)/i.test(resource.id))
+        .map((resource) => ({ value: resource.id, label: resource.name || resource.id })));
+    request.then((available) => {
+      if (!mounted) return;
+      const discovered = Array.isArray(available) ? available : [];
+      const fallback = connection.provider_key === 'codex-cli' ? [{ value: 'default', label: 'Padrão da conta ChatGPT' }] : [];
+      const options = discovered.length ? discovered : fallback;
+      if (configuredModel && !options.some((option) => option.value === configuredModel)) {
+        options.push({ value: configuredModel, label: `${configuredModel} · padrão da conexão` });
+      }
+      setModelOptions(options);
+      const economical = options.find((option) => /mini|nano|haiku|flash/i.test(`${option.value} ${option.label}`));
+      setModel(options.some((option) => option.value === configuredModel)
+        ? configuredModel : economical?.value || options[0]?.value || configuredModel);
+    }).catch((error) => {
+      if (!mounted) return;
+      setModelOptions([]);
+      setModel(configuredModel);
+      toast.error(error.message);
+    }).finally(() => { if (mounted) setModelLoading(false); });
+    return () => { mounted = false; };
+  }, [aiConnections, displayedConnectionId, toast]);
 
   useEffect(() => {
     if (!activeReport) {
@@ -120,6 +209,9 @@ export default function AnaliseSuporte() {
       const result = await generateSupportAnalysis({
         month: Number(month),
         lookback_days: 60,
+        connection_id: displayedConnectionId,
+        model: requestedModel,
+        ...(canSetEffort ? { reasoning_effort: reasoningEffort } : {}),
         ...(scanScope === 'subject' && selectedSubject
           ? { ixc_connection_id: selectedSubject.connection_id, ixc_subject_id: selectedSubject.id }
           : {}),
@@ -127,7 +219,7 @@ export default function AnaliseSuporte() {
       setSelectedReportId(result.id);
       setAnalysis(result);
       await loadList();
-      toast.success(`Coleta de ${monthLabel(month)} iniciada.`);
+      toast.success(`Análise de ${monthLabel(month)} iniciada.`);
     } catch (error) { toast.error(error.message); }
     finally { setStarting(false); }
   }
@@ -136,11 +228,15 @@ export default function AnaliseSuporte() {
     if (!analysis || analysis.status !== 'FAILED') return;
     setContinuing(true);
     try {
-      const result = await continueSupportAnalysis(analysis.id);
+      const result = await continueSupportAnalysis(analysis.id, savedAiSettings ? {} : {
+        connection_id: displayedConnectionId,
+        model: requestedModel,
+        ...(canSetEffort ? { reasoning_effort: reasoningEffort } : {}),
+      });
       setSelectedReportId(result.id);
       setAnalysis(result);
       await loadList();
-      toast.success('Continuação da coleta iniciada.');
+      toast.success('Continuação da análise iniciada.');
     } catch (error) { toast.error(error.message); }
     finally { setContinuing(false); }
   }
@@ -158,9 +254,25 @@ export default function AnaliseSuporte() {
     } catch (error) { toast.error(error.message); }
   }
 
+  async function handleDownloadMarkdown(reportId) {
+    try {
+      const full = analysis?.id === reportId ? analysis : await getSupportAnalysis(reportId);
+      const content = buildSupportAnalysisMarkdown(full);
+      const url = URL.createObjectURL(new Blob([content], { type: 'text/markdown;charset=utf-8' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `analise-suporte-2026-${String(full.month).padStart(2, '0')}${subjectFileSuffix(full)}.md`;
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch (error) { toast.error(error.message); }
+  }
+
   function handleSelectSavedReport(report) {
     setMonth(String(report.month));
     setSelectedReportId(report.id);
+    if (report.ai_connection_id) setSelectedConnectionId(report.ai_connection_id);
+    if (report.requested_model || report.model) setModel(report.requested_model || report.model);
+    if (report.reasoning_effort) setReasoningEffort(report.reasoning_effort);
   }
 
   async function handleDeleteSavedReport() {
@@ -192,6 +304,9 @@ export default function AnaliseSuporte() {
               {monthOptions.map((item) => <option key={item} value={item}>{monthLabel(item)}</option>)}
             </Select>
           </Field>
+          <Field label={<TipLabel tip="O histórico por cliente usa uma janela fixa de 60 dias. Essa janela também permanece registrada no JSON da coleta.">Janela de reincidência</TipLabel>}>
+            <Select value="60" disabled><option value="60">60 dias</option></Select>
+          </Field>
           <Field label="Escopo">
             <Select value={displayedScope} disabled={scopeLocked || !canRun} onChange={(event) => handleScopeChange(event.target.value)}>
               <option value="all">Todos os assuntos</option>
@@ -206,27 +321,72 @@ export default function AnaliseSuporte() {
               {subjectOptions.map((item) => <option key={`${item.connection_id}:${item.id}`} value={JSON.stringify([item.connection_id, item.id])}>{formatSubjectName(item.name)}</option>)}
             </Select>
           </Field>}
+          <Field label={<TipLabel tip="A conexão escolhida executa a análise de IA. Ela fica salva junto desta análise; o JSON original não depende desta opção e não será alterado.">Conexão de IA</TipLabel>}>
+            <Select
+              value={displayedConnectionId || 'none'}
+              disabled={!canRun || connectionsLoading || aiSettingsLocked || !aiConnections.length}
+              onChange={(event) => setSelectedConnectionId(event.target.value)}
+            >
+              {aiConnections.length
+                ? aiConnections.map((connection) => <option key={connection.id} value={connection.id}>{connection.name}</option>)
+                : <option value="none">Nenhuma conexão ativa</option>}
+            </Select>
+          </Field>
+          <Field label={<TipLabel tip="O modelo efetivamente usado fica salvo na análise. Na ausência de padrão, é priorizado um modelo mini, nano, haiku ou flash quando disponível.">Modelo</TipLabel>}>
+            {modelOptions.length ? <Select
+              value={displayedModel || ''}
+              disabled={!canRun || modelLoading || aiSettingsLocked || !selectedConnection}
+              onChange={(event) => setModel(event.target.value)}
+            >
+              {modelOptions.map((option) => <option key={option.value} value={option.value}>{option.label || option.value}</option>)}
+              {displayedModel && !modelOptions.some((option) => option.value === displayedModel)
+                && <option value={displayedModel}>{displayedModel} · salvo</option>}
+            </Select> : <Input
+              value={displayedModel || ''}
+              disabled={!canRun || aiSettingsLocked || !selectedConnection || modelLoading}
+              onChange={(event) => setModel(event.target.value.trim())}
+              placeholder={selectedConnection?.provider_key === 'codex-cli' ? 'default' : 'ID do modelo'}
+            />}
+          </Field>
+          <Field label={<TipLabel tip="Baixo tende a usar menos tokens de raciocínio. Esforço maior pode consumir mais; modelo e cota da conta também afetam a duração.">Esforço</TipLabel>}>
+            <Select
+              value={effortSelectValue}
+              disabled={!canRun || aiSettingsLocked || !canSetEffort}
+              onChange={(event) => setReasoningEffort(event.target.value)}
+            >
+              {canSetEffort ? <>
+                <option value="low">Baixo</option>
+                <option value="medium">Médio</option>
+                <option value="high">Alto</option>
+                {canSetExtraHigh && <option value="xhigh">Extra alto</option>}
+              </> : <option value="unavailable">Não disponível para este modelo</option>}
+            </Select>
+          </Field>
           <Button
             variant="primary"
-            icon={failedReportSelected ? 'refresh' : 'download'}
+            icon={failedReportSelected ? 'refresh' : 'spark'}
             loading={failedReportSelected ? continuing : starting}
-            disabled={!canRun || !!runningReport || subjectsLoading || (displayedScope === 'subject' && !selectedSubject && !scopeLocked)}
+            disabled={!canRun || !!runningReport || subjectsLoading || connectionsLoading || modelLoading
+              || !displayedConnectionId || !requestedModel
+              || (failedReportSelected && analysis?.id !== activeReport?.id)
+              || (displayedScope === 'subject' && !selectedSubject && !scopeLocked)}
             onClick={failedReportSelected ? handleContinue : handleGenerate}
           >
-            {failedReportSelected ? 'Continuar coleta' : displayedScope === 'subject' ? 'Coletar assunto' : 'Coletar O.S. do mês'}
+            {failedReportSelected ? 'Continuar análise' : displayedScope === 'subject' ? 'Analisar assunto' : 'Gerar análise do mês'}
           </Button>
         </div>
-        {!canRun && <div style={{ marginTop: 8, color: 'hsl(var(--muted-foreground))', fontSize: 12 }}>Seu perfil pode consultar as coletas, mas não pode iniciar uma nova.</div>}
+        {!canRun && <div style={{ marginTop: 8, color: 'hsl(var(--muted-foreground))', fontSize: 12 }}>Seu perfil pode consultar as análises, mas não pode iniciar uma nova.</div>}
+        {!connectionsLoading && !aiConnections.length && <div style={{ marginTop: 8, color: 'hsl(var(--muted-foreground))', fontSize: 12 }}>Ative uma conexão de IA em Integrações → Conexões para gerar a análise. A coleta JSON não será modificada.</div>}
       </Card>
 
       {analysis?.status === 'FAILED' && <Card>
         <div style={{ display: 'flex', gap: '4px 10px', alignItems: 'center', flexWrap: 'wrap' }}>
-          <strong>Coleta de {monthLabel(analysis.month)} · {analysis.ixc_subject_id ? formatSubjectName(analysis.ixc_subject_name) || 'Assunto selecionado' : 'Todos os assuntos'}</strong>
-          <span style={{ color: 'hsl(var(--muted-foreground))', fontSize: 12.5 }}>{analysis.progress_detail || 'A coleta foi interrompida.'}</span>
+          <strong>Análise de {monthLabel(analysis.month)} · {analysis.ixc_subject_id ? formatSubjectName(analysis.ixc_subject_name) || 'Assunto selecionado' : 'Todos os assuntos'}</strong>
+          <span style={{ color: 'hsl(var(--muted-foreground))', fontSize: 12.5 }}>{analysis.progress_detail || 'A análise foi interrompida.'}</span>
           <span style={{ marginLeft: 'auto' }}><Badge tone={status?.tone || 'neutral'}>{status?.label || analysis.status}</Badge></span>
         </div>
-        <Banner tone="danger" title="A coleta não foi concluída" style={{ marginTop: 10 }}>
-          {analysis.error_message || 'Confira a conexão IXC e a fila do worker. A coleta salva pode ser continuada acima.'}
+        <Banner tone="danger" title="A análise não foi concluída" style={{ marginTop: 10 }}>
+          {analysis.error_message || 'Confira as conexões IXC/IA e a fila do worker. A coleta e os lotes concluídos podem ser continuados acima.'}
         </Banner>
       </Card>}
 
@@ -239,6 +399,7 @@ export default function AnaliseSuporte() {
           canDelete={canDelete}
           onSelect={handleSelectSavedReport}
           onDelete={setDeleteTarget}
+          onDownloadMarkdown={handleDownloadMarkdown}
           onDownloadJson={handleDownload}
         />}
 

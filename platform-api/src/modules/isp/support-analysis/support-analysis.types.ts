@@ -21,6 +21,19 @@ export interface SupportAnalysisCollectionCheckpoint {
   deduplicated_rows: number;
 }
 
+export interface SupportAnalysisAiCheckpoint {
+  schema_version: 'newnet-ixc-support-ai-checkpoint/1';
+  phase: 'batches' | 'merge';
+  batch_summaries: string[];
+  merge_input: string[];
+  merge_output: string[];
+  merge_index: number;
+  completed_calls: number;
+  prompt_tokens: number;
+  completion_tokens: number;
+  cost_usd: number;
+}
+
 export interface SupportAnalysisStructureOrder {
   connection_id: string;
   connection_name: string;
@@ -228,6 +241,9 @@ export interface SupportAnalysisJobData { analysis_id: string }
 export interface SupportAnalysisGenerateOptions {
   ixc_connection_id?: string;
   ixc_subject_id?: string;
+  connection_id?: string;
+  model?: string;
+  reasoning_effort?: 'low' | 'medium' | 'high' | 'xhigh';
 }
 
 export interface SafeIxcOrder {

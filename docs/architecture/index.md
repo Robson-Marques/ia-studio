@@ -5,7 +5,7 @@ id: ia-studio.system-memory
 type: system-memory
 status: active
 updated_at: 2026-12-18
-# última atualização em 2026-12-18 (coleta IXC em JSON v3, v0.13.51)
+# última atualização em 2026-12-18 (barra IA restaurada; JSON v3 preservado, v0.13.52)
 policy_refs:
   - workflow.structural-documentation@1.0.0
   - project.source-of-truth
@@ -98,8 +98,9 @@ continuam sendo a documentação detalhada dos contratos e operações.
 | `platform-admin/src/pages/Conversas/TransferModal.jsx`, `atendimento/`, `platform-admin/src/services/attendance.js` | UI e serviço de atendimento compartilhado | Cadastro de equipes/filas/operadores e coleta do destino; cada canal executa sua própria transferência |
 | `platform-admin/src/lib/contact-format.js` | Formatação neutra de contato | Telefone plausível, apresentação sem ID falso e iniciais para os dois canais |
 | `platform-admin/src/pages/Conversas/components/AudioPlayer.jsx` | UI de áudio compartilhada | Player reutilizado pelo ConnectChat e pelas telas/composer do WhatsApp |
-| `platform-admin/src/pages/ISP/AnaliseSuporte.jsx` + `SupportAnalysisHistory.jsx` + `support-analysis.export.js` | Tela de coleta e histórico de execuções salvas | Seleção de mês/escopo, progresso, continuação, exclusão terminal e download único JSON v3 |
-| `platform-api/src/modules/isp/support-analysis/support-analysis.service.ts` + `dto/` | Fila, checkpoint por assunto, retomada e persistência | Execução read-only da coleta IXC |
+| `platform-admin/src/pages/ISP/AnaliseSuporte.jsx` + `SupportAnalysisHistory.jsx` + `support-analysis.export.js` + `support-analysis.markdown.js` | Tela de coleta/IA e histórico de execuções salvas | Barra de mês/janela/escopo/IA, progresso, retomada, exclusão e downloads Markdown/JSON |
+| `platform-api/src/modules/isp/support-analysis/support-analysis.service.ts` + `dto/` | Fila, coleta IXC, etapa IA, checkpoints e persistência | Execução read-only da coleta e orquestração da análise |
+| `platform-api/src/modules/isp/support-analysis/support-analysis.ai.ts` | Processamento e consolidação da IA por lotes com checkpoint de retomada | Relatório Markdown separado; nunca modifica o JSON v3 |
 | `platform-api/src/modules/isp/support-analysis/support-analysis.reader.ts` + `support-analysis.history.ts` + `support-analysis.helpers.ts` + `support-analysis.sanitizer.ts` | Leitura de O.S., vínculos de histórico entre assuntos, catálogo e estrutura ID 2 | Fonte de evidências, cobertura e campos originais do JSON v3 |
 | `docs/capabilities/ixc-monthly-support-report.md` + `ixc-monthly-support-report-data-dictionary.md` + `docs/examples/isp-support-analysis-v3.example.json` | Escopo, filtros, cobertura, schema, limites e exemplo | Contrato e documentação vigente da coleta |
 | `platform-api/src/modules/ai/providers/llm.interface.ts` + `llm-provider.service.ts` | Contrato LLM e encaminhamento do esforço escolhido | Parâmetros provider-agnostic usados pelos consumidores |
@@ -151,8 +152,9 @@ continuam sendo a documentação detalhada dos contratos e operações.
 | Record ID | Status | Escopo | Fonte autoritativa |
 |---|---|---|---|
 | `record.auditoria-limpeza` | `completed` | Faxina, remoção confirmada, organização documental e revisão estrutural concluídas em v0.13.29–v0.13.37 | [`records/2026-12-13-auditoria-limpeza.md`](records/2026-12-13-auditoria-limpeza.md) e [`../faxina/etapa-0-inventario-2026-12-14.md`](../faxina/etapa-0-inventario-2026-12-14.md) |
-| `record.coleta-json-suporte-ixc-v3` | `completed` | Evidência IXC original, checkpoint, histórico todos os assuntos, estrutura ID 2 e exportação JSON v3; sem análise por IA/Markdown | [`records/2026-12-18-coleta-json-suporte-ixc-v3.md`](records/2026-12-18-coleta-json-suporte-ixc-v3.md) |
-| `record.analise-mensal-suporte-ixc` | `superseded` | Contrato antigo de relatório IA/Markdown substituído pela coleta JSON v3 | [`records/2026-12-15-analise-mensal-suporte-ixc.md`](records/2026-12-15-analise-mensal-suporte-ixc.md) |
+| `record.controles-ia-suporte-json-preservado` | `completed` | Restaura a barra de conexão/modelo/esforço e o Markdown da IA; coleta e JSON v3 permanecem inalterados | [`records/2026-12-18-controles-ia-suporte-json-preservado.md`](records/2026-12-18-controles-ia-suporte-json-preservado.md) |
+| `record.coleta-json-suporte-ixc-v3` | `completed` | Evidência IXC original, checkpoint, histórico todos os assuntos, estrutura ID 2 e contrato do JSON v3 | [`records/2026-12-18-coleta-json-suporte-ixc-v3.md`](records/2026-12-18-coleta-json-suporte-ixc-v3.md) |
+| `record.analise-mensal-suporte-ixc` | `superseded` | Implementação anterior da análise IA; substituída pela coleta v3 e pela etapa IA separada documentada em v0.13.52 | [`records/2026-12-15-analise-mensal-suporte-ixc.md`](records/2026-12-15-analise-mensal-suporte-ixc.md) |
 | `record.analise-suporte-tela-enxuta` | `superseded` | Tela anterior com exportação Markdown substituída pela superfície de coleta JSON v3 | [`records/2026-12-18-analise-suporte-tela-enxuta.md`](records/2026-12-18-analise-suporte-tela-enxuta.md) |
 | `record.analise-suporte-progresso-e-exclusao` | `completed` | Exclusão auditada de análises concluídas/falhas, proteção das ativas e percentual aproximado no histórico | [`records/2026-12-18-analise-suporte-progresso-e-exclusao.md`](records/2026-12-18-analise-suporte-progresso-e-exclusao.md) |
 | `record.waha-store-e-limpeza` | `completed` | Store NOWEB em sessões novas, recriação confirmada de sessões existentes e limpeza SQL por conexão | [`records/2026-12-15-waha-store-e-limpeza.md`](records/2026-12-15-waha-store-e-limpeza.md) |

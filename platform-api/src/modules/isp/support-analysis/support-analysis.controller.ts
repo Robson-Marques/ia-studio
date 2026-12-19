@@ -7,6 +7,7 @@ import { Auditable } from '../../../shared/audit/auditable.decorator';
 import { PERMISSIONS } from '../../../shared/permissions.constants';
 import { SupportAnalysisService } from './support-analysis.service';
 import { GenerateSupportAnalysisDto } from './dto/generate-support-analysis.dto';
+import { ContinueSupportAnalysisDto } from './dto/continue-support-analysis.dto';
 
 @ApiTags('ISP — Análise mensal de suporte')
 @ApiBearerAuth()
@@ -40,17 +41,22 @@ export class SupportAnalysisController {
   @Post(':id/continue')
   @RequirePermissions(PERMISSIONS.ISP_SUPPORT_ANALYSIS_RUN)
   @Auditable({ action: 'isp.support-analysis.continue', entityType: 'IspSupportAnalysis' })
-  @ApiOperation({ summary: 'Continua uma análise interrompida a partir do progresso salvo' })
-  continueAnalysis(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) { return this.service.continueAnalysis(id, this.canReadFinancial(user)); }
+  @ApiOperation({ summary: 'Continua coleta e análise interrompidas a partir dos checkpoints salvos' })
+  continueAnalysis(@Param('id') id: string, @Body() body: ContinueSupportAnalysisDto, @CurrentUser() user: AuthenticatedUser) {
+    return this.service.continueAnalysis(id, this.canReadFinancial(user), body);
+  }
 
   @Post()
   @RequirePermissions(PERMISSIONS.ISP_SUPPORT_ANALYSIS_RUN)
   @Auditable({ action: 'isp.support-analysis.generate', entityType: 'IspSupportAnalysis' })
-  @ApiOperation({ summary: 'Enfileira a coleta mensal de O.S. do IXC para exportação JSON' })
+  @ApiOperation({ summary: 'Enfileira a coleta mensal do IXC e a análise IA com as opções selecionadas' })
   generate(@Body() body: GenerateSupportAnalysisDto, @CurrentUser() user: AuthenticatedUser) {
     return this.service.generate(body.month, body.lookback_days ?? 60, user?.sub, {
       ixc_connection_id: body.ixc_connection_id,
       ixc_subject_id: body.ixc_subject_id,
+      connection_id: body.connection_id,
+      model: body.model,
+      reasoning_effort: body.reasoning_effort,
     });
   }
 }

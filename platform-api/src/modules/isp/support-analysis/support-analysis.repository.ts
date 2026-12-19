@@ -16,10 +16,16 @@ const SUMMARY_SELECT = {
 export class SupportAnalysisRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  list() {
-    return this.prisma.ispSupportAnalysis.findMany({
+  async list() {
+    const items = await this.prisma.ispSupportAnalysis.findMany({
       orderBy: { created_at: 'desc' }, take: 500, select: SUMMARY_SELECT,
     });
+    return items.map((item) => ({
+      ...item,
+      has_ai_report: item.status === 'COMPLETED'
+        && Boolean(item.ai_connection_id)
+        && String(item.progress_detail || '').startsWith('Análise concluída.'),
+    }));
   }
 
   findById(id: string) {

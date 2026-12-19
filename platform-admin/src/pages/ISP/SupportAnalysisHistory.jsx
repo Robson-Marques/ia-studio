@@ -2,7 +2,7 @@ import React from 'react';
 import { Badge, Button, Card, IconButton } from '@/components/ds';
 import { formatSubjectName, monthLabel, REPORT_STATUS, supportAnalysisProgress } from './support-analysis.constants';
 
-export default function SupportAnalysisHistory({ reports, selectedId, loading, canDelete, onSelect, onDelete, onDownloadJson }) {
+export default function SupportAnalysisHistory({ reports, selectedId, loading, canDelete, onSelect, onDelete, onDownloadMarkdown, onDownloadJson }) {
   return (
     <Card>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 10 }}>
@@ -64,6 +64,13 @@ export default function SupportAnalysisHistory({ reports, selectedId, loading, c
                   <Badge tone={status.tone}>{status.label}</Badge>
                 </button>
                 <div style={{ display: 'flex', gap: 6, flex: '0 0 auto' }}>
+                  <Button
+                    icon="file-text"
+                    title="Baixar o relatório da IA em Markdown"
+                    aria-label={`Baixar relatório Markdown de ${monthLabel(report.month)} — ${subject}`}
+                    disabled={!completed || !report.has_ai_report}
+                    onClick={() => onDownloadMarkdown(report.id)}
+                  >MD</Button>
                   <Button
                     icon="download"
                     title="Baixar coleta completa do IXC (JSON)"

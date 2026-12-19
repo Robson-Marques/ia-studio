@@ -1,5 +1,5 @@
 import { Type } from 'class-transformer';
-import { IsInt, IsOptional, IsString, IsUUID, Matches, Max, Min } from 'class-validator';
+import { IsIn, IsInt, IsOptional, IsString, IsUUID, Matches, Max, Min } from 'class-validator';
 
 export class GenerateSupportAnalysisDto {
   @Type(() => Number)
@@ -23,4 +23,15 @@ export class GenerateSupportAnalysisDto {
   @IsString()
   @Matches(/^[a-zA-Z0-9._:-]{1,120}$/)
   ixc_subject_id?: string;
+
+  @IsUUID()
+  connection_id!: string;
+
+  @IsString()
+  @Matches(/^[a-zA-Z0-9._:/-]{1,120}$/)
+  model!: string;
+
+  @IsOptional()
+  @IsIn(['low', 'medium', 'high', 'xhigh'])
+  reasoning_effort?: 'low' | 'medium' | 'high' | 'xhigh';
 }

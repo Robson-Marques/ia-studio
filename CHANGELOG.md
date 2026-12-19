@@ -1,5 +1,23 @@
 # Changelog
 
+## [v0.13.52] - 2026-12-18 — Barra de IA restaurada; JSON v3 preservado
+
+- Restaurada a barra de geração com seleção de conexão de IA, modelo e esforço,
+  junto do mês, escopo e assunto. A conexão/modelo/esforço usados são gravados
+  na execução e encaminhados à IA; esforço e escolha de modelo voltam a
+  controlar a duração e o consumo da etapa analítica.
+- A coleta IXC continua salvando o JSON v3 original antes da etapa de IA. O
+  relatório textual é separado em Markdown; o exportador JSON, seu contrato,
+  dicionário e exemplo não foram alterados.
+- A análise por IA processa lotes de evidências, omite campos pessoais diretos e
+  mascara documentos, e-mails, telefones e credenciais reconhecidos nos textos;
+  salva checkpoints/uso após cada chamada. **Continuar** reaproveita a
+  coleta e os lotes já concluídos quando a conexão falhar ou atingir a cota.
+- Atualizados Capability Contract, RMME, README ISP/painel, glossário e record
+  segundo o Studio Workflow. Sem consulta financeira ou gravação no IXC.
+- **Validação:** builds de produção NestJS e Vite passaram; `git diff --check`
+  passou. Testes automatizados e chamadas reais IXC/IA não foram executados.
+
 ## [v0.13.51] - 2026-12-18 — Coleta IXC fiel em JSON único
 
 - A análise mensal passa a ser uma coleta read-only de `su_oss_assunto` e

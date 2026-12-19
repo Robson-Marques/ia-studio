@@ -26,9 +26,10 @@ export function supportAnalysisProgress(report) {
   const stage = String(report?.stage || report?.status || '').toUpperCase();
   if (stage === 'QUEUED') return 0;
   if (stage === 'DISCOVER_SUBJECTS') return 2;
-  if (stage === 'SUBJECT_SCAN' || stage === 'ORDER_SCAN' || stage === 'STRUCTURE_SCAN') return Math.max(3, Math.min(65, Math.round(3 + ratio * 62)));
-  if (stage === 'CUSTOMER_HISTORY_SCAN') return Math.max(66, Math.min(97, Math.round(66 + ratio * 31)));
-  if (stage === 'EVIDENCE_READY') return 99;
+  if (stage === 'SUBJECT_SCAN' || stage === 'ORDER_SCAN' || stage === 'STRUCTURE_SCAN') return Math.max(3, Math.min(55, Math.round(3 + ratio * 52)));
+  if (stage === 'CUSTOMER_HISTORY_SCAN') return Math.max(56, Math.min(70, Math.round(56 + ratio * 14)));
+  if (stage === 'EVIDENCE_READY') return 72;
+  if (stage === 'AI_ANALYSIS') return Math.max(73, Math.min(99, Math.round(73 + ratio * 26)));
   return report?.status === 'RUNNING' ? 3 : 0;
 }
 

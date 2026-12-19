@@ -21,13 +21,14 @@ o módulo não move regras ISP para core. A coleta mensal é somente leitura.
 
 - Entradas: pedidos do agente, painel administrativo e conexões IXC resolvidas
   pelo Provider Registry.
-- Saídas: projeções e operações permitidas do ISP, estado local de incidentes e
-  uma coleta mensal de evidências IXC em JSON.
+- Saídas: projeções e operações permitidas do ISP, estado local de incidentes,
+  coleta mensal de evidências IXC em JSON e relatório Markdown opcional da IA.
 
 ## Dependências e consumidores
 
 - integration: conexões, Provider Registry e segredos.
-- ai: consumidor das tools ISP pela Nete; o coletor mensal não chama IA.
+- ai: consumidor das tools ISP pela Nete e relatório mensal opcional; modelo,
+  conexão e esforço ficam explícitos na execução.
 - Consumidores: agente Nete e painel administrativo.
 
 ## Contratos, invariantes e dados
@@ -43,8 +44,14 @@ o módulo não move regras ISP para core. A coleta mensal é somente leitura.
 - O cadastro estrutural id_cliente = 2 é preservado. Ao filtrar um assunto,
   existe uma coleta complementar para manter as O.S. desse cadastro nos demais
   assuntos do período.
-- O único artefato exportado é JSON v3. A tela seleciona, acompanha, continua,
-  baixa e exclui execuções; não gera resumo, PDF/Markdown nem análise de IA.
+- O JSON v3 é a coleta integral e independente de qualquer análise de IA. A
+  execução também pode gerar um relatório Markdown separado; o resultado da IA
+  nunca é inserido nem altera o JSON v3. Não há PDF.
+- A tela deixa os controles de conexão, modelo e esforço visíveis na barra. A
+  conexão e o modelo usados são salvos na execução. A IA trabalha sobre os
+  campos operacionais necessários, com credenciais e dados pessoais removidos
+  do conteúdo enviado; sua etapa tem checkpoint próprio para continuar após
+  falha sem repetir a consulta IXC ou lotes concluídos.
 - Cobertura parcial, campos ausentes e falhas são explícitos. A collection
   recebida não documenta a linha integral de interações, transições de status
   nem catálogo de diagnósticos; o código não presume essas fontes.
@@ -59,6 +66,7 @@ o módulo não move regras ISP para core. A coleta mensal é somente leitura.
 | platform-api/src/modules/isp/support-analysis/support-analysis.history.ts | Deduplicação e vínculos históricos por O.S. principal | Regras do histórico, sem interpretação gerencial |
 | platform-api/src/modules/isp/support-analysis/support-analysis.helpers.ts | Datas, disponibilidade de campos e métricas de cobertura | Projeção de evidências originais |
 | platform-api/src/modules/isp/support-analysis/support-analysis.service.ts | Fila, checkpoint, retomada e persistência | Execução da coleta |
+| platform-api/src/modules/isp/support-analysis/support-analysis.ai.ts | Resumo de evidências por lotes, consolidação e checkpoint da IA | Relatório Markdown independente do JSON |
 | platform-api/src/modules/isp/support-analysis/support-analysis.types.ts | Tipos do contrato interno | Estrutura persistida da coleta |
 | platform-api/src/modules/isp/support-analysis/support-analysis.sanitizer.ts | Remoção de credenciais e preservação de texto | Limite de segurança dos campos IXC |
 | platform-admin/src/pages/ISP/AnaliseSuporte.jsx | Seleção, progresso e ações da execução | Superfície operacional |

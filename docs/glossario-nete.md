@@ -19,10 +19,12 @@
 ## Coleta mensal de suporte por O.S.
 
 A tela **ISP → Análise de suporte** consulta os dados do IXC de um mês de 2026
-e salva uma coleta para download em um único JSON. O escopo pode incluir todos
-os assuntos ou um assunto de uma conexão. A leitura não altera o IXC, não chama
-IA e não consome créditos de modelo. A tela serve para selecionar, acompanhar,
-continuar e excluir execuções; os detalhes ficam no JSON.
+e salva a coleta original em JSON v3. O escopo pode incluir todos os assuntos
+ou um assunto de uma conexão. A barra também seleciona a conexão de IA, o
+modelo e o esforço usados para produzir um relatório Markdown separado. Essa
+etapa consome a cota da conexão escolhida, tem checkpoint próprio e não altera
+o JSON. A tela serve para acompanhar, continuar, baixar os arquivos e excluir
+execuções; os detalhes completos da origem permanecem no JSON.
 
 O coletor lista o catálogo de assuntos e consulta su_oss_chamado por cada campo
 de data disponível. Também captura O.S. ainda abertas com status atual A,
