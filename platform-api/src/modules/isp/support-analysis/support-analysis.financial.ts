@@ -6,6 +6,13 @@ import {
   SupportAnalysisFinancialQuery,
 } from './support-analysis.types';
 
+/** Open-title definition already used by the IXC boleto operations. */
+export const OPEN_RECEIVABLE_FILTERS = [
+  { field: 'liberado', operator: '=', value: 'S' },
+  { field: 'status', operator: '!=', value: 'C' },
+  { field: 'status', operator: '!=', value: 'R' },
+] as const;
+
 const FINANCIAL_TEXT_RULES: Array<{ code: string; pattern: RegExp }> = [
   { code: 'cancelamento_ou_rescisao', pattern: /\b(cancelamento|cancelar|cancelado|cancelada|rescis[aã]o|rescindir)\b/i },
   { code: 'retirada_ou_devolucao_de_equipamento', pattern: /\b(retirada|devolu[cç][aã]o|devolver)\b.{0,50}\b(equipamento|material|roteador|onu|ont|modem)\b/i },
@@ -166,7 +173,7 @@ export function financialCustomerFromScan(
     : contracts.status === 'complete' && titles.status === 'complete' ? 'complete'
       : contracts.status === 'failed' && titles.status === 'failed' ? 'failed' : 'partial';
   if (orderTitleLinks.some((link) => !link.titulo_localizado)) {
-    limitations.add('Uma ou mais referências id_receber das O.S. não foram encontradas entre os títulos consultados do mesmo cliente.');
+    limitations.add('Uma ou mais referências id_receber das O.S. não aparecem entre os títulos em aberto consultados; podem apontar para título fechado, recebido, cancelado ou indisponível.');
   }
   if (eventSnapshots.length) {
     limitations.add('A situação financeira exata na data de cada O.S. com referência financeira não é reconstruível sem histórico temporal dos títulos e contratos.');
@@ -204,7 +211,12 @@ export function buildFinancialEvidence(
     limitations.add('A situação financeira histórica na data de cada O.S. não pode ser reconstruída com o snapshot atual de títulos e contratos.');
   }
   return {
-    schema_version: 'newnet-ixc-support-financial/1.0',
+    schema_version: 'newnet-ixc-support-financial/1.1',
+    title_selection: status === 'not_triggered' || status === 'not_authorized' ? null : {
+      scope: 'open_only',
+      filters: OPEN_RECEIVABLE_FILTERS,
+      meaning: 'Títulos liberados no IXC (liberado = S), excluindo cancelados (status C) e recebidos/baixados (status R), conforme a definição existente de boleto em aberto.',
+    },
     status,
     collected_at: collectionAt,
     trigger_rule: 'Assunto com nome de cancelamento ou assunto ID 6 (CANCELAMENTO da Newnet), referência a recebimento na O.S. ou menção financeira em abertura, resposta, solução e campos textuais disponíveis; todos os assuntos do histórico do cliente também são examinados.',

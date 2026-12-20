@@ -28,7 +28,7 @@ conexão.
 | `atendimento.listar_chamados_recentes` | até 5 `su_ticket` do cliente, por id desc; não infere encerramento por status ou data ausente |
 | `atendimento.listar_setor` | `su_ticket_setor` (departamentos ativos do atendimento) |
 | `atendimento.listar_motivo_atendimento` | `su_oss_assunto` |
-| `isp/support-analysis` | Coleta read-only de `su_oss_assunto` e `su_oss_chamado`, histórico selecionável de 30/60/90 dias e consulta financeira autorizada de `cliente_contrato`/`fn_areceber`, JSON v4 e relatório Markdown separado da IA |
+| `isp/support-analysis` | Coleta read-only de `su_oss_assunto` e `su_oss_chamado`, histórico selecionável de 30/60/90 dias, contratos e títulos em aberto autorizados, JSON v4 e relatório Markdown separado da IA |
 
 > **Verificação das operações preexistentes:** foram exercitadas contra uma
 > base real em 09/07/2026 (leitura, abertura de O.S. e desbloqueio de confiança).
@@ -95,7 +95,7 @@ chamador. Nomes de operações e payloads públicos permanecem iguais.
 | `isp-tools.ts` | Registra as tools do agente ISP no `ToolRegistryService` (mesmo mecanismo das builtin). |
 | `isp.controller.ts` | Endpoints `/isp/incidents/*` com `@RequirePermissions`. |
 | `support-analysis/` | Coleta IXC paginada, histórico por cliente, checkpoint de retomada e evidência em JSON v4; consulta financeira é separada e autorizada; relatório Markdown/IA é outra etapa. |
-| `support-analysis.financial-reader.ts` | Consulta paginada/validada de `cliente_contrato` e `fn_areceber`; projeta campos financeiros permitidos | Fronteira de leitura financeira IXC |
+| `support-analysis.financial-reader.ts` | Consulta `cliente_contrato` e títulos abertos de `fn_areceber`, com paginação, filtros, validação e whitelist | Fronteira de leitura financeira IXC |
 | `support-analysis.financial.ts` | Detecta gatilhos em O.S., deduplica referências e prepara vínculos financeiros | Regra de acionamento sem classificação gerencial |
 | `support-analysis.ai.ts` | Resumo factual em lotes usando a conexão, o modelo e o esforço escolhidos na barra; checkpoint separado da coleta JSON. |
 | `support-analysis.controller.ts` | Endpoints `/isp/support-analysis*` com permissões de leitura, geração e gestão; `GET /subjects` consulta os assuntos IXC sob demanda, `DELETE /:id` remove somente análises concluídas/falhas e registra auditoria. |
@@ -123,9 +123,13 @@ vínculos, limitações e `quadro_financeiro_cliente`. A consulta financeira é
 executada apenas quando a permissão `isp.support-analysis.finance` está presente
 e as O.S. principais ou históricas contêm uma referência financeira. O assunto
 ID 6 da Newnet aciona a consulta mesmo sem `id_receber` ou rótulo no catálogo.
-Títulos são consultados
-sem janela de data, validados pelo ID de cliente e mantidos separados por seus
-IDs de contrato; registros renegociados não são somados nem duplicados. A
+Títulos são consultados sem janela de data, mas somente os que estão em aberto
+no instante da extração: `liberado = S`, `status != C` e `status != R`, a mesma
+regra da operação de boleto em aberto. Títulos fechados, cancelados ou
+recebidos/baixados não são paginados nem exportados. As linhas retornadas são
+validadas pelo ID de cliente e mantidas separadas por seus IDs de contrato; os
+filtros ficam registrados no JSON v4 e registros renegociados não são somados
+nem duplicados. A
 projeção de `cliente_contrato` e `fn_areceber` exclui tokens, cartão, assinatura,
 links de gateway, conteúdo de boleto/base64 e campos sem relação com a finalidade.
 Documento e nosso número permanecem como referências. Valores de
@@ -143,7 +147,8 @@ relatório factual Markdown separado. Modelo, conexão e esforço são registrad
 na execução e controlam essa etapa. O resultado da IA não é inserido no JSON:
 seu formato, campos e conteúdo permanecem inalterados. O relatório não recebe
 o quadro financeiro e não gera PDF. A coleta financeira lê contratos e títulos
-em paralelo por cliente e salva o avanço por página IXC; o detalhe do andamento
+em paralelo por cliente, filtra títulos em aberto no IXC e salva o avanço por
+página; o detalhe do andamento
 mostra cliente, tabela, página e registros únicos. Como a origem não informa o
 total de páginas, o percentual é aproximado e aparece com uma casa decimal. A tela mantém seleção, progresso
 aproximado, lixeira para execuções terminais e continuidade dos checkpoints da

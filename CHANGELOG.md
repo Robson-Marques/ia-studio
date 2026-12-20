@@ -1,5 +1,18 @@
 # Changelog
 
+## [v0.13.61] - 2026-12-19 — Somente títulos financeiros em aberto
+
+- Restringe `fn_areceber` na própria consulta IXC a títulos liberados (`S`) e
+  não cancelados (`C`) nem recebidos/baixados (`R`), reutilizando a regra já
+  aplicada aos boletos em aberto.
+- Títulos fechados/baixados deixam de ser paginados e exportados. Quando ocorre
+  consulta financeira, o JSON v4 identifica os critérios usados; referências
+  `id_receber` ausentes da lista aberta não são declaradas inexistentes.
+- Na continuação, a seção financeira antiga sem esse critério é recolhida e
+  consultada novamente; evidências de O.S. e histórico são reaproveitadas.
+- **Validação:** builds de produção da API e do painel e `git diff --check`.
+  Não foram executados testes automatizados nem consulta real ao IXC.
+
 ## [v0.13.60] - 2026-12-19 — Precisão visível do progresso financeiro
 
 - Exibe uma casa decimal durante a varredura financeira para que avanços

@@ -3,13 +3,13 @@ import { Connection } from '@prisma/client';
 import { ConnectionsService } from '../../integration/connections/connections.service';
 import { sanitizeIxcSourceFields } from './support-analysis.sanitizer';
 import { SupportAnalysisFinancialQuery, SupportAnalysisFinancialRecord } from './support-analysis.types';
+import { OPEN_RECEIVABLE_FILTERS } from './support-analysis.financial';
 
 const PAGE_SIZE = 500;
 const MAX_ROWS_PER_CUSTOMER = 200_000;
 const MAX_PAGES = Math.ceil(MAX_ROWS_PER_CUSTOMER / PAGE_SIZE);
 const CONTRACT_TABLE = 'cliente_contrato';
 const RECEIVABLE_TABLE = 'fn_areceber';
-
 export interface FinancialReaderPageProgress {
   table: string;
   page: number;
@@ -158,6 +158,14 @@ export class SupportAnalysisFinancialReader {
   }
 
   private async readPage(connection: Connection, table: string, customerId: string, page: number): Promise<Record<string, unknown>[]> {
+    const gridFilters = [
+      { TB: `${table}.id_cliente`, OP: '=', P: customerId },
+      // Match the canonical IXC definition used by financeiro.boleto_aberto:
+      // released titles, excluding canceled and received/settled rows.
+      ...(table === RECEIVABLE_TABLE ? OPEN_RECEIVABLE_FILTERS.map((filter) => ({
+        TB: `${table}.${filter.field}`, OP: filter.operator, P: filter.value,
+      })) : []),
+    ];
     const result = await this.connections.execute(connection.id, 'ixc.listar', {
       tabela: table,
       qtype: `${table}.id`,
@@ -167,7 +175,7 @@ export class SupportAnalysisFinancialReader {
       rp: String(PAGE_SIZE),
       sortname: `${table}.id`,
       sortorder: 'asc',
-      grid_param: [{ TB: `${table}.id_cliente`, OP: '=', P: customerId }],
+      grid_param: gridFilters,
     });
     if (Array.isArray(result)) {
       if (!result.every(isRecord)) throw new Error('IXC list contains an invalid row.');

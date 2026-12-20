@@ -43,9 +43,12 @@ A coleta não conclui que atendimentos são reincidência, duplicidade ou o mesm
 defeito. A exportação distingue campos presentes, vazios e não retornados,
 e declara cobertura parcial e falhas. Para O.S. com referência financeira, e
 sempre para o assunto ID 6 da Newnet, a coleta autorizada consulta contratos e
-contas a receber do cliente. Ela preserva motivos de cancelamento e dados
+títulos em aberto do cliente. Ela preserva motivos de cancelamento e dados
 atuais de pagamento/baixa, sem inferir a situação financeira em datas antigas.
 Esses dados ficam somente no JSON e não são enviados à etapa interna de IA.
+O IXC define aberto como `liberado = S`, com `status` diferente de `C`
+(cancelado) e `R` (recebido/baixado), seguindo a mesma regra de boleto aberto
+já usada pelo sistema. Títulos fechados/baixados não são coletados.
 Contratos e títulos são consultados em paralelo por cliente; o andamento informa
 cliente, tabela, página e quantidade de registros únicos. Como o IXC não fornece
 o total de páginas, o percentual financeiro é aproximado e aparece com uma casa

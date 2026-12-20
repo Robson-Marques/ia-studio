@@ -35,18 +35,25 @@ descontos, isenções e bloqueio financeiro.
 | Fonte | Seleção e campos projetados | Integridade |
 |---|---|---|
 | `cliente_contrato` | IDs reais do cliente/contrato, contrato principal, filial, tipo, venda e responsáveis; descrição e tipo de contrato; status de contrato, internet, velocidade e recorrência; cadastro, assinatura, ativação, atualização, expiração, renovação, retomada e permanência; cobrança, carteira, vencimento, isenção, fidelidade e valores/parcelas de ativação; cancelamento, desistência e negativação (datas, responsáveis, motivos, observações, origem e protocolo); suspensão, bloqueio/desbloqueio, liberações e restrições automáticas; `pago_ate_data`, situação financeira, parcelas em atraso e datas de inadimplência | Consulta paginada por `id_cliente`; cada linha precisa retornar exatamente o cliente solicitado. A projeção inclui somente campos operacionais, financeiros e de ciclo contratual; endereço, contato, geolocalização, foto, assinatura e credenciais não entram. Textos financeiros são redigidos para remover URLs, credenciais, e-mail, documentos e telefones reconhecidos. |
-| `fn_areceber` | Todos os títulos do cliente, sem filtro de data ou status: IDs do título/cliente/contratos/conta; documento, duplicata e nosso número; parcela/competência, emissão/vencimento/cancelamento, valor original/em aberto/recebido, crédito/pagamento/baixa, desconto, juros, multas, status, tipo/forma de cobrança, sinais de estorno/recebimento e referências de renegociação | Consulta paginada por `id_cliente`; deduplicação por conexão IXC + ID do título. Se a API falhar, tiver paginação truncada ou devolver outro cliente, o estado fica parcial/falhou, nunca “zero”. URLs de gateway, conteúdo de boleto/base64 e linha digitável (código que permite pagar o título) não são exportados. |
+| `fn_areceber` | Somente títulos em aberto no instante da coleta; IDs de título/cliente/contratos/conta; documento, duplicata e nosso número; parcela/competência, emissão/vencimento/cancelamento, valores original/em aberto/recebido, crédito/pagamento/baixa, desconto, juros, multas, status, tipo/forma de cobrança, sinais de estorno/recebimento e referências de renegociação | Consulta paginada por `id_cliente` com filtros IXC `liberado = S`, `status != C` e `status != R`; não filtra por data. Essa é a regra já usada pelo sistema para boleto em aberto. Títulos fechados/cancelados/recebidos/baixados não são consultados nem exportados. Deduplicação por conexão IXC + ID do título. Falha, paginação truncada ou linha de outro cliente deixa o estado parcial/falhou, nunca “zero”. URLs de gateway, conteúdo de boleto/base64 e linha digitável (código que permite pagar o título) não são exportados. |
 
 `quadro_financeiro_cliente.status` pode ser `complete`, `partial`,
 `not_authorized` ou `not_triggered`. Cada cliente apresenta estado/linhas/limitações
-separados para contratos e títulos. `titulos` mantém cada registro original uma
-vez; `grupos_por_contrato` referencia IDs dos títulos sem duplicá-los. A
+separados para contratos e títulos. `complete` significa cobertura completa
+dentro do escopo de títulos em aberto, não todos os registros históricos de
+`fn_areceber`. `titulos` mantém cada título aberto
+retornado uma vez; `grupos_por_contrato` referencia IDs dos títulos sem duplicá-los. A
 igualdade exata entre `id_contrato_kit` da O.S. e `cliente_contrato.id` é exigida
 antes de afirmar o vínculo. Os campos `id_contrato`, `id_contrato_principal` e
 `id_contrato_avulso` do título permanecem separados; o grupo só associa um
 contrato quando há exatamente um ID positivo entre eles. Se houver mais de um,
-preserva os valores originais e registra a ambiguidade, sem escolher um. `id_receber`
-da O.S. só é ligado a título localizado pelo mesmo cliente.
+preserva os valores originais e registra a ambiguidade, sem escolher um. O objeto
+`selecao_de_titulos` registra os filtros IXC aplicados quando a consulta de
+títulos foi executada; fica nulo se não houve gatilho financeiro ou permissão.
+`id_receber` da O.S. só
+é ligado quando o título consta entre os abertos retornados para o mesmo cliente;
+se não constar, isso não prova que o ID inexiste, pois pode estar fechado,
+cancelado, recebido/baixado ou indisponível.
 
 Os valores e datas de pagamento presentes em `fn_areceber` são mantidos em
 `pagamentos_e_baixas` e nos campos originais do título como snapshot do instante
@@ -56,7 +63,7 @@ collection entregue não documenta uma rota autorizada de leitura das
 movimentações/baixas; `fn_areceber_recebimentos_baixas_novo` é uma rota de
 escrita e não é chamada. A situação financeira numa data antiga de O.S. é
 marcada como não reconstruível. Renegociações permanecem como referências
-originais e títulos antigos/novos ficam na lista sem somar dívida duas vezes.
+originais; títulos fechados/baixados ficam fora da lista e não são somados.
 
 Sem permissão, a seção indica `not_authorized` e não devolve dados financeiros.
 Campos textuais financeiros removem credenciais, URLs, e-mail, CPF/CNPJ e

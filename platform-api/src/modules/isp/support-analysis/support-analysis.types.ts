@@ -211,7 +211,12 @@ export interface SupportAnalysisFinancialCustomer {
 }
 
 export interface SupportAnalysisFinancialEvidence {
-  schema_version: 'newnet-ixc-support-financial/1.0';
+  schema_version: 'newnet-ixc-support-financial/1.1';
+  title_selection: {
+    scope: 'open_only';
+    filters: ReadonlyArray<{ field: string; operator: string; value: string }>;
+    meaning: string;
+  } | null;
   status: 'complete' | 'partial' | 'not_authorized' | 'not_triggered';
   collected_at: string;
   trigger_rule: string;

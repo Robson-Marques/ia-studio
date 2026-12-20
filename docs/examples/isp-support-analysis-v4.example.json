@@ -127,10 +127,11 @@
     "Exemplo estrutural sem dados IXC; na execução real, cada O.S. contém os campos retornados pela origem em campos_originais."
   ],
   "quadro_financeiro_cliente": {
-    "schema_versao": "newnet-ixc-support-financial/1.0",
+    "schema_versao": "newnet-ixc-support-financial/1.1",
     "status": "not_triggered",
     "coletado_em": "2026-12-18T18:00:00.000Z",
     "regra_de_acionamento": "Referência financeira nas O.S. principais/históricas; assunto ID 6 da Newnet sempre aciona.",
+    "selecao_de_titulos": null,
     "quantidade_os_com_referencia_financeira": 0,
     "quantidade_clientes_consultados": 0,
     "quantidade_linhas_cliente_contrato": 0,

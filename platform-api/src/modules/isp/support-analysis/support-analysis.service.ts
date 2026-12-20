@@ -70,7 +70,8 @@ export class SupportAnalysisService {
         filters,
         availability,
         quadro_financeiro_cliente: {
-          schema_version: 'newnet-ixc-support-financial/1.0',
+          schema_version: 'newnet-ixc-support-financial/1.1',
+          title_selection: null,
           status: 'not_authorized',
           collected_at: null,
           trigger_rule: null,
@@ -498,9 +499,11 @@ export class SupportAnalysisService {
       connectionResolutionFailed = true;
     }
     const connectionById = new Map(activeConnections.map((connection) => [connection.id, connection]));
-    const customers = new Map<string, SupportAnalysisFinancialCustomer>(
-      evidence.quadro_financeiro_cliente?.customers.map((customer) => [financialCustomerKey(customer), customer]) ?? [],
-    );
+    const savedFinancial = evidence.quadro_financeiro_cliente;
+    const canReuseOpenTitleCollection = savedFinancial?.schema_version === 'newnet-ixc-support-financial/1.1'
+      && savedFinancial.title_selection?.scope === 'open_only';
+    const customers = new Map<string, SupportAnalysisFinancialCustomer>(canReuseOpenTitleCollection
+      ? savedFinancial.customers.map((customer) => [financialCustomerKey(customer), customer]) : []);
 
     for (let index = 0; index < groups.length; index += 1) {
       const group = groups[index];
@@ -571,7 +574,7 @@ export class SupportAnalysisService {
       await this.repository.update(analysisId, {
         stage: 'FINANCIAL_SCAN', progress_current: (index + 1) * progressScale,
         progress_total: progressTotal,
-        progress_detail: `Consulta financeira: cliente ${index + 1}/${groups.length} · ${group.id_cliente ?? 'ID ausente'} · ${customer.titulos.unique_records} títulos encontrados.`,
+        progress_detail: `Consulta financeira: cliente ${index + 1}/${groups.length} · ${group.id_cliente ?? 'ID ausente'} · ${customer.titulos.unique_records} títulos em aberto encontrados.`,
         evidence: evidence as object,
       });
     }

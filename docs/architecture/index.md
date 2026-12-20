@@ -5,7 +5,7 @@ id: ia-studio.system-memory
 type: system-memory
 status: active
 updated_at: 2026-12-19
-# última atualização em 2026-12-19 (precisão visível do progresso financeiro, v0.13.60)
+# última atualização em 2026-12-19 (consulta somente de títulos financeiros em aberto, v0.13.61)
 policy_refs:
   - workflow.structural-documentation@1.0.0
   - project.source-of-truth
@@ -153,6 +153,7 @@ continuam sendo a documentação detalhada dos contratos e operações.
 | Record ID | Status | Escopo | Fonte autoritativa |
 |---|---|---|---|
 | `record.barra-responsiva-analise-suporte` | `completed` | Reduz os campos de janela, conexão, modelo e esforço e mantém a ação na mesma linha em telas largas, v0.13.57 | [`records/2026-12-19-barra-responsiva-analise-suporte.md`](records/2026-12-19-barra-responsiva-analise-suporte.md) |
+| `record.titulos-abertos-coleta-suporte-ixc` | `completed` | Filtra `fn_areceber` no IXC pela regra local de título em aberto e invalida checkpoints financeiros antigos, v0.13.61 | [`records/2026-12-19-titulos-abertos-coleta-suporte-ixc.md`](records/2026-12-19-titulos-abertos-coleta-suporte-ixc.md) |
 | `record.precisao-progresso-financeiro-ixc` | `completed` | Exibe décimos percentuais na varredura financeira para mostrar avanços menores, v0.13.60 | [`records/2026-12-19-precisao-progresso-financeiro-ixc.md`](records/2026-12-19-precisao-progresso-financeiro-ixc.md) |
 | `record.progresso-varredura-financeira-ixc` | `completed` | Percentual próprio, detalhe por página e leitura paralela de contratos/títulos IXC, v0.13.59 | [`records/2026-12-19-progresso-varredura-financeira-ixc.md`](records/2026-12-19-progresso-varredura-financeira-ixc.md) |
 | `record.quadro-financeiro-coleta-ixc-v4` | `completed` | Consulta autorizada de contratos/títulos financeiros acionada por referências nas O.S. e separada da IA interna, v0.13.58 | [`records/2026-12-19-quadro-financeiro-coleta-ixc-v4.md`](records/2026-12-19-quadro-financeiro-coleta-ixc-v4.md) |

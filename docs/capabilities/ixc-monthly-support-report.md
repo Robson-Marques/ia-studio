@@ -2,7 +2,7 @@
 schema: prompt-framework/v1
 id: ia-studio.capability.ixc-monthly-support-report
 kind: capability
-version: 4.0.2
+version: 4.0.3
 status: in-progress
 title: Coleta mensal de suporte por O.S. do IXC
 policy_refs:
@@ -12,7 +12,7 @@ baseline_ref: docs/architecture-baseline.md
 owners: [robson]
 reviewers: [robson]
 reviewed_at: "2026-12-19"
-change_reason: Mostrar décimos no percentual aproximado da etapa financeira para tornar visíveis avanços menores entre páginas IXC.
+change_reason: Consultar e exportar somente títulos financeiros em aberto no IXC, reutilizando a regra de boletos em aberto já existente.
 ---
 
 # Capability Contract — coleta mensal de suporte por O.S. do IXC
@@ -84,11 +84,14 @@ disponível e não tem altura interna fixa.
    cancelamento/rescisão, retirada ou devolução de material, inadimplência,
    cobrança, renegociação, valores proporcionais, juros, multas, descontos,
    isenção e bloqueio financeiro.
-10. Para cada cliente acionado, consultar `cliente_contrato` e todos os registros
+10. Para cada cliente acionado, consultar `cliente_contrato` e títulos em aberto
     de `fn_areceber` pelo ID real do cliente, sem restringir o período dos
-    títulos. Validar `id_cliente` retornado. Separar títulos pelo ID de contrato
-    disponível e manter títulos antigos/renegociados como linhas únicas ligadas
-    por seus campos de renegociação. Nunca somar saldos nem duplicar a dívida.
+    títulos. Para `fn_areceber`, aplicar na origem `liberado = S`, `status != C`
+    e `status != R`, conforme a regra existente de boleto em aberto. Títulos
+    fechados, cancelados ou recebidos/baixados não entram nessa seção. Validar
+    `id_cliente` retornado. Separar títulos pelo ID de contrato disponível e
+    manter títulos abertos renegociados como linhas únicas ligadas por seus
+    campos de renegociação. Nunca somar saldos nem duplicar a dívida.
     Dados de título e contrato são snapshots no instante da coleta; a situação
     exata numa data passada de O.S. não é inferida. Consultar as duas tabelas
     em paralelo por cliente e atualizar o andamento a cada página; como o IXC
@@ -156,11 +159,12 @@ Credenciais do IXC permanecem no Secrets Manager; o JSON não exporta segredos.
 - A coleta financeira é acionada por O.S. com referência identificada nos
   assuntos, texto, resposta, solução ou campos disponíveis. O assunto ID 6 da
   Newnet aciona por ID mesmo se o catálogo não trouxer o nome. A consulta cobre
-  todos os títulos retornados para cada cliente, sem janela de data, e consulta
-  todos os contratos atuais desse cliente. `id_contrato_kit` só é associado a
+  somente títulos em aberto retornados para cada cliente, sem janela de data,
+  e consulta todos os contratos atuais desse cliente. O filtro IXC de títulos
+  fica registrado no JSON v4. `id_contrato_kit` só é associado a
   `cliente_contrato.id` por igualdade do ID; títulos conservam `id_contrato`,
   `id_contrato_principal` e `id_contrato_avulso` originais.
-- O JSON mantém cada título uma vez por conexão + ID do `fn_areceber`, preserva
+- O JSON mantém cada título em aberto uma vez por conexão + ID do `fn_areceber`, preserva
   valores originais e status atual e lista relações de renegociação. Grupos por
   contrato guardam referências a IDs de títulos, sem copiar ou somar títulos.
   `id_receber` da O.S. só é relacionado quando o título do mesmo cliente foi
@@ -207,4 +211,4 @@ Credenciais do IXC permanecem no Secrets Manager; o JSON não exporta segredos.
 
 - Dicionário de campos: [`ixc-monthly-support-report-data-dictionary.md`](ixc-monthly-support-report-data-dictionary.md).
 - Exemplo atual: [`../examples/isp-support-analysis-v4.example.json`](../examples/isp-support-analysis-v4.example.json); exemplo histórico v3 permanece disponível para execuções antigas.
-- Records atuais: [`../architecture/records/2026-12-19-precisao-progresso-financeiro-ixc.md`](../architecture/records/2026-12-19-precisao-progresso-financeiro-ixc.md), [`../architecture/records/2026-12-19-progresso-varredura-financeira-ixc.md`](../architecture/records/2026-12-19-progresso-varredura-financeira-ixc.md) e [`../architecture/records/2026-12-19-quadro-financeiro-coleta-ixc-v4.md`](../architecture/records/2026-12-19-quadro-financeiro-coleta-ixc-v4.md).
+- Records atuais: [`../architecture/records/2026-12-19-titulos-abertos-coleta-suporte-ixc.md`](../architecture/records/2026-12-19-titulos-abertos-coleta-suporte-ixc.md), [`../architecture/records/2026-12-19-precisao-progresso-financeiro-ixc.md`](../architecture/records/2026-12-19-precisao-progresso-financeiro-ixc.md), [`../architecture/records/2026-12-19-progresso-varredura-financeira-ixc.md`](../architecture/records/2026-12-19-progresso-varredura-financeira-ixc.md) e [`../architecture/records/2026-12-19-quadro-financeiro-coleta-ixc-v4.md`](../architecture/records/2026-12-19-quadro-financeiro-coleta-ixc-v4.md).

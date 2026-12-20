@@ -286,6 +286,13 @@ function exportFinancialEvidence(finance) {
     status: finance.status || 'partial',
     coletado_em: finance.collected_at || null,
     regra_de_acionamento: finance.trigger_rule || null,
+    selecao_de_titulos: finance.title_selection ? {
+      modo: 'somente_abertos',
+      criterios_ixc: finance.title_selection.filters.map((filter) => ({
+        campo: `fn_areceber.${filter.field}`, operador: filter.operator, valor: filter.value,
+      })),
+      definicao: finance.title_selection.meaning,
+    } : null,
     quantidade_os_com_referencia_financeira: number(finance.trigger_order_count),
     quantidade_clientes_consultados: number(finance.customer_count),
     quantidade_linhas_cliente_contrato: number(finance.queried_contract_rows),
