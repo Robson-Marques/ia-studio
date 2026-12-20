@@ -2,7 +2,7 @@
 schema: prompt-framework/v1
 id: ia-studio.capability.ixc-monthly-support-report
 kind: capability
-version: 4.0.1
+version: 4.0.2
 status: in-progress
 title: Coleta mensal de suporte por O.S. do IXC
 policy_refs:
@@ -12,7 +12,7 @@ baseline_ref: docs/architecture-baseline.md
 owners: [robson]
 reviewers: [robson]
 reviewed_at: "2026-12-19"
-change_reason: Corrigir o percentual da etapa financeira, reduzir a espera por cliente e refletir o avanço paginado durante consultas longas do IXC.
+change_reason: Mostrar décimos no percentual aproximado da etapa financeira para tornar visíveis avanços menores entre páginas IXC.
 ---
 
 # Capability Contract — coleta mensal de suporte por O.S. do IXC
@@ -46,7 +46,8 @@ Markdown quando disponível e exclusão permanente quando terminal. A tela não
 renderiza o conteúdo do relatório nem métricas/classificações. Execuções ativas
 mostram percentual aproximado pelo avanço das etapas e páginas processadas. A
 etapa financeira tem faixa própria; como o IXC não retorna total de páginas, a
-fração interna da consulta é estimada. Falhas podem ser
+fração interna da consulta é estimada e o painel mostra uma casa decimal nessa
+etapa. Falhas podem ser
 continuadas do último assunto ou lote de IA salvo. A lista se ajusta à largura
 disponível e não tem altura interna fixa.
 
@@ -206,4 +207,4 @@ Credenciais do IXC permanecem no Secrets Manager; o JSON não exporta segredos.
 
 - Dicionário de campos: [`ixc-monthly-support-report-data-dictionary.md`](ixc-monthly-support-report-data-dictionary.md).
 - Exemplo atual: [`../examples/isp-support-analysis-v4.example.json`](../examples/isp-support-analysis-v4.example.json); exemplo histórico v3 permanece disponível para execuções antigas.
-- Records atuais: [`../architecture/records/2026-12-19-progresso-varredura-financeira-ixc.md`](../architecture/records/2026-12-19-progresso-varredura-financeira-ixc.md) e [`../architecture/records/2026-12-19-quadro-financeiro-coleta-ixc-v4.md`](../architecture/records/2026-12-19-quadro-financeiro-coleta-ixc-v4.md).
+- Records atuais: [`../architecture/records/2026-12-19-precisao-progresso-financeiro-ixc.md`](../architecture/records/2026-12-19-precisao-progresso-financeiro-ixc.md), [`../architecture/records/2026-12-19-progresso-varredura-financeira-ixc.md`](../architecture/records/2026-12-19-progresso-varredura-financeira-ixc.md) e [`../architecture/records/2026-12-19-quadro-financeiro-coleta-ixc-v4.md`](../architecture/records/2026-12-19-quadro-financeiro-coleta-ixc-v4.md).

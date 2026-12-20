@@ -27,6 +27,9 @@ export default function SupportAnalysisHistory({ reports, selectedId, loading, c
             const completed = report.status === 'COMPLETED';
             const active = report.status === 'QUEUED' || report.status === 'RUNNING';
             const progress = supportAnalysisProgress(report);
+            const progressLabel = String(report.stage || '').toUpperCase() === 'FINANCIAL_SCAN'
+              ? `${progress.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`
+              : `${progress}%`;
             const deletable = report.status === 'COMPLETED' || report.status === 'FAILED';
 
             return (
@@ -57,7 +60,7 @@ export default function SupportAnalysisHistory({ reports, selectedId, loading, c
                         <span role="progressbar" aria-label={`Progresso aproximado de ${monthLabel(report.month)} — ${subject}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress} style={{ display: 'inline-block', width: 94, height: 5, borderRadius: 99, background: 'hsl(var(--muted))', overflow: 'hidden', verticalAlign: 'middle' }}>
                           <span style={{ display: 'block', width: `${progress}%`, height: '100%', borderRadius: 99, background: 'hsl(var(--primary))', transition: 'width 300ms ease' }} />
                         </span>
-                        <span>{progress}%</span>
+                        <span>{progressLabel}</span>
                       </span>}
                     </span>
                   </span>

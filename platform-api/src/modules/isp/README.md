@@ -145,7 +145,7 @@ seu formato, campos e conteúdo permanecem inalterados. O relatório não recebe
 o quadro financeiro e não gera PDF. A coleta financeira lê contratos e títulos
 em paralelo por cliente e salva o avanço por página IXC; o detalhe do andamento
 mostra cliente, tabela, página e registros únicos. Como a origem não informa o
-total de páginas, o percentual é aproximado. A tela mantém seleção, progresso
+total de páginas, o percentual é aproximado e aparece com uma casa decimal. A tela mantém seleção, progresso
 aproximado, lixeira para execuções terminais e continuidade dos checkpoints da
 coleta e da IA.
 

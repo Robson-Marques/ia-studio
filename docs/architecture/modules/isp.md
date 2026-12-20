@@ -69,8 +69,8 @@ o módulo não move regras ISP para core. A coleta mensal é somente leitura.
   nem catálogo de diagnósticos; o código não presume essas fontes.
 - O percentual de andamento reserva uma faixa para a leitura financeira e
   avança a cada página de contrato/título. A API do IXC não informa o total de
-  páginas, então a fração interna é estimada e o detalhe identifica cliente,
-  tabela e página consultada.
+  páginas, então a fração interna é estimada e exibida com uma casa decimal; o
+  detalhe identifica cliente, tabela e página consultada.
 
 ## Arquivos-fonte autoritativos
 

@@ -1,5 +1,15 @@
 # Changelog
 
+## [v0.13.60] - 2026-12-19 — Precisão visível do progresso financeiro
+
+- Exibe uma casa decimal durante a varredura financeira para que avanços
+  menores que um ponto percentual não pareçam uma pausa longa.
+- Mantém o percentual como estimativa do total de páginas; a página, cliente e
+  tabela em andamento continuam disponíveis no detalhe ao passar o mouse.
+- Não altera a barra de seleção nem o JSON.
+- **Validação:** builds de produção do painel e `git diff --check`.
+  Não foram executados testes automatizados nem consulta real ao IXC.
+
 ## [v0.13.59] - 2026-12-19 — Progresso da varredura financeira IXC
 
 - Corrige o percentual que permanecia em 3% durante `FINANCIAL_SCAN`: a etapa

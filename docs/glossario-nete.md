@@ -48,7 +48,8 @@ atuais de pagamento/baixa, sem inferir a situação financeira em datas antigas.
 Esses dados ficam somente no JSON e não são enviados à etapa interna de IA.
 Contratos e títulos são consultados em paralelo por cliente; o andamento informa
 cliente, tabela, página e quantidade de registros únicos. Como o IXC não fornece
-o total de páginas, o percentual financeiro é aproximado.
+o total de páginas, o percentual financeiro é aproximado e aparece com uma casa
+decimal para deixar visíveis atualizações menores.
 
 Limites conhecidos: a fonte consultada fornece a mensagem e resposta atuais,
 mas não documenta a sequência integral de interações; também não documenta uma
