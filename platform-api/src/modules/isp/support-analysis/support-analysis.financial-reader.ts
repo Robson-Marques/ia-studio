@@ -10,6 +10,16 @@ const MAX_PAGES = Math.ceil(MAX_ROWS_PER_CUSTOMER / PAGE_SIZE);
 const CONTRACT_TABLE = 'cliente_contrato';
 const RECEIVABLE_TABLE = 'fn_areceber';
 
+export interface FinancialReaderPageProgress {
+  table: string;
+  page: number;
+  page_fraction: number;
+  rows_read: number;
+  unique_records: number;
+}
+
+export type FinancialReaderProgress = (progress: FinancialReaderPageProgress) => Promise<void>;
+
 const CONTRACT_FIELDS = [
   'id', 'id_cliente', 'id_contrato_principal', 'id_filial', 'id_tipo_contrato', 'id_vd_contrato',
   'id_motivo_inclusao', 'id_responsavel', 'id_indexador_reajuste', 'contrato', 'descricao_aux_plano_venda', 'tipo', 'status', 'status_internet',
@@ -61,11 +71,16 @@ const PERSONAL_TEXT_FIELDS = new Set([
 export class SupportAnalysisFinancialReader {
   constructor(private readonly connections: ConnectionsService) {}
 
-  async collectCustomer(connection: Connection, customerId: string) {
-    const contracts = await this.listCustomerTable(connection, CONTRACT_TABLE, customerId, CONTRACT_FIELDS)
-      .catch(() => failedQuery(`A consulta de ${CONTRACT_TABLE} para o cliente ${customerId} foi interrompida.`));
-    const titles = await this.listCustomerTable(connection, RECEIVABLE_TABLE, customerId, RECEIVABLE_FIELDS)
-      .catch(() => failedQuery(`A consulta de ${RECEIVABLE_TABLE} para o cliente ${customerId} foi interrompida.`));
+  async collectCustomer(connection: Connection, customerId: string, onProgress?: FinancialReaderProgress) {
+    // These are independent read-only IXC tables; request them concurrently so
+    // a slow table does not double the wait for every customer in the report.
+    // Keep each fallback local so one denied/failed table does not hide the other.
+    const [contracts, titles] = await Promise.all([
+      this.listCustomerTable(connection, CONTRACT_TABLE, customerId, CONTRACT_FIELDS, onProgress)
+        .catch(() => failedQuery(`A consulta de ${CONTRACT_TABLE} para o cliente ${customerId} foi interrompida.`)),
+      this.listCustomerTable(connection, RECEIVABLE_TABLE, customerId, RECEIVABLE_FIELDS, onProgress)
+        .catch(() => failedQuery(`A consulta de ${RECEIVABLE_TABLE} para o cliente ${customerId} foi interrompida.`)),
+    ]);
     return { contracts, titles };
   }
 
@@ -74,6 +89,7 @@ export class SupportAnalysisFinancialReader {
     table: string,
     customerId: string,
     fields: string[],
+    onProgress?: FinancialReaderProgress,
   ): Promise<SupportAnalysisFinancialQuery> {
     const records = new Map<string, SupportAnalysisFinancialRecord>();
     let queriedRows = 0;
@@ -108,11 +124,21 @@ export class SupportAnalysisFinancialReader {
         records.set(id, projectFinancialRecord(row, id, customerId, fields));
       }
       if (integrityFailed) break;
+      const pageIsFinal = rows.length < PAGE_SIZE;
+      await onProgress?.({
+        table,
+        page,
+        // IXC does not return a page count. This asymptotic estimate advances
+        // with each full page and completes exactly when a short page arrives.
+        page_fraction: pageIsFinal ? 1 : page / (page + 2),
+        rows_read: queriedRows,
+        unique_records: records.size,
+      });
       if (rows.length > 0 && newRecords === 0) {
         limitation = `A paginação de ${table} não avançou: uma página repetiu apenas IDs já consultados para o cliente ${customerId}.`;
         break;
       }
-      if (rows.length < PAGE_SIZE) {
+      if (pageIsFinal) {
         reachedEnd = true;
         break;
       }

@@ -67,6 +67,10 @@ o módulo não move regras ISP para core. A coleta mensal é somente leitura.
 - Cobertura parcial, campos ausentes e falhas são explícitos. A collection
   recebida não documenta a linha integral de interações, transições de status
   nem catálogo de diagnósticos; o código não presume essas fontes.
+- O percentual de andamento reserva uma faixa para a leitura financeira e
+  avança a cada página de contrato/título. A API do IXC não informa o total de
+  páginas, então a fração interna é estimada e o detalhe identifica cliente,
+  tabela e página consultada.
 
 ## Arquivos-fonte autoritativos
 
@@ -75,12 +79,12 @@ o módulo não move regras ISP para core. A coleta mensal é somente leitura.
 | platform-api/src/modules/isp/isp.module.ts | Composição do ISP | Grafo de providers ativos |
 | platform-api/src/modules/isp/README.md | Contrato detalhado do módulo e permissões | Semântica operacional |
 | platform-api/src/modules/isp/support-analysis/support-analysis.reader.ts | Consultas paginadas de assunto, O.S., histórico e estrutura | Fronteira da leitura operacional IXC |
-| platform-api/src/modules/isp/support-analysis/support-analysis.financial-reader.ts | Contratos e títulos financeiros por cliente, com paginação, validação de cliente e whitelist de campos | Fronteira de leitura financeira IXC |
+| platform-api/src/modules/isp/support-analysis/support-analysis.financial-reader.ts | Contratos e títulos financeiros por cliente, consultados em paralelo, com paginação, validação de cliente e whitelist de campos | Fronteira de leitura financeira IXC |
 | platform-api/src/modules/isp/support-analysis/support-analysis.financial.ts | Gatilhos encontrados nas O.S. e agrupamento por cliente | Seleção/vínculos sem inferir causa ou débito |
 | platform-api/src/modules/isp/support-analysis/support-analysis.constants.ts | Janela padrão/opções permitidas e campos temporais consultados | Valores compartilhados pela validação e coleta |
 | platform-api/src/modules/isp/support-analysis/support-analysis.history.ts | Deduplicação e vínculos históricos por O.S. principal | Regras do histórico, sem interpretação gerencial |
 | platform-api/src/modules/isp/support-analysis/support-analysis.helpers.ts | Datas, disponibilidade de campos e métricas de cobertura | Projeção de evidências originais |
-| platform-api/src/modules/isp/support-analysis/support-analysis.service.ts | Fila, checkpoint, retomada e persistência | Execução da coleta |
+| platform-api/src/modules/isp/support-analysis/support-analysis.service.ts | Fila, checkpoint, retomada, progresso financeiro serializado por página e persistência | Execução da coleta |
 | platform-api/src/modules/isp/support-analysis/support-analysis.ai.ts | Resumo de evidências por lotes, consolidação e checkpoint da IA | Relatório Markdown independente do JSON |
 | platform-api/src/modules/isp/support-analysis/support-analysis.types.ts | Tipos do contrato interno | Estrutura persistida da coleta |
 | platform-api/src/modules/isp/support-analysis/support-analysis.sanitizer.ts | Remoção de credenciais e preservação de texto | Limite de segurança dos campos IXC |

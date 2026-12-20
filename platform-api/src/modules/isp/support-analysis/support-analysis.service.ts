@@ -14,7 +14,7 @@ import { SafeIxcOrder, SupportAnalysisAiCheckpoint, SupportAnalysisCollectionChe
 import { SupportAnalysisAiService } from './support-analysis.ai';
 import { sanitizeIxcText } from './support-analysis.sanitizer';
 import { IspConnectionResolver } from '../isp-connection.resolver';
-import { SupportAnalysisFinancialReader } from './support-analysis.financial-reader';
+import { FinancialReaderPageProgress, SupportAnalysisFinancialReader } from './support-analysis.financial-reader';
 import { buildFinancialEvidence, emptyFinancialQuery, findFinancialCustomerGroups, financialCustomerFromScan } from './support-analysis.financial';
 import { DEFAULT_LOOKBACK_DAYS, SUPPORTED_LOOKBACK_DAYS } from './support-analysis.constants';
 
@@ -461,10 +461,15 @@ export class SupportAnalysisService {
     const collectionAt = typeof evidence.filters['extraction_cutoff_at'] === 'string'
       ? evidence.filters['extraction_cutoff_at'] : evidence.generated_at;
     const groups = findFinancialCustomerGroups(evidence);
+    const progressScale = 1_000;
     if (groups.length === 0) {
       const financial = buildFinancialEvidence([], true, collectionAt);
       this.applyFinancialEvidence(evidence, financial);
-      await this.repository.update(analysisId, { evidence: evidence as object });
+      await this.repository.update(analysisId, {
+        stage: 'FINANCIAL_SCAN', progress_current: progressScale, progress_total: progressScale,
+        progress_detail: 'Nenhuma referência financeira foi encontrada nas O.S. consultadas.',
+        evidence: evidence as object,
+      });
       return evidence;
     }
 
@@ -472,12 +477,18 @@ export class SupportAnalysisService {
       const financial = buildFinancialEvidence([], false, collectionAt);
       this.applyFinancialEvidence(evidence, financial);
       await this.repository.update(analysisId, {
-        stage: 'FINANCIAL_SCAN', progress_current: 1, progress_total: 1,
+        stage: 'FINANCIAL_SCAN', progress_current: progressScale, progress_total: progressScale,
         progress_detail: 'Dados financeiros não consultados: permissão financeira ISP ausente.',
         evidence: evidence as object,
       });
       return evidence;
     }
+
+    const progressTotal = groups.length * progressScale;
+    await this.repository.update(analysisId, {
+      stage: 'FINANCIAL_SCAN', progress_current: 0, progress_total: progressTotal,
+      progress_detail: `Preparando consulta financeira para ${groups.length} cliente(s).`,
+    });
 
     let activeConnections: Connection[] = [];
     let connectionResolutionFailed = false;
@@ -495,7 +506,14 @@ export class SupportAnalysisService {
       const group = groups[index];
       const key = `${group.connection_id}\u0000${group.id_cliente ?? `sem_cliente:${group.os_com_referencia_financeira[0]?.id_os ?? index}`}`;
       const saved = customers.get(key);
-      if (saved?.status === 'complete') continue;
+      if (saved?.status === 'complete') {
+        await this.repository.update(analysisId, {
+          stage: 'FINANCIAL_SCAN', progress_current: (index + 1) * progressScale,
+          progress_total: progressTotal,
+          progress_detail: `Consulta financeira ${index + 1}/${groups.length}: cliente ${group.id_cliente ?? 'ID ausente'} já coletado.`,
+        });
+        continue;
+      }
 
       let customer: SupportAnalysisFinancialCustomer;
       if (!group.id_cliente || !/^[1-9]\d*$/.test(group.id_cliente)) {
@@ -511,7 +529,34 @@ export class SupportAnalysisService {
           customer = financialCustomerFromScan(group, unavailable, unavailable);
         } else {
           try {
-            const scan = await this.financialReader.collectCustomer(connection, group.id_cliente);
+            let progressWarningLogged = false;
+            let progressUpdateQueue = Promise.resolve();
+            const tableProgress: Record<string, number> = { cliente_contrato: 0, fn_areceber: 0 };
+            const onPageProgress = (pageProgress: FinancialReaderPageProgress) => {
+              tableProgress[pageProgress.table] = Math.max(
+                tableProgress[pageProgress.table] ?? 0,
+                pageProgress.page_fraction,
+              );
+              const customerFraction = ((tableProgress['cliente_contrato'] ?? 0) + (tableProgress['fn_areceber'] ?? 0)) / 2;
+              progressUpdateQueue = progressUpdateQueue.then(async () => {
+                try {
+                  await this.repository.update(analysisId, {
+                    stage: 'FINANCIAL_SCAN',
+                    progress_current: Math.min(progressTotal, index * progressScale + Math.floor(customerFraction * progressScale)),
+                    progress_total: progressTotal,
+                    progress_detail: `Consulta financeira ${index + 1}/${groups.length}: cliente ${group.id_cliente} · ${pageProgress.table} · página ${pageProgress.page} · ${pageProgress.unique_records} registro(s) único(s).`,
+                  });
+                } catch (error) {
+                  if (!progressWarningLogged) {
+                    progressWarningLogged = true;
+                    this.logger.warn(`O progresso da consulta financeira não pôde ser salvo para o cliente ${group.id_cliente}: ${(error as Error).message}`);
+                  }
+                }
+              });
+              return progressUpdateQueue;
+            };
+            const scan = await this.financialReader.collectCustomer(connection, group.id_cliente, onPageProgress);
+            await progressUpdateQueue;
             customer = financialCustomerFromScan(group, scan.contracts, scan.titles);
           } catch {
             const unavailable = failedFinancialQuery('A consulta financeira foi interrompida antes de concluir; confira o acesso à conexão IXC e continue a execução.');
@@ -524,7 +569,8 @@ export class SupportAnalysisService {
       const financial = buildFinancialEvidence([...customers.values()], true, collectionAt);
       this.applyFinancialEvidence(evidence, financial);
       await this.repository.update(analysisId, {
-        stage: 'FINANCIAL_SCAN', progress_current: index + 1, progress_total: groups.length,
+        stage: 'FINANCIAL_SCAN', progress_current: (index + 1) * progressScale,
+        progress_total: progressTotal,
         progress_detail: `Consulta financeira: cliente ${index + 1}/${groups.length} · ${group.id_cliente ?? 'ID ausente'} · ${customer.titulos.unique_records} títulos encontrados.`,
         evidence: evidence as object,
       });

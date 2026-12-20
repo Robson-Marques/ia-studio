@@ -1,5 +1,17 @@
 # Changelog
 
+## [v0.13.59] - 2026-12-19 — Progresso da varredura financeira IXC
+
+- Corrige o percentual que permanecia em 3% durante `FINANCIAL_SCAN`: a etapa
+  agora tem uma faixa própria entre a coleta IXC e a análise IA.
+- Atualiza o andamento a cada página de contratos e títulos. Como a listagem IXC
+  não informa total de páginas, o progresso dentro da consulta é aproximado e
+  avança até seu encerramento.
+- Consulta contratos e títulos em paralelo por cliente para evitar dobrar a
+  espera em cada etapa; a lista salva mostra o detalhe atual ao passar o mouse.
+- **Validação:** builds de produção da API e do painel e `git diff --check`.
+  Não foram executados testes automatizados nem consulta real ao IXC.
+
 ## [v0.13.58] - 2026-12-19 — Quadro financeiro na coleta JSON de suporte
 
 - Acrescenta ao JSON v4 uma consulta somente leitura, por cliente, a

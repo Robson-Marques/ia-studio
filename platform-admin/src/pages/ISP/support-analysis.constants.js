@@ -29,7 +29,8 @@ export function supportAnalysisProgress(report) {
   if (stage === 'SUBJECT_SCAN' || stage === 'ORDER_SCAN' || stage === 'STRUCTURE_SCAN') return Math.max(3, Math.min(55, Math.round(3 + ratio * 52)));
   if (stage === 'CUSTOMER_HISTORY_SCAN') return Math.max(56, Math.min(70, Math.round(56 + ratio * 14)));
   if (stage === 'EVIDENCE_READY') return 72;
-  if (stage === 'AI_ANALYSIS') return Math.max(73, Math.min(99, Math.round(73 + ratio * 26)));
+  if (stage === 'FINANCIAL_SCAN') return Math.max(73, Math.min(80, Math.round(73 + ratio * 7)));
+  if (stage === 'AI_ANALYSIS') return Math.max(81, Math.min(99, Math.round(81 + ratio * 18)));
   return report?.status === 'RUNNING' ? 3 : 0;
 }
 

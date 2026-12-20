@@ -53,7 +53,7 @@ export default function SupportAnalysisHistory({ reports, selectedId, loading, c
                     <strong style={{ fontSize: 13 }}>{monthLabel(report.month)} · {subject}</strong>
                     <span style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '3px 10px', color: 'hsl(var(--muted-foreground))', fontSize: 11.5, marginTop: 2 }}>
                       {createdAt && <span>{createdAt}</span>}
-                      {active && <span title="Percentual aproximado pelo avanço das etapas e dos lotes concluídos." style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                      {active && <span title={report.progress_detail || 'Percentual aproximado pelo avanço das etapas e dos lotes concluídos.'} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                         <span role="progressbar" aria-label={`Progresso aproximado de ${monthLabel(report.month)} — ${subject}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress} style={{ display: 'inline-block', width: 94, height: 5, borderRadius: 99, background: 'hsl(var(--muted))', overflow: 'hidden', verticalAlign: 'middle' }}>
                           <span style={{ display: 'block', width: `${progress}%`, height: '100%', borderRadius: 99, background: 'hsl(var(--primary))', transition: 'width 300ms ease' }} />
                         </span>
