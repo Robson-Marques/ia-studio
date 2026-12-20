@@ -35,10 +35,9 @@ export class SupportAnalysisService {
   list() { return this.repository.list(); }
 
   async delete(id: string) {
-    const result = await this.repository.deleteTerminal(id);
+    const result = await this.repository.deleteById(id);
     if (result.count) return { id, deleted: true };
-    if (!await this.repository.findById(id)) throw new NotFoundException('Relatório mensal não encontrado.');
-    throw new BadRequestException('Análises na fila ou em andamento não podem ser excluídas. Aguarde a conclusão.');
+    throw new NotFoundException('Relatório mensal não encontrado.');
   }
 
   async listSubjects() {
@@ -304,6 +303,7 @@ export class SupportAnalysisService {
                 field_availability: buildFieldAvailability(order.source_fields ?? {}),
               });
             } catch (error) {
+              await this.assertRunning(analysisId);
               structureSourceErrors += 1;
               structureLimitation = `A consulta complementar do cadastro de estrutura ID 2 falhou em ${connection.name}.`;
               this.logger.warn(`${structureLimitation} ${(error as Error).message}`);
@@ -318,9 +318,10 @@ export class SupportAnalysisService {
         let historyConnectionCount = 0;
         for (const { connection, subjects } of sources) {
           try {
-            subjectCatalogs.set(connection.id, await this.reader.listSubjectCatalog(connection));
+            subjectCatalogs.set(connection.id, await this.reader.listSubjectCatalog(connection, analysisId));
             subjectCatalogStatuses.set(connection.id, { collection_status: 'complete', limitation: null });
           } catch (error) {
+            await this.assertRunning(analysisId);
             subjectCatalogErrors += 1;
             subjectCatalogs.set(connection.id, subjects);
             subjectCatalogStatuses.set(connection.id, {
@@ -338,6 +339,7 @@ export class SupportAnalysisService {
             built.evidence.filters['customer_history_queried_rows'] = Number(built.evidence.filters['customer_history_queried_rows'] ?? 0) + scan.queried_rows;
             built.evidence.filters['customer_history_deduplicated_rows'] = Number(built.evidence.filters['customer_history_deduplicated_rows'] ?? 0) + scan.deduplicated_rows;
           } catch (error) {
+            await this.assertRunning(analysisId);
             historySourceErrors += 1;
             customerHistorySources.push({ connection_id: connection.id, orders: [], queried_rows: 0, deduplicated_rows: 0, failed: true });
             this.logger.warn(`Histórico complementar indisponível em ${connection.name}: ${(error as Error).message}`);
@@ -417,6 +419,7 @@ export class SupportAnalysisService {
       }
       if (!evidence) throw new BadRequestException('A coleta não produziu evidências que possam ser analisadas.');
 
+      await this.assertRunning(analysisId);
       const aiCheckpoint = reusableAnalysisAiCheckpoint(report.analysis_checkpoint);
       const aiResult = await this.aiAnalysis.generate(evidence, {
         connection_id: report.ai_connection_id ?? '',
@@ -445,6 +448,11 @@ export class SupportAnalysisService {
         completed_at: new Date(), error_message: null,
       });
     } catch (error) {
+      const currentStatus = await this.repository.findStatus(analysisId).catch(() => null);
+      if (currentStatus !== IspSupportAnalysisStatus.RUNNING) {
+        if (currentStatus === null) this.logger.log(`Análise mensal ${analysisId} foi removida; execução interrompida no próximo checkpoint.`);
+        return;
+      }
       const message = safeError(error);
       this.logger.error(`Análise mensal ${analysisId} falhou: ${message}`);
       await this.repository.update(analysisId, {
@@ -506,6 +514,7 @@ export class SupportAnalysisService {
       ? savedFinancial.customers.map((customer) => [financialCustomerKey(customer), customer]) : []);
 
     for (let index = 0; index < groups.length; index += 1) {
+      await this.assertRunning(analysisId);
       const group = groups[index];
       const key = `${group.connection_id}\u0000${group.id_cliente ?? `sem_cliente:${group.os_com_referencia_financeira[0]?.id_os ?? index}`}`;
       const saved = customers.get(key);
@@ -550,6 +559,7 @@ export class SupportAnalysisService {
                     progress_detail: `Consulta financeira ${index + 1}/${groups.length}: cliente ${group.id_cliente} · ${pageProgress.table} · página ${pageProgress.page} · ${pageProgress.unique_records} registro(s) único(s).`,
                   });
                 } catch (error) {
+                  await this.assertRunning(analysisId);
                   if (!progressWarningLogged) {
                     progressWarningLogged = true;
                     this.logger.warn(`O progresso da consulta financeira não pôde ser salvo para o cliente ${group.id_cliente}: ${(error as Error).message}`);
@@ -595,6 +605,11 @@ export class SupportAnalysisService {
             ? 'A permissão ISP de consulta financeira não estava concedida; nenhuma tabela financeira foi consultada.'
             : 'Nenhuma referência financeira foi identificada nos registros de O.S. consultados.',
     };
+  }
+
+  private async assertRunning(analysisId: string) {
+    const status = await this.repository.findStatus(analysisId);
+    if (status !== IspSupportAnalysisStatus.RUNNING) throw new Error('A análise foi cancelada pelo usuário.');
   }
 
   private async resolveAnalysisSettings(options: SupportAnalysisGenerateOptions) {

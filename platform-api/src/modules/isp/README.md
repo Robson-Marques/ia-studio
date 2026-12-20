@@ -28,7 +28,7 @@ conexão.
 | `atendimento.listar_chamados_recentes` | até 5 `su_ticket` do cliente, por id desc; não infere encerramento por status ou data ausente |
 | `atendimento.listar_setor` | `su_ticket_setor` (departamentos ativos do atendimento) |
 | `atendimento.listar_motivo_atendimento` | `su_oss_assunto` |
-| `isp/support-analysis` | Coleta read-only de `su_oss_assunto` e `su_oss_chamado`, histórico selecionável de 30/60/90 dias, contratos e títulos em aberto autorizados, JSON v4 e relatório Markdown separado da IA |
+| `isp/support-analysis` | Coleta read-only de `su_oss_assunto` e `su_oss_chamado`, histórico selecionável de 30/60/90 dias, contratos e títulos em aberto autorizados, JSON v4, relatório Markdown separado da IA e cancelamento de análise ativa |
 
 > **Verificação das operações preexistentes:** foram exercitadas contra uma
 > base real em 09/07/2026 (leitura, abertura de O.S. e desbloqueio de confiança).
@@ -98,7 +98,7 @@ chamador. Nomes de operações e payloads públicos permanecem iguais.
 | `support-analysis.financial-reader.ts` | Consulta `cliente_contrato` e títulos abertos de `fn_areceber`, com paginação, filtros, validação e whitelist | Fronteira de leitura financeira IXC |
 | `support-analysis.financial.ts` | Detecta gatilhos em O.S., deduplica referências e prepara vínculos financeiros | Regra de acionamento sem classificação gerencial |
 | `support-analysis.ai.ts` | Resumo factual em lotes usando a conexão, o modelo e o esforço escolhidos na barra; checkpoint separado da coleta JSON. |
-| `support-analysis.controller.ts` | Endpoints `/isp/support-analysis*` com permissões de leitura, geração e gestão; `GET /subjects` consulta os assuntos IXC sob demanda, `DELETE /:id` remove somente análises concluídas/falhas e registra auditoria. |
+| `support-analysis.controller.ts` | Endpoints `/isp/support-analysis*` com permissões de leitura, geração e gestão; `GET /subjects` consulta os assuntos IXC sob demanda, `DELETE /:id` exclui análises ativas ou terminais e registra auditoria. |
 
 ## Coleta mensal de suporte por O.S.
 
@@ -129,7 +129,10 @@ regra da operação de boleto em aberto. Títulos fechados, cancelados ou
 recebidos/baixados não são paginados nem exportados. As linhas retornadas são
 validadas pelo ID de cliente e mantidas separadas por seus IDs de contrato; os
 filtros ficam registrados no JSON v4 e registros renegociados não são somados
-nem duplicados. A
+nem duplicados. A lixeira pode excluir uma análise na fila ou em andamento; o
+worker para no próximo checkpoint após a requisição IXC ou chamada IA atual.
+A confirmação avisa que a coleta parcial será apagada e libera a janela de
+reincidência para iniciar outra execução. A
 projeção de `cliente_contrato` e `fn_areceber` exclui tokens, cartão, assinatura,
 links de gateway, conteúdo de boleto/base64 e campos sem relação com a finalidade.
 Documento e nosso número permanecem como referências. Valores de
@@ -151,7 +154,7 @@ em paralelo por cliente, filtra títulos em aberto no IXC e salva o avanço por
 página; o detalhe do andamento
 mostra cliente, tabela, página e registros únicos. Como a origem não informa o
 total de páginas, o percentual é aproximado e aparece com uma casa decimal. A tela mantém seleção, progresso
-aproximado, lixeira para execuções terminais e continuidade dos checkpoints da
+aproximado, lixeira para execuções ativas e terminais e continuidade dos checkpoints da
 coleta e da IA.
 
 A origem consultada fornece a mensagem e resposta atuais da O.S., mas não

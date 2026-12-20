@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { Connection } from '@prisma/client';
+import { Connection, IspSupportAnalysisStatus } from '@prisma/client';
 import { ConnectionsService } from '../../integration/connections/connections.service';
 import { IspConnectionResolver } from '../isp-connection.resolver';
 import { SupportAnalysisRepository } from './support-analysis.repository';
@@ -45,7 +45,7 @@ export class SupportAnalysisReader {
     }
     const result: IxcConnectionSubjects[] = [];
     for (const connection of connections) {
-      const rows = await this.listAll(connection, SUBJECT_TABLE, { sortname: `${SUBJECT_TABLE}.id` });
+      const rows = await this.listAll(connection, SUBJECT_TABLE, { sortname: `${SUBJECT_TABLE}.id` }, analysisId);
       const discovered = rows.map((row) => {
         const id = scalar(row['id']);
         if (!id) throw new BadRequestException(`O IXC devolveu uma linha sem id na tabela ${SUBJECT_TABLE}; a varredura foi interrompida.`);
@@ -74,8 +74,8 @@ export class SupportAnalysisReader {
   }
 
   /** Catálogo completo usado para nomear assuntos presentes no histórico complementar. */
-  async listSubjectCatalog(connection: Connection): Promise<IxcSubject[]> {
-    const rows = await this.listAll(connection, SUBJECT_TABLE, { sortname: `${SUBJECT_TABLE}.id` });
+  async listSubjectCatalog(connection: Connection, analysisId?: string): Promise<IxcSubject[]> {
+    const rows = await this.listAll(connection, SUBJECT_TABLE, { sortname: `${SUBJECT_TABLE}.id` }, analysisId);
     return rows.map((row) => {
       const id = scalar(row['id']);
       if (!id) throw new BadRequestException(`O IXC devolveu uma linha sem id na tabela ${SUBJECT_TABLE}; o histórico não pode ser rotulado.`);
@@ -117,6 +117,7 @@ export class SupportAnalysisReader {
       const toExclusive = addDays(extractionDate, 1);
       let clientRows = 0;
       for (let page = 1; page <= MAX_PAGES_PER_SUBJECT; page += 1) {
+        await this.assertRunning(analysisId);
         const rows = await this.readPage(connection, ORDER_TABLE, {
           page: String(page), rp: String(PAGE_SIZE), sortname: `${ORDER_TABLE}.id`, sortorder: 'asc',
           grid_param: [
@@ -245,6 +246,7 @@ export class SupportAnalysisReader {
   ): Promise<SafeIxcOrder[]> {
     const out: SafeIxcOrder[] = [];
     for (let page = 1; page <= MAX_PAGES_PER_SUBJECT; page += 1) {
+      await this.assertRunning(analysisId);
       const rows = await this.readPage(connection, ORDER_TABLE, {
         page: String(page), rp: String(PAGE_SIZE), sortname: `${ORDER_TABLE}.id`, sortorder: 'asc', grid_param: filters,
       });
@@ -297,6 +299,7 @@ export class SupportAnalysisReader {
   ): Promise<SafeIxcOrder[]> {
     const out: SafeIxcOrder[] = [];
     for (let page = 1; page <= MAX_PAGES_PER_SUBJECT; page += 1) {
+      await this.assertRunning(analysisId);
       const rows = await this.readPage(connection, ORDER_TABLE, {
         page: String(page), rp: String(PAGE_SIZE), sortname: `${ORDER_TABLE}.id`, sortorder: 'asc', grid_param: filters,
       });
@@ -328,16 +331,24 @@ export class SupportAnalysisReader {
     throw new BadRequestException(`O filtro ${label} do assunto ${subject.id} na conexão ${connection.name} atingiu o limite seguro de paginação; o relatório não será concluído parcialmente.`);
   }
 
-  private async listAll(connection: Connection, table: string, base: Record<string, unknown>) {
+  private async listAll(connection: Connection, table: string, base: Record<string, unknown>, analysisId?: string) {
     const out: Record<string, unknown>[] = [];
     for (let page = 1; page <= MAX_PAGES_PER_SUBJECT; page += 1) {
+      await this.assertRunning(analysisId);
       const rows = await this.readPage(connection, table, {
         ...base, page: String(page), rp: String(PAGE_SIZE), sortname: `${table}.id`, sortorder: 'asc',
       });
+      await this.assertRunning(analysisId);
       out.push(...rows);
       if (rows.length < PAGE_SIZE) return out;
     }
     throw new BadRequestException(`A tabela ${table} excedeu o limite de paginação. O relatório não foi iniciado para evitar omissão de dados.`);
+  }
+
+  private async assertRunning(analysisId?: string) {
+    if (!analysisId) return;
+    const status = await this.repository.findStatus(analysisId);
+    if (status !== IspSupportAnalysisStatus.RUNNING) throw new Error('A análise foi cancelada pelo usuário.');
   }
 
   private async readPage(connection: Connection, table: string, params: Record<string, unknown>): Promise<Record<string, unknown>[]> {

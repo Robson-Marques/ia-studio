@@ -30,7 +30,7 @@ export default function SupportAnalysisHistory({ reports, selectedId, loading, c
             const progressLabel = String(report.stage || '').toUpperCase() === 'FINANCIAL_SCAN'
               ? `${progress.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`
               : `${progress}%`;
-            const deletable = report.status === 'COMPLETED' || report.status === 'FAILED';
+            const deletable = active || report.status === 'COMPLETED' || report.status === 'FAILED';
 
             return (
               <div
@@ -85,8 +85,8 @@ export default function SupportAnalysisHistory({ reports, selectedId, loading, c
                     icon="trash"
                     size="sm"
                     variant="ghost"
-                    title="Excluir esta análise salva"
-                    label={`Excluir análise de ${monthLabel(report.month)} — ${subject}`}
+                    title={active ? 'Cancelar e excluir esta análise' : 'Excluir esta análise salva'}
+                    label={`${active ? 'Cancelar e excluir' : 'Excluir'} análise de ${monthLabel(report.month)} — ${subject}`}
                     style={{ color: 'hsl(var(--destructive))' }}
                     onClick={() => onDelete(report)}
                   />}

@@ -1,5 +1,15 @@
 # Changelog
 
+## [v0.13.62] - 2026-12-20 — Cancelar e excluir análise travada
+
+- Adiciona lixeira às análises na fila/em andamento. A confirmação remove a
+  execução e a coleta parcial; o worker interrompe no checkpoint após concluir
+  a requisição IXC ou chamada IA que já estiver em curso.
+- Remover uma execução ativa libera os parâmetros para iniciar outra análise
+  do mesmo mês, inclusive a janela de reincidência.
+- **Validação:** builds de produção da API e do painel e `git diff --check`.
+  Não foram executados testes automatizados nem consulta real ao IXC.
+
 ## [v0.13.61] - 2026-12-19 — Somente títulos financeiros em aberto
 
 - Restringe `fn_areceber` na própria consulta IXC a títulos liberados (`S`) e

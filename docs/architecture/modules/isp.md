@@ -84,12 +84,12 @@ o módulo não move regras ISP para core. A coleta mensal é somente leitura.
 | platform-api/src/modules/isp/support-analysis/support-analysis.constants.ts | Janela padrão/opções permitidas e campos temporais consultados | Valores compartilhados pela validação e coleta |
 | platform-api/src/modules/isp/support-analysis/support-analysis.history.ts | Deduplicação e vínculos históricos por O.S. principal | Regras do histórico, sem interpretação gerencial |
 | platform-api/src/modules/isp/support-analysis/support-analysis.helpers.ts | Datas, disponibilidade de campos e métricas de cobertura | Projeção de evidências originais |
-| platform-api/src/modules/isp/support-analysis/support-analysis.service.ts | Fila, checkpoint, retomada, progresso financeiro serializado por página e persistência | Execução da coleta |
+| platform-api/src/modules/isp/support-analysis/support-analysis.service.ts | Fila, checkpoint, retomada, cancelamento cooperativo, progresso financeiro por página e persistência | Execução da coleta |
 | platform-api/src/modules/isp/support-analysis/support-analysis.ai.ts | Resumo de evidências por lotes, consolidação e checkpoint da IA | Relatório Markdown independente do JSON |
 | platform-api/src/modules/isp/support-analysis/support-analysis.types.ts | Tipos do contrato interno | Estrutura persistida da coleta |
 | platform-api/src/modules/isp/support-analysis/support-analysis.sanitizer.ts | Remoção de credenciais e preservação de texto | Limite de segurança dos campos IXC |
 | platform-admin/src/pages/ISP/AnaliseSuporte.jsx | Seleção, progresso e ações da execução | Superfície operacional |
-| platform-admin/src/pages/ISP/SupportAnalysisHistory.jsx | Lista responsiva, continuidade, JSON e lixeira | Gestão de execuções salvas |
+| platform-admin/src/pages/ISP/SupportAnalysisHistory.jsx | Lista responsiva, continuidade, JSON e lixeira para execuções ativas e terminais | Gestão de execuções salvas |
 | platform-admin/src/pages/ISP/support-analysis.export.js | Serialização do JSON externo v3/v4, com snapshot de pagamentos/baixas e referências de renegociação | Contrato de exportação |
 | docs/capabilities/ixc-monthly-support-report.md | Capability Contract | Escopo, aceite e limites de origem |
 | docs/capabilities/ixc-monthly-support-report-data-dictionary.md | Dicionário da coleta v4 | Campos e contagens exportados |

@@ -57,9 +57,12 @@ export class SupportAnalysisRepository {
     return this.prisma.ispSupportAnalysis.updateMany({ where: { id, status: from }, data });
   }
 
-  deleteTerminal(id: string) {
-    return this.prisma.ispSupportAnalysis.deleteMany({
-      where: { id, status: { in: [IspSupportAnalysisStatus.COMPLETED, IspSupportAnalysisStatus.FAILED] } },
-    });
+  deleteById(id: string) {
+    return this.prisma.ispSupportAnalysis.deleteMany({ where: { id } });
+  }
+
+  async findStatus(id: string): Promise<IspSupportAnalysisStatus | null> {
+    const report = await this.prisma.ispSupportAnalysis.findUnique({ where: { id }, select: { status: true } });
+    return report?.status ?? null;
   }
 }

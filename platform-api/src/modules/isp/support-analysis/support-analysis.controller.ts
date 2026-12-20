@@ -36,7 +36,7 @@ export class SupportAnalysisController {
   @Delete(':id')
   @RequirePermissions(PERMISSIONS.ISP_SUPPORT_ANALYSIS_MANAGE)
   @Auditable({ action: 'isp.support-analysis.delete', entityType: 'IspSupportAnalysis', extractEntityId: (args) => args[0] as string })
-  @ApiOperation({ summary: 'Exclui uma análise concluída ou com falha' })
+  @ApiOperation({ summary: 'Exclui a análise e interrompe a execução ativa no próximo checkpoint' })
   delete(@Param('id') id: string) { return this.service.delete(id); }
 
   @Post(':id/continue')

@@ -2,7 +2,7 @@
 schema: prompt-framework/v1
 id: ia-studio.capability.ixc-monthly-support-report
 kind: capability
-version: 4.0.3
+version: 4.0.4
 status: in-progress
 title: Coleta mensal de suporte por O.S. do IXC
 policy_refs:
@@ -11,8 +11,8 @@ policy_refs:
 baseline_ref: docs/architecture-baseline.md
 owners: [robson]
 reviewers: [robson]
-reviewed_at: "2026-12-19"
-change_reason: Consultar e exportar somente títulos financeiros em aberto no IXC, reutilizando a regra de boletos em aberto já existente.
+reviewed_at: "2026-12-20"
+change_reason: Permitir cancelar e excluir análises ativas para liberar a janela e iniciar uma nova execução.
 ---
 
 # Capability Contract — coleta mensal de suporte por O.S. do IXC
@@ -22,7 +22,10 @@ change_reason: Consultar e exportar somente títulos financeiros em aberto no IX
 Coletar os registros de suporte do IXC e entregar um JSON v4 fiel para análise
 externa e interativa, junto de um relatório Markdown gerado pela conexão de IA
 selecionada. O painel permite escolher conexão, modelo e esforço, iniciar,
-acompanhar, continuar, baixar e excluir execuções. O relatório Markdown é
+acompanhar, continuar, baixar, cancelar e excluir execuções. A lixeira de uma
+execução ativa pede confirmação, apaga a coleta parcial e interrompe o worker
+no checkpoint após a requisição em curso; isso libera os parâmetros para uma
+nova execução. O relatório Markdown é
 separado: não modifica nem acrescenta campos ao JSON de evidências.
 
 A consulta é somente leitura e usa `su_oss_assunto`, `su_oss_chamado`,
@@ -211,4 +214,4 @@ Credenciais do IXC permanecem no Secrets Manager; o JSON não exporta segredos.
 
 - Dicionário de campos: [`ixc-monthly-support-report-data-dictionary.md`](ixc-monthly-support-report-data-dictionary.md).
 - Exemplo atual: [`../examples/isp-support-analysis-v4.example.json`](../examples/isp-support-analysis-v4.example.json); exemplo histórico v3 permanece disponível para execuções antigas.
-- Records atuais: [`../architecture/records/2026-12-19-titulos-abertos-coleta-suporte-ixc.md`](../architecture/records/2026-12-19-titulos-abertos-coleta-suporte-ixc.md), [`../architecture/records/2026-12-19-precisao-progresso-financeiro-ixc.md`](../architecture/records/2026-12-19-precisao-progresso-financeiro-ixc.md), [`../architecture/records/2026-12-19-progresso-varredura-financeira-ixc.md`](../architecture/records/2026-12-19-progresso-varredura-financeira-ixc.md) e [`../architecture/records/2026-12-19-quadro-financeiro-coleta-ixc-v4.md`](../architecture/records/2026-12-19-quadro-financeiro-coleta-ixc-v4.md).
+- Records atuais: [`../architecture/records/2026-12-20-cancelar-analise-suporte-ativa.md`](../architecture/records/2026-12-20-cancelar-analise-suporte-ativa.md), [`../architecture/records/2026-12-19-titulos-abertos-coleta-suporte-ixc.md`](../architecture/records/2026-12-19-titulos-abertos-coleta-suporte-ixc.md), [`../architecture/records/2026-12-19-precisao-progresso-financeiro-ixc.md`](../architecture/records/2026-12-19-precisao-progresso-financeiro-ixc.md), [`../architecture/records/2026-12-19-progresso-varredura-financeira-ixc.md`](../architecture/records/2026-12-19-progresso-varredura-financeira-ixc.md) e [`../architecture/records/2026-12-19-quadro-financeiro-coleta-ixc-v4.md`](../architecture/records/2026-12-19-quadro-financeiro-coleta-ixc-v4.md).

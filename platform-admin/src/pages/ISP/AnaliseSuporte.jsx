@@ -300,7 +300,8 @@ export default function AnaliseSuporte() {
         setAnalysis(null);
         setSelectedReportId(null);
       }
-      toast.success('Análise excluída.');
+      toast.success(['QUEUED', 'RUNNING'].includes(deleteTarget.status)
+        ? 'Execução cancelada e análise excluída.' : 'Análise excluída.');
       setDeleteTarget(null);
     } catch (error) { toast.error(error.message); }
     finally { setDeleting(false); }
@@ -425,9 +426,11 @@ export default function AnaliseSuporte() {
         onConfirm={handleDeleteSavedReport}
         loading={deleting}
         danger
-        title="Excluir análise salva?"
-        message="A análise e a coleta salva serão apagadas permanentemente do sistema. Esta ação não pode ser desfeita."
-        confirmLabel="Excluir análise"
+        title={['QUEUED', 'RUNNING'].includes(deleteTarget?.status) ? 'Cancelar e excluir análise?' : 'Excluir análise salva?'}
+        message={['QUEUED', 'RUNNING'].includes(deleteTarget?.status)
+          ? 'A execução será interrompida no próximo checkpoint e a análise, junto com os dados parciais coletados, será apagada permanentemente. Esta ação não pode ser desfeita.'
+          : 'A análise e a coleta salva serão apagadas permanentemente do sistema. Esta ação não pode ser desfeita.'}
+        confirmLabel={['QUEUED', 'RUNNING'].includes(deleteTarget?.status) ? 'Cancelar e excluir' : 'Excluir análise'}
       />
     </Screen>
   );
