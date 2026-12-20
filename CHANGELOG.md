@@ -1,5 +1,25 @@
 # Changelog
 
+## [v0.13.63] - 2026-12-20 — Coleta de O.S. finalizadas e financeiro seletivo
+
+- Restringe as O.S. principais a status `F` com `data_fechamento` no mês/ano
+  escolhido; histórico técnico fica separado e acompanha cada principal até o
+  fechamento, com janela anterior fixa de 30 dias.
+- Consulta `cliente_contrato` e `fn_areceber` uma vez por cliente somente quando
+  uma O.S. principal finalizada tem assunto de Cancelamento ou Retirada de
+  material. Mantém apenas títulos abertos (liberado `S`, status diferente de
+  `C` e `R`) e separa vencidos, a vencer/no vencimento e sem data.
+- Atualiza a coleta e o JSON para v5 e o quadro financeiro para v1.2, adicionando
+  complementos de cancelamento/retirada, contagens reconciliáveis e validação de
+  status/fechamento antes do download. Coletas antigas incompatíveis oferecem
+  refazer a coleta sem trocar o assunto salvo.
+- O progresso cobre também a consulta complementar de cancelamento/retirada por
+  página e conexão, em vez de parecer parado no início dessa etapa.
+- Inclui seleção de ano sem alterar o restante da barra de análise.
+- **Validação:** builds de produção da API NestJS e do painel Vite e
+  `git diff --check`. Não foram executados testes automatizados nem consulta
+  real ao IXC neste checkout.
+
 ## [v0.13.62] - 2026-12-20 — Cancelar e excluir análise travada
 
 - Adiciona lixeira às análises na fila/em andamento. A confirmação remove a

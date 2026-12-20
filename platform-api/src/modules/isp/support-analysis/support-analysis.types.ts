@@ -7,7 +7,7 @@ export type SupportLifecycleField =
 export type FieldAvailability = Record<string, 'present' | 'empty' | 'not_returned'>;
 
 export interface SupportAnalysisCollectionCheckpoint {
-  schema_version: 'newnet-ixc-support-checkpoint/1';
+  schema_version: 'newnet-ixc-support-checkpoint/2';
   scope_signature: string;
   subject_keys: string[];
   processed_subject_keys: string[];
@@ -19,6 +19,7 @@ export interface SupportAnalysisCollectionCheckpoint {
   }>;
   queried_rows: number;
   deduplicated_rows: number;
+  discarded_nonfinal_status_rows: number;
 }
 
 export interface SupportAnalysisAiCheckpoint {
@@ -123,7 +124,7 @@ export interface SupportAnalysisCustomerHistoryOrder {
   data_abertura: string | null;
   data_fechamento: string | null;
   status_atual: string;
-  relation_to_primary: 'opened_before_primary' | 'opened_after_primary' | 'same_timestamp';
+  relation_to_primary: 'opened_before_primary' | 'opened_during_primary';
   days_from_primary_opening: number | null;
   id_tecnico: string | null;
   id_atendente: string | null;
@@ -139,6 +140,7 @@ export interface SupportAnalysisCustomerHistoryLink {
   primary_order_ref: string;
   primary_id_cliente: string;
   primary_data_abertura: string | null;
+  primary_data_fechamento: string | null;
   id_cliente: string;
   id_contrato_kit: string | null;
   id_login: string | null;
@@ -150,6 +152,28 @@ export interface SupportAnalysisCustomerHistoryLink {
   collection_status: 'available' | 'no_customer_id' | 'no_opening_date' | 'unavailable';
   limitation: string | null;
   historical_orders: SupportAnalysisCustomerHistoryOrder[];
+}
+
+export interface SupportAnalysisRelatedOrder {
+  connection_id: string;
+  connection_name: string;
+  id: string;
+  evidence_ref: string;
+  id_cliente: string | null;
+  id_contrato_kit: string | null;
+  id_login: string | null;
+  id_assunto: string | null;
+  assunto: string | null;
+  status: string;
+  data_abertura: string | null;
+  data_fechamento: string | null;
+  mensagem: string;
+  resposta: string;
+  solucao: string | null;
+  source_fields: Record<string, unknown>;
+  field_availability: FieldAvailability;
+  primary_order_refs: string[];
+  link_assessment: 'same_contract' | 'same_login' | 'different_contract_and_login' | 'not_enough_fields';
 }
 
 export type SupportAnalysisFinancialQueryStatus = 'complete' | 'partial' | 'failed' | 'not_queried' | 'no_customer_id';
@@ -174,7 +198,7 @@ export interface SupportAnalysisFinancialOrderRef {
   connection_id: string;
   id_os: string;
   evidence_ref: string;
-  section: 'ordens_principais' | 'historico_clientes';
+  section: 'ordens_principais_fechadas' | 'historico_tecnico_clientes' | 'cancelamentos_e_retiradas_relacionados';
   id_assunto: string | null;
   assunto: string | null;
   data_abertura: string | null;
@@ -190,7 +214,7 @@ export interface SupportAnalysisFinancialCustomer {
   connection_name: string;
   id_cliente: string | null;
   status: 'complete' | 'partial' | 'failed' | 'no_customer_id';
-  os_com_referencia_financeira: SupportAnalysisFinancialOrderRef[];
+  ordens_acionadoras: SupportAnalysisFinancialOrderRef[];
   os_relacionadas_do_cliente: SupportAnalysisFinancialOrderRef[];
   contratos: SupportAnalysisFinancialQuery;
   titulos: SupportAnalysisFinancialQuery;
@@ -211,7 +235,7 @@ export interface SupportAnalysisFinancialCustomer {
 }
 
 export interface SupportAnalysisFinancialEvidence {
-  schema_version: 'newnet-ixc-support-financial/1.1';
+  schema_version: 'newnet-ixc-support-financial/1.2';
   title_selection: {
     scope: 'open_only';
     filters: ReadonlyArray<{ field: string; operator: string; value: string }>;
@@ -232,11 +256,22 @@ export interface SupportAnalysisFinancialEvidence {
     reason: string;
   };
   customers: SupportAnalysisFinancialCustomer[];
+  balance_by_due_date: {
+    status: 'complete' | 'partial';
+    as_of: string;
+    overdue_open_amount: number;
+    due_or_future_open_amount: number;
+    missing_due_date_open_amount: number;
+    overdue_open_title_count: number;
+    due_or_future_open_title_count: number;
+    missing_due_date_open_title_count: number;
+    formula: string;
+  } | null;
   limitations: string[];
 }
 
 export interface SupportAnalysisEvidence {
-  schema_version: '3.0' | '4.0';
+  schema_version: '3.0' | '4.0' | '5.0';
   generated_at: string;
   timezone: 'America/Sao_Paulo';
   filters: Record<string, unknown>;
@@ -255,6 +290,8 @@ export interface SupportAnalysisEvidence {
     queried_rows: number;
     exported_orders: number;
     deduplicated_rows: number;
+    discarded_rows: number;
+    discarded_nonfinal_status_rows: number;
     errors: number;
     subject_catalog_errors: number;
     opened_in_month_count: number;
@@ -270,10 +307,14 @@ export interface SupportAnalysisEvidence {
     customer_history_query_rows: number;
     customer_history_deduplicated_rows: number;
     customer_history_source_errors: number;
+    customer_history_during_execution_order_count: number;
     structure_order_count: number;
     structure_query_rows: number;
     structure_deduplicated_rows: number;
     structure_source_errors: number;
+    related_cancellation_order_count: number;
+    related_cancellation_query_rows: number;
+    related_cancellation_source_errors: number;
     duration_metrics: {
       valid_order_count: number;
       full_timestamp_order_count: number;
@@ -295,7 +336,7 @@ export interface SupportAnalysisEvidence {
   customers: Array<{ connection_id: string; id_cliente: string; order_ids: string[] }>;
   customer_history: {
     lookback_days: number;
-    followup_through_extraction: true;
+    followup_through_extraction: boolean;
     available: boolean;
     complete: boolean;
     queried_rows: number;
@@ -316,6 +357,16 @@ export interface SupportAnalysisEvidence {
     queried_rows: number;
     deduplicated_rows: number;
     source_errors: number;
+    limitation: string | null;
+  };
+  cancelamentos_e_retiradas_relacionados: {
+    available: boolean;
+    query_status: 'complete' | 'partial' | 'not_triggered';
+    queried_rows: number;
+    unique_records: number;
+    deduplicated_rows: number;
+    source_errors: number;
+    records: SupportAnalysisRelatedOrder[];
     limitation: string | null;
   };
   quadro_financeiro_cliente?: SupportAnalysisFinancialEvidence;

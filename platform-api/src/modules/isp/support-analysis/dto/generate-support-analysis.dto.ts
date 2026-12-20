@@ -1,8 +1,13 @@
 import { Type } from 'class-transformer';
 import { IsIn, IsInt, IsOptional, IsString, IsUUID, Matches, Max, Min } from 'class-validator';
-import { SUPPORTED_LOOKBACK_DAYS } from '../support-analysis.constants';
 
 export class GenerateSupportAnalysisDto {
+  @Type(() => Number)
+  @IsInt()
+  @Min(2000)
+  @Max(2100)
+  year!: number;
+
   @Type(() => Number)
   @IsInt()
   @Min(1)
@@ -12,7 +17,7 @@ export class GenerateSupportAnalysisDto {
   @Type(() => Number)
   @IsOptional()
   @IsInt()
-  @IsIn(SUPPORTED_LOOKBACK_DAYS, { message: 'Selecione uma janela de 30, 60 ou 90 dias.' })
+  @IsIn([30], { message: 'O histórico técnico usa a janela fixa de 30 dias.' })
   lookback_days?: number;
 
   @IsOptional()

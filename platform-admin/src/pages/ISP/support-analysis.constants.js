@@ -5,8 +5,8 @@ export const REPORT_STATUS = {
   FAILED: { label: 'Falhou', tone: 'danger' },
 };
 
-export function monthLabel(month) {
-  return new Date(2026, Number(month) - 1, 1).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+export function monthLabel(month, year = new Date().getFullYear()) {
+  return new Date(Number(year), Number(month) - 1, 1).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
 }
 
 export function formatSubjectName(value) {
@@ -28,6 +28,7 @@ export function supportAnalysisProgress(report) {
   if (stage === 'DISCOVER_SUBJECTS') return 2;
   if (stage === 'SUBJECT_SCAN' || stage === 'ORDER_SCAN' || stage === 'STRUCTURE_SCAN') return Math.max(3, Math.min(55, Math.round(3 + ratio * 52)));
   if (stage === 'CUSTOMER_HISTORY_SCAN') return Math.max(56, Math.min(70, Math.round(56 + ratio * 14)));
+  if (stage === 'RELATED_ORDER_SCAN') return Math.max(70, Math.min(72, Math.round((70 + ratio * 2) * 10) / 10));
   if (stage === 'EVIDENCE_READY') return 72;
   if (stage === 'FINANCIAL_SCAN') return Math.max(73, Math.min(80, Math.round((73 + ratio * 7) * 10) / 10));
   if (stage === 'AI_ANALYSIS') return Math.max(81, Math.min(99, Math.round(81 + ratio * 18)));

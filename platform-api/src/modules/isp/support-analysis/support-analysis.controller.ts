@@ -52,7 +52,7 @@ export class SupportAnalysisController {
   @Auditable({ action: 'isp.support-analysis.generate', entityType: 'IspSupportAnalysis' })
   @ApiOperation({ summary: 'Enfileira a coleta mensal do IXC e a análise IA com as opções selecionadas' })
   generate(@Body() body: GenerateSupportAnalysisDto, @CurrentUser() user: AuthenticatedUser) {
-    return this.service.generate(body.month, body.lookback_days ?? DEFAULT_LOOKBACK_DAYS, user?.sub, {
+    return this.service.generate(body.year, body.month, body.lookback_days ?? DEFAULT_LOOKBACK_DAYS, user?.sub, {
       ixc_connection_id: body.ixc_connection_id,
       ixc_subject_id: body.ixc_subject_id,
       connection_id: body.connection_id,

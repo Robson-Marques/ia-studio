@@ -2,7 +2,7 @@
 schema: prompt-framework/v1
 id: ia-studio.capability.ixc-monthly-support-report
 kind: capability
-version: 4.0.4
+version: 5.0.0
 status: in-progress
 title: Coleta mensal de suporte por O.S. do IXC
 policy_refs:
@@ -12,206 +12,132 @@ baseline_ref: docs/architecture-baseline.md
 owners: [robson]
 reviewers: [robson]
 reviewed_at: "2026-12-20"
-change_reason: Permitir cancelar e excluir análises ativas para liberar a janela e iniciar uma nova execução.
+change_reason: Coleta principal por fechamento finalizado; histórico técnico por 30 dias; financeiro restrito a cancelamento/retirada e títulos em aberto.
 ---
 
 # Capability Contract — coleta mensal de suporte por O.S. do IXC
 
 ## Objetivo e fronteira
 
-Coletar os registros de suporte do IXC e entregar um JSON v4 fiel para análise
-externa e interativa, junto de um relatório Markdown gerado pela conexão de IA
-selecionada. O painel permite escolher conexão, modelo e esforço, iniciar,
-acompanhar, continuar, baixar, cancelar e excluir execuções. A lixeira de uma
-execução ativa pede confirmação, apaga a coleta parcial e interrompe o worker
-no checkpoint após a requisição em curso; isso libera os parâmetros para uma
-nova execução. O relatório Markdown é
-separado: não modifica nem acrescenta campos ao JSON de evidências.
+Coletar registros verificáveis do IXC para análise posterior. O JSON v5 preserva
+os campos originais e IDs reais, separa O.S. principais, histórico técnico,
+eventos relacionados de cancelamento/retirada e quadro financeiro. A coleta é
+somente leitura e não inventa causa, reincidência ou conclusão gerencial.
 
-A consulta é somente leitura e usa `su_oss_assunto`, `su_oss_chamado`,
-`cliente_contrato` e `fn_areceber`. Não altera dados do ERP e não substitui
-`ixc-ticket-analysis`, que consulta até cinco `su_ticket` recentes por cliente.
+O painel seleciona mês e ano, todos os assuntos ou um assunto, conexão/modelo/
+esforço da análise opcional, permite acompanhar, continuar ou excluir execuções
+e baixar os artefatos. O JSON de evidências não é alterado pela etapa Markdown
+separada.
 
 ## Atores, entradas e saída
 
 | Elemento | Definição |
 |---|---|
-| Ator | Usuário local com `isp.support-analysis.run`; leitura exige `isp.support-analysis.read`; financeiro exige também `isp.support-analysis.finance`; exclusão exige `isp.support-analysis.manage`. |
-| Entrada | Mês de 2026, janela histórica de 30, 60 ou 90 dias, todos os assuntos ou um assunto de uma conexão IXC; conexão de IA, modelo e esforço escolhidos. |
-| Catálogo | Todos os registros de `su_oss_assunto` são listados antes da coleta; a seleção por assunto restringe apenas as O.S. principais. |
-| Fonte principal | `su_oss_chamado`, consultada por cada campo temporal disponível, dentro do mês efetivamente coberto, e por `status = A` para capturar abertas antigas. |
-| Histórico de cliente | `su_oss_chamado`, todos os assuntos, filtrado pelo ID real do cliente e por `data_abertura` entre a janela escolhida antes de cada O.S. principal e a data local da coleta. |
-| Saída | JSON v4 com as seções v3 preservadas e `quadro_financeiro_cliente`; relatório textual da IA em Markdown separado. |
-| Identidade | IDs reais da conexão, O.S., cliente, contrato-kit, acesso/login, assunto, técnico e atendente são preservados. Nenhum pseudônimo é gerado. |
-
-Execuções são selecionáveis na lista e oferecem download do JSON, download do
-Markdown quando disponível e exclusão permanente quando terminal. A tela não
-renderiza o conteúdo do relatório nem métricas/classificações. Execuções ativas
-mostram percentual aproximado pelo avanço das etapas e páginas processadas. A
-etapa financeira tem faixa própria; como o IXC não retorna total de páginas, a
-fração interna da consulta é estimada e o painel mostra uma casa decimal nessa
-etapa. Falhas podem ser
-continuadas do último assunto ou lote de IA salvo. A lista se ajusta à largura
-disponível e não tem altura interna fixa.
+| Ator | Usuário local com isp.support-analysis.run; leitura exige isp.support-analysis.read; financeiro exige isp.support-analysis.finance; exclusão exige isp.support-analysis.manage. |
+| Entrada | Mês e ano; janela técnica fixa de 30 dias; todos os assuntos ou um assunto de uma conexão IXC. A barra preserva os seletores de conexão, modelo e esforço da etapa de IA separada. |
+| Catálogo | su_oss_assunto lista os nomes/IDs antes da leitura das O.S.; um escopo por assunto restringe somente a seção principal. |
+| Fonte principal | su_oss_chamado com status F e data_fechamento válida no período civil selecionado [início inclusivo, fim exclusivo] em America/Sao_Paulo. |
+| Histórico | Todos os assuntos do mesmo id_cliente, desde 30 dias antes da abertura da O.S. principal até o fechamento dela; inclui O.S. aberta durante sua execução. |
+| Financeiro | cliente_contrato e fn_areceber somente para clientes com O.S. principal de assunto Cancelamento ou Retirada de material e somente quando a permissão financeira existe. |
+| Saída | JSON v5 com campos e cobertura separados; Markdown opcional da análise permanece um arquivo separado. |
+| Identidade | IDs IXC reais da conexão, O.S., cliente, contrato, login, assunto, técnico, atendente e título. Nenhum pseudônimo é gerado. |
 
 ## Fluxo e segurança
 
-1. Criar execução persistente e enfileirar o job com ID idempotente.
-2. Resolver conexões IXC de acordo com o escopo salvo e listar os assuntos antes
-   de consultar as O.S.
-3. Para cada conexão + assunto, consultar separadamente os campos temporais da
-   linha atual de `su_oss_chamado` dentro do mês coberto. Consultar também o
-   código atual de status `A` sem filtro de data.
-4. Validar filtros e paginação; deduplicar por ID da conexão IXC + ID da O.S.
-   Uma resposta inválida, filtro ignorado ou limite de paginação interrompe a
-   execução em vez de declarar cobertura completa.
-5. Definir como principais as O.S. com algum marco temporal no mês ou status
-   atual `A`. `id_cliente = 2` e campos de estrutura não são excluídos.
-6. Para cada O.S. principal com `id_cliente` e `data_abertura` válidos, consultar
-   todos os assuntos do mesmo cliente, durante a janela escolhida antes da
-   abertura até a data da coleta. O resultado histórico não altera a contagem principal.
-7. Deduplicar os registros históricos por conexão + ID da O.S. e guardar cada
-   relação com a O.S. principal separadamente. Uma O.S. histórica que também
-   está na seção principal é referenciada, não repetida como outro registro.
-   Se o escopo principal for um assunto, consultar também o cadastro estrutural
-   `id_cliente = 2` em todos os assuntos no período; referências às O.S. já
-   principais não repetem a linha original.
-8. Preservar todos os campos retornados pela origem em `campos_originais`.
-   `disponibilidade_dos_campos` distingue valor presente, campo vazio e campo
-   não retornado. Textos mantêm os detalhes, com remoção de senhas e credenciais.
-9. Quando o usuário que iniciou a execução tem `isp.support-analysis.finance`,
-   verificar todas as O.S. principais e históricas para encontrar referências
-   financeiras. Assunto cujo nome confirma cancelamento ou ID 6 da Newnet
-   sempre aciona a consulta, mesmo sem `id_receber` na O.S. Abertura, resposta,
-   solução, referência `id_receber` e campos textuais são examinados para
-   cancelamento/rescisão, retirada ou devolução de material, inadimplência,
-   cobrança, renegociação, valores proporcionais, juros, multas, descontos,
-   isenção e bloqueio financeiro.
-10. Para cada cliente acionado, consultar `cliente_contrato` e títulos em aberto
-    de `fn_areceber` pelo ID real do cliente, sem restringir o período dos
-    títulos. Para `fn_areceber`, aplicar na origem `liberado = S`, `status != C`
-    e `status != R`, conforme a regra existente de boleto em aberto. Títulos
-    fechados, cancelados ou recebidos/baixados não entram nessa seção. Validar
-    `id_cliente` retornado. Separar títulos pelo ID de contrato disponível e
-    manter títulos abertos renegociados como linhas únicas ligadas por seus
-    campos de renegociação. Nunca somar saldos nem duplicar a dívida.
-    Dados de título e contrato são snapshots no instante da coleta; a situação
-    exata numa data passada de O.S. não é inferida. Consultar as duas tabelas
-    em paralelo por cliente e atualizar o andamento a cada página; como o IXC
-    não fornece total de páginas, o percentual dessa etapa é aproximado e o
-    detalhe informa cliente, tabela, página e registros únicos.
-11. Salvar checkpoint depois de cada assunto concluído, incluindo O.S. redigidas,
-   totais e assinatura do catálogo/escopo. **Continuar coleta** verifica essa
-   assinatura e retoma no próximo assunto ainda não coletado. Se o escopo mudou,
-   o checkpoint incompatível é descartado; evidência de suporte já salva pode ser
-   finalizada sem nova leitura do IXC.
-12. Após salvar a coleta, enviar à conexão/modelo/esforço escolhidos somente os
-    campos operacionais de suporte necessários ao relatório Markdown. O quadro
-    financeiro não é enviado à IA interna. Cada lote e etapa de consolidação
-    salva o resultado e os contadores antes de avançar.
-13. Concluir sem gravação no IXC. A etapa de IA não altera o JSON v4, e o
-    relatório Markdown permanece como arquivo separado.
+1. Criar execução persistente com mês, ano, escopo e janela técnica de 30 dias.
+2. Resolver as conexões IXC, carregar o catálogo de assuntos e confirmar os
+   filtros antes de consultar as O.S.
+3. Consultar as O.S. pelo assunto selecionado (ou por todos os assuntos),
+   status F e data_fechamento no mês. data_abertura, ultima_atualizacao,
+   agendamento e execução nunca substituem data_fechamento. Uma O.S. sem
+   fechamento válido ou com outro status não entra.
+4. Validar os campos de filtro que o IXC retornou e toda paginação. Deduplicar
+   por conexão IXC + id da O.S. A consulta registra linhas retornadas,
+   exportadas, descartadas e duplicadas; filtro ignorado, limite ou repetição
+   sem avanço impede marcar cobertura completa.
+5. Preservar os campos originais e os IDs da O.S. Cada objeto diferencia campo
+   presente, vazio ou não retornado. Textos mantêm os detalhes técnicos, com
+   remoção de senhas e credenciais.
+6. Para cada O.S. principal com id_cliente e data_abertura disponíveis, consultar
+   todas as O.S. do cliente em todos os assuntos desde 30 dias antes da abertura
+   até data_fechamento da principal. Incluir registros abertos durante a execução
+   da principal. Guardar os registros históricos únicos uma vez e cada vínculo
+   com O.S. principal em separado. O histórico não aumenta os totais mensais.
+7. Para clientes com O.S. principal de Cancelamento ou Retirada de material,
+   procurar O.S. complementares desses mesmos assuntos pelo catálogo completo.
+   Manter os registros separados e expor ligações por cliente, contrato e login;
+   ausência de campos não confirma que sejam o mesmo contrato ou equipamento.
+8. Preservar a coleta estrutural do id_cliente = 2 e os campos de POP,
+   estrutura e equipamento disponíveis, sem eliminar os registros dessa conta.
+9. Se a permissão isp.support-analysis.finance existir e houver O.S. principal
+   de assunto Cancelamento ou Retirada de material, consultar cliente_contrato
+   e fn_areceber uma vez por conexão + cliente. O histórico técnico e outros
+   assuntos não acionam consulta financeira. A retirada e o cancelamento de um
+   cliente não causam consulta duplicada.
+10. A consulta de fn_areceber usa somente títulos em aberto conforme a regra
+    local existente: liberado = S, status diferente de C e status diferente de R.
+    Não limita por data; títulos vencidos e a vencer são preservados e separados
+    por data_vencimento. Título pago, baixado ou cancelado não é paginado para
+    esta seleção. Título sem vencimento fica contado em grupo próprio, sem ser
+    tratado como vencido ou a vencer. Consulta sem resultados é diferente de não
+    consultada ou falha.
+11. Validar cliente, IDs, deduplicação, datas, totais e limites antes de concluir.
+    Falha de fonte, catálogo incompleto, paginação incompleta, campo ausente ou
+    filtro ignorado aparece explicitamente no JSON.
+12. Salvar checkpoint de coleta e financeiro para retomar de forma segura. A
+    busca complementar publica progresso por página/conexão. Um
+    checkpoint antigo incompatível não é reutilizado para afirmar cobertura.
+13. A etapa opcional de IA usa os campos operacionais necessários e permanece
+    separada do JSON. O JSON continua sendo a coleta original do IXC.
 
-Chamadas IXC passam por `ConnectionsService.execute` e Provider Registry.
-Credenciais do IXC permanecem no Secrets Manager; o JSON não exporta segredos.
+Credenciais do IXC permanecem no Secrets Manager. Chamadas passam pelo
+ConnectionsService e pelo Provider Registry; nenhuma escrita é enviada ao IXC.
 
 ## Semântica e cobertura
 
-- Datas civis usam `America/Sao_Paulo`; `coletado_em` identifica o instante da
-  coleta. Para o mês em andamento, `periodo_efetivamente_consultado` termina na
-  data local da coleta e `cobertura_completa` fica `false` até o mês terminar.
-- `data_abertura`, `data_fechamento`, `ultima_atualizacao`, datas de análise,
-  execução, agenda, reagendamento, prazo e demais campos disponíveis são
-  consultados separadamente. A última atualização nunca substitui a abertura.
-- Contagens de abertura, fechamento e outros marcos são dimensões separadas e
-  podem se sobrepor. O status original permanece como código IXC. `status = A`
-  é contado separadamente; outros códigos não são renomeados como abertos.
-- O status exportado é o atual no instante da coleta. A fonte consultada não
-  fornece cada transição (estado anterior/novo, operador e timestamp), então
-  status no fim do mês e reabertura não são reconstruídos.
-- O JSON mantém o número de linhas retornadas nas consultas, quantidade de O.S.
-  únicas, linhas deduplicadas, cobertura por histórico, vínculos, erros e campos
-  indisponíveis. Contagens históricas não se somam a `ordens_principais`.
-- A exportação informa o tamanho de página, limite e ordenação usados. Como a
-  resposta de listagem do IXC não fornece um total de páginas, o sistema não
-  estima essa contagem; informa linhas consultadas e deduplicadas por fonte.
-- A duração entre abertura e encerramento é derivada somente quando os campos
-  permitem calculá-la. O JSON mantém os valores de data originais, indica a
-  precisão, separa datas inválidas/ausentes e mantém durações acima de 30 dias
-  fora da média de timestamps completos.
-- Histórico complementar é por ID real de cliente em todos os assuntos. IDs de
-  contrato-kit e login são dados de comparação; o coletor não declara que duas
-  O.S. sejam a mesma demanda, reincidência, duplicidade ou reabertura.
-- Todos os campos da linha do IXC, inclusive mensagens, resposta, solução,
-  diagnóstico, estrutura e valores originais, são preservados em
-  `campos_originais`, exceto valores de campos de credencial. Não se removem
-  telefones, nomes, documentos ou detalhes técnicos por heurística nesta coleta.
-- `su_oss_chamado` fornece a mensagem e resposta atuais na própria O.S.; esses
-  campos não garantem a sequência integral da aba de mensagens/interações.
-- O catálogo de assuntos inclui IDs, descrições e campos originais retornados.
-  Os IDs de diagnóstico da O.S. são preservados, mas a collection disponível
-  não documenta uma consulta do catálogo de diagnósticos; descrição fica nula e
-  a limitação é explícita.
-- `dados_de_estrutura` referencia os registros com `id_cliente = 2` e O.S. com
-  campos de estrutura/POP/equipamento, sem remover os registros ou afirmar sua
-  classificação.
-- `quadro_financeiro_cliente` existe em toda execução v4. Pode indicar
-  `not_triggered`, `not_authorized`, `complete` ou `partial`; esses estados não
-  são intercambiáveis com saldo zero. Sem permissão financeira, nenhuma tabela
-  financeira é consultada e a seção não expõe dados de clientes.
-- A coleta financeira é acionada por O.S. com referência identificada nos
-  assuntos, texto, resposta, solução ou campos disponíveis. O assunto ID 6 da
-  Newnet aciona por ID mesmo se o catálogo não trouxer o nome. A consulta cobre
-  somente títulos em aberto retornados para cada cliente, sem janela de data,
-  e consulta todos os contratos atuais desse cliente. O filtro IXC de títulos
-  fica registrado no JSON v4. `id_contrato_kit` só é associado a
-  `cliente_contrato.id` por igualdade do ID; títulos conservam `id_contrato`,
-  `id_contrato_principal` e `id_contrato_avulso` originais.
-- O JSON mantém cada título em aberto uma vez por conexão + ID do `fn_areceber`, preserva
-  valores originais e status atual e lista relações de renegociação. Grupos por
-  contrato guardam referências a IDs de títulos, sem copiar ou somar títulos.
-  `id_receber` da O.S. só é relacionado quando o título do mesmo cliente foi
-  localizado.
-- `cliente_contrato` inclui IDs/descrição/tipo de contrato, status de contrato,
-  internet, velocidade e recorrência; datas de ciclo; cobrança, vencimento,
-  isenção, fidelidade e parcelas de ativação; cancelamento, desistência e
-  negativação com datas, responsáveis, motivos, observações e protocolo;
-  suspensão, bloqueio/liberação e situação financeira, quando retornados.
-  Endereço, contato, assinatura e geolocalização ficam fora da projeção.
-  `fn_areceber` inclui documento, duplicata, nosso número, IDs de
-  conta e classificação financeira, competência, emissão/vencimento, valores,
-  pagamento/baixa, juros, multas, descontos, status, modalidade e referências
-  de renegociação. URLs de gateway, conteúdo de boleto/base64, linha digitável,
-  tokens, cartão e assinatura não entram na projeção.
-- Campos de `cliente_contrato` e `fn_areceber` são uma fotografia da coleta,
-  não um histórico temporal. Datas de baixa/pagamento e valores que constam no
-  título são preservados, mas não reconstruem múltiplas movimentações nem o
-  saldo exato numa data histórica de cancelamento. A coleção recebida documenta
-  `fn_areceber_recebimentos_baixas_novo` como operação de escrita; ela nunca é
-  chamada. A disponibilidade de histórico de recebimentos fica explícita como
-  indisponível se nenhuma rota de leitura autorizada estiver documentada.
-- `cliente_contrato` é projetada por lista de campos financeiros/cancelamento
-  permitidos. Tokens, dados de cartão, assinatura e demais campos não
-  necessários não são exportados. Campos textuais financeiros removem
-  credenciais, URLs, e-mail, CPF/CNPJ e telefone reconhecidos.
-- Se uma O.S. principal não tiver `id_cliente`, abertura válida ou a consulta
-  histórica falhar, o JSON registra `collection_status` e a limitação daquele
-  vínculo. A cobertura fica incompleta.
-- A consulta financeira depende da permissão independente
-  `isp.support-analysis.finance`; não ter permissão não é interpretado como
-  ausência de débito. Falhas de tabela/paginação ficam por cliente em
-  `quadro_financeiro_cliente`.
-- A IA usa a conexão, o modelo e o esforço escolhidos na barra. Baixo esforço
-  pode reduzir tokens de raciocínio; não garante menor custo nem evita limites
-  da conta. Um erro de cota marca a execução como falha, mantém a evidência e
-  os lotes concluídos, e permite continuar sem repetir a coleta IXC. O Markdown
-  é uma síntese separada; o JSON v4 continua sendo a fonte auditável original.
-- Relatórios já salvos em esquemas anteriores continuam na lista. Seus JSONs
-  podem não conter `campos_originais` completos; a exportação registra a versão
-  de origem e essa limitação.
+- Datas civis usam America/Sao_Paulo. Para cada mês, o intervalo é
+  [dia 1 00:00 inclusivo, dia 1 do próximo mês exclusivo].
+- O universo principal contém somente status F com data_fechamento dentro do
+  período. Uma OS aberta antes e fechada no mês entra; uma OS aberta ainda não
+  fechada não entra. Uma OS fechada fora do mês não entra por atualização.
+- A contagem principal é reconciliável com IDs únicos exportados. Linhas
+  consultadas, status descartados, duplicações, registros exportados e erros
+  são apresentados por fonte.
+- O histórico inclui O.S. de todos os assuntos do mesmo cliente entre 30 dias
+  antes da abertura e o fechamento da O.S. principal. O.S. durante a execução
+  são marcadas à parte; não se consulta período posterior ao fechamento para
+  esse vínculo. Contrato e login ficam como IDs de comparação; não há inferência
+  automática de reincidência.
+- A busca complementar de cancelamento/retirada ocorre somente para clientes
+  que têm uma O.S. principal desses assuntos no período. A busca preserva
+  eventos relacionados sem misturar esses registros no total principal.
+- O financeiro só é acionado por O.S. principal cujo nome de assunto do catálogo
+  identifica cancelamento ou retirada de material. Ele não é acionado por O.S.
+  histórica nem por texto de assunto técnico/administrativo.
+- Títulos abertos são selecionados sem limite temporal, deduplicados por conexão
+  IXC + id do título e associados a clientes/contratos sem presumir vínculos.
+  Saldos e quantidades de vencidos, a vencer/no vencimento e sem data são
+  exibidos separadamente. A situação é snapshot do instante da coleta; não
+  reconstrói saldo histórico na data da O.S.
+- A coleta mantém campos e textos da origem, com credenciais removidas.
+  Campo não retornado, campo vazio, consulta sem linhas e consulta indisponível
+  são estados diferentes. O catálogo de diagnóstico e a trilha integral de
+  mensagens/status só podem ser afirmados se uma fonte de leitura autorizada
+  estiver disponível.
+- O cadastro de estrutura id_cliente = 2 continua nos dados. Campos de POP,
+  equipamento e estrutura não são usados para inventar uma classificação.
+- Não são calculadas causas, reincidência, duplicidade, continuidade,
+  reabertura ou conclusão gerencial. A finalidade do JSON é permitir análise
+  externa dos dados originais.
+- O mês ainda em curso tem periodo_completo false até o fim da janela mensal.
+  A paginação concluída é necessária para marcar cobertura completa.
+- Não gerar PDF. Execuções antigas permanecem identificadas pelo schema de
+  origem e não são promovidas silenciosamente a JSON v5.
 
 ## Documentos associados
 
-- Dicionário de campos: [`ixc-monthly-support-report-data-dictionary.md`](ixc-monthly-support-report-data-dictionary.md).
-- Exemplo atual: [`../examples/isp-support-analysis-v4.example.json`](../examples/isp-support-analysis-v4.example.json); exemplo histórico v3 permanece disponível para execuções antigas.
-- Records atuais: [`../architecture/records/2026-12-20-cancelar-analise-suporte-ativa.md`](../architecture/records/2026-12-20-cancelar-analise-suporte-ativa.md), [`../architecture/records/2026-12-19-titulos-abertos-coleta-suporte-ixc.md`](../architecture/records/2026-12-19-titulos-abertos-coleta-suporte-ixc.md), [`../architecture/records/2026-12-19-precisao-progresso-financeiro-ixc.md`](../architecture/records/2026-12-19-precisao-progresso-financeiro-ixc.md), [`../architecture/records/2026-12-19-progresso-varredura-financeira-ixc.md`](../architecture/records/2026-12-19-progresso-varredura-financeira-ixc.md) e [`../architecture/records/2026-12-19-quadro-financeiro-coleta-ixc-v4.md`](../architecture/records/2026-12-19-quadro-financeiro-coleta-ixc-v4.md).
+- Dicionário de campos: ixc-monthly-support-report-data-dictionary.md.
+- Exemplo vigente: ../examples/isp-support-analysis-v5.example.json.
+- Records: ../architecture/records/2026-12-20-coleta-os-fechadas-financeiro-seletivo.md,
+  ../architecture/records/2026-12-20-cancelar-analise-suporte-ativa.md e registros
+  anteriores listados no RMME.

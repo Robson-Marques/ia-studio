@@ -3,7 +3,7 @@ import { SupportAnalysisCollectionCheckpoint, SupportAnalysisEvidence } from './
 /** Only the current raw-collection contract can resume without re-reading IXC. */
 export function reusableSupportEvidence(value: unknown): SupportAnalysisEvidence | null {
   const saved = object(value);
-  if (!saved || !['3.0', '4.0'].includes(String(saved['schema_version']))
+  if (!saved || saved['schema_version'] !== '5.0'
     || !object(saved['period']) || !object(saved['coverage'])
     || !Array.isArray(saved['connections']) || !Array.isArray(saved['customers'])
     || !Array.isArray(saved['orders']) || !object(saved['customer_history'])
@@ -20,13 +20,14 @@ export function reusableSupportEvidence(value: unknown): SupportAnalysisEvidence
 /** A failed collection can resume after the last fully collected IXC subject. */
 export function reusableSupportCheckpoint(value: unknown): SupportAnalysisCollectionCheckpoint | null {
   const saved = object(value);
-  if (!saved || saved['schema_version'] !== 'newnet-ixc-support-checkpoint/1'
+  if (!saved || saved['schema_version'] !== 'newnet-ixc-support-checkpoint/2'
     || typeof saved['scope_signature'] !== 'string'
     || !Array.isArray(saved['subject_keys'])
     || !Array.isArray(saved['processed_subject_keys'])
     || !Array.isArray(saved['raw_orders'])
     || !Number.isFinite(saved['queried_rows'])
-    || !Number.isFinite(saved['deduplicated_rows'])) return null;
+    || !Number.isFinite(saved['deduplicated_rows'])
+    || !Number.isFinite(saved['discarded_nonfinal_status_rows'])) return null;
   const validStrings = (values: unknown[]) => values.every((value) => typeof value === 'string');
   if (!validStrings(saved['subject_keys'] as unknown[]) || !validStrings(saved['processed_subject_keys'] as unknown[])) return null;
   const subjectKeys = new Set(saved['subject_keys'] as string[]);

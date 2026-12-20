@@ -8,13 +8,13 @@ export function buildSupportAnalysisMarkdown(analysis) {
     ? formatSubjectName(analysis.ixc_subject_name) || 'Assunto selecionado'
     : 'Todos os assuntos';
   const metadata = [
-    `- Mês: ${monthLabel(analysis.month)}`,
+    `- Mês: ${monthLabel(analysis.month, analysis.year)}`,
     `- Escopo: ${subject}`,
     `- Modelo: ${report.model || analysis.requested_model || 'não informado'}`,
     `- Esforço: ${report.reasoning_effort || analysis.reasoning_effort || 'padrão do provedor'}`,
   ];
   return [
-    `# Análise de suporte — ${monthLabel(analysis.month)}`,
+    `# Análise de suporte — ${monthLabel(analysis.month, analysis.year)}`,
     '',
     ...metadata,
     '',

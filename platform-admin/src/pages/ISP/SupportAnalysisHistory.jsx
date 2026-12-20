@@ -27,7 +27,7 @@ export default function SupportAnalysisHistory({ reports, selectedId, loading, c
             const completed = report.status === 'COMPLETED';
             const active = report.status === 'QUEUED' || report.status === 'RUNNING';
             const progress = supportAnalysisProgress(report);
-            const progressLabel = String(report.stage || '').toUpperCase() === 'FINANCIAL_SCAN'
+            const progressLabel = ['FINANCIAL_SCAN', 'RELATED_ORDER_SCAN'].includes(String(report.stage || '').toUpperCase())
               ? `${progress.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`
               : `${progress}%`;
             const deletable = active || report.status === 'COMPLETED' || report.status === 'FAILED';
@@ -53,11 +53,11 @@ export default function SupportAnalysisHistory({ reports, selectedId, loading, c
                   }}
                 >
                   <span style={{ minWidth: 0 }}>
-                    <strong style={{ fontSize: 13 }}>{monthLabel(report.month)} · {subject}</strong>
+                    <strong style={{ fontSize: 13 }}>{monthLabel(report.month, report.year)} · {subject}</strong>
                     <span style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '3px 10px', color: 'hsl(var(--muted-foreground))', fontSize: 11.5, marginTop: 2 }}>
                       {createdAt && <span>{createdAt}</span>}
                       {active && <span title={report.progress_detail || 'Percentual aproximado pelo avanço das etapas e dos lotes concluídos.'} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                        <span role="progressbar" aria-label={`Progresso aproximado de ${monthLabel(report.month)} — ${subject}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress} style={{ display: 'inline-block', width: 94, height: 5, borderRadius: 99, background: 'hsl(var(--muted))', overflow: 'hidden', verticalAlign: 'middle' }}>
+                        <span role="progressbar" aria-label={`Progresso aproximado de ${monthLabel(report.month, report.year)} — ${subject}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress} style={{ display: 'inline-block', width: 94, height: 5, borderRadius: 99, background: 'hsl(var(--muted))', overflow: 'hidden', verticalAlign: 'middle' }}>
                           <span style={{ display: 'block', width: `${progress}%`, height: '100%', borderRadius: 99, background: 'hsl(var(--primary))', transition: 'width 300ms ease' }} />
                         </span>
                         <span>{progressLabel}</span>
@@ -70,14 +70,14 @@ export default function SupportAnalysisHistory({ reports, selectedId, loading, c
                   <Button
                     icon="file-text"
                     title="Baixar o relatório da IA em Markdown"
-                    aria-label={`Baixar relatório Markdown de ${monthLabel(report.month)} — ${subject}`}
+                    aria-label={`Baixar relatório Markdown de ${monthLabel(report.month, report.year)} — ${subject}`}
                     disabled={!completed || !report.has_ai_report}
                     onClick={() => onDownloadMarkdown(report.id)}
                   >MD</Button>
                   <Button
                     icon="download"
                     title="Baixar coleta completa do IXC (JSON)"
-                    aria-label={`Baixar coleta JSON de ${monthLabel(report.month)} — ${subject}`}
+                    aria-label={`Baixar coleta JSON de ${monthLabel(report.month, report.year)} — ${subject}`}
                     disabled={!completed}
                     onClick={() => onDownloadJson(report.id)}
                   >JSON</Button>
@@ -86,7 +86,7 @@ export default function SupportAnalysisHistory({ reports, selectedId, loading, c
                     size="sm"
                     variant="ghost"
                     title={active ? 'Cancelar e excluir esta análise' : 'Excluir esta análise salva'}
-                    label={`${active ? 'Cancelar e excluir' : 'Excluir'} análise de ${monthLabel(report.month)} — ${subject}`}
+                    label={`${active ? 'Cancelar e excluir' : 'Excluir'} análise de ${monthLabel(report.month, report.year)} — ${subject}`}
                     style={{ color: 'hsl(var(--destructive))' }}
                     onClick={() => onDelete(report)}
                   />}

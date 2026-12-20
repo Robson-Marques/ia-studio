@@ -9,8 +9,7 @@ import { buildSupportAnalysisJsonPayload } from './support-analysis.export';
 import { buildSupportAnalysisMarkdown } from './support-analysis.markdown';
 
 const CURRENT_MONTH = Math.max(1, Math.min(12, new Date().getMonth() + 1));
-const DEFAULT_LOOKBACK_DAYS = 60;
-const LOOKBACK_OPTIONS = [30, 60, 90];
+const CURRENT_YEAR = new Date().getFullYear();
 
 export default function AnaliseSuporte() {
   const toast = useToast();
@@ -18,8 +17,8 @@ export default function AnaliseSuporte() {
   const [reports, setReports] = useState([]);
   const [analysis, setAnalysis] = useState(null);
   const [selectedReportId, setSelectedReportId] = useState(null);
+  const [year, setYear] = useState(String(CURRENT_YEAR));
   const [month, setMonth] = useState(String(CURRENT_MONTH));
-  const [lookbackDays, setLookbackDays] = useState(String(DEFAULT_LOOKBACK_DAYS));
   const [scanScope, setScanScope] = useState('all');
   const [subjectOptions, setSubjectOptions] = useState([]);
   const [subjectCatalogLoaded, setSubjectCatalogLoaded] = useState(false);
@@ -40,11 +39,13 @@ export default function AnaliseSuporte() {
   const canRun = can('isp.support-analysis.run');
   const canDelete = can('isp.support-analysis.manage');
 
-  const monthReports = useMemo(() => reports.filter((report) => report.year === 2026 && report.month === Number(month)), [reports, month]);
+  const monthReports = useMemo(() => reports.filter((report) => report.year === Number(year) && report.month === Number(month)), [reports, year, month]);
   const latestForMonth = monthReports[0] ?? null;
   const runningReport = monthReports.find((report) => ['QUEUED', 'RUNNING'].includes(report.status));
   const activeReport = monthReports.find((report) => report.id === selectedReportId) ?? runningReport ?? latestForMonth;
   const failedReportSelected = activeReport?.status === 'FAILED';
+  const failedCollectionNeedsRestart = failedReportSelected
+    && (Number(activeReport?.lookback_days) !== 30 || analysis?.evidence?.schema_version !== '5.0');
   const selectedSubject = subjectOptions.find((item) => JSON.stringify([item.connection_id, item.id]) === selectedSubjectKey);
   const scopeLocked = failedReportSelected;
   const savedSubjectKey = activeReport?.ixc_connection_id && activeReport?.ixc_subject_id
@@ -94,10 +95,10 @@ export default function AnaliseSuporte() {
       setLoading(true);
       try {
         const data = await loadList();
-        const current = data.find((item) => item.year === 2026 && item.month === CURRENT_MONTH) || data[0];
+        const current = data.find((item) => item.year === CURRENT_YEAR && item.month === CURRENT_MONTH) || data[0];
         if (mounted && current) {
+          setYear(String(current.year));
           setMonth(String(current.month));
-          setLookbackDays(String(current.lookback_days ?? DEFAULT_LOOKBACK_DAYS));
           setSelectedReportId(current.id);
           await loadDetail(current.id);
         }
@@ -220,26 +221,37 @@ export default function AnaliseSuporte() {
   async function handleGenerate() {
     setStarting(true);
     try {
+      const effectiveScope = scopeLocked ? (savedSubjectKey ? 'subject' : 'all') : scanScope;
+      const selectedSubjectIds = effectiveScope === 'subject'
+        ? (scopeLocked && activeReport?.ixc_connection_id && activeReport?.ixc_subject_id
+          ? { connection_id: activeReport.ixc_connection_id, id: activeReport.ixc_subject_id }
+          : selectedSubject ? { connection_id: selectedSubject.connection_id, id: selectedSubject.id } : null)
+        : null;
       const result = await generateSupportAnalysis({
+        year: Number(year),
         month: Number(month),
-        lookback_days: Number(lookbackDays),
+        lookback_days: 30,
         connection_id: displayedConnectionId,
         model: requestedModel,
         ...(selectedEffort ? { reasoning_effort: selectedEffort } : {}),
-        ...(scanScope === 'subject' && selectedSubject
-          ? { ixc_connection_id: selectedSubject.connection_id, ixc_subject_id: selectedSubject.id }
+        ...(selectedSubjectIds
+          ? { ixc_connection_id: selectedSubjectIds.connection_id, ixc_subject_id: selectedSubjectIds.id }
           : {}),
       });
       setSelectedReportId(result.id);
       setAnalysis(result);
       await loadList();
-      toast.success(`Análise de ${monthLabel(month)} iniciada.`);
+      toast.success(`Análise de ${monthLabel(month, year)} iniciada.`);
     } catch (error) { toast.error(error.message); }
     finally { setStarting(false); }
   }
 
   async function handleContinue() {
     if (!analysis || analysis.status !== 'FAILED') return;
+    if (failedCollectionNeedsRestart) {
+      await handleGenerate();
+      return;
+    }
     setContinuing(true);
     try {
       const result = await continueSupportAnalysis(analysis.id, savedAiSettings ? {} : {
@@ -262,7 +274,7 @@ export default function AnaliseSuporte() {
       const url = URL.createObjectURL(new Blob([payload], { type: 'application/json;charset=utf-8' }));
       const link = document.createElement('a');
       link.href = url;
-      link.download = `coleta-suporte-ixc-2026-${String(full.month).padStart(2, '0')}${subjectFileSuffix(full)}.json`;
+      link.download = `coleta-suporte-ixc-${full.year}-${String(full.month).padStart(2, '0')}${subjectFileSuffix(full)}.json`;
       link.click();
       URL.revokeObjectURL(url);
     } catch (error) { toast.error(error.message); }
@@ -275,15 +287,15 @@ export default function AnaliseSuporte() {
       const url = URL.createObjectURL(new Blob([content], { type: 'text/markdown;charset=utf-8' }));
       const link = document.createElement('a');
       link.href = url;
-      link.download = `analise-suporte-2026-${String(full.month).padStart(2, '0')}${subjectFileSuffix(full)}.md`;
+      link.download = `analise-suporte-${full.year}-${String(full.month).padStart(2, '0')}${subjectFileSuffix(full)}.md`;
       link.click();
       URL.revokeObjectURL(url);
     } catch (error) { toast.error(error.message); }
   }
 
   function handleSelectSavedReport(report) {
+    setYear(String(report.year));
     setMonth(String(report.month));
-    setLookbackDays(String(report.lookback_days ?? DEFAULT_LOOKBACK_DAYS));
     setSelectedReportId(report.id);
     if (report.ai_connection_id) setSelectedConnectionId(report.ai_connection_id);
     if (report.requested_model || report.model) setModel(report.requested_model || report.model);
@@ -308,24 +320,35 @@ export default function AnaliseSuporte() {
   }
 
   const status = analysis ? REPORT_STATUS[analysis.status] : null;
-  const monthOptions = Array.from({ length: CURRENT_MONTH }, (_, index) => index + 1);
+  const selectedYear = Number(year);
+  const monthOptions = Array.from({ length: selectedYear === CURRENT_YEAR ? CURRENT_MONTH : 12 }, (_, index) => index + 1);
+  const savedYears = reports.map((report) => report.year).filter((item) => Number.isInteger(item));
+  const yearOptions = [...new Set([...savedYears, ...Array.from({ length: Math.max(1, CURRENT_YEAR - 2009) }, (_, index) => CURRENT_YEAR - index)])]
+    .sort((left, right) => right - left);
 
   return (
     <Screen wide>
       <h1 style={{ margin: '0 0 12px', fontSize: 22, fontWeight: 650 }}>Análise mensal de suporte</h1>
       <Card>
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', gap: 10 }}>
-          <Field label="Mês de 2026" style={{ flex: '1 1 180px' }}>
-            <Select value={month} disabled={scopeLocked} onChange={(event) => { setMonth(event.target.value); setSelectedReportId(null); }}>
-              {monthOptions.map((item) => <option key={item} value={item}>{monthLabel(item)}</option>)}
-            </Select>
-          </Field>
-          <Field label={<TipLabel tip={`O histórico consulta todos os assuntos do cliente pelos ${lookbackDays} dias anteriores à abertura de cada O.S. e segue até a data da coleta.`}>Janela de reincidência</TipLabel>} style={{ flex: '0.85 1 145px' }}>
-            <Select value={lookbackDays} disabled={!canRun || scopeLocked || !!runningReport} onChange={(event) => {
-              setLookbackDays(event.target.value);
+          <Field label="Ano" style={{ flex: '0.55 1 95px' }}>
+            <Select value={year} disabled={scopeLocked} onChange={(event) => {
+              const nextYear = Number(event.target.value);
+              setYear(event.target.value);
+              if (nextYear === CURRENT_YEAR && Number(month) > CURRENT_MONTH) setMonth(String(CURRENT_MONTH));
               setSelectedReportId(null);
             }}>
-              {LOOKBACK_OPTIONS.map((days) => <option key={days} value={String(days)}>{days} dias</option>)}
+              {yearOptions.map((item) => <option key={item} value={item}>{item}</option>)}
+            </Select>
+          </Field>
+          <Field label="Mês" style={{ flex: '1 1 145px' }}>
+            <Select value={month} disabled={scopeLocked} onChange={(event) => { setMonth(event.target.value); setSelectedReportId(null); }}>
+              {monthOptions.map((item) => <option key={item} value={item}>{new Date(2000, item - 1, 1).toLocaleDateString('pt-BR', { month: 'long' })}</option>)}
+            </Select>
+          </Field>
+          <Field label={<TipLabel tip="A coleta histórica usa os 30 dias anteriores à abertura de cada O.S. principal e inclui atendimentos durante sua execução, até o fechamento.">Janela do histórico</TipLabel>} style={{ flex: '0.75 1 120px' }}>
+            <Select value="30" disabled>
+              <option value="30">30 dias</option>
             </Select>
           </Field>
           <Field label="Escopo" style={{ flex: '0.9 1 155px' }}>
@@ -389,7 +412,7 @@ export default function AnaliseSuporte() {
               || (displayedScope === 'subject' && !selectedSubject && !scopeLocked)}
             onClick={failedReportSelected ? handleContinue : handleGenerate}
           >
-            {failedReportSelected ? 'Continuar análise' : displayedScope === 'subject' ? 'Analisar assunto' : 'Gerar análise do mês'}
+            {failedCollectionNeedsRestart ? 'Refazer coleta' : failedReportSelected ? 'Continuar análise' : displayedScope === 'subject' ? 'Analisar assunto' : 'Gerar análise do mês'}
           </Button>
         </div>
         {!canRun && <div style={{ marginTop: 8, color: 'hsl(var(--muted-foreground))', fontSize: 12 }}>Seu perfil pode consultar as análises, mas não pode iniciar uma nova.</div>}
@@ -398,7 +421,7 @@ export default function AnaliseSuporte() {
 
       {analysis?.status === 'FAILED' && <Card>
         <div style={{ display: 'flex', gap: '4px 10px', alignItems: 'center', flexWrap: 'wrap' }}>
-          <strong>Análise de {monthLabel(analysis.month)} · {analysis.ixc_subject_id ? formatSubjectName(analysis.ixc_subject_name) || 'Assunto selecionado' : 'Todos os assuntos'}</strong>
+          <strong>Análise de {monthLabel(analysis.month, analysis.year)} · {analysis.ixc_subject_id ? formatSubjectName(analysis.ixc_subject_name) || 'Assunto selecionado' : 'Todos os assuntos'}</strong>
           <span style={{ color: 'hsl(var(--muted-foreground))', fontSize: 12.5 }}>{analysis.progress_detail || 'A análise foi interrompida.'}</span>
           <span style={{ marginLeft: 'auto' }}><Badge tone={status?.tone || 'neutral'}>{status?.label || analysis.status}</Badge></span>
         </div>

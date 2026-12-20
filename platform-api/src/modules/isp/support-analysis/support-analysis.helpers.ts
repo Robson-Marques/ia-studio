@@ -1,7 +1,7 @@
 import { SupportAnalysisEvidence, SupportAnalysisOrder, SafeIxcOrder, SupportLifecycleField } from './support-analysis.types';
 import { sanitizeIxcSourceFields, sanitizeIxcText } from './support-analysis.sanitizer';
 import type { IxcConnectionSubjects } from './support-analysis.reader';
-import { DEFAULT_LOOKBACK_DAYS, SUPPORT_ANALYSIS_DATE_FIELDS } from './support-analysis.constants';
+import { DEFAULT_LOOKBACK_DAYS } from './support-analysis.constants';
 
 export type AnalysisWorkOrder = SupportAnalysisOrder;
 
@@ -78,7 +78,7 @@ export function buildEvidence(
   lookbackDays: number,
   sources: IxcConnectionSubjects[],
   rawOrders: Array<{ connection_id: string; connection_name: string; subject_name: string; order: SafeIxcOrder }>,
-  scanTotals: { queried_rows: number; deduplicated_rows: number },
+  scanTotals: { queried_rows: number; deduplicated_rows: number; discarded_nonfinal_status_rows: number },
 ) {
   const bounds = monthBounds(year, month, lookbackDays);
   const generatedAt = new Date().toISOString();
@@ -142,7 +142,7 @@ export function buildEvidence(
     || (isoDate(a.data_abertura) ?? '').localeCompare(isoDate(b.data_abertura) ?? '')
     || a.id.localeCompare(b.id));
 
-  const monthlyOrders = orders.filter((order) => hasPeriodActivity(order));
+  const monthlyOrders = orders;
   const customers = new Map<string, { connection_id: string; id_cliente: string; order_ids: string[] }>();
   const statusCounts: Record<string, number> = {};
   for (const order of orders) {
@@ -157,15 +157,14 @@ export function buildEvidence(
   }
 
   const evidence: SupportAnalysisEvidence = {
-    schema_version: '4.0',
+    schema_version: '5.0',
     generated_at: generatedAt,
     timezone: 'America/Sao_Paulo',
     filters: {
       source_tables: ['su_oss_assunto', 'su_oss_chamado'],
       subject_filter: 'su_oss_chamado.id_assunto = subject.id; all subjects or the selected subject',
-      main_period_filter: 'all date fields exposed by the source row are scanned for dates inside the selected month',
-      open_snapshot_filter: 'su_oss_chamado.status = A; status is preserved exactly and never used to infer historical state',
-      customer_history_filter: `su_oss_chamado.id_cliente = primary.id_cliente AND data_abertura in [primary.data_abertura - ${lookbackDays} days, extraction local date]`,
+      main_period_filter: 'su_oss_chamado.data_fechamento in [period_start, period_end_exclusive); somente status F; datas de abertura, atualização, agendamento e execução não substituem o fechamento',
+      customer_history_filter: `su_oss_chamado.id_cliente = primary.id_cliente AND data_abertura in [primary.data_abertura - ${DEFAULT_LOOKBACK_DAYS} days, primary.data_fechamento]`,
       customer_history_subject_filter: 'none; every subject is included in the linked customer history',
       deduplication_key: 'IXC connection id + su_oss_chamado.id',
       period_start: bounds.start,
@@ -174,15 +173,15 @@ export function buildEvidence(
       query_end_exclusive: bounds.query_end_exclusive,
       selected_month_fully_covered: bounds.period_complete,
       lookback_start: bounds.lookback_start,
-      history_days_before_each_primary: lookbackDays,
-      history_through_extraction: true,
-      queried_date_fields: SUPPORT_ANALYSIS_DATE_FIELDS,
+      history_days_before_each_primary: DEFAULT_LOOKBACK_DAYS,
+      history_through_extraction: false,
+      main_order_date_field: 'data_fechamento',
     },
     period: {
       year, month, start: bounds.start, end: bounds.end, end_exclusive: bounds.end_exclusive,
       covered_start: bounds.covered_start, covered_end: bounds.covered_end,
       query_end_exclusive: bounds.query_end_exclusive, period_complete: bounds.period_complete,
-      lookback_start: bounds.lookback_start, lookback_days: lookbackDays,
+      lookback_start: bounds.lookback_start, lookback_days: DEFAULT_LOOKBACK_DAYS,
     },
     coverage: {
       complete: bounds.period_complete,
@@ -194,13 +193,15 @@ export function buildEvidence(
       queried_rows: scanTotals.queried_rows,
       exported_orders: orders.length,
       deduplicated_rows: scanTotals.deduplicated_rows,
+      discarded_rows: scanTotals.discarded_nonfinal_status_rows,
+      discarded_nonfinal_status_rows: scanTotals.discarded_nonfinal_status_rows,
       errors: 0,
       subject_catalog_errors: 0,
       opened_in_month_count: monthlyOrders.filter((order) => order.activity_in_month.opened).length,
       closed_in_month_count: monthlyOrders.filter((order) => order.activity_in_month.closed).length,
       other_date_marker_in_month_count: monthlyOrders.filter((order) => order.activity_in_month.changed_fields.length > 0 || order.activity_in_month.planned_fields.length > 0).length,
-      open_in_month_count: monthlyOrders.filter((order) => order.status.trim().toUpperCase() === 'A').length,
-      open_at_extraction_count: orders.filter((order) => order.status.trim().toUpperCase() === 'A').length,
+      open_in_month_count: 0,
+      open_at_extraction_count: 0,
       status_movement_count: null,
       current_status_counts: statusCounts,
       customer_history_order_count: 0,
@@ -209,10 +210,14 @@ export function buildEvidence(
       customer_history_query_rows: 0,
       customer_history_deduplicated_rows: 0,
       customer_history_source_errors: 0,
+      customer_history_during_execution_order_count: 0,
       structure_order_count: 0,
       structure_query_rows: 0,
       structure_deduplicated_rows: 0,
       structure_source_errors: 0,
+      related_cancellation_order_count: 0,
+      related_cancellation_query_rows: 0,
+      related_cancellation_source_errors: 0,
       duration_metrics: buildDurationMetrics(monthlyOrders),
     },
     availability: {
@@ -228,7 +233,7 @@ export function buildEvidence(
       subjects: subjects.map(({ id, name, source_type }) => ({ id, name, source_type })),
     })),
     customers: [...customers.values()],
-    customer_history: { lookback_days: lookbackDays, followup_through_extraction: true, available: false, complete: false, queried_rows: 0, deduplicated_rows: 0, source_errors: 0, records: [] },
+    customer_history: { lookback_days: DEFAULT_LOOKBACK_DAYS, followup_through_extraction: false, available: false, complete: false, queried_rows: 0, deduplicated_rows: 0, source_errors: 0, records: [] },
     orders,
     all_subject_catalogs: sources.map(({ connection, subjects }) => ({
       connection_id: connection.id,
@@ -238,6 +243,10 @@ export function buildEvidence(
     })),
     structure_orders: [],
     structure_collection: { available: true, queried_rows: 0, deduplicated_rows: 0, source_errors: 0, limitation: null },
+    cancelamentos_e_retiradas_relacionados: {
+      available: true, query_status: 'not_triggered', queried_rows: 0, unique_records: 0, deduplicated_rows: 0,
+      source_errors: 0, records: [], limitation: null,
+    },
   };
   return { evidence, workOrders: orders, monthlyOrders };
 }

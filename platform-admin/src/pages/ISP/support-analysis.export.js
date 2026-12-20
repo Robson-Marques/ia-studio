@@ -9,11 +9,12 @@ export function buildSupportAnalysisJsonPayload(analysis) {
   const historyLinks = Array.isArray(history.records) ? history.records : [];
   const catalogs = Array.isArray(evidence.all_subject_catalogs) ? evidence.all_subject_catalogs : [];
   const period = evidence.period || {};
-  const recordedLookbackDays = Number(history.lookback_days ?? period.lookback_days);
-  const lookbackDays = [30, 60, 90].includes(recordedLookbackDays) ? recordedLookbackDays : 60;
-  const collectionAt = evidence?.filters?.extraction_cutoff_at || evidence.generated_at || analysis?.completed_at || null;
   const originalSchema = evidence.schema_version || null;
-  const legacyEvidence = !['3.0', '4.0'].includes(String(originalSchema));
+  const currentCollection = String(originalSchema) === '5.0';
+  const legacyEvidence = !['3.0', '4.0', '5.0'].includes(String(originalSchema));
+  const recordedLookbackDays = Number(history.lookback_days ?? period.lookback_days);
+  const lookbackDays = currentCollection ? 30 : ([30, 60, 90].includes(recordedLookbackDays) ? recordedLookbackDays : 60);
+  const collectionAt = evidence?.filters?.extraction_cutoff_at || evidence.generated_at || analysis?.completed_at || null;
   const financialEvidence = evidence.quadro_financeiro_cliente && typeof evidence.quadro_financeiro_cliente === 'object'
     ? exportFinancialEvidence(evidence.quadro_financeiro_cliente)
     : {
@@ -30,10 +31,29 @@ export function buildSupportAnalysisJsonPayload(analysis) {
     || order.activity_in_month?.closed || order.activity_in_month?.changed || order.activity_in_month?.planned
     || order.activity_in_month?.changed_fields?.length || order.activity_in_month?.planned_fields?.length);
 
-  const mainOrders = allOrders.filter((order) => inPeriod(order) || isOpen(order));
+  const mainOrders = currentCollection ? allOrders : allOrders.filter((order) => inPeriod(order) || isOpen(order));
+  if (currentCollection) validateMainOrders(mainOrders, period);
   const mainKeys = new Set(mainOrders.map(orderKey));
   const historyByKey = new Map();
   const relations = [];
+  const relatedEvidence = evidence.cancelamentos_e_retiradas_relacionados
+    && typeof evidence.cancelamentos_e_retiradas_relacionados === 'object'
+    ? evidence.cancelamentos_e_retiradas_relacionados : {};
+  const relatedRecords = Array.isArray(relatedEvidence.records) ? relatedEvidence.records : [];
+  const relatedByKey = new Map(relatedRecords.filter((order) => !mainKeys.has(orderKey(order)))
+    .map((order) => [orderKey(order), order]));
+  const relatedRelations = [...relatedByKey.values()].map((order) => ({
+    conexao_ixc_id: order.connection_id,
+    id_os_relacionada: order.id,
+    id_cliente: order.id_cliente,
+    id_contrato_kit: order.id_contrato_kit,
+    id_login: order.id_login,
+    id_assunto: order.id_assunto,
+    assunto: order.assunto,
+    os_principais_relacionadas: order.primary_order_refs || [],
+    ligacao_por_ids: order.link_assessment,
+    registro_original_em: 'cancelamentos_e_retiradas_relacionados.registros_unicos',
+  }));
 
   for (const link of historyLinks) {
     const linkedOrders = Array.isArray(link.historical_orders) ? link.historical_orders : [];
@@ -44,7 +64,7 @@ export function buildSupportAnalysisJsonPayload(analysis) {
         os_principal_id_cliente: link.primary_id_cliente ?? link.id_cliente,
         os_principal_data_abertura: link.primary_data_abertura ?? null,
         historico_janela_inicio: link.window_start,
-        historico_data_limite_local_inclusiva: link.extraction_date_through || link.window_end || null,
+        historico_data_limite_local_inclusiva: link.window_end || link.extraction_date_through || null,
         coleta_cortada_em: link.extraction_cutoff_at || collectionAt,
         os_historica_id: null,
         collection_status: link.collection_status,
@@ -60,7 +80,7 @@ export function buildSupportAnalysisJsonPayload(analysis) {
         os_principal_id_cliente: link.primary_id_cliente ?? link.id_cliente,
         os_principal_data_abertura: link.primary_data_abertura ?? null,
         historico_janela_inicio: link.window_start,
-        historico_data_limite_local_inclusiva: link.extraction_date_through || link.window_end || null,
+        historico_data_limite_local_inclusiva: link.window_end || link.extraction_date_through || null,
         coleta_cortada_em: link.extraction_cutoff_at || collectionAt,
         os_historica_id: order.id,
         os_historica_conexao_ixc_id: order.connection_id,
@@ -69,7 +89,7 @@ export function buildSupportAnalysisJsonPayload(analysis) {
         dias_entre_aberturas: order.days_from_primary_opening,
         collection_status: link.collection_status,
         limitacao: link.limitation,
-        registro_original_em: mainKeys.has(key) ? 'ordens_principais' : 'historico_clientes.registros_unicos',
+        registro_original_em: mainKeys.has(key) ? 'ordens_principais_fechadas' : 'historico_tecnico_clientes.registros_unicos',
       });
     }
   }
@@ -78,6 +98,7 @@ export function buildSupportAnalysisJsonPayload(analysis) {
     .filter(([key]) => !mainKeys.has(key))
     .map(([, order]) => sourceOrder(order, null));
   const mainPayload = mainOrders.map((order) => sourceOrder(order, subjectName(catalogs, order.connection_id, order.id_assunto)));
+  const relatedPayload = [...relatedByKey.values()].map(sourceRelatedOrder);
   const historyOrderKeys = new Set([...historyByKey.keys()]);
   const historyOnlyCount = [...historyOrderKeys].filter((key) => !mainKeys.has(key)).length;
   const queryRows = number(evidence.coverage?.queried_rows);
@@ -86,7 +107,6 @@ export function buildSupportAnalysisJsonPayload(analysis) {
   const allUniqueKeys = new Set([...allOrders.map(orderKey), ...historyOrderKeys]);
   const uniqueCollectedCount = new Set(allOrders.map(orderKey)).size;
   const statusCounts = countBy(mainOrders, (order) => String(order.status_atual ?? order.source_fields?.status ?? '(vazio)'));
-  const openInPeriod = mainOrders.filter((order) => inPeriod(order) && isOpen(order)).length;
   const openedInPeriod = mainOrders.filter((order) => order.activity_in_month?.opened).length;
   const closedInPeriod = mainOrders.filter((order) => order.activity_in_month?.closed).length;
   const otherMovements = mainOrders.filter((order) => order.activity_in_month?.changed || order.activity_in_month?.planned
@@ -97,7 +117,7 @@ export function buildSupportAnalysisJsonPayload(analysis) {
   const structureHistoryRefs = new Map();
   for (const order of mainPayload.filter((item) => item.id_cliente === '2' || hasStructureFields(item.campos_originais))) {
     structureMainRefs.set(`${order.conexao_ixc_id}\u0000${order.id_os}`, {
-      conexao_ixc_id: order.conexao_ixc_id, id_os: order.id_os, registro_original_em: 'ordens_principais',
+      conexao_ixc_id: order.conexao_ixc_id, id_os: order.id_os, registro_original_em: 'ordens_principais_fechadas',
     });
   }
   for (const entry of structureEvidence) {
@@ -106,9 +126,9 @@ export function buildSupportAnalysisJsonPayload(analysis) {
     if (id === null) continue;
     const key = `${entry.connection_id || ''}\u0000${id}`;
     if (mainKeys.has(key)) {
-      structureMainRefs.set(key, { conexao_ixc_id: entry.connection_id, id_os: id, registro_original_em: 'ordens_principais' });
+      structureMainRefs.set(key, { conexao_ixc_id: entry.connection_id, id_os: id, registro_original_em: 'ordens_principais_fechadas' });
     } else if (historyByKey.has(key)) {
-      structureHistoryRefs.set(key, { conexao_ixc_id: entry.connection_id, id_os: id, registro_original_em: 'historico_clientes.registros_unicos' });
+      structureHistoryRefs.set(key, { conexao_ixc_id: entry.connection_id, id_os: id, registro_original_em: 'historico_tecnico_clientes.registros_unicos' });
     } else {
       structureRecords.push({
         conexao_ixc_id: entry.connection_id,
@@ -125,12 +145,12 @@ export function buildSupportAnalysisJsonPayload(analysis) {
   const diagnosisIds = collectDiagnosisIds(mainPayload, historicalOrders);
 
   return {
-    schema: `newnet-ixc-support-collection/${originalSchema === '4.0' ? '4.0' : '3.0'}`,
+    schema: `newnet-ixc-support-collection/${currentCollection ? '5.0' : originalSchema === '4.0' ? '4.0' : '3.0'}`,
     metadados_da_coleta: {
       schema_original_da_execucao: originalSchema,
       coletado_em: collectionAt,
       fuso_horario: evidence.timezone || 'America/Sao_Paulo',
-      ano: analysis?.year ?? period.year ?? 2026,
+      ano: analysis?.year ?? period.year ?? null,
       mes: analysis?.month ?? period.month ?? null,
       periodo_solicitado: { inicio: periodStart, fim: period.end || null, fim_exclusivo: periodEndExclusive },
       periodo_efetivamente_consultado: {
@@ -150,9 +170,12 @@ export function buildSupportAnalysisJsonPayload(analysis) {
         tabela_principal: 'su_oss_chamado',
         catalogo_assuntos: 'su_oss_assunto',
         assuntos: 'todos ou o assunto selecionado, conforme escopo da execução',
-        atividade_periodo: 'campos de data consultados separadamente; abertura, fechamento, atualização, execução, agenda e demais marcos disponíveis',
-        status_atual_aberto: 'consulta adicional de registros com status atual A',
-        historico_clientes: `todos os assuntos, por id_cliente, de ${lookbackDays} dias antes da abertura da O.S. principal até a data da coleta`,
+        atividade_periodo: currentCollection ? 'data_fechamento dentro do período selecionado [início inclusivo, fim exclusivo]' : 'campos de data consultados separadamente na execução legada',
+        data_principal: currentCollection ? 'data_fechamento; data_abertura, ultima_atualizacao, agendamento e execução não substituem o fechamento' : 'conforme contrato da execução legada',
+        status_de_encerramento: currentCollection ? 'somente status F; linhas com outro status são descartadas e contadas' : 'conforme contrato da execução legada',
+        historico_tecnico_clientes: currentCollection
+          ? 'todos os assuntos, por id_cliente, nos 30 dias anteriores à abertura e durante a execução da O.S. principal até seu fechamento'
+          : `todos os assuntos do cliente conforme a janela e o corte registrados na execução legada (${lookbackDays} dias anteriores)`,
         chave_deduplicacao: 'connection_id IXC + su_oss_chamado.id',
         id_cliente_2: 'preservado; não excluído da coleta',
       },
@@ -166,21 +189,25 @@ export function buildSupportAnalysisJsonPayload(analysis) {
       quantidade_os_unicas_na_coleta_principal: uniqueCollectedCount,
       quantidade_os_unicas_na_coleta_principal_e_historico: allUniqueKeys.size,
       quantidade_os_principais_exportadas: mainPayload.length,
-      quantidade_os_status_A_com_atividade_no_periodo: openInPeriod,
+      quantidade_os_principais_descartadas_por_status_nao_finalizado: number(evidence.coverage?.discarded_nonfinal_status_rows),
       quantidade_os_com_abertura_no_periodo: openedInPeriod,
       quantidade_os_com_data_de_fechamento_no_periodo: closedInPeriod,
       quantidade_os_com_outros_marcos_no_periodo: otherMovements,
-      quantidade_os_abertas_no_instante_da_coleta: allOrders.filter(isOpen).length,
       quantidade_os_historicas_unicas_fora_da_secao_principal: historyOnlyCount,
       quantidade_vinculos_historicos: relations.filter((relation) => relation.os_historica_id !== null).length,
       quantidade_consultas_de_historico_por_os_principal: historyLinks.length,
       quantidade_os_historicas_que_tambem_sao_principais: [...historyOrderKeys].filter((key) => mainKeys.has(key)).length,
+      quantidade_os_de_cancelamento_ou_retirada_relacionadas: relatedPayload.length,
+      linhas_consultadas_em_cancelamentos_e_retiradas: number(relatedEvidence.queried_rows),
+      linhas_deduplicadas_em_cancelamentos_e_retiradas: number(relatedEvidence.deduplicated_rows),
+      erros_em_cancelamentos_e_retiradas: number(relatedEvidence.source_errors),
       quantidade_os_estruturais_referenciadas: structureMainRefs.size + structureHistoryRefs.size + structureRecords.length,
       linhas_retornadas_por_fonte: {
         coleta_principal_su_oss_chamado: queryRows,
-        historico_clientes_su_oss_chamado: historyQueryRows,
+        historico_tecnico_clientes_su_oss_chamado: historyQueryRows,
         complemento_estrutura_su_oss_chamado: structureQueryRows,
-        soma_sem_deduplicar_consultas: queryRows + historyQueryRows + structureQueryRows,
+        complemento_cancelamentos_e_retiradas_su_oss_chamado: number(relatedEvidence.queried_rows),
+        soma_sem_deduplicar_consultas: queryRows + historyQueryRows + structureQueryRows + number(relatedEvidence.queried_rows),
       },
       quantidade_os_por_status_atual: statusCounts,
       tempos_de_atendimento: evidence.coverage?.duration_metrics ? {
@@ -202,7 +229,8 @@ export function buildSupportAnalysisJsonPayload(analysis) {
         linhas_deduplicadas: number(history.deduplicated_rows),
         erros_de_origem: number(history.source_errors),
         janela_anterior_dias: lookbackDays,
-        data_limite_local_inclusiva: localDate(collectionAt, evidence.timezone || 'America/Sao_Paulo'),
+          data_limite_local_inclusiva: currentCollection ? null : localDate(collectionAt, evidence.timezone || 'America/Sao_Paulo'),
+          inclui_os_abertas_durante_execucao_ate_fechamento: currentCollection,
       },
       estrutura: {
         disponivel: evidence.structure_collection?.available === true,
@@ -211,18 +239,32 @@ export function buildSupportAnalysisJsonPayload(analysis) {
         linhas_deduplicadas: number(evidence.structure_collection?.deduplicated_rows),
         erros_de_origem: number(evidence.structure_collection?.source_errors),
       },
-      cobertura_completa: !legacyEvidence && evidence.coverage?.complete === true && history.complete === true,
+      cobertura_completa: !legacyEvidence && evidence.coverage?.complete === true && history.complete === true
+        && (relatedEvidence.source_errors ?? 0) === 0,
       limitacoes_registradas: number(evidence.coverage?.errors),
     },
-    ordens_principais: mainPayload,
-    historico_clientes: {
-      criterio: `OS de todos os assuntos do mesmo id_cliente, entre ${lookbackDays} dias antes da abertura da OS principal e o fim da data local da coleta.`,
+    ordens_principais_fechadas: mainPayload,
+    historico_tecnico_clientes: {
+      criterio: currentCollection
+        ? `OS de todos os assuntos do mesmo id_cliente, desde ${lookbackDays} dias antes da abertura até o fechamento de cada OS principal; inclui OS abertas durante a execução e não amplia o total principal.`
+        : `OS de todos os assuntos do mesmo id_cliente, entre ${lookbackDays} dias antes da abertura da OS principal e o fim da data local da coleta.`,
       registros_unicos: historicalOrders,
       registros_que_tambem_constam_em_ordens_principais: [...historyByKey.entries()]
         .filter(([key]) => mainKeys.has(key))
         .map(([, order]) => ({ conexao_ixc_id: order.connection_id, id_os: order.id, id_cliente: order.id_cliente })),
     },
-    vinculos_entre_os: relations,
+    cancelamentos_e_retiradas_relacionados: {
+      disponivel: relatedEvidence.available === true,
+      estado_da_consulta: relatedEvidence.query_status || (relatedEvidence.available === true ? 'complete' : 'partial'),
+      linhas_consultadas: number(relatedEvidence.queried_rows),
+      registros_unicos: relatedPayload,
+      quantidade_registros_unicos: relatedPayload.length,
+      quantidade_registros_unicos_retornados_pela_origem: number(relatedEvidence.unique_records),
+      linhas_deduplicadas: number(relatedEvidence.deduplicated_rows),
+      erros_de_origem: number(relatedEvidence.source_errors),
+      limitacao: relatedEvidence.limitation || null,
+    },
+    vinculos_entre_os: [...relations, ...relatedRelations],
     dados_de_estrutura: {
       origem: 'su_oss_chamado',
       cadastro_estrutural_id_cliente: '2',
@@ -236,7 +278,7 @@ export function buildSupportAnalysisJsonPayload(analysis) {
       },
       registros_completos: structureRecords,
       registros_ja_incluidos_em_ordens_principais: [...structureMainRefs.values()],
-      registros_ja_incluidos_em_historico_clientes: [...structureHistoryRefs.values()],
+      registros_ja_incluidos_em_historico_tecnico_clientes: [...structureHistoryRefs.values()],
       outros_registros_principais_com_campos_de_estrutura: mainPayload
         .filter((order) => order.id_cliente !== '2' && hasStructureFields(order.campos_originais))
         .map((order) => ({ conexao_ixc_id: order.conexao_ixc_id, id_os: order.id_os, campos_de_estrutura_presentes: structureFieldNames(order.campos_originais) })),
@@ -265,6 +307,7 @@ export function buildSupportAnalysisJsonPayload(analysis) {
       ...(period.period_complete === false ? ['O período termina na data da coleta e o mês ainda não foi totalmente coberto.'] : []),
       ...(history.complete === true ? [] : ['Histórico por cliente incompleto ou indisponível em uma ou mais conexões; ver filtros_e_cobertura.historico e vínculos sem registros.']),
       ...(evidence.structure_collection?.available === false ? [evidence.structure_collection.limitation || 'A consulta complementar do cadastro de estrutura ID 2 falhou.'] : []),
+      ...(relatedEvidence.available === false ? [relatedEvidence.limitation || 'A consulta complementar de O.S. de cancelamento/retirada ficou indisponível ou parcial.'] : []),
       ...(number(evidence.coverage?.subject_catalog_errors) > 0 ? ['Um ou mais catálogos completos de assuntos não puderam ser consultados; confira catalogos_disponiveis.conexoes.'] : []),
       ...(financialEvidence.status === 'not_collected' ? financialEvidence.limitacoes : []),
       ...(financialEvidence.status === 'not_authorized' ? financialEvidence.limitacoes : []),
@@ -293,12 +336,29 @@ function exportFinancialEvidence(finance) {
       })),
       definicao: finance.title_selection.meaning,
     } : null,
-    quantidade_os_com_referencia_financeira: number(finance.trigger_order_count),
+    quantidade_os_acionadoras_financeiro: number(finance.trigger_order_count),
     quantidade_clientes_consultados: number(finance.customer_count),
     quantidade_linhas_cliente_contrato: number(finance.queried_contract_rows),
     quantidade_linhas_fn_areceber: number(finance.queried_title_rows),
     quantidade_titulos_unicos: number(finance.unique_title_count),
     titulos_repetidos_deduplicados: number(finance.deduplicated_title_rows),
+    saldos_por_vencimento: finance.balance_by_due_date ? {
+      estado: finance.balance_by_due_date.status,
+      apurado_em: finance.balance_by_due_date.as_of,
+      vencidos: {
+        quantidade_titulos: number(finance.balance_by_due_date.overdue_open_title_count),
+        valor_em_aberto: number(finance.balance_by_due_date.overdue_open_amount),
+      },
+      a_vencer_ou_no_vencimento: {
+        quantidade_titulos: number(finance.balance_by_due_date.due_or_future_open_title_count),
+        valor_em_aberto: number(finance.balance_by_due_date.due_or_future_open_amount),
+      },
+      sem_data_de_vencimento: {
+        quantidade_titulos: number(finance.balance_by_due_date.missing_due_date_open_title_count),
+        valor_em_aberto: number(finance.balance_by_due_date.missing_due_date_open_amount),
+      },
+      regra: finance.balance_by_due_date.formula,
+    } : null,
     situacao_na_data_da_coleta: {
       instante: finance.collected_at || null,
       semantica: 'Snapshot dos campos retornados pelo IXC no instante da coleta; não reconstrói saldos ou status em datas históricas.',
@@ -359,7 +419,7 @@ function exportFinancialCustomer(customer) {
     nome_conexao: customer.connection_name,
     id_cliente: customer.id_cliente,
     status_da_coleta: customer.status,
-    os_com_referencia_financeira: (customer.os_com_referencia_financeira || []).map(exportFinancialOrderRef),
+    ordens_acionadoras: (customer.ordens_acionadoras || customer.os_com_referencia_financeira || []).map(exportFinancialOrderRef),
     os_relacionadas_do_cliente: relatedOrders.map(exportFinancialOrderRef),
     contratos: exportFinancialQuery(customer.contratos, 'id_contrato'),
     titulos: exportFinancialQuery(customer.titulos, 'id_titulo'),
@@ -490,6 +550,47 @@ function sourceOrder(order, catalogName) {
   };
 }
 
+function sourceRelatedOrder(order) {
+  const fields = order.source_fields && typeof order.source_fields === 'object' ? order.source_fields : {};
+  const fieldValue = (name, fallback = null) => Object.prototype.hasOwnProperty.call(fields, name) ? fields[name] : fallback;
+  return {
+    conexao_ixc_id: order.connection_id,
+    nome_conexao: order.connection_name,
+    id_os: first(fields.id, order.id),
+    id_cliente: fieldValue('id_cliente', order.id_cliente),
+    id_contrato_kit: fieldValue('id_contrato_kit', order.id_contrato_kit),
+    id_login: fieldValue('id_login', order.id_login),
+    id_assunto: fieldValue('id_assunto', order.id_assunto),
+    assunto: order.assunto,
+    status_atual: fieldValue('status', order.status),
+    data_abertura: fieldValue('data_abertura', order.data_abertura),
+    data_fechamento: fieldValue('data_fechamento', order.data_fechamento),
+    descricao_abertura: fieldValue('mensagem', order.mensagem),
+    resposta_tecnica: fieldValue('mensagem_resposta', order.resposta),
+    solucao: fieldValue('solucao', order.solucao),
+    os_principais_relacionadas: order.primary_order_refs || [],
+    ligacao_por_ids: order.link_assessment || 'not_enough_fields',
+    disponibilidade_dos_campos: order.field_availability || null,
+    campos_originais: fields,
+  };
+}
+
+function validateMainOrders(orders, period) {
+  const start = typeof period.start === 'string' ? period.start.slice(0, 10) : '';
+  const endExclusive = typeof period.end_exclusive === 'string' ? period.end_exclusive.slice(0, 10) : '';
+  const seen = new Set();
+  for (const order of orders) {
+    const key = orderKey(order);
+    const status = String(order.status ?? order.source_fields?.status ?? '').trim().toUpperCase();
+    const closed = dateOnly(order.data_fechamento ?? order.source_fields?.data_fechamento);
+    if (!start || !endExclusive || status !== 'F' || !closed || closed < start || closed >= endExclusive) {
+      throw new Error(`A O.S. ${order.id ?? '(sem ID)'} não passou a validação de status F e data_fechamento do período. A exportação foi interrompida para evitar um JSON inconsistente.`);
+    }
+    if (seen.has(key)) throw new Error(`A O.S. ${order.id ?? '(sem ID)'} apareceu mais de uma vez na seção principal. A exportação foi interrompida para evitar contagem duplicada.`);
+    seen.add(key);
+  }
+}
+
 function subjectName(catalogs, connectionId, subjectId) {
   for (const catalog of catalogs) {
     if (catalog.connection_id !== connectionId) continue;
@@ -500,6 +601,13 @@ function subjectName(catalogs, connectionId, subjectId) {
 }
 
 function orderKey(order) { return `${order.connection_id || ''}\u0000${order.id || ''}`; }
+function dateOnly(value) {
+  if (typeof value !== 'string') return null;
+  const iso = value.match(/^(\d{4}-\d{2}-\d{2})/);
+  if (iso) return iso[1];
+  const br = value.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+  return br ? `${br[3]}-${br[2]}-${br[1]}` : null;
+}
 function first(...values) { return values.find((value) => value !== null && value !== undefined && value !== '') ?? null; }
 function positiveIxcId(value) {
   const id = value === null || value === undefined ? '' : String(value).trim();

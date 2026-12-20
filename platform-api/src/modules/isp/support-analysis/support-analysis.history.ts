@@ -18,9 +18,9 @@ export interface CustomerHistorySource {
 }
 
 /**
- * Links each in-period order to every same-customer order opened in the
- * selected lookback days or after it through the extraction cutoff. Historical
- * orders are kept as source records; no recurrence or cause is inferred.
+ * Links each closed primary order to same-customer orders opened in the 30
+ * days before it or during its execution. Historical orders remain outside
+ * the monthly primary count; no recurrence or cause is inferred.
  */
 export function buildCustomerHistory(
   primaryOrders: AnalysisWorkOrder[],
@@ -28,33 +28,33 @@ export function buildCustomerHistory(
   catalogs: Map<string, IxcSubject[]>,
   historySourceErrors: number,
   extractionCutoffAt = new Date().toISOString(),
-  lookbackDays = DEFAULT_LOOKBACK_DAYS,
+  _lookbackDays = DEFAULT_LOOKBACK_DAYS,
 ): SupportAnalysisEvidence['customer_history'] {
   const sourceByConnection = new Map(sources.map((source) => [source.connection_id, source]));
-  const extractionDate = dateInSaoPaulo(new Date(extractionCutoffAt));
   const records: SupportAnalysisCustomerHistoryLink[] = primaryOrders.map((primary) => {
     const openedAt = timestamp(primary.data_abertura);
-    const windowStart = openedAt ? shiftTimestamp(openedAt, -lookbackDays) : null;
+    const closedAt = timestamp(primary.data_fechamento);
+    const windowStart = openedAt ? shiftTimestamp(openedAt, -DEFAULT_LOOKBACK_DAYS) : null;
     const source = sourceByConnection.get(primary.connection_id);
     const hasUsableCustomerId = !!primary.id_cliente && /^[1-9]\d*$/.test(primary.id_cliente);
     const collectionStatus: SupportAnalysisCustomerHistoryLink['collection_status'] =
-      source?.failed ? 'unavailable' : !hasUsableCustomerId ? 'no_customer_id' : !openedAt ? 'no_opening_date' : 'available';
+      source?.failed ? 'unavailable' : !hasUsableCustomerId ? 'no_customer_id' : !openedAt || !closedAt ? 'no_opening_date' : 'available';
     const limitation = collectionStatus === 'unavailable'
       ? 'A consulta do histórico por cliente falhou nesta conexão.'
       : collectionStatus === 'no_customer_id'
         ? 'A O.S. principal não contém id_cliente válido para consultar o histórico.'
         : collectionStatus === 'no_opening_date'
-          ? `A O.S. principal não contém data_abertura válida para calcular os ${lookbackDays} dias anteriores.`
+          ? 'A O.S. principal não contém datas válidas de abertura e fechamento para limitar o histórico técnico.'
           : null;
     const subjects = new Map((catalogs.get(primary.connection_id) ?? []).map((subject) => [subject.id, subject.name]));
     const historicalOrders = collectionStatus === 'available'
       ? (source?.orders ?? []).flatMap((history): SupportAnalysisCustomerHistoryOrder[] => {
         if (history.id_cliente !== primary.id_cliente || history.id === primary.id) return [];
         const historyOpened = timestamp(history.data_abertura);
-        if (!historyOpened || !windowStart || historyOpened < windowStart || historyOpened.slice(0, 10) > extractionDate) return [];
+        if (!historyOpened || !windowStart || !openedAt || !closedAt || historyOpened < windowStart || historyOpened > closedAt) return [];
         const daysFromPrimary = Math.trunc((Date.parse(historyOpened) - Date.parse(openedAt!)) / 86_400_000);
-        const relationToPrimary: SupportAnalysisCustomerHistoryOrder['relation_to_primary'] = historyOpened === openedAt
-          ? 'same_timestamp' : historyOpened < openedAt! ? 'opened_before_primary' : 'opened_after_primary';
+        const relationToPrimary: SupportAnalysisCustomerHistoryOrder['relation_to_primary'] = historyOpened < openedAt
+          ? 'opened_before_primary' : 'opened_during_primary';
         return [{
           connection_id: primary.connection_id,
           id: history.id,
@@ -87,13 +87,14 @@ export function buildCustomerHistory(
       primary_order_ref: primary.evidence_ref,
       primary_id_cliente: primary.id_cliente ?? '',
       primary_data_abertura: primary.data_abertura,
+      primary_data_fechamento: primary.data_fechamento,
       id_cliente: primary.id_cliente ?? '',
       id_contrato_kit: primary.id_contrato_kit,
       id_login: primary.id_login,
       window_start: windowStart,
-      window_end: extractionDate,
+      window_end: closedAt,
       extraction_cutoff_at: extractionCutoffAt,
-      extraction_date_through: extractionDate,
+      extraction_date_through: closedAt ? closedAt.slice(0, 10) : '',
       linked_historical_order_count: historicalOrders.length,
       collection_status: collectionStatus,
       limitation,
@@ -104,8 +105,8 @@ export function buildCustomerHistory(
   const deduplicatedRows = sources.reduce((sum, source) => sum + source.deduplicated_rows, 0);
   const complete = historySourceErrors === 0 && records.every((record) => record.collection_status === 'available');
   return {
-    lookback_days: lookbackDays,
-    followup_through_extraction: true,
+    lookback_days: DEFAULT_LOOKBACK_DAYS,
+    followup_through_extraction: false,
     available: historySourceErrors === 0,
     complete,
     queried_rows: queriedRows,
@@ -139,12 +140,4 @@ function shiftDays(value: string, days: number): string {
 function shiftTimestamp(value: string, days: number): string {
   const [date, time = '00:00:00'] = value.split('T');
   return `${shiftDays(date, days)}T${time}`;
-}
-
-function dateInSaoPaulo(date: Date): string {
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit',
-  }).formatToParts(date);
-  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
-  return `${values['year']}-${values['month']}-${values['day']}`;
 }

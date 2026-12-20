@@ -1,0 +1,117 @@
+{
+  "schema": "newnet-ixc-support-collection/5.0",
+  "metadados_da_coleta": {
+    "schema_original_da_execucao": "5.0",
+    "exemplo_sem_dados_ixc": true,
+    "coletado_em": null,
+    "fuso_horario": "America/Sao_Paulo",
+    "ano": 2026,
+    "mes": 11,
+    "periodo_solicitado": {
+      "inicio": "2026-11-01",
+      "fim": "2026-11-30",
+      "fim_exclusivo": "2026-12-01"
+    },
+    "periodo_efetivamente_consultado": {
+      "inicio": null,
+      "fim": null,
+      "fim_exclusivo": "2026-12-01",
+      "mes_completo": false
+    },
+    "escopo_selecionado": {
+      "assunto": "todos os assuntos das conexões IXC consultadas"
+    },
+    "finalidade": "Exemplo estrutural; não contém registros de uma instalação IXC.",
+    "ids": "Uma execução real preserva os IDs retornados pelo IXC."
+  },
+  "filtros_e_cobertura": {
+    "filtros": {
+      "tabela_principal": "su_oss_chamado",
+      "catalogo_assuntos": "su_oss_assunto",
+      "data_principal": "data_fechamento",
+      "status_de_encerramento": "somente status F",
+      "intervalo": "[2026-11-01 00:00:00, 2026-12-01 00:00:00)",
+      "historico_tecnico_clientes": "30 dias antes da abertura até o fechamento de cada OS principal",
+      "financeiro": "somente cliente com OS principal de cancelamento ou retirada de material",
+      "titulos": "abertos, sem limite de data; liberado=S, status!=C, status!=R",
+      "chave_deduplicacao": "connection_id IXC + su_oss_chamado.id"
+    },
+    "linhas_consultadas": 0,
+    "ordens_principais_exportadas": 0,
+    "ordens_descartadas_por_status": 0,
+    "linhas_deduplicadas": 0,
+    "historico": {
+      "estado": "not_queried",
+      "janela_anterior_dias": 30,
+      "registros_unicos": 0,
+      "vinculos": 0
+    },
+    "financeiro": {
+      "estado": "not_triggered",
+      "clientes_consultados": 0,
+      "titulos_unicos": 0
+    },
+    "cobertura_completa": false
+  },
+  "ordens_principais_fechadas": [],
+  "historico_tecnico_clientes": {
+    "criterio": "Todos os assuntos do mesmo id_cliente, 30 dias anteriores à abertura até o fechamento da OS principal.",
+    "registros_unicos": [],
+    "registros_que_tambem_constam_em_ordens_principais": []
+  },
+  "cancelamentos_e_retiradas_relacionados": {
+    "disponivel": true,
+    "estado_da_consulta": "not_triggered",
+    "linhas_consultadas": 0,
+    "registros_unicos": [],
+    "quantidade_registros_unicos": 0,
+    "quantidade_registros_unicos_retornados_pela_origem": 0,
+    "linhas_deduplicadas": 0,
+    "erros_de_origem": 0,
+    "limitacao": null
+  },
+  "quadro_financeiro_cliente": {
+    "schema_versao": "newnet-ixc-support-financial/1.2",
+    "status": "not_triggered",
+    "coletado_em": null,
+    "regra_de_acionamento": "Somente cliente com O.S. principal finalizada de cancelamento ou retirada de material.",
+    "selecao_de_titulos": null,
+    "quantidade_os_acionadoras_financeiro": 0,
+    "quantidade_clientes_consultados": 0,
+    "quantidade_linhas_cliente_contrato": 0,
+    "quantidade_linhas_fn_areceber": 0,
+    "quantidade_titulos_unicos": 0,
+    "titulos_repetidos_deduplicados": 0,
+    "saldos_por_vencimento": null,
+    "situacao_na_data_da_coleta": {
+      "instante": null,
+      "semantica": "Snapshot atual; não reconstrói situação financeira histórica."
+    },
+    "historico_de_movimentacoes": {
+      "available": false,
+      "source": null,
+      "reason": "Não consultado neste exemplo."
+    },
+    "clientes": [],
+    "limitacoes": []
+  },
+  "vinculos_entre_os": [],
+  "dados_de_estrutura": {
+    "origem": "su_oss_chamado",
+    "cadastro_estrutural_id_cliente": "2",
+    "registros_completos": [],
+    "registros_ja_incluidos_em_ordens_principais": [],
+    "registros_ja_incluidos_em_historico_tecnico_clientes": []
+  },
+  "catalogos_disponiveis": {
+    "assuntos": [],
+    "diagnosticos": {
+      "catalogo_consultado": false,
+      "codigos_referenciados_nas_os": [],
+      "limitacao": null
+    }
+  },
+  "limitacoes_da_coleta": [
+    "Exemplo estrutural sem dados reais do IXC."
+  ]
+}
