@@ -34,7 +34,7 @@ separada.
 | Elemento | Definição |
 |---|---|
 | Ator | Usuário local com isp.support-analysis.run; leitura exige isp.support-analysis.read; financeiro exige isp.support-analysis.finance; exclusão exige isp.support-analysis.manage. |
-| Entrada | Mês e ano; janela técnica fixa de 30 dias; todos os assuntos ou um assunto de uma conexão IXC. A barra preserva os seletores de conexão, modelo e esforço da etapa de IA separada. |
+| Entrada | Mês e ano; todos os assuntos ou um assunto de uma conexão IXC. O histórico técnico usa automaticamente 30 dias antes de cada O.S. principal; esse prazo não é um controle selecionável. A barra preserva os seletores de conexão, modelo e esforço da etapa de IA separada. |
 | Catálogo | su_oss_assunto lista os nomes/IDs antes da leitura das O.S.; um escopo por assunto restringe somente a seção principal. |
 | Fonte principal | su_oss_chamado com status F e data_fechamento válida no período civil selecionado [início inclusivo, fim exclusivo] em America/Sao_Paulo. |
 | Histórico | Todos os assuntos do mesmo id_cliente, desde 30 dias antes da abertura da O.S. principal até o fechamento dela; inclui O.S. aberta durante sua execução. |
@@ -44,7 +44,7 @@ separada.
 
 ## Fluxo e segurança
 
-1. Criar execução persistente com mês, ano, escopo e janela técnica de 30 dias.
+1. Criar execução persistente com mês, ano e escopo. O backend aplica a janela técnica fixa de 30 dias sem solicitar esse valor pela interface.
 2. Resolver as conexões IXC, carregar o catálogo de assuntos e confirmar os
    filtros antes de consultar as O.S.
 3. Consultar as O.S. pelo assunto selecionado (ou por todos os assuntos),

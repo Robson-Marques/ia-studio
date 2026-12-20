@@ -1,5 +1,17 @@
 # Changelog
 
+## [v0.13.64] - 2026-12-20 — Remove seletor fixo da janela histórica
+
+- Remove da barra de análise o campo desabilitado “Janela do histórico”, que
+  mostrava 30 dias sem permitir alteração. Os demais controles da barra ficam
+  como estavam.
+- A coleta continua buscando automaticamente 30 dias de histórico técnico por
+  O.S. principal, conforme o contrato do coletor, e registra o prazo no JSON.
+  A interface deixa de enviar um parâmetro de janela que não podia ser escolhido.
+- **Validação:** builds de produção da API NestJS e do painel Vite e
+  `git diff --check`. Não foram executados testes automatizados nem consulta
+  real ao IXC neste checkout.
+
 ## [v0.13.63] - 2026-12-20 — Coleta de O.S. finalizadas e financeiro seletivo
 
 - Restringe as O.S. principais a status `F` com `data_fechamento` no mês/ano

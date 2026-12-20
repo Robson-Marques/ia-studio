@@ -24,8 +24,9 @@ financeiro continua somente em títulos abertos e só é consultado para cliente
 com O.S. principal de cancelamento ou retirada de material. O saldo deve separar
 vencidos e a vencer.
 
-A tela ganha seleção de ano ao lado do mês e mantém a janela técnica fixa em
-30 dias. Não alterar outros aspectos visuais da barra. O JSON v5 deve refletir
+A tela ganha seleção de ano ao lado do mês. A janela histórica continua fixa
+em 30 dias no coletor/JSON, sem aparecer como controle na barra. Não alterar
+outros aspectos visuais da barra. O JSON v5 deve refletir
 todas as seções, vínculos, contagens e limitações do contrato.
 
 ## Decisões

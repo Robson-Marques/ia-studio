@@ -230,7 +230,6 @@ export default function AnaliseSuporte() {
       const result = await generateSupportAnalysis({
         year: Number(year),
         month: Number(month),
-        lookback_days: 30,
         connection_id: displayedConnectionId,
         model: requestedModel,
         ...(selectedEffort ? { reasoning_effort: selectedEffort } : {}),
@@ -344,11 +343,6 @@ export default function AnaliseSuporte() {
           <Field label="Mês" style={{ flex: '1 1 145px' }}>
             <Select value={month} disabled={scopeLocked} onChange={(event) => { setMonth(event.target.value); setSelectedReportId(null); }}>
               {monthOptions.map((item) => <option key={item} value={item}>{new Date(2000, item - 1, 1).toLocaleDateString('pt-BR', { month: 'long' })}</option>)}
-            </Select>
-          </Field>
-          <Field label={<TipLabel tip="A coleta histórica usa os 30 dias anteriores à abertura de cada O.S. principal e inclui atendimentos durante sua execução, até o fechamento.">Janela do histórico</TipLabel>} style={{ flex: '0.75 1 120px' }}>
-            <Select value="30" disabled>
-              <option value="30">30 dias</option>
             </Select>
           </Field>
           <Field label="Escopo" style={{ flex: '0.9 1 155px' }}>
