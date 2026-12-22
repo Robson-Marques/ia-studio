@@ -97,7 +97,7 @@ chamador. Nomes de operações e payloads públicos permanecem iguais.
 | `support-analysis/` | Coleta IXC paginada, histórico por cliente, checkpoint e evidência em JSON v5; consulta financeira só parte de O.S. principal de cancelamento/retirada, e a etapa Markdown/IA fica separada. |
 | `support-analysis.financial-reader.ts` | Consulta `cliente_contrato` e títulos abertos de `fn_areceber` em lotes de até oito clientes por conexão, com paginação, filtros, validação e whitelist | Fronteira de leitura financeira IXC |
 | `support-analysis.financial.ts` | Identifica O.S. principais de cancelamento/retirada, agrupa por cliente e prepara vínculos financeiros | Regra de acionamento sem classificação gerencial |
-| `support-analysis.ai.ts` | Resumo factual em lotes usando a conexão, o modelo e o esforço escolhidos na barra; checkpoint separado da coleta JSON. |
+| `support-analysis.ai.ts` | Resumo em lotes de até 60 mil caracteres e consolidação de até oito resumos; checkpoint versionado separado da coleta JSON. |
 | `support-analysis.controller.ts` | Endpoints `/isp/support-analysis*` com permissões de leitura, geração e gestão; `GET /subjects` consulta os assuntos IXC sob demanda, `DELETE /:id` exclui análises ativas ou terminais e registra auditoria. |
 
 ## Coleta mensal de suporte por O.S.
@@ -138,6 +138,13 @@ mantêm paginação e validação próprias. O JSON registra linhas
 consultadas, exportadas, descartadas por status, duplicadas, erro e cobertura.
 Ausência de resultados, consulta não acionada, falta de permissão e falha são
 estados distintos. Campo vazio não é tratado como causa ou resolução.
+
+A síntese opcional da IA agrupa até 60 mil caracteres por chamada e consolida
+até oito resumos por chamada. Antes de aguardar o provedor, o progresso registra
+qual lote/grupo está em andamento e persiste o checkpoint; a resposta concluída
+é salva em seguida. Checkpoints com outros limites são descartados para a etapa
+de IA, mantendo a coleta IXC salva e evitando pular evidências após a mudança
+dos limites.
 Execuções enfileiradas/em andamento sem atualização por 10 minutos podem ser
 retomadas pela mesma análise; a operação valida `updated_at`, preserva a coleta
 e os dados financeiros concluídos e recoloca o trabalho na fila. O catálogo

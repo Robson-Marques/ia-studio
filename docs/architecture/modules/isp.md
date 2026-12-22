@@ -57,6 +57,9 @@ o módulo não move regras ISP para core. A coleta mensal é somente leitura.
   validação e estado por cliente.
 - A interface acompanha execuções pelo resumo leve da lista. A evidência
   completa só é carregada para download, sem transferi-la em cada polling.
+- A etapa de IA agrupa até 60 mil caracteres por chamada e até oito resumos
+  por chamada de consolidação. Persiste o lote/grupo em andamento antes de
+  chamar o provedor e usa checkpoint versionado com limites de agrupamento.
 - fn_areceber conserva a regra de títulos abertos (liberado = S, status != C,
   status != R), sem limite de data. Os títulos são deduplicados por conexão +
   ID e separados em vencidos, a vencer/no vencimento e sem data. Contratos,
@@ -85,7 +88,7 @@ o módulo não move regras ISP para core. A coleta mensal é somente leitura.
 | platform-api/src/modules/isp/support-analysis/support-analysis.history.ts | Deduplicação e vínculos históricos por O.S. principal | Regras do histórico, sem interpretação gerencial |
 | platform-api/src/modules/isp/support-analysis/support-analysis.helpers.ts | Datas, disponibilidade de campos e métricas de cobertura | Projeção de evidências originais |
 | platform-api/src/modules/isp/support-analysis/support-analysis.service.ts | Fila, checkpoint, retomada, cancelamento cooperativo, progresso financeiro por página e persistência | Execução da coleta |
-| platform-api/src/modules/isp/support-analysis/support-analysis.ai.ts | Resumo de evidências por lotes, consolidação e checkpoint da IA | Relatório Markdown independente do JSON |
+| platform-api/src/modules/isp/support-analysis/support-analysis.ai.ts | Resumo em lotes de até 60 mil caracteres, consolidação de até oito resumos e checkpoint versionado da IA | Relatório Markdown independente do JSON |
 | platform-api/src/modules/isp/support-analysis/support-analysis.types.ts | Tipos do contrato interno | Estrutura persistida da coleta |
 | platform-api/src/modules/isp/support-analysis/support-analysis.sanitizer.ts | Remoção de credenciais e preservação de texto | Limite de segurança dos campos IXC |
 | platform-admin/src/pages/ISP/AnaliseSuporte.jsx | Seleção, progresso e ações da execução | Superfície operacional |

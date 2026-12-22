@@ -97,7 +97,11 @@ salvos. O JSON de evidências não é alterado pela etapa Markdown separada.
     é solicitada para exportação, sem transferir o JSON inteiro em cada
     atualização de progresso.
 13. A etapa opcional de IA usa os campos operacionais necessários e permanece
-    separada do JSON. O JSON continua sendo a coleta original do IXC.
+    separada do JSON. O JSON continua sendo a coleta original do IXC. A análise
+    agrupa até 60 mil caracteres por chamada e consolida até oito resumos por
+    chamada. O progresso salva o lote/grupo em andamento antes de aguardar o
+    provedor e o checkpoint guarda os limites de agrupamento; um checkpoint com
+    limites antigos é descartado, mas a coleta IXC salva continua disponível.
 
 Credenciais do IXC permanecem no Secrets Manager. Chamadas passam pelo
 ConnectionsService e pelo Provider Registry; nenhuma escrita é enviada ao IXC.

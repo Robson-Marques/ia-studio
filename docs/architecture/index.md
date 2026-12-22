@@ -5,7 +5,7 @@ id: ia-studio.system-memory
 type: system-memory
 status: active
 updated_at: 2026-12-22
-# última atualização em 2026-12-22 (lotes financeiros IXC e polling de resumo, v0.13.66)
+# última atualização em 2026-12-22 (lotes menores de IA e progresso do lote em voo, v0.13.67)
 policy_refs:
   - workflow.structural-documentation@1.0.0
   - project.source-of-truth
@@ -157,6 +157,7 @@ continuam sendo a documentação detalhada dos contratos e operações.
 | `record.remover-seletor-janela-historico-suporte` | `completed` | Remove o seletor desabilitado da barra; mantém 30 dias automáticos no coletor/JSON, v0.13.64 | [`records/2026-12-20-remover-seletor-janela-historico-suporte.md`](records/2026-12-20-remover-seletor-janela-historico-suporte.md) |
 | `record.retoma-analise-suporte-sem-atualizacao` | `completed` | Oferece retomada após 10 minutos sem atualização e preserva coleta/financeiro já salvos, v0.13.65 | [`records/2026-12-22-retomar-analise-suporte-sem-atualizacao.md`](records/2026-12-22-retomar-analise-suporte-sem-atualizacao.md) |
 | `record.lotes-financeiros-e-polling-leve-suporte` | `completed` | Agrupa consultas financeiras IXC em lotes de até 8 clientes e evita baixar a evidência completa em cada polling, v0.13.66 | [`records/2026-12-22-lotes-financeiros-e-polling-leve-suporte.md`](records/2026-12-22-lotes-financeiros-e-polling-leve-suporte.md) |
+| `record.progresso-e-lotes-ia-suporte` | `completed` | Reduz chamadas de IA de 20 mil para 60 mil caracteres por lote, consolida oito resumos e persiste o lote em voo, v0.13.67 | [`records/2026-12-22-progresso-e-lotes-ia-suporte.md`](records/2026-12-22-progresso-e-lotes-ia-suporte.md) |
 | `record.barra-responsiva-analise-suporte` | `completed` | Reduz os campos de janela, conexão, modelo e esforço e mantém a ação na mesma linha em telas largas, v0.13.57 | [`records/2026-12-19-barra-responsiva-analise-suporte.md`](records/2026-12-19-barra-responsiva-analise-suporte.md) |
 | `record.titulos-abertos-coleta-suporte-ixc` | `completed` | Filtra `fn_areceber` no IXC pela regra local de título em aberto e invalida checkpoints financeiros antigos, v0.13.61 | [`records/2026-12-19-titulos-abertos-coleta-suporte-ixc.md`](records/2026-12-19-titulos-abertos-coleta-suporte-ixc.md) |
 | `record.precisao-progresso-financeiro-ixc` | `completed` | Exibe décimos percentuais na varredura financeira para mostrar avanços menores, v0.13.60 | [`records/2026-12-19-precisao-progresso-financeiro-ixc.md`](records/2026-12-19-precisao-progresso-financeiro-ixc.md) |

@@ -3,8 +3,8 @@ import { LlmProviderService } from '../../ai/providers/llm-provider.service';
 import { SupportAnalysisAiCheckpoint, SupportAnalysisEvidence } from './support-analysis.types';
 import { sanitizeIxcText } from './support-analysis.sanitizer';
 
-const BATCH_CHAR_LIMIT = 20_000;
-const MERGE_GROUP_SIZE = 5;
+const BATCH_CHAR_LIMIT = 60_000;
+const MERGE_GROUP_SIZE = 8;
 const MAX_OUTPUT_TOKENS = 2_000;
 
 export interface SupportAnalysisAiSettings {
@@ -36,7 +36,10 @@ export class SupportAnalysisAiService {
     if (!model) throw new BadRequestException('Selecione um modelo válido para a conexão de IA.');
 
     const batches = splitEvidence(evidence);
-    let checkpoint = saved && saved.batch_summaries.length <= batches.length
+    let checkpoint = saved
+      && saved.batch_char_limit === BATCH_CHAR_LIMIT
+      && saved.merge_group_size === MERGE_GROUP_SIZE
+      && saved.batch_summaries.length <= batches.length
       ? saved
       : emptyCheckpoint();
     if (checkpoint.batch_summaries.length > batches.length
@@ -46,6 +49,12 @@ export class SupportAnalysisAiService {
     let completed = checkpoint.completed_calls;
 
     for (let index = checkpoint.batch_summaries.length; index < batches.length; index += 1) {
+      await onProgress({
+        checkpoint,
+        current: completed,
+        total,
+        detail: `IA lendo lote ${index + 1}/${batches.length} · ${completed}/${total} chamadas concluídas.`,
+      });
       const response = await this.llm.chat(resolved, {
         model,
         messages: [
@@ -62,7 +71,12 @@ export class SupportAnalysisAiService {
       checkpoint.cost_usd += response.costUsd;
       completed += 1;
       checkpoint.completed_calls = completed;
-      await onProgress({ checkpoint, current: completed, total, detail: `Leitura com IA: lote ${index + 1}/${batches.length}.` });
+      await onProgress({
+        checkpoint,
+        current: completed,
+        total,
+        detail: `IA concluiu lote ${index + 1}/${batches.length} · ${completed}/${total} chamadas concluídas.`,
+      });
     }
 
     if (checkpoint.phase === 'batches') {
@@ -75,6 +89,12 @@ export class SupportAnalysisAiService {
       const groupCount = Math.ceil(checkpoint.merge_input.length / MERGE_GROUP_SIZE);
       for (let groupIndex = checkpoint.merge_index; groupIndex < groupCount; groupIndex += 1) {
         const group = checkpoint.merge_input.slice(groupIndex * MERGE_GROUP_SIZE, (groupIndex + 1) * MERGE_GROUP_SIZE);
+        await onProgress({
+          checkpoint,
+          current: completed,
+          total,
+          detail: `IA consolidando grupo ${groupIndex + 1}/${groupCount} · ${completed}/${total} chamadas concluídas.`,
+        });
         const response = await this.llm.chat(resolved, {
           model,
           messages: [
@@ -92,7 +112,12 @@ export class SupportAnalysisAiService {
         checkpoint.merge_index = groupIndex + 1;
         completed += 1;
         checkpoint.completed_calls = completed;
-        await onProgress({ checkpoint, current: completed, total, detail: `Consolidação com IA: ${completed - batches.length}/${mergeTotal}.` });
+        await onProgress({
+          checkpoint,
+          current: completed,
+          total,
+          detail: `IA concluiu grupo ${groupIndex + 1}/${groupCount} · ${completed}/${total} chamadas concluídas.`,
+        });
       }
       checkpoint.merge_input = checkpoint.merge_output;
       checkpoint.merge_output = [];
@@ -262,7 +287,9 @@ function mergeCallCount(batchCount: number): number {
 
 function emptyCheckpoint(): SupportAnalysisAiCheckpoint {
   return {
-    schema_version: 'newnet-ixc-support-ai-checkpoint/1',
+    schema_version: 'newnet-ixc-support-ai-checkpoint/2',
+    batch_char_limit: BATCH_CHAR_LIMIT,
+    merge_group_size: MERGE_GROUP_SIZE,
     phase: 'batches', batch_summaries: [], merge_input: [], merge_output: [], merge_index: 0, completed_calls: 0,
     prompt_tokens: 0, completion_tokens: 0, cost_usd: 0,
   };

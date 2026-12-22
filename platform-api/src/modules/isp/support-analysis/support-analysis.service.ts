@@ -815,11 +815,15 @@ function asReasoningEffort(value: string | null): 'low' | 'medium' | 'high' | 'x
 function reusableAnalysisAiCheckpoint(value: Prisma.JsonValue | null): SupportAnalysisAiCheckpoint | null {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
   const checkpoint = value as Record<string, unknown>;
-  if (checkpoint['schema_version'] !== 'newnet-ixc-support-ai-checkpoint/1'
+  if (checkpoint['schema_version'] !== 'newnet-ixc-support-ai-checkpoint/2'
+    || typeof checkpoint['batch_char_limit'] !== 'number'
+    || typeof checkpoint['merge_group_size'] !== 'number'
     || !Array.isArray(checkpoint['batch_summaries'])
     || !checkpoint['batch_summaries'].every((item) => typeof item === 'string')) return null;
   return {
-    schema_version: 'newnet-ixc-support-ai-checkpoint/1',
+    schema_version: 'newnet-ixc-support-ai-checkpoint/2',
+    batch_char_limit: checkpoint['batch_char_limit'],
+    merge_group_size: checkpoint['merge_group_size'],
     phase: checkpoint['phase'] === 'merge' ? 'merge' : 'batches',
     batch_summaries: checkpoint['batch_summaries'] as string[],
     merge_input: Array.isArray(checkpoint['merge_input'])

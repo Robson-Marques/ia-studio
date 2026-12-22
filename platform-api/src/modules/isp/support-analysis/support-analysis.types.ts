@@ -23,7 +23,9 @@ export interface SupportAnalysisCollectionCheckpoint {
 }
 
 export interface SupportAnalysisAiCheckpoint {
-  schema_version: 'newnet-ixc-support-ai-checkpoint/1';
+  schema_version: 'newnet-ixc-support-ai-checkpoint/2';
+  batch_char_limit: number;
+  merge_group_size: number;
   phase: 'batches' | 'merge';
   batch_summaries: string[];
   merge_input: string[];

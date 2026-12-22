@@ -1,5 +1,19 @@
 # Changelog
 
+## [v0.13.67] - 2026-12-22 — Lotes de IA e progresso do lote em voo
+
+- Aumenta o lote de evidências da IA de 20 mil para 60 mil caracteres e a
+  consolidação de cinco para oito resumos. Em um relatório com 235 lotes, a
+  configuração passa a exigir aproximadamente 79 leituras e 13 consolidações,
+  preservando os registros e os IDs do JSON.
+- Grava o nome do lote/grupo em andamento antes da chamada ao provedor e o
+  resultado após a resposta. O progresso deixa de mostrar só o último lote
+  concluído enquanto a próxima chamada aguarda.
+- Versiona o checkpoint da IA com os limites de agrupamento; checkpoints
+  incompatíveis refazem apenas a síntese da IA sobre a evidência já salva.
+- **Validação:** build de produção da API NestJS e painel Vite. Sem testes
+  automatizados nem consulta real a IXC/IA neste checkout.
+
 ## [v0.13.66] - 2026-12-22 — Lotes financeiros e polling leve da análise
 
 - Agrupa leituras de `cliente_contrato` e `fn_areceber` em até oito clientes
