@@ -1,5 +1,15 @@
 # Changelog
 
+## [v0.13.68] - 2026-12-22 — Encerramento efetivo do Codex CLI
+
+- Corrige timeout do executor Codex: encerra o grupo todo iniciado por
+  `runuser` e rejeita imediatamente a chamada, sem esperar o fechamento dos
+  pipes do processo pai. O limite de saída usa o mesmo encerramento.
+- Encerra os grupos ativos no desligamento normal do worker. A falha volta ao
+  fluxo da análise, que registra o erro e mantém o checkpoint para retomada.
+- **Validação:** build de produção da API NestJS e painel Vite; `git diff --check`.
+  Sem chamada real ao Codex/IXC nesta máquina.
+
 ## [v0.13.67] - 2026-12-22 — Lotes de IA e progresso do lote em voo
 
 - Aumenta o lote de evidências da IA de 20 mil para 60 mil caracteres e a

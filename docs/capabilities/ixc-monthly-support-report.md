@@ -102,6 +102,8 @@ salvos. O JSON de evidências não é alterado pela etapa Markdown separada.
     chamada. O progresso salva o lote/grupo em andamento antes de aguardar o
     provedor e o checkpoint guarda os limites de agrupamento; um checkpoint com
     limites antigos é descartado, mas a coleta IXC salva continua disponível.
+    A conexão Codex encerra o grupo de processos e devolve erro quando vence o
+    timeout, permitindo que a execução marque falha e preserve o checkpoint.
 
 Credenciais do IXC permanecem no Secrets Manager. Chamadas passam pelo
 ConnectionsService e pelo Provider Registry; nenhuma escrita é enviada ao IXC.

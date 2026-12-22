@@ -58,6 +58,7 @@ Plataforma de integrações do IA Studio — diretrizes 1, 2, 5, 21, 43, 48, 51,
 - `GET /connections/:id/logs` — perm `integrations.logs.read`.
 - `GET /connections/:id/codex-models` — perm `integrations.connections.read`; lista somente valores/rótulos de modelos do catálogo Codex autenticado, sem devolver configuração ou dados privados da sessão. O executor aceita `model_reasoning_effort` por chamada.
 - Falhas de execução do Codex CLI são categorizadas em mensagens seguras (cota, autenticação, modelo/esforço, contexto, timeout, rede ou serviço temporariamente indisponível). A mensagem original do processo pode conter prompt e dados da conta, então seu conteúdo bruto não é devolvido nem registrado; falhas sem correspondência mostram o código de saída e confirmam que a coleta IXC foi preservada.
+- A execução usa um grupo de processos isolado. Timeout e limite de saída encerram o grupo inteiro e rejeitam a chamada sem depender do fechamento dos pipes do processo pai; no desligamento normal do worker, grupos ativos também são encerrados.
 - Conexões de IA podem guardar `config.default_model` e `config.default_reasoning_effort` como padrões editáveis. OpenAI, Anthropic e Codex usam seus catálogos; outros provedores aceitam o identificador de modelo informado manualmente. A conexão não força um modelo se o consumidor enviar um modelo explícito; a análise mensal também grava seus próprios valores por relatório. O esforço só é aplicado nas combinações provider/modelo compatíveis.
 
 ## secrets/ (diretriz 5)

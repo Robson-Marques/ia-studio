@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
-import { spawn, execFile } from 'node:child_process';
+import { spawn, execFile, type ChildProcess } from 'node:child_process';
 import { promisify } from 'node:util';
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
@@ -54,6 +54,7 @@ export class CodexCliService implements OnModuleDestroy {
     ? 'icx-' + createHash('sha256').update(this.appId).digest('hex').slice(0, 16)
     : '';
   private running = 0;
+  private readonly activeRuns = new Set<ChildProcess>();
 
   /** O login usa PTY (script); encerrar todo o grupo evita processos órfãos. */
   private stopLogin(session: LoginSession) {
@@ -432,25 +433,49 @@ export class CodexCliService implements OnModuleDestroy {
       const result = await new Promise<{ stdout: string; stderr: string; code: number }>((resolve, reject) => {
         const cmd = this.command(args, home);
         const child = spawn(cmd.command, cmd.args, {
-          cwd: workspace, stdio: ['pipe', 'pipe', 'pipe'],
+          cwd: workspace, stdio: ['pipe', 'pipe', 'pipe'], detached: process.platform !== 'win32',
         });
+        this.activeRuns.add(child);
         let stdout = '';
         let stderr = '';
         let timedOut = false;
-        const timer = setTimeout(() => { timedOut = true; child.kill('SIGKILL'); }, Math.min(request.timeoutMs || RUN_TIMEOUT_MS, RUN_TIMEOUT_MS));
+        let settled = false;
+        let timer: ReturnType<typeof setTimeout> | null = null;
+        const settle = (action: () => void) => {
+          if (settled) return;
+          settled = true;
+          if (timer) clearTimeout(timer);
+          action();
+        };
+        timer = setTimeout(() => {
+          timedOut = true;
+          // runuser starts Codex as a child. Kill the whole detached process
+          // group so descendants cannot keep stdout/stderr open after timeout.
+          terminateProcessGroup(child, 'SIGKILL');
+          settle(() => reject(new Error('Codex CLI excedeu o tempo máximo.')));
+        }, Math.min(request.timeoutMs || RUN_TIMEOUT_MS, RUN_TIMEOUT_MS));
+        let outputLimitExceeded = false;
         const collect = (target: 'stdout' | 'stderr', chunk: Buffer) => {
+          if (settled) return;
           const text = chunk.toString('utf8');
           if (target === 'stdout') stdout = (stdout + text).slice(-MAX_OUTPUT);
           else stderr = (stderr + text).slice(-4000);
-          if (stdout.length >= MAX_OUTPUT) child.kill('SIGKILL');
+          if (stdout.length >= MAX_OUTPUT && !outputLimitExceeded) {
+            outputLimitExceeded = true;
+            terminateProcessGroup(child, 'SIGKILL');
+            settle(() => reject(new Error('Codex CLI excedeu o limite de saída.')));
+          }
         };
         child.stdout?.on('data', (chunk: Buffer) => collect('stdout', chunk));
         child.stderr?.on('data', (chunk: Buffer) => collect('stderr', chunk));
-        child.on('error', (error) => { clearTimeout(timer); reject(error); });
+        child.on('error', (error) => {
+          this.activeRuns.delete(child);
+          settle(() => reject(error));
+        });
         child.on('close', (code) => {
-          clearTimeout(timer);
-          if (timedOut) reject(new Error('Codex CLI excedeu o tempo máximo.'));
-          else resolve({ stdout, stderr, code: code ?? -1 });
+          this.activeRuns.delete(child);
+          if (timedOut || outputLimitExceeded) return;
+          settle(() => resolve({ stdout, stderr, code: code ?? -1 }));
         });
         child.stdin?.end(prompt);
       });
@@ -514,6 +539,7 @@ export class CodexCliService implements OnModuleDestroy {
   }
 
   onModuleDestroy() {
+    for (const child of this.activeRuns) terminateProcessGroup(child, 'SIGKILL');
     for (const session of this.sessions.values()) {
       clearTimeout(session.timer);
       if (session.stage === 'waiting') this.stopLogin(session);
@@ -552,4 +578,14 @@ function classifyCodexFailure(details: string, exitCode: number, failureEvent: b
     return `O Codex CLI informou falha sem detalhar a causa (código ${exitCode}). A coleta IXC continua salva; envie esta mensagem para investigarmos.`;
   }
   return `O Codex CLI encerrou com código ${exitCode} sem causa identificável. A coleta IXC continua salva; envie esta mensagem para investigarmos.`;
+}
+
+function terminateProcessGroup(child: ChildProcess, signal: NodeJS.Signals): void {
+  if (child.pid && process.platform !== 'win32') {
+    try {
+      process.kill(-child.pid, signal);
+      return;
+    } catch { /* process group may already be gone */ }
+  }
+  try { child.kill(signal); } catch { /* process may already be gone */ }
 }

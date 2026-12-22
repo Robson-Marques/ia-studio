@@ -49,7 +49,7 @@ instância local configurada. O módulo não é dono de dados de negócio.
 | `platform-api/src/modules/integration/integration.module.ts` | Composição do módulo | Dependências e exports |
 | `platform-api/src/shared/integration/provider.interface.ts` | Contrato `IProvider` e contexto | API entre integração e consumidores |
 | `platform-api/src/modules/integration/registry/providers/ixc.provider.ts` e `providers/ixc/` | Fachada IXC e operações por domínio | Operações e transporte IXC |
-| `platform-api/src/modules/integration/registry/providers/codex-cli.service.ts` | Sessão isolada, status, catálogo e invocação Codex CLI | Modelo/esforço aplicados por execução e isolamento por Connection |
+| `platform-api/src/modules/integration/registry/providers/codex-cli.service.ts` | Sessão isolada, status, catálogo e invocação Codex CLI; timeout rejeita independentemente de `close` e encerra o grupo de processos | Modelo/esforço aplicados por execução e isolamento por Connection |
 | `platform-admin/src/pages/Integracoes/AiConnectionDefaults.jsx` | Padrões de modelo/esforço de uma conexão de IA | Seleção a partir do catálogo da conexão e entrada manual como fallback |
 | `platform-api/src/modules/integration/README.md` | Contratos e submódulos | Descrição detalhada vigente |
 
