@@ -18,7 +18,7 @@ import { FinancialReaderPageProgress, SupportAnalysisFinancialReader } from './s
 import { buildFinancialEvidence, emptyFinancialQuery, findFinancialCustomerGroups, financialCustomerFromScan, financialSubjectReasons } from './support-analysis.financial';
 import { DEFAULT_LOOKBACK_DAYS, SUPPORT_ANALYSIS_STALE_AFTER_MS } from './support-analysis.constants';
 
-const FINANCIAL_CUSTOMER_CONCURRENCY = 3;
+const FINANCIAL_CUSTOMER_BATCH_SIZE = 8;
 
 @Injectable()
 export class SupportAnalysisService {
@@ -154,7 +154,9 @@ export class SupportAnalysisService {
       });
       throw new BadRequestException('Não foi possível enfileirar a continuação.');
     }
-    return this.findOne(id, canReadFinancial);
+    const summary = await this.repository.findSummaryById(id);
+    if (!summary) throw new NotFoundException('Relatório mensal não encontrado.');
+    return summary;
   }
 
   async generate(
@@ -604,7 +606,7 @@ export class SupportAnalysisService {
 
     const progressTotal = groups.length * progressScale;
     await this.repository.update(analysisId, {
-      stage: 'FINANCIAL_SCAN', progress_current: 0, progress_total: progressTotal,
+      stage: 'FINANCIAL_SCAN', progress_total: progressTotal,
       progress_detail: `Preparando consulta financeira para ${groups.length} cliente(s).`,
     });
 
@@ -620,23 +622,31 @@ export class SupportAnalysisService {
     const canReuseOpenTitleCollection = evidence.schema_version === '5.0'
       && savedFinancial?.schema_version === 'newnet-ixc-support-financial/1.2'
       && savedFinancial.title_selection?.scope === 'open_only';
-    const eligibleKeys = new Set(groups.map((group, index) => `${group.connection_id}\u0000${group.id_cliente ?? `sem_cliente:${index}`}`));
+    const eligibleKeys = new Set(groups.map((group, index) => financialGroupKey(group, index)));
     const customers = new Map<string, SupportAnalysisFinancialCustomer>(canReuseOpenTitleCollection
       ? savedFinancial.customers
         .filter((customer) => eligibleKeys.has(financialCustomerKey(customer)))
         .map((customer) => [financialCustomerKey(customer), customer]) : []);
-    let completedCustomers = groups.reduce((count, group, index) => {
-      const key = `${group.connection_id}\u0000${group.id_cliente ?? `sem_cliente:${index}`}`;
-      return count + (customers.get(key)?.status === 'complete' ? 1 : 0);
-    }, 0);
+    const completedGroupIndexes = new Set<number>();
+    groups.forEach((group, index) => {
+      const previous = customers.get(financialGroupKey(group, index));
+      if (previous?.status === 'complete' || previous?.status === 'no_customer_id') completedGroupIndexes.add(index);
+    });
+    await this.repository.update(analysisId, {
+      stage: 'FINANCIAL_SCAN',
+      progress_current: Math.min(progressTotal, completedGroupIndexes.size * progressScale),
+      progress_total: progressTotal,
+      progress_detail: completedGroupIndexes.size
+        ? `Retomando consulta financeira: ${completedGroupIndexes.size}/${groups.length} clientes já concluídos.`
+        : `Consultando dados financeiros em lotes de até ${FINANCIAL_CUSTOMER_BATCH_SIZE} clientes.`,
+    });
     const customerFractions = new Map<number, number>();
     let progressWriteQueue: Promise<void> = Promise.resolve();
-    let evidenceWriteQueue: Promise<void> = Promise.resolve();
     let progressWarningLogged = false;
 
     const queueProgressWrite = (detail: string) => {
       const fraction = [...customerFractions.values()].reduce((sum, value) => sum + value, 0);
-      const current = Math.min(progressTotal, Math.floor((completedCustomers + fraction) * progressScale));
+      const current = Math.min(progressTotal, Math.floor((completedGroupIndexes.size + fraction) * progressScale));
       progressWriteQueue = progressWriteQueue.then(async () => {
         try {
           await this.assertRunning(analysisId);
@@ -655,76 +665,103 @@ export class SupportAnalysisService {
       return progressWriteQueue;
     };
 
-    const persistCustomer = (index: number, group: ReturnType<typeof findFinancialCustomerGroups>[number], customer: SupportAnalysisFinancialCustomer) => {
-      const key = `${group.connection_id}\u0000${group.id_cliente ?? `sem_cliente:${group.ordens_acionadoras[0]?.id_os ?? index}`}`;
-      customers.set(key, customer);
-      completedCustomers += 1;
-      customerFractions.delete(index);
-      evidenceWriteQueue = evidenceWriteQueue.then(async () => {
-        await this.assertRunning(analysisId);
-        const financial = buildFinancialEvidence([...customers.values()], true, collectionAt);
-        this.applyFinancialEvidence(evidence, financial);
-        await this.repository.update(analysisId, {
-          stage: 'FINANCIAL_SCAN', progress_current: Math.min(progressTotal, completedCustomers * progressScale),
-          progress_total: progressTotal,
-          progress_detail: `Consulta financeira ${completedCustomers}/${groups.length}: cliente ${group.id_cliente ?? 'ID ausente'} · ${customer.titulos.unique_records} títulos em aberto encontrados.`,
-          evidence: evidence as object,
-        });
-      });
-      return evidenceWriteQueue;
-    };
-
-    const collectGroup = async (index: number) => {
-      const group = groups[index];
-      const key = `${group.connection_id}\u0000${group.id_cliente ?? `sem_cliente:${group.ordens_acionadoras[0]?.id_os ?? index}`}`;
-      if (customers.get(key)?.status === 'complete') return;
+    const persistCustomers = async (batch: Array<{ index: number; group: ReturnType<typeof findFinancialCustomerGroups>[number]; customer: SupportAnalysisFinancialCustomer }>, detail: string) => {
+      if (batch.length === 0) return;
       await this.assertRunning(analysisId);
-      let customer: SupportAnalysisFinancialCustomer;
-      if (!group.id_cliente || !/^[1-9]\d*$/.test(group.id_cliente)) {
-        customer = financialCustomerFromScan(group,
-          emptyFinancialQuery('no_customer_id'), emptyFinancialQuery('no_customer_id'));
-      } else {
-        const connection = connectionById.get(group.connection_id);
-        if (!connection) {
-          const limitation = connectionResolutionFailed
-            ? 'Nenhuma conexão IXC ativa pôde ser resolvida para a consulta financeira.'
-            : 'A conexão IXC usada na coleta principal não está ativa para a consulta financeira.';
-          const unavailable = failedFinancialQuery(limitation);
-          customer = financialCustomerFromScan(group, unavailable, unavailable);
-        } else {
-          const tableProgress: Record<string, number> = { cliente_contrato: 0, fn_areceber: 0 };
-          try {
-            const onPageProgress = async (pageProgress: FinancialReaderPageProgress) => {
-              tableProgress[pageProgress.table] = Math.max(tableProgress[pageProgress.table] ?? 0, pageProgress.page_fraction);
-              customerFractions.set(index, ((tableProgress['cliente_contrato'] ?? 0) + (tableProgress['fn_areceber'] ?? 0)) / 2);
-              await queueProgressWrite(
-                `Consulta financeira: cliente ${index + 1}/${groups.length} · ${group.id_cliente} · ${pageProgress.table} · página ${pageProgress.page} · ${pageProgress.unique_records} registro(s) único(s).`,
-              );
-            };
-            const scan = await this.financialReader.collectCustomer(connection, group.id_cliente, onPageProgress);
-            await this.assertRunning(analysisId);
-            customer = financialCustomerFromScan(group, scan.contracts, scan.titles);
-          } catch {
-            await this.assertRunning(analysisId);
-            const unavailable = failedFinancialQuery('A consulta financeira foi interrompida antes de concluir; confira o acesso à conexão IXC e continue a execução.');
-            customer = financialCustomerFromScan(group, unavailable, unavailable);
-          }
-        }
+      await progressWriteQueue;
+      for (const item of batch) {
+        customers.set(financialGroupKey(item.group, item.index), item.customer);
+        completedGroupIndexes.add(item.index);
+        customerFractions.delete(item.index);
       }
-      await persistCustomer(index, group, customer);
+      const financial = buildFinancialEvidence([...customers.values()], true, collectionAt);
+      this.applyFinancialEvidence(evidence, financial);
+      await this.repository.update(analysisId, {
+        stage: 'FINANCIAL_SCAN',
+        progress_current: Math.min(progressTotal, completedGroupIndexes.size * progressScale),
+        progress_total: progressTotal,
+        progress_detail: detail,
+        evidence: evidence as object,
+      });
     };
 
-    let nextIndex = 0;
-    const workerCount = Math.min(FINANCIAL_CUSTOMER_CONCURRENCY, groups.length);
-    await Promise.all(Array.from({ length: workerCount }, async () => {
-      while (true) {
-        const index = nextIndex;
-        nextIndex += 1;
-        if (index >= groups.length) return;
-        await collectGroup(index);
+    const pendingByConnection = new Map<string, Array<{ index: number; group: ReturnType<typeof findFinancialCustomerGroups>[number] }>>();
+    const unavailableCustomers: Array<{ index: number; group: ReturnType<typeof findFinancialCustomerGroups>[number]; customer: SupportAnalysisFinancialCustomer }> = [];
+    groups.forEach((group, index) => {
+      if (completedGroupIndexes.has(index)) return;
+      const previous = customers.get(financialGroupKey(group, index));
+      if (previous?.status === 'complete') return;
+      if (!group.id_cliente || !/^[1-9]\d*$/.test(group.id_cliente)) {
+        unavailableCustomers.push({
+          index,
+          group,
+          customer: financialCustomerFromScan(group,
+            emptyFinancialQuery('no_customer_id'), emptyFinancialQuery('no_customer_id')),
+        });
+        return;
       }
-    }));
-    await Promise.all([progressWriteQueue, evidenceWriteQueue]);
+      const connection = connectionById.get(group.connection_id);
+      if (!connection) {
+        const limitation = connectionResolutionFailed
+          ? 'Nenhuma conexão IXC ativa pôde ser resolvida para a consulta financeira.'
+          : 'A conexão IXC usada na coleta principal não está ativa para a consulta financeira.';
+        const unavailable = failedFinancialQuery(limitation);
+        unavailableCustomers.push({ index, group, customer: financialCustomerFromScan(group, unavailable, unavailable) });
+        return;
+      }
+      const connectionGroups = pendingByConnection.get(group.connection_id) ?? [];
+      connectionGroups.push({ index, group });
+      pendingByConnection.set(group.connection_id, connectionGroups);
+    });
+
+    if (unavailableCustomers.length) {
+      await persistCustomers(unavailableCustomers, `Consulta financeira: ${completedGroupIndexes.size + unavailableCustomers.length}/${groups.length} clientes sem leitura IXC disponível.`);
+    }
+
+    const batches = [...pendingByConnection.entries()].flatMap(([connectionId, connectionGroups]) => {
+      const connection = connectionById.get(connectionId)!;
+      const chunks: Array<{ connection: Connection; items: typeof connectionGroups }> = [];
+      for (let offset = 0; offset < connectionGroups.length; offset += FINANCIAL_CUSTOMER_BATCH_SIZE) {
+        chunks.push({ connection, items: connectionGroups.slice(offset, offset + FINANCIAL_CUSTOMER_BATCH_SIZE) });
+      }
+      return chunks;
+    });
+
+    for (let batchIndex = 0; batchIndex < batches.length; batchIndex += 1) {
+      const { connection, items } = batches[batchIndex];
+      await this.assertRunning(analysisId);
+      const ids = items.map(({ group }) => group.id_cliente!);
+      const tableProgress: Record<string, number> = { cliente_contrato: 0, fn_areceber: 0 };
+      const onPageProgress = async (pageProgress: FinancialReaderPageProgress) => {
+        tableProgress[pageProgress.table] = Math.max(tableProgress[pageProgress.table] ?? 0, pageProgress.page_fraction);
+        const fraction = (tableProgress['cliente_contrato'] + tableProgress['fn_areceber']) / 2;
+        for (const item of items) customerFractions.set(item.index, fraction);
+        await queueProgressWrite(
+          `Consulta financeira: lote ${batchIndex + 1}/${batches.length} · clientes ${ids.join(', ')} · ${pageProgress.table} · página ${pageProgress.page} · ${pageProgress.unique_records} registro(s) único(s).`,
+        );
+      };
+
+      let scans: Map<string, { contracts: SupportAnalysisFinancialQuery; titles: SupportAnalysisFinancialQuery }>;
+      try {
+        scans = await this.financialReader.collectCustomers(connection, ids, onPageProgress);
+        await this.assertRunning(analysisId);
+      } catch {
+        await this.assertRunning(analysisId);
+        const unavailable = failedFinancialQuery('A consulta financeira foi interrompida antes de concluir; confira o acesso à conexão IXC e continue a execução.');
+        scans = new Map(ids.map((id) => [id, { contracts: unavailable, titles: unavailable }]));
+      }
+
+      const completedBatch = items.map(({ index, group }) => {
+        const scan = scans.get(group.id_cliente!) ?? {
+          contracts: failedFinancialQuery(`A consulta de contrato não retornou estado para o cliente ${group.id_cliente}.`),
+          titles: failedFinancialQuery(`A consulta de títulos não retornou estado para o cliente ${group.id_cliente}.`),
+        };
+        return { index, group, customer: financialCustomerFromScan(group, scan.contracts, scan.titles) };
+      });
+      await persistCustomers(completedBatch,
+        `Consulta financeira ${completedGroupIndexes.size + completedBatch.length}/${groups.length}: lote ${batchIndex + 1}/${batches.length} concluído.`);
+    }
+    await progressWriteQueue;
     return evidence;
   }
 
@@ -810,6 +847,15 @@ function financialCustomerKey(customer: SupportAnalysisFinancialCustomer): strin
   const customerPart = customer.id_cliente
     ?? `sem_cliente:${customer.ordens_acionadoras[0]?.id_os ?? 'desconhecido'}`;
   return `${customer.connection_id}\u0000${customerPart}`;
+}
+
+function financialGroupKey(
+  group: ReturnType<typeof findFinancialCustomerGroups>[number],
+  index: number,
+): string {
+  const customerPart = group.id_cliente
+    ?? `sem_cliente:${group.ordens_acionadoras[0]?.id_os ?? index}`;
+  return `${group.connection_id}\u0000${customerPart}`;
 }
 
 function assessRelatedOrderLink(primaryOrders: SafeIxcOrder[], relatedOrder: SafeIxcOrder): SupportAnalysisRelatedOrder['link_assessment'] {

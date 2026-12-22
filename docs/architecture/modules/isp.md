@@ -6,7 +6,7 @@ status: active
 policy_refs:
   - workflow.structural-documentation@1.0.0
   - project.source-of-truth
-updated_at: 2026-12-20
+updated_at: 2026-12-22
 ---
 
 # Módulo ISP
@@ -51,6 +51,12 @@ o módulo não move regras ISP para core. A coleta mensal é somente leitura.
 - A API e a UI detectam execuções sem atualização por 10 minutos. A retomada
   compara `updated_at` de forma atômica e reaproveita a evidência e os clientes
   financeiros já persistidos, sem apagar o relatório ou iniciar outra coleta.
+- A etapa financeira usa `id_cliente IN (...)` em lotes de até oito clientes por
+  conexão; `cliente_contrato` e `fn_areceber` são paginadas por lote e repartidas
+  por ID real do cliente antes de salvar. As consultas mantêm filtros, whitelist,
+  validação e estado por cliente.
+- A interface acompanha execuções pelo resumo leve da lista. A evidência
+  completa só é carregada para download, sem transferi-la em cada polling.
 - fn_areceber conserva a regra de títulos abertos (liberado = S, status != C,
   status != R), sem limite de data. Os títulos são deduplicados por conexão +
   ID e separados em vencidos, a vencer/no vencimento e sem data. Contratos,
@@ -73,7 +79,7 @@ o módulo não move regras ISP para core. A coleta mensal é somente leitura.
 | platform-api/src/modules/isp/isp.module.ts | Composição do ISP | Grafo de providers ativos |
 | platform-api/src/modules/isp/README.md | Contrato detalhado do módulo e permissões | Semântica operacional |
 | platform-api/src/modules/isp/support-analysis/support-analysis.reader.ts | Consultas paginadas de assunto, O.S., histórico e estrutura | Fronteira da leitura operacional IXC |
-| platform-api/src/modules/isp/support-analysis/support-analysis.financial-reader.ts | Contratos e títulos financeiros em aberto por cliente, consultados em paralelo, com paginação, validação e whitelist | Fronteira de leitura financeira IXC |
+| platform-api/src/modules/isp/support-analysis/support-analysis.financial-reader.ts | Contratos e títulos financeiros em aberto em lotes de até oito clientes, com paginação, validação por cliente e whitelist | Fronteira de leitura financeira IXC |
 | platform-api/src/modules/isp/support-analysis/support-analysis.financial.ts | O.S. principais de cancelamento/retirada e agrupamento financeiro por cliente | Seleção/vínculos sem inferir causa ou débito |
 | platform-api/src/modules/isp/support-analysis/support-analysis.constants.ts | Janela padrão/opções permitidas e campos temporais consultados | Valores compartilhados pela validação e coleta |
 | platform-api/src/modules/isp/support-analysis/support-analysis.history.ts | Deduplicação e vínculos históricos por O.S. principal | Regras do histórico, sem interpretação gerencial |

@@ -95,7 +95,7 @@ chamador. Nomes de operações e payloads públicos permanecem iguais.
 | `isp-tools.ts` | Registra as tools do agente ISP no `ToolRegistryService` (mesmo mecanismo das builtin). |
 | `isp.controller.ts` | Endpoints `/isp/incidents/*` com `@RequirePermissions`. |
 | `support-analysis/` | Coleta IXC paginada, histórico por cliente, checkpoint e evidência em JSON v5; consulta financeira só parte de O.S. principal de cancelamento/retirada, e a etapa Markdown/IA fica separada. |
-| `support-analysis.financial-reader.ts` | Consulta `cliente_contrato` e títulos abertos de `fn_areceber`, com paginação, filtros, validação e whitelist | Fronteira de leitura financeira IXC |
+| `support-analysis.financial-reader.ts` | Consulta `cliente_contrato` e títulos abertos de `fn_areceber` em lotes de até oito clientes por conexão, com paginação, filtros, validação e whitelist | Fronteira de leitura financeira IXC |
 | `support-analysis.financial.ts` | Identifica O.S. principais de cancelamento/retirada, agrupa por cliente e prepara vínculos financeiros | Regra de acionamento sem classificação gerencial |
 | `support-analysis.ai.ts` | Resumo factual em lotes usando a conexão, o modelo e o esforço escolhidos na barra; checkpoint separado da coleta JSON. |
 | `support-analysis.controller.ts` | Endpoints `/isp/support-analysis*` com permissões de leitura, geração e gestão; `GET /subjects` consulta os assuntos IXC sob demanda, `DELETE /:id` exclui análises ativas ou terminais e registra auditoria. |
@@ -121,7 +121,9 @@ catálogos, histórico, vínculos e limitações. O complemento procura OS de
 Cancelamento e Retirada de material dos clientes que têm uma OS principal de um
 desses assuntos. Financeiro não é acionado por histórico, chamado técnico ou
 outro assunto. Com isp.support-analysis.finance, consulta cliente_contrato e
-fn_areceber uma vez por conexão + id_cliente elegível.
+fn_areceber para cada conexão e id_cliente elegível. O transporte agrupa até
+oito IDs por chamada IXC e separa os registros pelo id_cliente antes de montar
+as evidências individuais; o lote não altera os totais por cliente.
 
 fn_areceber é filtrada na origem para títulos abertos: liberado = S, status
 diferente de C e status diferente de R, sem corte de data. Títulos vencidos e a
@@ -130,7 +132,9 @@ próprio. Títulos pagos, baixados e cancelados não entram nessa consulta. O JS
 preserva IDs de contrato/título e snapshot disponível de pagamento/baixa; não
 deduz situação financeira histórica nem soma o mesmo título por mais de uma OS.
 
-As consultas são paginadas, validadas e deduplicadas. O JSON registra linhas
+As consultas financeiras são paginadas em lotes de clientes com filtro IXC
+`IN`, validadas e deduplicadas por cliente e ID. As consultas de O.S. também
+mantêm paginação e validação próprias. O JSON registra linhas
 consultadas, exportadas, descartadas por status, duplicadas, erro e cobertura.
 Ausência de resultados, consulta não acionada, falta de permissão e falha são
 estados distintos. Campo vazio não é tratado como causa ou resolução.

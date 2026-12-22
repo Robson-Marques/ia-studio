@@ -7,15 +7,21 @@ import { OPEN_RECEIVABLE_FILTERS } from './support-analysis.financial';
 
 const PAGE_SIZE = 500;
 const MAX_ROWS_PER_CUSTOMER = 200_000;
-const MAX_PAGES = Math.ceil(MAX_ROWS_PER_CUSTOMER / PAGE_SIZE);
 const CONTRACT_TABLE = 'cliente_contrato';
 const RECEIVABLE_TABLE = 'fn_areceber';
+
 export interface FinancialReaderPageProgress {
   table: string;
+  customer_ids: string[];
   page: number;
   page_fraction: number;
   rows_read: number;
   unique_records: number;
+}
+
+export interface FinancialCustomerScan {
+  contracts: SupportAnalysisFinancialQuery;
+  titles: SupportAnalysisFinancialQuery;
 }
 
 export type FinancialReaderProgress = (progress: FinancialReaderPageProgress) => Promise<void>;
@@ -61,6 +67,7 @@ const RECEIVABLE_FIELDS = [
   'tipo_renegociacao', 'id_renegociacao', 'id_renegociacao_novo', 'titulo_renegociado',
   'id_mot_cancelamento', 'motivo_alteracao', 'obs', 'valor_class_finan', 'id_nf_gerada',
 ];
+
 const PERSONAL_TEXT_FIELDS = new Set([
   'obs', 'motivo_inclusao', 'motivo_cancelamento', 'motivo_adicional', 'concorrente_mot_adicional',
   'obs_cancelamento', 'obs_contrato', 'motivo_desistencia', 'obs_desistencia', 'motivo_negativacao',
@@ -72,36 +79,69 @@ export class SupportAnalysisFinancialReader {
   constructor(private readonly connections: ConnectionsService) {}
 
   async collectCustomer(connection: Connection, customerId: string, onProgress?: FinancialReaderProgress) {
-    // These are independent read-only IXC tables; request them concurrently so
-    // a slow table does not double the wait for every customer in the report.
-    // Keep each fallback local so one denied/failed table does not hide the other.
+    const scans = await this.collectCustomers(connection, [customerId], onProgress);
+    return scans.get(customerId) ?? {
+      contracts: failedQuery(`A consulta financeira do cliente ${customerId} não retornou estado.`),
+      titles: failedQuery(`A consulta financeira do cliente ${customerId} não retornou estado.`),
+    };
+  }
+
+  /**
+   * Consulta contratos e títulos abertos para um lote de clientes usando o
+   * filtro IXC `IN`. A unidade de paginação continua sendo a tabela, mas um
+   * lote reduz duas chamadas por cliente para duas chamadas por lote.
+   */
+  async collectCustomers(
+    connection: Connection,
+    customerIds: string[],
+    onProgress?: FinancialReaderProgress,
+  ): Promise<Map<string, FinancialCustomerScan>> {
+    const ids = [...new Set(customerIds.filter((id) => /^[1-9]\d*$/.test(id)))];
+    const scans = new Map(ids.map((id) => [id, {
+      contracts: emptyQuery(),
+      titles: emptyQuery(),
+    }]));
+    if (ids.length === 0) return scans;
+
+    // As duas tabelas independem entre si. Cada falha fica limitada à tabela,
+    // sem descartar os dados bons da outra.
     const [contracts, titles] = await Promise.all([
-      this.listCustomerTable(connection, CONTRACT_TABLE, customerId, CONTRACT_FIELDS, onProgress)
-        .catch(() => failedQuery(`A consulta de ${CONTRACT_TABLE} para o cliente ${customerId} foi interrompida.`)),
-      this.listCustomerTable(connection, RECEIVABLE_TABLE, customerId, RECEIVABLE_FIELDS, onProgress)
-        .catch(() => failedQuery(`A consulta de ${RECEIVABLE_TABLE} para o cliente ${customerId} foi interrompida.`)),
+      this.listCustomerTable(connection, CONTRACT_TABLE, ids, CONTRACT_FIELDS, onProgress)
+        .catch(() => failedCustomerQueries(ids, `A consulta de ${CONTRACT_TABLE} do lote foi interrompida.`)),
+      this.listCustomerTable(connection, RECEIVABLE_TABLE, ids, RECEIVABLE_FIELDS, onProgress)
+        .catch(() => failedCustomerQueries(ids, `A consulta de ${RECEIVABLE_TABLE} do lote foi interrompida.`)),
     ]);
-    return { contracts, titles };
+    for (const id of ids) {
+      scans.set(id, {
+        contracts: contracts.get(id) ?? failedQuery(`A consulta de ${CONTRACT_TABLE} não retornou estado para o cliente ${id}.`),
+        titles: titles.get(id) ?? failedQuery(`A consulta de ${RECEIVABLE_TABLE} não retornou estado para o cliente ${id}.`),
+      });
+    }
+    return scans;
   }
 
   private async listCustomerTable(
     connection: Connection,
     table: string,
-    customerId: string,
+    customerIds: string[],
     fields: string[],
     onProgress?: FinancialReaderProgress,
-  ): Promise<SupportAnalysisFinancialQuery> {
-    const records = new Map<string, SupportAnalysisFinancialRecord>();
+  ): Promise<Map<string, SupportAnalysisFinancialQuery>> {
+    const allowed = new Set(customerIds);
+    const maxRows = MAX_ROWS_PER_CUSTOMER * customerIds.length;
+    const maxPages = Math.ceil(maxRows / PAGE_SIZE);
+    const recordsByCustomer = new Map(customerIds.map((id) => [id, new Map<string, SupportAnalysisFinancialRecord>()]));
+    const queriedByCustomer = new Map(customerIds.map((id) => [id, 0]));
     let queriedRows = 0;
     let limitation: string | null = null;
     let reachedEnd = false;
 
-    for (let page = 1; page <= MAX_PAGES; page += 1) {
+    for (let page = 1; page <= maxPages; page += 1) {
       let rows: Record<string, unknown>[];
       try {
-        rows = await this.readPage(connection, table, customerId, page);
+        rows = await this.readPage(connection, table, customerIds, page);
       } catch {
-        limitation = `A consulta de ${table} para o cliente ${customerId} foi interrompida; confira a permissão e o acesso IXC dessa tabela.`;
+        limitation = `A consulta de ${table} do lote foi interrompida; confira a permissão e o acesso IXC dessa tabela.`;
         break;
       }
       queriedRows += rows.length;
@@ -109,8 +149,8 @@ export class SupportAnalysisFinancialReader {
       let newRecords = 0;
       for (const row of rows) {
         const rowCustomerId = scalar(row['id_cliente']);
-        if (rowCustomerId !== customerId) {
-          limitation = `A consulta de ${table} foi interrompida porque o IXC devolveu uma linha fora do ID de cliente solicitado.`;
+        if (!rowCustomerId || !allowed.has(rowCustomerId)) {
+          limitation = `A consulta de ${table} foi interrompida porque o IXC devolveu uma linha fora dos IDs de cliente solicitados.`;
           integrityFailed = true;
           break;
         }
@@ -120,48 +160,56 @@ export class SupportAnalysisFinancialReader {
           integrityFailed = true;
           break;
         }
-        if (!records.has(id)) newRecords += 1;
-        records.set(id, projectFinancialRecord(row, id, customerId, fields));
+        queriedByCustomer.set(rowCustomerId, (queriedByCustomer.get(rowCustomerId) ?? 0) + 1);
+        const customerRecords = recordsByCustomer.get(rowCustomerId)!;
+        if (!customerRecords.has(id)) newRecords += 1;
+        customerRecords.set(id, projectFinancialRecord(row, id, rowCustomerId, fields));
       }
       if (integrityFailed) break;
       const pageIsFinal = rows.length < PAGE_SIZE;
       await onProgress?.({
         table,
+        customer_ids: customerIds,
         page,
-        // IXC does not return a page count. This asymptotic estimate advances
-        // with each full page and completes exactly when a short page arrives.
+        // IXC não expõe total de páginas. Lotes parciais encerram a barra; cada
+        // página cheia avança uma estimativa monotônica até isso acontecer.
         page_fraction: pageIsFinal ? 1 : page / (page + 2),
         rows_read: queriedRows,
-        unique_records: records.size,
+        unique_records: [...recordsByCustomer.values()].reduce((sum, customerRecords) => sum + customerRecords.size, 0),
       });
       if (rows.length > 0 && newRecords === 0) {
-        limitation = `A paginação de ${table} não avançou: uma página repetiu apenas IDs já consultados para o cliente ${customerId}.`;
+        limitation = `A paginação de ${table} não avançou: uma página repetiu apenas IDs já consultados no lote.`;
         break;
       }
       if (pageIsFinal) {
         reachedEnd = true;
         break;
       }
-      if (page === MAX_PAGES) limitation = `A consulta de ${table} atingiu o limite seguro de ${MAX_ROWS_PER_CUSTOMER} registros por cliente.`;
+      if (page === maxPages) limitation = `A consulta de ${table} atingiu o limite seguro de ${MAX_ROWS_PER_CUSTOMER} registros por cliente no lote.`;
     }
 
-    const status: SupportAnalysisFinancialQuery['status'] = reachedEnd
-      ? 'complete' : records.size > 0 ? 'partial' : 'failed';
-    return {
-      status,
-      queried_rows: queriedRows,
-      unique_records: records.size,
-      deduplicated_rows: Math.max(0, queriedRows - records.size),
-      records: [...records.values()],
-      limitation,
-    };
+    const result = new Map<string, SupportAnalysisFinancialQuery>();
+    for (const customerId of customerIds) {
+      const records = recordsByCustomer.get(customerId)!;
+      const queried = queriedByCustomer.get(customerId) ?? 0;
+      const status: SupportAnalysisFinancialQuery['status'] = reachedEnd
+        ? 'complete' : records.size > 0 ? 'partial' : 'failed';
+      result.set(customerId, {
+        status,
+        queried_rows: queried,
+        unique_records: records.size,
+        deduplicated_rows: Math.max(0, queried - records.size),
+        records: [...records.values()],
+        limitation,
+      });
+    }
+    return result;
   }
 
-  private async readPage(connection: Connection, table: string, customerId: string, page: number): Promise<Record<string, unknown>[]> {
+  private async readPage(connection: Connection, table: string, customerIds: string[], page: number): Promise<Record<string, unknown>[]> {
     const gridFilters = [
-      { TB: `${table}.id_cliente`, OP: '=', P: customerId },
-      // Match the canonical IXC definition used by financeiro.boleto_aberto:
-      // released titles, excluding canceled and received/settled rows.
+      { TB: `${table}.id_cliente`, OP: 'IN', P: customerIds.join(',') },
+      // Regra canônica de títulos em aberto: liberados, não cancelados e não baixados.
       ...(table === RECEIVABLE_TABLE ? OPEN_RECEIVABLE_FILTERS.map((filter) => ({
         TB: `${table}.${filter.field}`, OP: filter.operator, P: filter.value,
       })) : []),
@@ -194,6 +242,14 @@ export class SupportAnalysisFinancialReader {
     }
     throw new Error('IXC list response does not contain records.');
   }
+}
+
+function emptyQuery(): SupportAnalysisFinancialQuery {
+  return { status: 'complete', queried_rows: 0, unique_records: 0, deduplicated_rows: 0, records: [], limitation: null };
+}
+
+function failedCustomerQueries(customerIds: string[], limitation: string): Map<string, SupportAnalysisFinancialQuery> {
+  return new Map(customerIds.map((id) => [id, failedQuery(`${limitation} Cliente ${id}.`)]));
 }
 
 function failedQuery(limitation: string): SupportAnalysisFinancialQuery {

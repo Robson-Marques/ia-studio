@@ -49,7 +49,7 @@ export default function AnaliseSuporte() {
   const staleReportSelected = supportAnalysisIsStale(activeReport);
   const resumableReportSelected = failedReportSelected || staleReportSelected;
   const collectionNeedsRestart = resumableReportSelected
-    && (Number(activeReport?.lookback_days) !== 30 || analysis?.evidence?.schema_version !== '5.0');
+    && Number(activeReport?.lookback_days) !== 30;
   const selectedSubject = subjectOptions.find((item) => JSON.stringify([item.connection_id, item.id]) === selectedSubjectKey);
   const scopeLocked = resumableReportSelected;
   const savedSubjectKey = activeReport?.ixc_connection_id && activeReport?.ixc_subject_id
@@ -88,11 +88,6 @@ export default function AnaliseSuporte() {
     return data;
   }, []);
 
-  const loadDetail = useCallback(async (id) => {
-    if (!id) { setAnalysis(null); return; }
-    setAnalysis(await getSupportAnalysis(id));
-  }, []);
-
   useEffect(() => {
     let mounted = true;
     (async () => {
@@ -104,13 +99,13 @@ export default function AnaliseSuporte() {
           setYear(String(current.year));
           setMonth(String(current.month));
           setSelectedReportId(current.id);
-          await loadDetail(current.id);
+          setAnalysis(current);
         }
       } catch (error) { if (mounted) toast.error(error.message); }
       finally { if (mounted) setLoading(false); }
     })();
     return () => { mounted = false; };
-  }, [loadList, loadDetail, toast]);
+  }, [loadList, toast]);
 
   useEffect(() => {
     let mounted = true;
@@ -185,26 +180,23 @@ export default function AnaliseSuporte() {
       return;
     }
     if (analysis?.id === activeReport.id) return;
-    loadDetail(activeReport.id).catch((error) => toast.error(error.message));
-  }, [activeReport?.id, analysis?.id, loadDetail, toast]);
+    setAnalysis(activeReport);
+  }, [activeReport, analysis?.id]);
 
   useEffect(() => {
     if (!analysis || !['QUEUED', 'RUNNING'].includes(analysis.status)) return undefined;
+    let polling = false;
     const timer = setInterval(async () => {
+      if (polling) return;
+      polling = true;
       try {
-        const latest = await getSupportAnalysis(analysis.id);
-        setAnalysis(latest);
-        setReports((current) => current.map((report) => report.id === latest.id ? {
-          ...report,
-          status: latest.status,
-          stage: latest.stage,
-          progress_current: latest.progress_current,
-          progress_total: latest.progress_total,
-          progress_detail: latest.progress_detail,
-          updated_at: latest.updated_at,
-        } : report));
+        const latestReports = await loadList();
+        const latest = latestReports.find((report) => report.id === analysis.id);
+        if (!latest) return;
+        setAnalysis((current) => current?.id === latest.id ? { ...current, ...latest } : latest);
         if (latest.status === 'COMPLETED' || latest.status === 'FAILED') await loadList();
       } catch (error) { toast.error(error.message); }
+      finally { polling = false; }
     }, 4000);
     return () => clearInterval(timer);
   }, [analysis?.id, analysis?.status, loadList, toast]);
@@ -273,7 +265,7 @@ export default function AnaliseSuporte() {
 
   async function handleDownload(reportId) {
     try {
-      const full = analysis?.id === reportId ? analysis : await getSupportAnalysis(reportId);
+      const full = analysis?.id === reportId && analysis?.evidence ? analysis : await getSupportAnalysis(reportId);
       const payload = JSON.stringify(buildSupportAnalysisJsonPayload(full), null, 2);
       const url = URL.createObjectURL(new Blob([payload], { type: 'application/json;charset=utf-8' }));
       const link = document.createElement('a');
@@ -286,7 +278,7 @@ export default function AnaliseSuporte() {
 
   async function handleDownloadMarkdown(reportId) {
     try {
-      const full = analysis?.id === reportId ? analysis : await getSupportAnalysis(reportId);
+      const full = analysis?.id === reportId && analysis?.report ? analysis : await getSupportAnalysis(reportId);
       const content = buildSupportAnalysisMarkdown(full);
       const url = URL.createObjectURL(new Blob([content], { type: 'text/markdown;charset=utf-8' }));
       const link = document.createElement('a');

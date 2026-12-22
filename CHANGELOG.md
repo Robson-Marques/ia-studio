@@ -1,5 +1,19 @@
 # Changelog
 
+## [v0.13.66] - 2026-12-22 — Lotes financeiros e polling leve da análise
+
+- Agrupa leituras de `cliente_contrato` e `fn_areceber` em até oito clientes
+  por chamada IXC, pagina e valida cada linha, depois recompõe as evidências
+  individuais por ID real do cliente. Mantém títulos abertos apenas e grava os
+  resultados por lote, reaproveitando clientes completos já salvos.
+- A tela acompanha execução pelo endpoint de resumo. O endpoint de evidência
+  completa passa a ser chamado para exportação explícita, sem enviar o JSON
+  inteiro a cada quatro segundos de polling; continuação também devolve resumo.
+- **Validação:** build de produção da API NestJS e painel Vite. O script
+  `pnpm run build` da API acionou o `postinstall` e foi bloqueado pela política
+  local de scripts ignorados; o Nest CLI instalado compilou a API diretamente.
+  Não foram executados testes automatizados nem consulta real ao IXC.
+
 ## [v0.13.65] - 2026-12-22 — Retomar análise sem atualização
 
 - Identifica execuções `QUEUED`/`RUNNING` sem atualização por 10 minutos pelo

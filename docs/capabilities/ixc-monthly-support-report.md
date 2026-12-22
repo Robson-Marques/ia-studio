@@ -72,9 +72,11 @@ salvos. O JSON de evidências não é alterado pela etapa Markdown separada.
    estrutura e equipamento disponíveis, sem eliminar os registros dessa conta.
 9. Se a permissão isp.support-analysis.finance existir e houver O.S. principal
    de assunto Cancelamento ou Retirada de material, consultar cliente_contrato
-   e fn_areceber uma vez por conexão + cliente. O histórico técnico e outros
-   assuntos não acionam consulta financeira. A retirada e o cancelamento de um
-   cliente não causam consulta duplicada.
+   e fn_areceber para cada conexão + cliente. O transporte agrupa até oito IDs
+   por chamada IXC com `IN`, pagina os resultados e reparte cada linha pelo ID
+   real do cliente antes de persistir a evidência individual. O histórico
+   técnico e outros assuntos não acionam consulta financeira. A retirada e o
+   cancelamento de um cliente não causam consulta duplicada.
 10. A consulta de fn_areceber usa somente títulos em aberto conforme a regra
     local existente: liberado = S, status diferente de C e status diferente de R.
     Não limita por data; títulos vencidos e a vencer são preservados e separados
@@ -91,6 +93,9 @@ salvos. O JSON de evidências não é alterado pela etapa Markdown separada.
     Se uma execução enfileirada/em andamento ficar 10 minutos sem atualizar
     `updated_at`, a interface oferece retomada; a API confirma a inatividade de
     forma atômica, preserva os dados salvos e recoloca a mesma análise na fila.
+    Durante a execução, a tela consulta o resumo leve; a evidência completa só
+    é solicitada para exportação, sem transferir o JSON inteiro em cada
+    atualização de progresso.
 13. A etapa opcional de IA usa os campos operacionais necessários e permanece
     separada do JSON. O JSON continua sendo a coleta original do IXC.
 

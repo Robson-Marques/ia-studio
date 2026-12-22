@@ -32,6 +32,10 @@ export class SupportAnalysisRepository {
     return this.prisma.ispSupportAnalysis.findUnique({ where: { id } });
   }
 
+  findSummaryById(id: string) {
+    return this.prisma.ispSupportAnalysis.findUnique({ where: { id }, select: SUMMARY_SELECT });
+  }
+
   findActiveForPeriod(year: number, month: number, connectionId: string | null, subjectId: string | null, lookbackDays: number) {
     return this.prisma.ispSupportAnalysis.findFirst({
       where: {
