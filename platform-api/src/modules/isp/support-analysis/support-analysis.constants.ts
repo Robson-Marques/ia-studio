@@ -1,4 +1,5 @@
 export const DEFAULT_LOOKBACK_DAYS = 30;
+export const SUPPORT_ANALYSIS_STALE_AFTER_MS = 10 * 60 * 1_000;
 
 export const SUPPORT_ANALYSIS_DATE_FIELDS = [
   'data_abertura', 'data_fechamento', 'ultima_atualizacao',

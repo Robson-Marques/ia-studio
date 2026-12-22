@@ -1,5 +1,17 @@
 # Changelog
 
+## [v0.13.65] - 2026-12-22 — Retomar análise sem atualização
+
+- Identifica execuções `QUEUED`/`RUNNING` sem atualização por 10 minutos pelo
+  `updated_at`; deixa de bloquear a barra indefinidamente e mostra “Retomar
+  análise” com o estado “Sem atualização”.
+- A continuação confirma a inatividade na API, preserva a coleta e os clientes
+  financeiros já persistidos e recoloca o trabalho na fila. Uma atualização
+  recente vence a retomada concorrente e mantém a execução ativa.
+- **Validação:** builds de produção da API NestJS e do painel Vite e
+  `git diff --check`. Não foram executados testes automatizados nem consulta
+  real ao IXC neste checkout.
+
 ## [v0.13.64] - 2026-12-20 — Remove seletor fixo da janela histórica
 
 - Remove da barra de análise o campo desabilitado “Janela do histórico”, que

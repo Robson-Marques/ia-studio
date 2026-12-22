@@ -11,8 +11,8 @@ policy_refs:
 baseline_ref: docs/architecture-baseline.md
 owners: [robson]
 reviewers: [robson]
-reviewed_at: "2026-12-20"
-change_reason: Coleta principal por fechamento finalizado; histórico técnico por 30 dias; financeiro restrito a cancelamento/retirada e títulos em aberto.
+reviewed_at: "2026-12-22"
+change_reason: Coleta principal por fechamento finalizado; histórico técnico por 30 dias; financeiro restrito a cancelamento/retirada e títulos em aberto; retomar execuções sem atualização.
 ---
 
 # Capability Contract — coleta mensal de suporte por O.S. do IXC
@@ -26,8 +26,9 @@ somente leitura e não inventa causa, reincidência ou conclusão gerencial.
 
 O painel seleciona mês e ano, todos os assuntos ou um assunto, conexão/modelo/
 esforço da análise opcional, permite acompanhar, continuar ou excluir execuções
-e baixar os artefatos. O JSON de evidências não é alterado pela etapa Markdown
-separada.
+e baixar os artefatos. Execuções ativas sem atualização por 10 minutos podem ser
+retomadas pela própria análise, reutilizando a coleta e os clientes financeiros
+salvos. O JSON de evidências não é alterado pela etapa Markdown separada.
 
 ## Atores, entradas e saída
 
@@ -87,6 +88,9 @@ separada.
 12. Salvar checkpoint de coleta e financeiro para retomar de forma segura. A
     busca complementar publica progresso por página/conexão. Um
     checkpoint antigo incompatível não é reutilizado para afirmar cobertura.
+    Se uma execução enfileirada/em andamento ficar 10 minutos sem atualizar
+    `updated_at`, a interface oferece retomada; a API confirma a inatividade de
+    forma atômica, preserva os dados salvos e recoloca a mesma análise na fila.
 13. A etapa opcional de IA usa os campos operacionais necessários e permanece
     separada do JSON. O JSON continua sendo a coleta original do IXC.
 

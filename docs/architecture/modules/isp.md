@@ -48,6 +48,9 @@ o módulo não move regras ISP para core. A coleta mensal é somente leitura.
   O.S. principal de um desses assuntos. A consulta financeira, autorizada pela
   permissão isp.support-analysis.finance, é acionada apenas por essas O.S.
   principais; assunto técnico, administrativo ou histórico não a aciona.
+- A API e a UI detectam execuções sem atualização por 10 minutos. A retomada
+  compara `updated_at` de forma atômica e reaproveita a evidência e os clientes
+  financeiros já persistidos, sem apagar o relatório ou iniciar outra coleta.
 - fn_areceber conserva a regra de títulos abertos (liberado = S, status != C,
   status != R), sem limite de data. Os títulos são deduplicados por conexão +
   ID e separados em vencidos, a vencer/no vencimento e sem data. Contratos,

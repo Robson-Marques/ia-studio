@@ -1,6 +1,6 @@
 import React from 'react';
 import { Badge, Button, Card, IconButton } from '@/components/ds';
-import { formatSubjectName, monthLabel, REPORT_STATUS, supportAnalysisProgress } from './support-analysis.constants';
+import { formatSubjectName, monthLabel, REPORT_STATUS, supportAnalysisIsStale, supportAnalysisProgress } from './support-analysis.constants';
 
 export default function SupportAnalysisHistory({ reports, selectedId, loading, canDelete, onSelect, onDelete, onDownloadMarkdown, onDownloadJson }) {
   return (
@@ -16,7 +16,9 @@ export default function SupportAnalysisHistory({ reports, selectedId, loading, c
       ) : (
         <div style={{ display: 'grid', gap: 6, minWidth: 0, overflow: 'visible' }}>
           {reports.map((report) => {
-            const status = REPORT_STATUS[report.status] || { label: report.status, tone: 'neutral' };
+            const stale = supportAnalysisIsStale(report);
+            const status = stale ? { label: 'Sem atualização', tone: 'danger' }
+              : REPORT_STATUS[report.status] || { label: report.status, tone: 'neutral' };
             const subject = report.ixc_subject_id
               ? formatSubjectName(report.ixc_subject_name) || 'Assunto selecionado'
               : 'Todos os assuntos';

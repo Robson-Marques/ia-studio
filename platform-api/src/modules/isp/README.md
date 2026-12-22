@@ -133,7 +133,10 @@ deduz situação financeira histórica nem soma o mesmo título por mais de uma 
 As consultas são paginadas, validadas e deduplicadas. O JSON registra linhas
 consultadas, exportadas, descartadas por status, duplicadas, erro e cobertura.
 Ausência de resultados, consulta não acionada, falta de permissão e falha são
-estados distintos. Campo vazio não é tratado como causa ou resolução. O catálogo
+estados distintos. Campo vazio não é tratado como causa ou resolução.
+Execuções enfileiradas/em andamento sem atualização por 10 minutos podem ser
+retomadas pela mesma análise; a operação valida `updated_at`, preserva a coleta
+e os dados financeiros concluídos e recoloca o trabalho na fila. O catálogo
 de diagnósticos, a linha integral de mensagens e as transições de status só são
 declarados se uma fonte autorizada puder ser consultada.
 

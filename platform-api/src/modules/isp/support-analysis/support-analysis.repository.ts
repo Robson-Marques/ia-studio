@@ -9,7 +9,7 @@ const SUMMARY_SELECT = {
   source_client_count: true, model: true, ai_connection_id: true, requested_model: true,
   reasoning_effort: true, ixc_connection_id: true, ixc_subject_id: true, ixc_subject_name: true,
   prompt_tokens: true, completion_tokens: true,
-  cost_usd: true, error_message: true, started_at: true, completed_at: true, created_at: true,
+  cost_usd: true, error_message: true, started_at: true, completed_at: true, created_at: true, updated_at: true,
 } satisfies Prisma.IspSupportAnalysisSelect;
 
 @Injectable()
@@ -55,6 +55,17 @@ export class SupportAnalysisRepository {
 
   transition(id: string, from: IspSupportAnalysisStatus, data: Prisma.IspSupportAnalysisUncheckedUpdateInput) {
     return this.prisma.ispSupportAnalysis.updateMany({ where: { id, status: from }, data });
+  }
+
+  transitionStaleActive(id: string, staleBefore: Date, data: Prisma.IspSupportAnalysisUncheckedUpdateInput) {
+    return this.prisma.ispSupportAnalysis.updateMany({
+      where: {
+        id,
+        status: { in: [IspSupportAnalysisStatus.QUEUED, IspSupportAnalysisStatus.RUNNING] },
+        updated_at: { lt: staleBefore },
+      },
+      data,
+    });
   }
 
   deleteById(id: string) {

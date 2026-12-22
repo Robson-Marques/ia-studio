@@ -4,7 +4,7 @@ import { usePermissions } from '../../hooks/usePermissions';
 import { continueSupportAnalysis, deleteSupportAnalysis, generateSupportAnalysis, getSupportAnalysis, listSupportAnalyses, listSupportAnalysisSubjects } from '../../services/isp';
 import { discoverConnection, getCodexModels, listConnections } from '../../services/integrations';
 import SupportAnalysisHistory from './SupportAnalysisHistory';
-import { formatSubjectName, monthLabel, REPORT_STATUS } from './support-analysis.constants';
+import { formatSubjectName, monthLabel, REPORT_STATUS, supportAnalysisIsStale } from './support-analysis.constants';
 import { buildSupportAnalysisJsonPayload } from './support-analysis.export';
 import { buildSupportAnalysisMarkdown } from './support-analysis.markdown';
 
@@ -41,13 +41,17 @@ export default function AnaliseSuporte() {
 
   const monthReports = useMemo(() => reports.filter((report) => report.year === Number(year) && report.month === Number(month)), [reports, year, month]);
   const latestForMonth = monthReports[0] ?? null;
-  const runningReport = monthReports.find((report) => ['QUEUED', 'RUNNING'].includes(report.status));
-  const activeReport = monthReports.find((report) => report.id === selectedReportId) ?? runningReport ?? latestForMonth;
+  const runningReport = monthReports.find((report) => ['QUEUED', 'RUNNING'].includes(report.status) && !supportAnalysisIsStale(report));
+  const staleActiveReport = monthReports.find((report) => supportAnalysisIsStale(report));
+  const selectedSavedReport = monthReports.find((report) => report.id === selectedReportId);
+  const activeReport = runningReport ?? staleActiveReport ?? selectedSavedReport ?? latestForMonth;
   const failedReportSelected = activeReport?.status === 'FAILED';
-  const failedCollectionNeedsRestart = failedReportSelected
+  const staleReportSelected = supportAnalysisIsStale(activeReport);
+  const resumableReportSelected = failedReportSelected || staleReportSelected;
+  const collectionNeedsRestart = resumableReportSelected
     && (Number(activeReport?.lookback_days) !== 30 || analysis?.evidence?.schema_version !== '5.0');
   const selectedSubject = subjectOptions.find((item) => JSON.stringify([item.connection_id, item.id]) === selectedSubjectKey);
-  const scopeLocked = failedReportSelected;
+  const scopeLocked = resumableReportSelected;
   const savedSubjectKey = activeReport?.ixc_connection_id && activeReport?.ixc_subject_id
     ? JSON.stringify([activeReport.ixc_connection_id, activeReport.ixc_subject_id]) : '';
   const displayedScope = scopeLocked ? (savedSubjectKey ? 'subject' : 'all') : scanScope;
@@ -55,7 +59,7 @@ export default function AnaliseSuporte() {
   const subjectMissing = displayedScope === 'subject' && displayedSubjectKey
     && !subjectOptions.some((item) => JSON.stringify([item.connection_id, item.id]) === displayedSubjectKey);
   const savedAiSettings = Boolean(activeReport?.ai_connection_id && (activeReport?.requested_model || activeReport?.model));
-  const aiSettingsLocked = ['QUEUED', 'RUNNING'].includes(activeReport?.status) || (failedReportSelected && savedAiSettings);
+  const aiSettingsLocked = ['QUEUED', 'RUNNING'].includes(activeReport?.status) || (resumableReportSelected && savedAiSettings);
   const displayedConnectionId = aiSettingsLocked ? activeReport?.ai_connection_id || selectedConnectionId : selectedConnectionId;
   const selectedConnection = aiConnections.find((item) => item.id === displayedConnectionId);
   const displayedModel = aiSettingsLocked ? activeReport?.requested_model || activeReport?.model || model : model;
@@ -197,6 +201,7 @@ export default function AnaliseSuporte() {
           progress_current: latest.progress_current,
           progress_total: latest.progress_total,
           progress_detail: latest.progress_detail,
+          updated_at: latest.updated_at,
         } : report));
         if (latest.status === 'COMPLETED' || latest.status === 'FAILED') await loadList();
       } catch (error) { toast.error(error.message); }
@@ -246,8 +251,8 @@ export default function AnaliseSuporte() {
   }
 
   async function handleContinue() {
-    if (!analysis || analysis.status !== 'FAILED') return;
-    if (failedCollectionNeedsRestart) {
+    if (!analysis || (analysis.status !== 'FAILED' && !supportAnalysisIsStale(analysis))) return;
+    if (failedReportSelected && collectionNeedsRestart) {
       await handleGenerate();
       return;
     }
@@ -397,16 +402,16 @@ export default function AnaliseSuporte() {
           </Field>
           <Button
             variant="primary"
-            icon={failedReportSelected ? 'refresh' : 'spark'}
+            icon={resumableReportSelected ? 'refresh' : 'spark'}
             style={{ flex: '0 0 auto', alignSelf: 'flex-end' }}
-            loading={failedReportSelected ? continuing : starting}
+            loading={resumableReportSelected ? continuing : starting}
             disabled={!canRun || !!runningReport || subjectsLoading || connectionsLoading || modelLoading
               || !displayedConnectionId || !requestedModel
-              || (failedReportSelected && analysis?.id !== activeReport?.id)
+              || (resumableReportSelected && analysis?.id !== activeReport?.id)
               || (displayedScope === 'subject' && !selectedSubject && !scopeLocked)}
-            onClick={failedReportSelected ? handleContinue : handleGenerate}
+            onClick={resumableReportSelected ? handleContinue : handleGenerate}
           >
-            {failedCollectionNeedsRestart ? 'Refazer coleta' : failedReportSelected ? 'Continuar análise' : displayedScope === 'subject' ? 'Analisar assunto' : 'Gerar análise do mês'}
+            {failedReportSelected && collectionNeedsRestart ? 'Refazer coleta' : staleReportSelected ? 'Retomar análise' : failedReportSelected ? 'Continuar análise' : displayedScope === 'subject' ? 'Analisar assunto' : 'Gerar análise do mês'}
           </Button>
         </div>
         {!canRun && <div style={{ marginTop: 8, color: 'hsl(var(--muted-foreground))', fontSize: 12 }}>Seu perfil pode consultar as análises, mas não pode iniciar uma nova.</div>}
@@ -422,6 +427,12 @@ export default function AnaliseSuporte() {
         <Banner tone="danger" title="A análise não foi concluída" style={{ marginTop: 10 }}>
           {analysis.error_message || 'Confira as conexões IXC/IA e a fila do worker. A coleta e os lotes concluídos podem ser continuados acima.'}
         </Banner>
+      </Card>}
+
+      {staleReportSelected && analysis?.id === activeReport?.id && <Card>
+        <div role="status" style={{ color: 'hsl(var(--destructive))', fontSize: 13 }}>
+          Esta execução está sem atualização há pelo menos 10 minutos. “Retomar análise” continua com a coleta já salva; se o checkpoint for incompatível, a API reinicia a coleta nessa análise.
+        </div>
       </Card>}
 
       {loading && !reports.length

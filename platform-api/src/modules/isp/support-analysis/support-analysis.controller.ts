@@ -42,7 +42,7 @@ export class SupportAnalysisController {
   @Post(':id/continue')
   @RequirePermissions(PERMISSIONS.ISP_SUPPORT_ANALYSIS_RUN)
   @Auditable({ action: 'isp.support-analysis.continue', entityType: 'IspSupportAnalysis' })
-  @ApiOperation({ summary: 'Continua coleta e análise interrompidas a partir dos checkpoints salvos' })
+  @ApiOperation({ summary: 'Continua análise falha ou sem atualização a partir da coleta e dos checkpoints salvos' })
   continueAnalysis(@Param('id') id: string, @Body() body: ContinueSupportAnalysisDto, @CurrentUser() user: AuthenticatedUser) {
     return this.service.continueAnalysis(id, this.canReadFinancial(user), body);
   }

@@ -16,7 +16,7 @@ import { sanitizeIxcText } from './support-analysis.sanitizer';
 import { IspConnectionResolver } from '../isp-connection.resolver';
 import { FinancialReaderPageProgress, SupportAnalysisFinancialReader } from './support-analysis.financial-reader';
 import { buildFinancialEvidence, emptyFinancialQuery, findFinancialCustomerGroups, financialCustomerFromScan, financialSubjectReasons } from './support-analysis.financial';
-import { DEFAULT_LOOKBACK_DAYS } from './support-analysis.constants';
+import { DEFAULT_LOOKBACK_DAYS, SUPPORT_ANALYSIS_STALE_AFTER_MS } from './support-analysis.constants';
 
 const FINANCIAL_CUSTOMER_CONCURRENCY = 3;
 
@@ -99,6 +99,24 @@ export class SupportAnalysisService {
     const report = await this.repository.findById(id);
     if (!report) throw new NotFoundException('Relatório mensal não encontrado.');
     if (report.include_financial_data && !canReadFinancial) throw new ForbiddenException('A continuação deste relatório exige a permissão financeira ISP.');
+    if (report.status === IspSupportAnalysisStatus.QUEUED || report.status === IspSupportAnalysisStatus.RUNNING) {
+      const staleBefore = new Date(Date.now() - SUPPORT_ANALYSIS_STALE_AFTER_MS);
+      if (report.updated_at >= staleBefore) {
+        throw new BadRequestException('A análise ainda está ativa. Só é possível retomá-la após 10 minutos sem atualização.');
+      }
+      const staleClaim = await this.repository.transitionStaleActive(id, staleBefore, {
+        status: IspSupportAnalysisStatus.FAILED,
+        stage: 'FAILED',
+        error_message: 'A execução ficou sem atualização por mais de 10 minutos. Os dados salvos foram preservados para retomada.',
+        progress_detail: 'Execução parada sem atualização. A coleta salva pode ser retomada.',
+        completed_at: new Date(),
+      });
+      if (!staleClaim.count) {
+        throw new BadRequestException('A análise voltou a atualizar ou já foi retomada. Atualize a tela e tente novamente se ainda estiver parada.');
+      }
+    } else if (report.status !== IspSupportAnalysisStatus.FAILED) {
+      throw new BadRequestException('Somente uma análise falha ou sem atualização pode ser continuada.');
+    }
     const settings = report.ai_connection_id && report.requested_model
       ? { connection_id: report.ai_connection_id, model: report.requested_model, reasoning_effort: asReasoningEffort(report.reasoning_effort) }
       : await this.resolveAnalysisSettings(aiOptions);
@@ -121,7 +139,7 @@ export class SupportAnalysisService {
         : canResumeCheckpoint ? 'Continuando do último assunto coletado.' : 'Reiniciando a coleta IXC incompleta.',
       ...(!canReuseEvidence && !canResumeCheckpoint ? { progress_current: 0, progress_total: 0 } : {}),
     });
-    if (!claim.count) throw new BadRequestException('Somente uma análise que falhou pode ser continuada.');
+    if (!claim.count) throw new BadRequestException('Somente uma análise falha ou sem atualização pode ser continuada.');
     try {
       const jobId = await this.broker.enqueue(QUEUES.ISP_SUPPORT_ANALYSIS, 'continue-month',
         { analysis_id: id } satisfies SupportAnalysisJobData, { jobId: randomUUID(), attempts: 1 });
@@ -200,7 +218,7 @@ export class SupportAnalysisService {
     const storedEvidence = reusableSupportEvidence(report.evidence);
     const collectionIsReady = storedEvidence !== null;
     const claim = await this.repository.transition(analysisId, IspSupportAnalysisStatus.QUEUED, {
-      status: IspSupportAnalysisStatus.RUNNING, started_at: report.started_at ?? new Date(),
+      status: IspSupportAnalysisStatus.RUNNING, started_at: new Date(),
       stage: collectionIsReady ? 'AI_ANALYSIS' : 'DISCOVER_SUBJECTS',
       error_message: null, completed_at: null,
     });

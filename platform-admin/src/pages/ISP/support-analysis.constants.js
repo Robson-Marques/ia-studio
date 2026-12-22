@@ -5,6 +5,14 @@ export const REPORT_STATUS = {
   FAILED: { label: 'Falhou', tone: 'danger' },
 };
 
+export const SUPPORT_ANALYSIS_STALE_AFTER_MS = 10 * 60 * 1000;
+
+export function supportAnalysisIsStale(report, now = Date.now()) {
+  if (!['QUEUED', 'RUNNING'].includes(report?.status)) return false;
+  const updatedAt = Date.parse(report?.updated_at || '');
+  return Number.isFinite(updatedAt) && now - updatedAt >= SUPPORT_ANALYSIS_STALE_AFTER_MS;
+}
+
 export function monthLabel(month, year = new Date().getFullYear()) {
   return new Date(Number(year), Number(month) - 1, 1).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
 }
