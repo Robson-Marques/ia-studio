@@ -17,6 +17,7 @@ import {
 } from './llm.interface';
 import { computeCost } from './pricing';
 import { CodexCliService } from '../../integration/registry/providers/codex-cli.service';
+import { parseReasoningEffort } from './reasoning-effort';
 
 // provider_key da Connection AI → AiProviderKind. OpenRouter/Groq/DeepSeek/
 // Mistral/Azure reusam o provider OpenAI-compatible via base_url da connection.
@@ -117,7 +118,7 @@ export class LlmProviderService {
       ? config['default_model'].trim()
       : typeof config['model'] === 'string' ? config['model'].trim() : '';
     const model = opts.model === 'default' && configuredModel ? configuredModel : opts.model;
-    const configuredEffort = asReasoningEffort(config['default_reasoning_effort']);
+    const configuredEffort = parseReasoningEffort(config['default_reasoning_effort']);
     const reasoningEffort = compatibleEffort(
       resolved.connection.provider_key, model, opts.reasoningEffort ?? configuredEffort,
     );
@@ -164,10 +165,6 @@ export class LlmProviderService {
     const result = await provider.embed(req);
     return { result, providerKind: resolved.kind };
   }
-}
-
-function asReasoningEffort(value: unknown): LlmChatRequest['reasoningEffort'] | undefined {
-  return value === 'low' || value === 'medium' || value === 'high' || value === 'xhigh' ? value : undefined;
 }
 
 function compatibleEffort(

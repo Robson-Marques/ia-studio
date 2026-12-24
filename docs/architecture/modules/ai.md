@@ -6,7 +6,7 @@ status: active
 policy_refs:
   - workflow.structural-documentation@1.0.0
   - project.source-of-truth
-updated_at: 2026-12-16
+updated_at: 2026-12-22
 ---
 
 # Módulo AI
@@ -39,6 +39,9 @@ de canais pertence a `comm/`; conexões e segredos pertencem a `integration/`.
   família/modelo; a cota continua sendo determinada pela conta e pelo provedor.
 - Quando o consumidor não envia esforço, `LlmProviderService` usa o padrão da
   conexão se o provider e modelo suportarem; opções por execução têm precedência.
+- Configurações da IA edita `AiAgent.model` e `AiAgent.reasoning_effort` no cartão
+  Identidade. O executor encaminha o esforço do agente em cada chamada; valor
+  nulo herda o padrão da conexão. O catálogo vem da conexão vinculada.
 - O consentimento e a retomada do ConnectChat permanecem sujeitos à prova de
   identidade e de vínculo descrita no README.
 

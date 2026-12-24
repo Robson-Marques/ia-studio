@@ -14,6 +14,7 @@ import { AiAgent, Prisma } from '@prisma/client';
 import { AgentsRepository } from './agents.repository';
 import { AuditLogService } from '../../../shared/audit/audit-log.service';
 import { PrismaService } from '../../../shared/prisma/prisma.service';
+import { parseReasoningEffort } from '../providers/reasoning-effort';
 import {
   CreateAgentDto,
   ImportAgentDto,
@@ -231,6 +232,7 @@ export class AgentsService {
       description: dto.description,
       connection_id: dto.connection_id,
       model: dto.model,
+      reasoning_effort: dto.reasoning_effort ?? null,
       system_prompt: dto.system_prompt,
       persona: dto.persona === undefined ? undefined : (dto.persona as Prisma.InputJsonValue),
       roteiro: dto.roteiro === undefined ? undefined : (dto.roteiro as Prisma.InputJsonValue),
@@ -266,6 +268,7 @@ export class AgentsService {
     if (dto.description !== undefined) data.description = dto.description;
     if (dto.connection_id !== undefined) data.connection_id = dto.connection_id;
     if (dto.model !== undefined) data.model = dto.model;
+    if (dto.reasoning_effort !== undefined) data.reasoning_effort = dto.reasoning_effort;
     if (dto.system_prompt !== undefined) data.system_prompt = dto.system_prompt;
     if (dto.persona !== undefined) data.persona = dto.persona as Prisma.InputJsonValue;
     if (dto.roteiro !== undefined) data.roteiro = dto.roteiro as Prisma.InputJsonValue;
@@ -363,6 +366,7 @@ export class AgentsService {
       name: dto.name ?? (typeof snap['name'] === 'string' ? (snap['name'] as string) : 'Agente importado'),
       description: typeof snap['description'] === 'string' ? (snap['description'] as string) : undefined,
       model: typeof snap['model'] === 'string' ? (snap['model'] as string) : 'gpt-4o-mini',
+      reasoning_effort: parseReasoningEffort(snap['reasoning_effort']) ?? null,
       system_prompt: typeof snap['system_prompt'] === 'string' ? (snap['system_prompt'] as string) : undefined,
       persona: this.asObject(snap['persona']),
       roteiro: this.asObject(snap['roteiro']),
@@ -393,6 +397,7 @@ export class AgentsService {
       name: agent.name,
       description: agent.description,
       model: agent.model,
+      reasoning_effort: agent.reasoning_effort,
       system_prompt: agent.system_prompt,
       goal: agent.goal,
       temperature: agent.temperature,

@@ -5,7 +5,7 @@ id: ia-studio.system-memory
 type: system-memory
 status: active
 updated_at: 2026-12-22
-# última atualização em 2026-12-22 (timeout efetivo do Codex CLI, v0.13.68)
+# última atualização em 2026-12-22 (modelo e esforço na identidade da IA, v0.13.69)
 policy_refs:
   - workflow.structural-documentation@1.0.0
   - project.source-of-truth
@@ -159,6 +159,7 @@ continuam sendo a documentação detalhada dos contratos e operações.
 | `record.lotes-financeiros-e-polling-leve-suporte` | `completed` | Agrupa consultas financeiras IXC em lotes de até 8 clientes e evita baixar a evidência completa em cada polling, v0.13.66 | [`records/2026-12-22-lotes-financeiros-e-polling-leve-suporte.md`](records/2026-12-22-lotes-financeiros-e-polling-leve-suporte.md) |
 | `record.progresso-e-lotes-ia-suporte` | `completed` | Reduz chamadas de IA de 20 mil para 60 mil caracteres por lote, consolida oito resumos e persiste o lote em voo, v0.13.67 | [`records/2026-12-22-progresso-e-lotes-ia-suporte.md`](records/2026-12-22-progresso-e-lotes-ia-suporte.md) |
 | `record.timeout-codex-cli-analise-suporte` | `completed` | Timeout encerra todo o grupo do Codex CLI e rejeita sem esperar pipes; checkpoint de suporte preservado, v0.13.68 | [`records/2026-12-22-timeout-codex-cli-analise-suporte.md`](records/2026-12-22-timeout-codex-cli-analise-suporte.md) |
+| `record.identidade-modelo-esforco-ia` | `completed` | Seleção de modelo e esforço no cartão Identidade, persistida e aplicada pelo executor do agente, v0.13.69 | [`records/2026-12-22-identidade-modelo-esforco-ia.md`](records/2026-12-22-identidade-modelo-esforco-ia.md) |
 | `record.barra-responsiva-analise-suporte` | `completed` | Reduz os campos de janela, conexão, modelo e esforço e mantém a ação na mesma linha em telas largas, v0.13.57 | [`records/2026-12-19-barra-responsiva-analise-suporte.md`](records/2026-12-19-barra-responsiva-analise-suporte.md) |
 | `record.titulos-abertos-coleta-suporte-ixc` | `completed` | Filtra `fn_areceber` no IXC pela regra local de título em aberto e invalida checkpoints financeiros antigos, v0.13.61 | [`records/2026-12-19-titulos-abertos-coleta-suporte-ixc.md`](records/2026-12-19-titulos-abertos-coleta-suporte-ixc.md) |
 | `record.precisao-progresso-financeiro-ixc` | `completed` | Exibe décimos percentuais na varredura financeira para mostrar avanços menores, v0.13.60 | [`records/2026-12-19-precisao-progresso-financeiro-ixc.md`](records/2026-12-19-precisao-progresso-financeiro-ixc.md) |

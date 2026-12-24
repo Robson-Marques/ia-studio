@@ -3,6 +3,7 @@
 // registra-se no LlmProviderRegistryService — proibido switch por kind
 // espalhado. Sem SDK oficial de LLM: HTTP puro (shared/integration/http.util).
 import { AiProviderKind } from '@prisma/client';
+import type { ReasoningEffort } from './reasoning-effort';
 
 // ─── Mensagens / ferramentas (formato canonico, provider-agnostico) ─────
 
@@ -42,7 +43,7 @@ export interface LlmChatRequest {
   temperature?: number;
   maxTokens?: number;
   /** Nível de raciocínio para modelos que oferecem esse controle. */
-  reasoningEffort?: 'low' | 'medium' | 'high' | 'xhigh';
+  reasoningEffort?: ReasoningEffort;
   /** URL base da API (OpenAI-compatible: OpenRouter/Groq/DeepSeek/... via config). */
   baseUrl?: string;
   /** Credencial decifrada do Cofre (nunca logada). */

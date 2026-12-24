@@ -1,5 +1,15 @@
 # Changelog
 
+## [v0.13.69] - 2026-12-22 — Modelo e esforço na identidade da IA
+
+- Adiciona Modelo e Esforço de raciocínio ao cartão Identidade em Configurações
+  da IA, com catálogo da conexão e opção de herdar seu padrão.
+- Persiste o esforço no agente e o encaminha em cada chamada do executor;
+  snapshots e importação/exportação incluem a preferência. Provedores e modelos
+  sem suporte continuam sujeitos à validação de compatibilidade do LLM.
+- **Validação:** geração do Prisma Client, builds da API e do painel e
+  `git diff --check`. Sem chamada real ao provedor neste checkout.
+
 ## [v0.13.68] - 2026-12-22 — Encerramento efetivo do Codex CLI
 
 - Corrige timeout do executor Codex: encerra o grupo todo iniciado por

@@ -3,6 +3,7 @@ import {
   IsArray,
   IsBoolean,
   IsInt,
+  IsIn,
   IsNumber,
   IsObject,
   IsOptional,
@@ -11,6 +12,7 @@ import {
   MaxLength,
   Min,
 } from 'class-validator';
+import { REASONING_EFFORTS, type ReasoningEffort } from '../../providers/reasoning-effort';
 
 export class CreateAgentDto {
   @IsString()
@@ -30,6 +32,10 @@ export class CreateAgentDto {
   @IsString()
   @MaxLength(120)
   model!: string;
+
+  @IsOptional()
+  @IsIn(REASONING_EFFORTS)
+  reasoning_effort?: ReasoningEffort | null;
 
   @IsOptional()
   @IsString()
@@ -116,6 +122,10 @@ export class UpdateAgentDto {
   @IsString()
   @MaxLength(120)
   model?: string;
+
+  @IsOptional()
+  @IsIn(REASONING_EFFORTS)
+  reasoning_effort?: ReasoningEffort | null;
 
   @IsOptional()
   @IsString()

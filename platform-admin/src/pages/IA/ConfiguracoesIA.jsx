@@ -6,6 +6,7 @@ import {
 } from '@/components/ds';
 import { ensureNativeAgent, listAgents, getAgent, updateAgent } from '../../services/ai';
 import { usePermissions } from '../../hooks/usePermissions';
+import AgentInferenceFields from './AgentInferenceFields';
 
 // Configurações da IA — identidade e comportamento do atendimento. Reescrita
 // na v0.13.28 usando o DS do painel (Card/Field/Select/Checkbox/PageHeader),
@@ -31,6 +32,9 @@ export default function ConfiguracoesIA() {
   const [tone, setTone] = useState('amigável');
   const [emojis, setEmojis] = useState('none');
   const [brevity, setBrevity] = useState('medium');
+  const [connectionId, setConnectionId] = useState('');
+  const [model, setModel] = useState('default');
+  const [effort, setEffort] = useState('');
   const [depth, setDepth] = useState(6);
   const [automatic, setAutomatic] = useState(false);
   const [delay, setDelay] = useState(12);
@@ -52,6 +56,9 @@ export default function ConfiguracoesIA() {
         setTone(full.persona?.tone || 'amigável');
         setEmojis(full.persona?.emojis === true ? 'moderate' : 'none');
         setBrevity(full.persona?.brevity || 'medium');
+        setConnectionId(full.connection_id || '');
+        setModel(full.model || 'default');
+        setEffort(['low', 'medium', 'high', 'xhigh'].includes(full.reasoning_effort) ? full.reasoning_effort : '');
         setDepth(full.max_steps || 6);
         setAutomatic(full.conversation?.auto_reply === true);
         setDelay(full.conversation?.debounce_seconds ?? 12);
@@ -66,6 +73,9 @@ export default function ConfiguracoesIA() {
     setSaving(true);
     try {
       const updated = await updateAgent(agent.id, {
+        ...(connectionId ? { connection_id: connectionId } : {}),
+        model: model.trim() || 'default',
+        reasoning_effort: effort || null,
         persona: { ...(agent.persona || {}), name: name.trim(), tone,
           emojis: emojis === 'moderate', brevity },
         max_steps: Number(depth),
@@ -140,6 +150,9 @@ export default function ConfiguracoesIA() {
                   </Select>
                 </Field>
               </FormRow>
+              <AgentInferenceFields originalConnectionId={agent.connection_id} connectionId={connectionId}
+                setConnectionId={setConnectionId} model={model} setModel={setModel}
+                effort={effort} setEffort={setEffort} disabled={disabled} />
             </Card>
 
             <Card>

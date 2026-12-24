@@ -1046,6 +1046,8 @@ model AiAgent {
   // Connection AI usada nas chamadas (null = orchestrator resolve fallback/menor custo).
   connection_id      String?
   model              String
+  // Nível de raciocínio do agente; null herda o padrão da conexão.
+  reasoning_effort   String?
   system_prompt      String?
   // { tone, emojis, brevity, rules_always[], rules_never[] }
   persona            Json?

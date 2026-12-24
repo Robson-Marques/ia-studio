@@ -27,6 +27,7 @@ import { KnowledgeService } from '../knowledge/knowledge.service';
 import { CollaborationService } from '../collaboration/collaboration.service';
 import { EventBusService } from '../../../shared/events/event-bus.service';
 import { LlmMessage, LlmTool } from '../providers/llm.interface';
+import { parseReasoningEffort } from '../providers/reasoning-effort';
 
 export interface RunAgentParams {
   agentId: string;
@@ -188,6 +189,7 @@ export class AgentRunnerService {
           tools: llmTools.length > 0 ? llmTools : undefined,
           temperature: agent.temperature,
           maxTokens: agent.max_tokens ?? undefined,
+          reasoningEffort: parseReasoningEffort(agent.reasoning_effort),
         });
         promptTokens += result.usage.promptTokens;
         completionTokens += result.usage.completionTokens;
