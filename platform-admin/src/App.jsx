@@ -62,6 +62,7 @@ const Incidentes = React.lazy(() => import('./pages/ISP/Incidentes'));
 const IncidenteEditor = React.lazy(() => import('./pages/ISP/IncidenteEditor'));
 const AberturaChamado = React.lazy(() => import('./pages/ISP/AberturaChamado'));
 const AnaliseSuporte = React.lazy(() => import('./pages/ISP/AnaliseSuporte'));
+const AnaliseEstrutural = React.lazy(() => import('./pages/ISP/AnaliseEstrutural'));
 const ConsoleDev = React.lazy(() => import('./pages/Desenvolvedor/Console'));
 const ApiKeys = React.lazy(() => import('./pages/Desenvolvedor/ApiKeys'));
 const AdministracaoInstalacao = React.lazy(() => import('./pages/AdministracaoInstalacao'));
@@ -171,6 +172,7 @@ export default function App() {
                 <Route path="/isp/incidentes/:id" element={<PermissionRoute perm="isp.incidents.read"><IncidenteEditor /></PermissionRoute>} />
                 <Route path="/isp/abertura-chamado" element={<PermissionRoute perm="isp.incidents.read"><AberturaChamado /></PermissionRoute>} />
                 <Route path="/isp/analise-suporte" element={<PermissionRoute perm="isp.support-analysis.read"><AnaliseSuporte /></PermissionRoute>} />
+                <Route path="/isp/analise-estrutural" element={<PermissionRoute perm="isp.incidents.read"><AnaliseEstrutural /></PermissionRoute>} />
                 <Route path="/desenvolvedor/bancada" element={<PermissionRoute perm="devtools.use"><ConsoleDev /></PermissionRoute>} />
                 <Route path="/desenvolvedor/api-keys" element={<PermissionRoute perm="developer.apikeys.read"><ApiKeys /></PermissionRoute>} />
 

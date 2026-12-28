@@ -1,5 +1,12 @@
 # Módulo ISP — Solução para provedores (Fase 6)
 
+## Análise estrutural de rádio
+
+O conector UISP lê sites e equipamentos e monitora rádios automaticamente,
+abrindo e resolvendo incidentes estruturais. A configuração do token e os
+estados estão descritos no
+[contrato de análise estrutural](../../../../docs/capabilities/isp-uisp-structural-analysis.md).
+
 Primeira solução vertical oficial da plataforma (provedores/ISP), implementada
 como módulo vertical: **nada de ISP no core**. Toda a
 funcionalidade de negócio mora aqui, nos **providers de ERP**

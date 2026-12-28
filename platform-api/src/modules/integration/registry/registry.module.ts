@@ -4,6 +4,7 @@ import { ProviderRegistryService } from './provider-registry.service';
 import { ProviderSeedService } from './provider-seed.service';
 import { RegistryRepository } from './registry.repository';
 import { IxcProvider } from './providers/ixc.provider';
+import { UispProvider } from './providers/uisp.provider';
 import { OpenAiProvider } from './providers/openai.provider';
 import { AnthropicProvider } from './providers/anthropic.provider';
 import { PostgresqlProvider } from './providers/postgresql.provider';
@@ -23,6 +24,7 @@ import { CodexCliIntegrationProvider } from './providers/codex-cli.provider';
     ProviderSeedService,
     RegistryRepository,
     IxcProvider,
+    UispProvider,
     OpenAiProvider,
     AnthropicProvider,
     PostgresqlProvider,

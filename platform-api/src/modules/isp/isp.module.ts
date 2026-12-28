@@ -38,12 +38,21 @@ import { SupportAnalysisController } from './support-analysis/support-analysis.c
 import { SupportAnalysisProcessor } from './support-analysis/support-analysis.processor';
 import { SupportAnalysisAiService } from './support-analysis/support-analysis.ai';
 import { SupportAnalysisFinancialReader } from './support-analysis/support-analysis.financial-reader';
+import { IspStructureService } from './structure/isp-structure.service';
+import { IspStructureController } from './structure/isp-structure.controller';
+import { IspRadioMonitorRepository } from './structure/isp-radio-monitor.repository';
+import { IspRadioMonitorService } from './structure/isp-radio-monitor.service';
+import { IspRadioMonitorCron } from './structure/isp-radio-monitor.cron';
 
 @Module({
   imports: [IntegrationModule, CommModule, AutomationModule, AiModule, SettingsModule],
-  controllers: [IspController, IspOsConfigController, IspPaymentLinkController, SupportAnalysisController],
+  controllers: [IspController, IspOsConfigController, IspPaymentLinkController, SupportAnalysisController, IspStructureController],
   providers: [
     IspRepository,
+    IspStructureService,
+    IspRadioMonitorRepository,
+    IspRadioMonitorService,
+    IspRadioMonitorCron,
     IspConnectionResolver,
     IspConnectivityService,
     IspDiagnosisService,

@@ -1,0 +1,49 @@
+import { BadRequestException, HttpException, Injectable } from '@nestjs/common';
+import { ConnectionStatus } from '@prisma/client';
+import { ConnectionsRepository } from '../../integration/connections/connections.repository';
+import { IspStructureService } from './isp-structure.service';
+import { IspRadioMonitorRepository, RadioObservation } from './isp-radio-monitor.repository';
+
+@Injectable()
+export class IspRadioMonitorService {
+  private readonly running = new Set<string>();
+  constructor(private readonly connections: ConnectionsRepository, private readonly structure: IspStructureService,
+    private readonly repository: IspRadioMonitorRepository) {}
+
+  async sync(connectionId: string) {
+    const connection = await this.connections.findById(connectionId);
+    if (!connection || connection.provider_key !== 'uisp' || connection.status !== ConnectionStatus.ACTIVE) {
+      throw new BadRequestException('Selecione uma conexão UISP ativa.');
+    }
+    if (this.running.has(connectionId)) return { skipped: true, opened: 0, resolved: 0 };
+    this.running.add(connectionId);
+    const observedAt = new Date();
+    try {
+      const analysis = await this.structure.analyze(connectionId);
+      const radios: RadioObservation[] = [
+        ...analysis.sites.flatMap((site) => site.devices.filter((d) => d.is_radio)
+          .map((device) => ({ ...device, site_id: site.id, site_name: site.name }))),
+        ...analysis.unassigned.filter((d) => d.is_radio).map((device) => ({ ...device, site_id: null, site_name: null })),
+      ];
+      return await this.repository.reconcile(connectionId, observedAt, radios, {
+        total: radios.length, online: radios.filter((r) => r.state === 'online').length,
+        offline: radios.filter((r) => r.state === 'offline').length,
+        unknown: radios.filter((r) => r.state === 'unknown').length,
+        inactive: radios.filter((r) => r.state === 'inactive').length,
+      });
+    } catch (error) {
+      const message = error instanceof HttpException ? error.message : 'Falha ao sincronizar a rede UISP.';
+      await this.repository.recordFailure(connectionId, observedAt, message);
+      throw error;
+    } finally { this.running.delete(connectionId); }
+  }
+
+  async dashboard(connectionId: string, status?: string, rawPage?: string) {
+    const connection = await this.connections.findById(connectionId);
+    if (!connection || connection.provider_key !== 'uisp') throw new BadRequestException('Conexão UISP inválida.');
+    if (status && status !== 'OPEN' && status !== 'RESOLVED') throw new BadRequestException('Status inválido.');
+    const page = Number(rawPage ?? 1);
+    if (!Number.isSafeInteger(page) || page < 1 || page > 100000) throw new BadRequestException('Página inválida.');
+    return this.repository.dashboard(connectionId, status as 'OPEN' | 'RESOLVED' | undefined, page);
+  }
+}

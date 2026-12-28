@@ -10,6 +10,7 @@ import { RegistryRepository } from './registry.repository';
 import { ProviderRegistryService } from './provider-registry.service';
 import { ProviderMetadata } from '../../../shared/integration/provider.interface';
 import { IxcProvider } from './providers/ixc.provider';
+import { UispProvider } from './providers/uisp.provider';
 import { OpenAiProvider } from './providers/openai.provider';
 import { AnthropicProvider } from './providers/anthropic.provider';
 import { PostgresqlProvider } from './providers/postgresql.provider';
@@ -35,6 +36,7 @@ export class ProviderSeedService implements OnApplicationBootstrap {
     private readonly repository: RegistryRepository,
     private readonly registry: ProviderRegistryService,
     private readonly ixc: IxcProvider,
+    private readonly uisp: UispProvider,
     private readonly openai: OpenAiProvider,
     private readonly anthropic: AnthropicProvider,
     private readonly postgresql: PostgresqlProvider,
@@ -50,7 +52,7 @@ export class ProviderSeedService implements OnApplicationBootstrap {
 
   async onApplicationBootstrap(): Promise<void> {
     // 1) Registro em memoria das implementacoes (diretriz 2).
-    for (const provider of [this.ixc, this.openai, this.anthropic, this.postgresql, this.sqlserver, this.smtp, this.s3, this.whatsappNivoo, this.whatsappWaha, this.googleWorkspace, this.connectchat, this.codexCli]) {
+    for (const provider of [this.ixc, this.uisp, this.openai, this.anthropic, this.postgresql, this.sqlserver, this.smtp, this.s3, this.whatsappNivoo, this.whatsappWaha, this.googleWorkspace, this.connectchat, this.codexCli]) {
       this.registry.register(provider);
     }
 

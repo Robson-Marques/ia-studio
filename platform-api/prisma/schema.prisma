@@ -1637,6 +1637,44 @@ model IspIncident {
   @@map("isp_incidents")
 }
 
+// Ciclo de vida observado diretamente na rede UISP, independente de clientes e avisos.
+enum IspRadioIncidentStatus {
+  OPEN
+  RESOLVED
+}
+
+model IspRadioIncident {
+  id             String                 @id @default(uuid())
+  connection_id  String
+  device_id      String
+  device_name    String
+  model          String
+  site_id        String?
+  site_name      String?
+  tags           Json                   @default("[]")
+  status         IspRadioIncidentStatus @default(OPEN)
+  active_key     String?                @unique
+  opened_at      DateTime
+  last_seen_at   DateTime
+  resolved_at    DateTime?
+  created_at     DateTime               @default(now())
+
+  @@index([connection_id, status, opened_at])
+  @@index([connection_id, device_id, opened_at])
+  @@map("isp_radio_incidents")
+}
+
+model IspRadioMonitor {
+  connection_id   String   @id
+  last_attempt_at DateTime?
+  last_success_at DateTime?
+  last_error      String?
+  last_counts     Json?
+  updated_at      DateTime @updatedAt
+
+  @@map("isp_radio_monitors")
+}
+
 // Cliente afetado por um incidente — resolvido pelo escopo (conectividade) ou
 // vinculado manualmente. included controla o checkbox incluir/excluir do disparo.
 model IspIncidentTarget {

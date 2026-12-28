@@ -1,0 +1,177 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Badge, Button, Card, Field, Input, PageHeader, Screen, Select, Spinner, useToast } from '@/components/ds';
+import { usePermissions } from '../../hooks/usePermissions';
+import api, { extractErrorMessage } from '../../lib/api';
+
+const STATES = {
+  online: ['Online', 'success'], offline: ['Offline', 'danger'],
+  inactive: ['Inativo', 'neutral'], unknown: ['Desconhecido', 'neutral'],
+};
+
+function StateBadge({ state }) {
+  const [label, tone] = STATES[state] || STATES.unknown;
+  return <Badge tone={tone}>{label}</Badge>;
+}
+
+function DeviceList({ devices }) {
+  if (!devices.length) return <p className="text-sm text-muted-foreground">Nenhum equipamento associado.</p>;
+  return <div className="space-y-2">{devices.map((device) => (
+    <div key={device.id} className="flex flex-wrap items-center justify-between gap-2 border-b py-2">
+      <div><strong>{device.name}</strong><div className="text-sm text-muted-foreground">{[device.model, device.type, ...device.tags].filter(Boolean).join(' · ')}</div></div>
+      <StateBadge state={device.state} />
+    </div>
+  ))}</div>;
+}
+
+function RadioIncidents({ connectionId, canSync }) {
+  const [dashboard, setDashboard] = useState(null);
+  const [filter, setFilter] = useState('');
+  const [error, setError] = useState('');
+  const [syncing, setSyncing] = useState(false);
+  const [revision, setRevision] = useState(0);
+  const [page, setPage] = useState(1);
+  useEffect(() => {
+    if (!connectionId) return undefined;
+    let alive = true;
+    async function refresh() {
+      try {
+        const { data } = await api.get(`/isp/structure/monitor/${encodeURIComponent(connectionId)}`, { params: { ...(filter ? { status: filter } : {}), page } });
+        if (alive) { setDashboard(data); setError(''); }
+      } catch (err) { if (alive) setError(extractErrorMessage(err, 'Falha ao carregar incidentes.')); }
+    }
+    setDashboard(null);
+    void refresh();
+    const timer = window.setInterval(refresh, 20000);
+    return () => { alive = false; window.clearInterval(timer); };
+  }, [connectionId, filter, revision, page]);
+
+  async function sync() {
+    setSyncing(true);
+    try {
+      await api.post(`/isp/structure/sync/${encodeURIComponent(connectionId)}`);
+      setRevision((v) => v + 1);
+    } catch (err) { setError(extractErrorMessage(err, 'Falha na sincronização UISP.')); }
+    finally { setSyncing(false); }
+  }
+  const date = (value) => value ? new Date(value).toLocaleString('pt-BR') : 'Ainda não realizada';
+  return <Card><div className="space-y-4 p-5">
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div><h2 className="font-semibold">Incidentes automáticos de rádio</h2>
+        <p className="text-sm text-muted-foreground">Monitoramento a cada minuto. O retorno online resolve o incidente automaticamente.</p></div>
+      {canSync && <Button variant="secondary" loading={syncing} disabled={syncing} onClick={sync}>Sincronizar agora</Button>}
+    </div>
+    {error && <p role="alert" className="text-sm text-red-500">{error}</p>}
+    {dashboard && <>
+      <p className="text-sm text-muted-foreground">Última coleta bem-sucedida: {date(dashboard.monitor?.last_success_at)}</p>
+      {dashboard.monitor?.last_counts && <p className="text-sm">{dashboard.monitor.last_counts.total} rádios monitorados · {dashboard.monitor.last_counts.online} online · {dashboard.monitor.last_counts.offline} offline</p>}
+      {dashboard.monitor?.last_error && <p role="alert" className="text-sm text-red-500">Última falha: {dashboard.monitor.last_error}</p>}
+      <div className="flex flex-wrap items-center gap-3">
+        <Badge tone="danger">{dashboard.open_count} abertos</Badge><Badge tone="success">{dashboard.resolved_count} resolvidos</Badge>
+        <Select aria-label="Filtrar incidentes" value={filter} onChange={(e) => { setFilter(e.target.value); setPage(1); }}>
+          <option value="">Todos</option><option value="OPEN">Abertos</option><option value="RESOLVED">Resolvidos</option>
+        </Select>
+      </div>
+      {!dashboard.incidents.length && <p className="text-sm">Nenhum incidente nesta seleção.</p>}
+      {dashboard.incidents.map((incident) => <div key={incident.id} className="border-b py-3 space-y-1">
+        <div className="flex flex-wrap items-center gap-2"><strong>{incident.device_name}</strong>
+          <Badge tone={incident.status === 'OPEN' ? 'danger' : 'success'}>{incident.status === 'OPEN' ? 'Aberto · offline detectado' : 'Online · resolvido'}</Badge></div>
+        <p className="text-sm text-muted-foreground">{[incident.site_name || 'Sem site associado', incident.model].filter(Boolean).join(' · ')}</p>
+        <p className="text-sm">Offline detectado em {date(incident.opened_at)}</p>
+        {incident.status === 'OPEN' && <p className="text-sm text-muted-foreground">Último offline observado em {date(incident.last_seen_at)}</p>}
+        {incident.resolved_at && <p className="text-sm">Online detectado em {date(incident.resolved_at)}</p>}
+      </div>)}
+      <div className="flex items-center gap-3"><Button variant="secondary" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>Anterior</Button>
+        <span className="text-sm">Página {page}</span>
+        <Button variant="secondary" disabled={page * dashboard.page_size >= (filter === 'OPEN' ? dashboard.open_count : filter === 'RESOLVED' ? dashboard.resolved_count : dashboard.open_count + dashboard.resolved_count)} onClick={() => setPage((p) => p + 1)}>Próxima</Button></div>
+    </>}
+  </div></Card>;
+}
+
+export default function AnaliseEstrutural() {
+  const toast = useToast();
+  const navigate = useNavigate();
+  const { can } = usePermissions();
+  const [connections, setConnections] = useState([]);
+  const [uisp, setUisp] = useState('');
+  const [analysis, setAnalysis] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [collecting, setCollecting] = useState(false);
+  const [search, setSearch] = useState('');
+  const [tag, setTag] = useState('');
+  const [offlineOnly, setOfflineOnly] = useState(false);
+  const canWrite = can('isp.incidents.write');
+
+  useEffect(() => {
+    let alive = true;
+    api.get('/isp/structure/connections').then(({ data }) => {
+      if (!alive) return;
+      setConnections(data);
+      const radios = data.filter((c) => c.provider_key === 'uisp');
+      if (radios.length === 1) setUisp(radios[0].id);
+    }).catch((error) => { if (alive) toast.error(extractErrorMessage(error, 'Erro ao carregar conexões.')); })
+      .finally(() => { if (alive) setLoading(false); });
+    return () => { alive = false; };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const tags = useMemo(() => [...new Set((analysis?.sites || []).flatMap((s) => [
+    ...s.tags, ...s.devices.flatMap((d) => d.tags),
+  ]).concat((analysis?.unassigned || []).flatMap((d) => d.tags)))].sort(), [analysis]);
+  const sites = useMemo(() => (analysis?.sites || []).filter((s) => {
+    const text = [s.name, s.id, ...s.tags, ...s.devices.flatMap((d) => [d.name, d.model, ...d.tags])].join(' ').toLowerCase();
+    return (!search || text.includes(search.toLowerCase())) &&
+      (!tag || s.tags.includes(tag) || s.devices.some((d) => d.tags.includes(tag))) &&
+      (!offlineOnly || s.state === 'offline' || s.devices.some((d) => d.state === 'offline'));
+  }), [analysis, search, tag, offlineOnly]);
+
+  async function collect() {
+    setCollecting(true); setAnalysis(null); setTag('');
+    try {
+      const { data } = await api.get(`/isp/structure/${encodeURIComponent(uisp)}`);
+      setAnalysis(data);
+    } catch (error) { toast.error(extractErrorMessage(error, 'Falha ao consultar UISP.')); }
+    finally { setCollecting(false); }
+  }
+
+  return <Screen as="div" className="space-y-6">
+    <PageHeader title="Análise estrutural" subtitle="Rede de rádio UISP · sites, equipamentos e estados de conectividade."
+      actions={can('integrations.connections.write') && <Button variant="secondary" onClick={() => navigate('/integracoes/conexoes/nova?provider=uisp')}>Configurar API UISP</Button>} />
+    <Card><div className="space-y-4 p-5">
+      <Field label="Conexão UISP"><Select value={uisp} disabled={loading || collecting} onChange={(e) => { setUisp(e.target.value); setAnalysis(null); }}>
+        <option value="">Selecione…</option>{connections.filter((c) => c.provider_key === 'uisp').map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+      </Select></Field>
+      {!loading && !connections.some((c) => c.provider_key === 'uisp') && <p className="text-sm">Cadastre a URL do servidor e o token da API UISP em Integrações → Conexões.</p>}
+      <Button variant="primary" disabled={!uisp || collecting} loading={collecting} onClick={collect}>Consultar estrutura</Button>
+    </div></Card>
+    {uisp && <RadioIncidents key={uisp} connectionId={uisp} canSync={canWrite} />}
+    {(loading || collecting) && <Spinner center />}
+    {analysis && <>
+      <Card><div className="space-y-3 p-5">
+        <h2 className="font-semibold">Resumo da coleta</h2>
+        <p className="text-sm text-muted-foreground">Consultado em {new Date(analysis.collected_at).toLocaleString('pt-BR')}</p>
+        <div className="flex flex-wrap gap-4">
+          {[[analysis.counts.sites, 'Sites'], [analysis.counts.sites_offline, 'Sites offline'], [analysis.counts.devices, 'Equipamentos'],
+            [analysis.counts.online, 'Online'], [analysis.counts.offline, 'Offline'], [analysis.counts.inactive, 'Inativos'], [analysis.counts.unknown, 'Desconhecidos']].map(([n, label]) =>
+            <div key={label}><div className="text-xl font-semibold">{n}</div><div className="text-sm">{label}</div></div>)}
+        </div>
+        {!analysis.tags_available && <p className="text-sm text-muted-foreground">A resposta UISP não forneceu tags nesta coleta.</p>}
+      </div></Card>
+      <Card><div className="space-y-4 p-5">
+        <div className="flex flex-wrap gap-3">
+          <Field label="Buscar site ou equipamento"><Input value={search} onChange={(e) => setSearch(e.target.value)} /></Field>
+          <Field label="Tag"><Select value={tag} onChange={(e) => setTag(e.target.value)}><option value="">Todas</option>{tags.map((t) => <option key={t}>{t}</option>)}</Select></Field>
+        </div>
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={offlineOnly} onChange={(e) => setOfflineOnly(e.target.checked)} /> Apenas sites com estado offline</label>
+        {!sites.length && <p>Nenhum site encontrado para estes filtros.</p>}
+        {sites.map((site) => <details key={site.id} className="rounded border p-3">
+          <summary className="cursor-pointer"><strong>{site.name}</strong> · {site.devices.length} equipamentos · {site.devices.filter((d) => d.state === 'offline').length} offline {' '}<StateBadge state={site.state} /></summary>
+          <div className="space-y-3 pt-3">
+            <p className="text-sm text-muted-foreground">{[site.type, ...site.tags].filter(Boolean).join(' · ')}{site.parent_id ? ` · Site pai: ${site.parent_id}` : ''}</p>
+            <DeviceList devices={site.devices} />
+          </div>
+        </details>)}
+        {analysis.unassigned.length > 0 && <details className="rounded border p-3"><summary className="cursor-pointer">Sem site associado · {analysis.unassigned.length}</summary><DeviceList devices={analysis.unassigned} /></details>}
+      </div></Card>
+    </>}
+  </Screen>;
+}

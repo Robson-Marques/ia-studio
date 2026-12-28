@@ -32,6 +32,7 @@ export const NAV = [
     icon: 'network',
     children: [
       { label: 'Incidentes', icon: 'radio', path: '/isp/incidentes', perm: 'isp.incidents.read' },
+      { label: 'Análise estrutural', icon: 'network', path: '/isp/analise-estrutural', perm: 'isp.incidents.read' },
       { label: 'Abertura de chamado', icon: 'ticket', path: '/isp/abertura-chamado', perm: 'isp.incidents.read' },
       { label: 'Análise de suporte', icon: 'activity', path: '/isp/analise-suporte', perm: 'isp.support-analysis.read' },
     ],
@@ -116,6 +117,7 @@ const BREADCRUMBS = {
   '/connectchat/conversas': 'ConnectChat / Conversas',
   '/isp/abertura-chamado': 'ISP / Abertura de chamado',
   '/isp/incidentes': 'ISP / Incidentes',
+  '/isp/analise-estrutural': 'ISP / Análise estrutural',
   '/isp/analise-suporte': 'ISP / Análise de suporte',
   '/whatsapp/atendimento-ia': 'IA Studio / Atendimento por IA',
   '/automacao/fluxos': 'Automação / Fluxos',

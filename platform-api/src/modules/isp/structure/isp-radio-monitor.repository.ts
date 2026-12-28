@@ -1,0 +1,59 @@
+import { Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { PrismaService } from '../../../shared/prisma/prisma.service';
+import { UispDevice } from './uisp-structure';
+
+export interface RadioObservation extends UispDevice { site_id: string | null; site_name: string | null }
+
+@Injectable()
+export class IspRadioMonitorRepository {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async reconcile(connectionId: string, observedAt: Date, radios: RadioObservation[], counts: Prisma.InputJsonValue) {
+    return this.prisma.$transaction(async (tx) => {
+      const [lock] = await tx.$queryRaw<Array<{ locked: boolean }>>`
+        SELECT pg_try_advisory_xact_lock(hashtext(${`uisp-radio:${connectionId}`})) AS locked`;
+      if (!lock.locked) return { skipped: true, opened: 0, resolved: 0 };
+      const monitor = await tx.ispRadioMonitor.findUnique({ where: { connection_id: connectionId } });
+      if (monitor?.last_success_at && monitor.last_success_at >= observedAt) return { skipped: true, opened: 0, resolved: 0 };
+      const open = await tx.ispRadioIncident.findMany({ where: { connection_id: connectionId, status: 'OPEN' } });
+      const byDevice = new Map(open.map((item) => [item.device_id, item]));
+      const offline = radios.filter((radio) => radio.state === 'offline');
+      const online = radios.filter((radio) => radio.state === 'online' && byDevice.has(radio.id));
+      const newIncidents = offline.filter((radio) => !byDevice.has(radio.id));
+      if (newIncidents.length) await tx.ispRadioIncident.createMany({ data: newIncidents.map((radio) => ({
+        connection_id: connectionId, device_id: radio.id, device_name: radio.name, model: radio.model,
+        site_id: radio.site_id, site_name: radio.site_name, tags: radio.tags,
+        active_key: `${connectionId}:${radio.id}`, status: 'OPEN', opened_at: observedAt, last_seen_at: observedAt,
+      })) });
+      const stillOffline = offline.filter((radio) => byDevice.has(radio.id)).map((radio) => byDevice.get(radio.id)!.id);
+      if (stillOffline.length) await tx.ispRadioIncident.updateMany({ where: { id: { in: stillOffline } }, data: { last_seen_at: observedAt } });
+      const resolvedIds = online.map((radio) => byDevice.get(radio.id)!.id);
+      if (resolvedIds.length) await tx.ispRadioIncident.updateMany({ where: { id: { in: resolvedIds } }, data: {
+        status: 'RESOLVED', resolved_at: observedAt, last_seen_at: observedAt, active_key: null,
+      } });
+      await tx.ispRadioMonitor.upsert({ where: { connection_id: connectionId }, create: {
+        connection_id: connectionId, last_attempt_at: observedAt, last_success_at: observedAt, last_error: null, last_counts: counts,
+      }, update: { last_attempt_at: observedAt, last_success_at: observedAt, last_error: null, last_counts: counts } });
+      return { skipped: false, opened: newIncidents.length, resolved: resolvedIds.length, counts };
+    }, { timeout: 60000 });
+  }
+
+  recordFailure(connectionId: string, at: Date, message: string) {
+    return this.prisma.ispRadioMonitor.upsert({ where: { connection_id: connectionId },
+      create: { connection_id: connectionId, last_attempt_at: at, last_error: message },
+      update: { last_attempt_at: at, last_error: message },
+    });
+  }
+
+  async dashboard(connectionId: string, status?: 'OPEN' | 'RESOLVED', page = 1) {
+    const [monitor, incidents, openCount, resolvedCount] = await Promise.all([
+      this.prisma.ispRadioMonitor.findUnique({ where: { connection_id: connectionId } }),
+      this.prisma.ispRadioIncident.findMany({ where: { connection_id: connectionId, ...(status ? { status } : {}) },
+        orderBy: [{ opened_at: 'desc' }, { id: 'desc' }], skip: (page - 1) * 50, take: 50 }),
+      this.prisma.ispRadioIncident.count({ where: { connection_id: connectionId, status: 'OPEN' } }),
+      this.prisma.ispRadioIncident.count({ where: { connection_id: connectionId, status: 'RESOLVED' } }),
+    ]);
+    return { monitor, incidents, open_count: openCount, resolved_count: resolvedCount, page, page_size: 50 };
+  }
+}
