@@ -1,5 +1,11 @@
 # Changelog
 
+## [v0.13.72] - 2026-12-28 — Monitoramento estrutural UISP
+
+- Adiciona a conexão UISP com token secreto e o menu ISP → Análise estrutural.
+- Monitora rádios a cada minuto, abre incidentes offline e resolve ao detectar retorno online. Mantém histórico sem depender de clientes ou notificações.
+- Validação local dos builds e quatro testes de estrutura e ciclo de incidentes. A conexão real requer token UISP.
+
 ## [v0.13.70] - 2026-12-28 — Identificação e ações clicáveis no atendimento
 
 - Restaura identificar, trocar e desvincular cliente no ConnectChat e adiciona
