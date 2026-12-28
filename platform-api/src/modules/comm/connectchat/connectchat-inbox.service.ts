@@ -7,6 +7,7 @@ import { ConnectionsService } from '../../integration/connections/connections.se
 import { PrismaService } from '../../../shared/prisma/prisma.service';
 import { ConnectchatAttendanceService } from './connectchat-attendance.service';
 import { renderConnectchatTranscript } from './connectchat-transcript-pdf';
+import { splitMessageActions } from '../../../shared/integration/message-actions';
 
 @Injectable()
 export class ConnectchatInboxService {
@@ -63,7 +64,18 @@ export class ConnectchatInboxService {
    * clientMessageId. Não se faz passar por um usuário humano. */
   async sendAgentMessage(conversationId: string, body: string, clientMessageId: string) {
     if (!body.trim()) throw new BadRequestException('A IA não gerou texto para enviar.');
-    return this.execute('sendMessage', { conversationId, body: body.trim(), clientMessageId });
+    const parts = splitMessageActions({ kind: 'text', body: body.trim() });
+    let result: unknown;
+    for (const [index, part] of parts.entries()) {
+      if (part.kind !== 'text' && part.kind !== 'cta_url') continue;
+      result = await this.execute('sendMessage', {
+        conversationId,
+        body: part.body,
+        clientMessageId: parts.length === 1 ? clientMessageId : `${clientMessageId}-${index}`,
+        ...(part.kind === 'cta_url' ? { actions: [{ label: part.cta.text, url: part.cta.url }] } : {}),
+      });
+    }
+    return result;
   }
 
   async closeConversation(conversationId: string, actorRef = 'Nete:suporte-n2') {
@@ -74,15 +86,23 @@ export class ConnectchatInboxService {
     });
   }
 
-  async listConversations() {
+  async listConversations(user: AuthenticatedUser) {
     const conversations = await this.execute('listConversations') as ConnectchatConversation[];
     const presented = await Promise.all(conversations.map((conversation) => this.presentConversation(conversation)));
     // Anexa o estado de atendimento (status/equipe/fila/atendente) de cada conversa,
     // lido da nossa tabela. Sem linha → padrão (aberta, conduzida pela IA). É o que
     // o inbox unificado usa para filtrar (Minhas/Aguardando/IA/Todas) e agir.
     const states = await this.attendance.statesByConversationIds(presented.map((c) => c.id));
+    const prefix = `comm.connectchat.viewed.${user.sub}.`;
+    const views = await this.prisma.systemSetting.findMany({ where: { key: { startsWith: prefix } }, select: { key: true, value: true } });
+    const read = new Map(views.map((item) => [item.key.slice(prefix.length), typeof item.value === 'string' && /^\d+$/.test(item.value) ? item.value : '0']));
     return presented.map((conversation) => ({
       ...conversation,
+      lastReadSequence: read.get(conversation.id) ?? '0',
+      unread: BigInt(conversation.lastCustomerSequence ?? '0') > BigInt(read.get(conversation.id) ?? '0'),
+      lastActivityAt: [conversation.lastMessageAt, states.get(conversation.id)?.updated_at, conversation.createdAt]
+        .filter((date): date is string | Date => Boolean(date)).map((date) => new Date(date).getTime())
+        .filter(Number.isFinite).reduce((max, time) => Math.max(max, time), 0),
       attendance: states.get(conversation.id) ?? {
         attendance_status: 'OPEN',
         team_id: null,
@@ -91,6 +111,24 @@ export class ConnectchatInboxService {
         current_handler_id: null,
       },
     }));
+  }
+
+  /** Cursor local por operador. Avança atomicamente e nunca retrocede entre abas. */
+  async markViewed(user: AuthenticatedUser, conversationId: string, sequence: string) {
+    if (!/^\d{1,20}$/.test(sequence)) throw new BadRequestException('Sequência inválida.');
+    const conversations = await this.listRawConversations();
+    const conversation = conversations.find((item) => item.id === conversationId);
+    if (!conversation || !/^\d+$/.test(conversation.lastSequence) || BigInt(sequence) > BigInt(conversation.lastSequence)) {
+      throw new BadRequestException('Sequência indisponível nesta conversa.');
+    }
+    const key = `comm.connectchat.viewed.${user.sub}.${conversationId}`;
+    await this.prisma.$executeRaw`
+        INSERT INTO "system_settings" ("id", "key", "value", "created_at", "updated_at")
+      VALUES (${randomUUID()}, ${key}, to_jsonb(${sequence}::text), NOW(), NOW())
+        ON CONFLICT ("key") DO UPDATE SET "value" = EXCLUDED."value", "updated_at" = NOW()
+      WHERE ("system_settings"."value" #>> '{}')::numeric < (${sequence}::text)::numeric
+    `;
+    return { sequence };
   }
 
   private async presentConversation(conversation: ConnectchatConversation) {

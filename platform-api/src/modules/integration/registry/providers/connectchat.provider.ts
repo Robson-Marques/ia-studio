@@ -140,6 +140,7 @@ export class ConnectchatProvider extends BaseProvider {
         return client.sendMessage({
           conversationId: this.required(p, 'conversationId'),
           body: this.required(p, 'body'),
+          actions: Array.isArray(p['actions']) ? p['actions'] as Array<{ label: string; url: string }> : undefined,
           clientMessageId: this.required(p, 'clientMessageId'),
           actorRef: actorRef || undefined,
           replyToMessageId: this.string(p, 'replyToMessageId') || undefined,

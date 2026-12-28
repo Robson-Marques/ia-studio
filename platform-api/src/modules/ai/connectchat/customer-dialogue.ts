@@ -31,3 +31,17 @@ export function habitualCustomerConfirmed(customerName: string | null): string {
     ? `Perfeito, ${firstName}. Obrigada por confirmar.\n\nComo posso ajudar você hoje?`
     : 'Perfeito, obrigada por confirmar.\n\nComo posso ajudar você hoje?';
 }
+
+export function locatedCustomerQuestion(name: string | null, greet: boolean, at = new Date()): string {
+  const label = name?.trim().replace(/[\r\n]+/g, ' ').slice(0, 160);
+  return (greet ? `${greetingForNewnet(at)}!\n\n` : '')
+    + (label ? `Localizei o cadastro de ${label}. O atendimento é para esse titular?`
+      : 'Localizei o cadastro. O atendimento é para esse titular?');
+}
+
+export function identityConfirmation(text: string): 'YES' | 'NO' | null {
+  const normalized = text.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[.!?,]+$/g, '');
+  if (/^(sim|sou eu|isso|correto|confirmo|e para ele|e para ela|para mim)(?:$|[,!])/ .test(normalized)) return 'YES';
+  if (/^(nao|nao sou eu|outro titular|outro cliente|incorreto)$/.test(normalized)) return 'NO';
+  return null;
+}

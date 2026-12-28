@@ -18,11 +18,7 @@ const POLL_MS = 5000;
 
 // Conversas — hub unificado (etapa 1b). UMA lista só, interleaved, com selo de
 // canal; ao abrir, reaproveita a tela do canal em modo embutido (só o detalhe).
-// As telas por canal seguem intactas e acessíveis; aqui elas entram sem a própria
-// lista. Observação: o ConnectChat ainda não expõe um timestamp de última mensagem
-// na listagem, então a ordenação por recência é exata para o WhatsApp e aproximada
-// para o ConnectChat — a ordenação fina cross-canal pede um campo de data no back
-// (próximo passo, se necessário).
+// A atividade do ConnectChat inclui a última mensagem e a alteração de atendimento.
 function ccLabel(c) {
   return c.customerDisplayName || c.businessContact?.displayName || 'Cliente em identificação';
 }
@@ -106,9 +102,9 @@ export default function ConversasHub() {
       id: c.id,
       name: ccLabel(c),
       initials: (ccLabel(c).trim().slice(0, 2) || '?').toUpperCase(),
-      preview: c.status === 'OPEN' ? 'Conversa aberta' : 'Conversa encerrada',
-      time: timeOf(c.lastMessageAt ?? c.updatedAt ?? c.lastActivityAt),
-      unread: 0,
+      preview: c.lastMessage || (c.status === 'OPEN' ? 'Conversa aberta' : 'Conversa encerrada'),
+      time: timeOf(c.lastActivityAt ?? c.lastMessageAt ?? c.createdAt),
+      unread: c.unread ? 1 : 0,
       status: c.attendance?.attendance_status ?? 'OPEN',
       handlerType: c.attendance?.current_handler_type ?? null,
       handlerId: c.attendance?.current_handler_id ?? null,
@@ -121,7 +117,9 @@ export default function ConversasHub() {
   useEffect(() => { load(); }, [load]);
   useEffect(() => {
     const timer = setInterval(() => load(true), POLL_MS);
-    return () => clearInterval(timer);
+    const refresh = () => void load(true);
+    window.addEventListener('connectchat:viewed', refresh);
+    return () => { clearInterval(timer); window.removeEventListener('connectchat:viewed', refresh); };
   }, [load]);
 
   const selectedWa = sel?.channel === 'whatsapp' ? sel.id : null;
@@ -235,11 +233,12 @@ export default function ConversasHub() {
                 <Avatar initials={it.initials} size="sm" alt="" />
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="truncate" style={{ fontSize: 14, fontWeight: 500, color: 'hsl(var(--foreground))' }}>{it.name}</span>
+                    <span className="truncate" style={{ fontSize: 14, fontWeight: it.unread ? 700 : 500, color: 'hsl(var(--foreground))' }}>{it.name}</span>
                     <span className="shrink-0" style={{ fontSize: 10, color: 'hsl(var(--muted-foreground))' }}>{timeLabel(it.time)}</span>
                   </div>
                   <div className="flex items-center justify-between gap-2" style={{ marginTop: 2 }}>
                     <span className="truncate" style={{ fontSize: 12, color: 'hsl(var(--muted-foreground))' }}>{it.preview || '—'}</span>
+                    {it.unread > 0 && <span className="shrink-0 rounded-full bg-green-600 text-white px-2 text-xs" aria-label="Mensagem não lida">{it.channel === 'connectchat' ? 'Nova' : it.unread}</span>}
                     <Badge tone={it.channel === 'whatsapp' ? 'success' : 'info'}>
                       {it.channel === 'whatsapp' ? 'WhatsApp' : 'ConnectChat'}
                     </Badge>

@@ -18,7 +18,7 @@ import {
   WindowState,
   computeWindowState,
 } from '../../../shared/integration/whatsapp.types';
-import { messageWithActions, whatsappPlainLinks } from '../../../shared/integration/message-actions';
+import { splitMessageActions, whatsappPlainLinks } from '../../../shared/integration/message-actions';
 import {
   WHATSAPP_OFFICIAL_PROVIDER_KEY,
   WHATSAPP_WAHA_PROVIDER_KEY,
@@ -131,7 +131,17 @@ export class WhatsappOrchestratorService {
     sender = 'system',
     explicitWahaChatId?: string,
   ): Promise<OrchestratorSendResult> {
-    message = messageWithActions(message);
+    const messages = splitMessageActions(message);
+    let result: OrchestratorSendResult | undefined;
+    for (const part of messages) {
+      result = await this.sendOne(connection, rawPhone, part, sender, explicitWahaChatId);
+    }
+    return result!;
+  }
+
+  private async sendOne(
+    connection: Connection, rawPhone: string, message: RichMessage, sender: string, explicitWahaChatId?: string,
+  ): Promise<OrchestratorSendResult> {
     const phone = normalizePhone(rawPhone);
     if (!phone) throw new BadRequestException('Telefone de destino inválido.');
 

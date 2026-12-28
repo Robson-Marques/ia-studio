@@ -320,6 +320,20 @@ export async function sendWahaText(refs: WahaRefs, to: string, text: string): Pr
   return { wamid: responseMessageId(response) };
 }
 
+/** Envia o botão à sessão WAHA. A disponibilidade depende do motor e da versão. */
+export async function sendWahaUrlButton(
+  refs: WahaRefs, to: string, body: string, text: string, url: string,
+): Promise<{ wamid: string | null }> {
+  const response = await request<Record<string, unknown>>(refs, '/api/sendButtons', {
+    method: 'POST',
+    body: JSON.stringify({
+      session: refs.session, chatId: normalizeWahaChatId(to), body,
+      buttons: [{ type: 'url', text, url }],
+    }),
+  });
+  return { wamid: responseMessageId(response) };
+}
+
 export async function sendWahaMedia(
   refs: WahaRefs,
   input: { to: string; kind: string; data?: string; url?: string; mimeType?: string; filename?: string; caption?: string },

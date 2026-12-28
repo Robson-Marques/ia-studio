@@ -40,9 +40,11 @@ seu transporte e suas operações específicas; regras de negócio ISP ficam em
   vínculo. O PDF pagina o histórico na origem até a sequência da exportação,
   incluindo nomes e tipos dos anexos. O reset local não apaga a origem.
 - Ações HTTPS rotuladas são renderizadas no painel e no PWA. A Central oficial
-  recebe uma solicitação de CTA de URL e pode recusá-la por incompatibilidade.
-  O WAHA envia endereço literal com prévia. A confirmação do CTA nativo depende
-  do contrato e da versão da Central e da Meta.
+  recebe uma solicitação de CTA de URL e o WAHA recebe `sendButtons` com uma
+  ação de URL. Recusas são informadas ao operador. A confirmação do botão no
+  cliente depende do suporte da Central e do motor WAHA instalado.
+- O ConnectChat ordena por atividade e registra a leitura por operador. A API
+  de integração fornece a última mensagem e a sequência do último contato.
 
 ## Arquivos-fonte autoritativos
 

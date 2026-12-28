@@ -23,6 +23,7 @@ export interface ConnectchatAttendanceState {
   queue_id: string | null;
   current_handler_type: CommHandlerType | null;
   current_handler_id: string | null;
+  updated_at?: Date | null;
 }
 
 const DEFAULT_STATE: ConnectchatAttendanceState = {
@@ -41,6 +42,7 @@ function toState(row: ConnectchatAttendance | null): ConnectchatAttendanceState 
     queue_id: row.queue_id,
     current_handler_type: row.current_handler_type,
     current_handler_id: row.current_handler_id,
+    updated_at: row.updated_at,
   };
 }
 

@@ -1,5 +1,20 @@
 # Changelog
 
+## [v0.13.73] - 2026-12-28 — Ações WhatsApp e leitura do ConnectChat
+
+- Envia ações de URL estruturadas ao ConnectChat para exibição no painel e na
+  PWA. A Nete informa o cadastro localizado pelo CPF/CNPJ e confirma o titular
+  antes de continuar o atendimento autenticado.
+
+- Solicita botões de URL ao WAHA e ações interativas à Central oficial. Não
+  converte silenciosamente uma recusa em texto. Divide respostas com vários
+  boletos em mensagens com ações individuais.
+- Ordena o ConnectChat por atividade de mensagens e atendimento, com indicador
+  e separador de não lidas por operador.
+- **Validação:** testes locais de payload e builds da API, painel e PWA.
+  A entrega dos botões depende do suporte da Central e do motor WAHA instalado.
+  Não houve envio real a números de clientes neste ambiente.
+
 ## [v0.13.72] - 2026-12-28 — Monitoramento estrutural UISP
 
 - Adiciona a conexão UISP com token secreto e o menu ISP → Análise estrutural.

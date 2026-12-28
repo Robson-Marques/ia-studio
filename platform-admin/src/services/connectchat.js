@@ -81,6 +81,12 @@ export async function markConnectchatRead(conversationId, sequence) {
   }
 }
 
+export async function markConnectchatViewed(conversationId, sequence) {
+  try {
+    await api.post(`/comm/connectchat/conversations/${conversationId}/viewed`, { sequence });
+  } catch (err) { throw new Error(extractErrorMessage(err, 'Não foi possível registrar a leitura')); }
+}
+
 export async function unlinkConnectchatCustomer(conversationId) {
   try {
     const { data } = await api.post(`/comm/connectchat/conversations/${conversationId}/customer-unlink`);

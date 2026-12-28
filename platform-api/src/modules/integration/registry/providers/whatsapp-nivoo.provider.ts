@@ -108,12 +108,15 @@ export class WhatsappNivooProvider extends BaseProvider {
         if (!message || message.kind !== 'cta_url' || !safeHttpsUrl(message.cta.url)) {
           throw new BadRequestException('Ação de URL inválida.');
         }
+        // Não transformar uma recusa do botão em sucesso de envio de texto.
+        // Repetir um POST de resultado incerto também pode duplicar a mensagem.
         try {
           return await client.sendCtaUrl(id, to, message.body, message.cta.text, message.cta.url);
         } catch (error) {
-          // Só repetir após recusa explícita. Timeout pode ter enfileirado o envio.
-          if (!(error instanceof NivooCentralError) || error.requiresTemplate || ![400, 404, 422].includes(error.remoteStatus)) throw error;
-          return client.sendText(id, to, `${message.body}\n${message.cta.text}: ${message.cta.url}`);
+          if (error instanceof NivooCentralError && [400, 404, 422].includes(error.remoteStatus)) {
+            throw new BadRequestException('A Central recusou o botão de URL. Confira o suporte a mensagens interativas na Central; nenhum texto alternativo foi enviado.');
+          }
+          throw error;
         }
       }
       case 'sendTemplate':

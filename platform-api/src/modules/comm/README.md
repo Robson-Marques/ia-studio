@@ -105,9 +105,25 @@ exige leitura e pagina a origem até a sequência inicial da exportação. Os an
 aparecem por nome e tipo no PDF.
 
 Links HTTPS rotulados são exibidos como ações no painel e no PWA. O WAHA recebe
-texto com URL e prévia. A Central oficial recebe uma solicitação `cta_url` e usa
-texto com URL se houver recusa explícita de formato. A aceitação do CTA depende
-da versão da Central. Erros de transporte não provocam reenvio automático.
+uma solicitação `sendButtons` com botão de URL. A Central oficial recebe uma
+solicitação `cta_url`. Uma recusa é exibida como erro, sem envio silencioso de
+texto. O endpoint de botões WAHA é marcado como obsoleto pelo fornecedor e sua
+entrega depende do motor e da versão. A aceitação do CTA depende da Central.
+Erros de transporte não provocam reenvio automático. Vários links rotulados
+podem gerar mensagens individuais para manter uma ação por botão.
+
+### Atividade e leitura do ConnectChat
+
+O envio empresarial aceita ações HTTPS estruturadas. O ConnectChat persiste
+as ações e a PWA e o painel exibem os botões. A Nete confirma o cadastro
+localizado pelo documento antes de continuar. A confirmação textual não
+substitui o vínculo autenticado para operações sobre a conta.
+
+A lista usa a última mensagem ou alteração do atendimento para ordenar as
+conversas. A leitura local é registrada por operador quando o painel está
+visível, focado e no fim do histórico. O separador indica a primeira mensagem
+recebida após o último registro de leitura. O ConnectChat fornece a data da
+última mensagem e a sequência da última mensagem do cliente na listagem.
 
 ### Mídia por endereço público no ConnectChat
 

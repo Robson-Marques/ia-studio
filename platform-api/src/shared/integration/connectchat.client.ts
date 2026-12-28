@@ -8,6 +8,9 @@ export interface ConnectchatConversation {
   status: 'OPEN' | 'CLOSED';
   lastSequence: string;
   createdAt: string;
+  lastMessageAt?: string | null;
+  lastMessage?: string | null;
+  lastCustomerSequence?: string;
   customerRef: string | null;
   globalIdentityId: string | null;
   businessContact?: {
@@ -22,6 +25,7 @@ export interface ConnectchatMessage {
   id: string;
   conversationId: string;
   body: string;
+  actions?: Array<{ label: string; url: string }> | null;
   senderKind: 'CUSTOMER' | 'BUSINESS';
   senderRef: string;
   serverSequence: string;
@@ -125,6 +129,7 @@ export class ConnectchatClient {
   async sendMessage(input: {
     conversationId: string;
     body: string;
+    actions?: Array<{ label: string; url: string }>;
     clientMessageId: string;
     actorRef?: string;
     replyToMessageId?: string;
@@ -132,6 +137,7 @@ export class ConnectchatClient {
   }): Promise<ConnectchatMessage> {
     const body = {
       body: input.body,
+      ...(input.actions?.length ? { actions: input.actions } : {}),
       clientMessageId: input.clientMessageId,
       ...(input.replyToMessageId ? { replyToMessageId: input.replyToMessageId } : {}),
       ...(input.mentions?.length ? { mentions: input.mentions } : {}),

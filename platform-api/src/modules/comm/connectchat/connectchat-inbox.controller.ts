@@ -33,7 +33,13 @@ export class ConnectchatInboxController {
 
   @Get('conversations')
   @RequirePermissions(PERMISSIONS.COMM_CONNECTCHAT_READ)
-  listConversations() { return this.inbox.listConversations(); }
+  listConversations(@CurrentUser() user: AuthenticatedUser) { return this.inbox.listConversations(user); }
+
+  @Post('conversations/:conversationId/viewed')
+  @RequirePermissions(PERMISSIONS.COMM_CONNECTCHAT_READ)
+  viewed(@CurrentUser() user: AuthenticatedUser, @Param('conversationId', new ParseUUIDPipe()) conversationId: string, @Body() dto: AckConnectchatReceiptDto) {
+    return this.inbox.markViewed(user, conversationId, dto.sequence);
+  }
 
   // ─── Atendimento (atribuição) — espelha as ações do WhatsApp ─────────────
   @Post('conversations/:conversationId/claim')

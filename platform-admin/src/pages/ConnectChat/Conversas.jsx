@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Avatar, Badge, Button, ConfirmDialog, EmptyState, Field, IconButton, Input, Modal, Select, useToast } from '@/components/ds';
 import { claimConnectchat, closeConnectchatAttendance, getConnectchatTyping, listConnectchatConversations, listConnectchatMessages, markConnectchatDelivered, markConnectchatRead, releaseConnectchat, reopenConnectchatAttendance, resetConnectchatAiContext, sendConnectchatAttachment, sendConnectchatMediaUrl, sendConnectchatMessage, setConnectchatTyping, transferConnectchat, unlinkConnectchatCustomer } from '../../services/connectchat';
 import { usePermissions } from '../../hooks/usePermissions';
@@ -6,7 +6,7 @@ import { useAuth } from '../../context/AuthContext';
 import TransferModal from '../Conversas/TransferModal';
 import TimelineModal from './TimelineModal';
 import CommercialMessage from './CommercialMessage';
-import { linkConnectchatCustomer, downloadConnectchatTranscript } from '../../services/connectchat';
+import { linkConnectchatCustomer, downloadConnectchatTranscript, markConnectchatViewed } from '../../services/connectchat';
 import MessageAttachment from './MessageAttachment';
 import { attachmentKind, attachmentLabel, labelForConversation, mergeMessages, messageId, presenceCopy, receiptMark } from './conversation.helpers';
 
@@ -49,6 +49,12 @@ export default function ConnectchatConversas({ embedded = false, selectedConvers
   const [sendingMedia, setSendingMedia] = useState(false);
   const selectedRef = useRef(null);
   const messagesRef = useRef([]);
+  const messagePaneRef = useRef(null);
+  const atBottomRef = useRef(true);
+  const initialScrollRef = useRef(true);
+  const viewedRef = useRef('0');
+  const pendingViewRef = useRef(null);
+  const [unreadBoundary, setUnreadBoundary] = useState(null);
   const typingTimerRef = useRef(null);
   const typingHeartbeatRef = useRef(null);
   const typingConversationRef = useRef(null);
@@ -69,7 +75,7 @@ export default function ConnectchatConversas({ embedded = false, selectedConvers
     if (!silent) setLoading(true);
     try {
       const items = await listConnectchatConversations();
-      setConversations(items);
+      setConversations([...items].sort((a, b) => (Number(b.lastActivityAt) || Date.parse(b.createdAt) || 0) - (Number(a.lastActivityAt) || Date.parse(a.createdAt) || 0)));
       const current = selectedRef.current;
       if (current && !items.some((item) => item.id === current.id)) {
         setSelected(null);
@@ -87,18 +93,57 @@ export default function ConnectchatConversas({ embedded = false, selectedConvers
   const loadMessages = useCallback(async (conversation, initial = false, silent = false) => {
     try {
       const lastKnown = messagesRef.current.at(-1)?.serverSequence ?? '0';
-      const afterSequence = initial ? '0' : (BigInt(lastKnown) > 100n ? (BigInt(lastKnown) - 100n).toString() : '0');
+      const end = /^\d+$/.test(conversation.lastSequence ?? '') ? BigInt(conversation.lastSequence) : 0n;
+      const afterSequence = initial ? (end > 100n ? (end - 100n).toString() : '0') : lastKnown;
       const incoming = await listConnectchatMessages(conversation.id, afterSequence);
       if (selectedRef.current?.id !== conversation.id) return;
       setMessages((current) => mergeMessages(initial ? [] : current, incoming));
       const lastSequence = incoming.at(-1)?.serverSequence ?? (initial ? undefined : afterSequence);
-      if (lastSequence && lastSequence !== '0' && canWriteChat) {
-        void markConnectchatDelivered(conversation.id, lastSequence).then(() => markConnectchatRead(conversation.id, lastSequence));
-      }
+      if (lastSequence && lastSequence !== '0' && canWriteChat) void markConnectchatDelivered(conversation.id, lastSequence);
     } catch (error) {
       if (!silent) toast.error(error.message);
     }
   }, [canWriteChat, toast]);
+
+  const markVisibleRead = useCallback(async () => {
+    const pane = messagePaneRef.current;
+    const current = selectedRef.current;
+    if (!pane || !current || !pane.clientHeight || document.visibilityState !== 'visible' || !document.hasFocus()) return;
+    if (pane.scrollHeight - pane.scrollTop - pane.clientHeight > 24) return;
+    const rows = messagesRef.current;
+    const last = rows.at(-1)?.serverSequence;
+    const incoming = [...rows].reverse().find((row) => row.senderKind === 'CUSTOMER')?.serverSequence;
+    if (!last || !incoming || BigInt(incoming) <= BigInt(viewedRef.current) || pendingViewRef.current === `${current.id}:${last}`) return;
+    const pending = `${current.id}:${last}`;
+    pendingViewRef.current = pending;
+    try {
+      await markConnectchatViewed(current.id, last);
+      if (selectedRef.current?.id === current.id) viewedRef.current = (BigInt(last) > BigInt(viewedRef.current) ? last : viewedRef.current);
+      window.dispatchEvent(new Event('connectchat:viewed'));
+      if (canWriteChat) void markConnectchatRead(current.id, last);
+    } catch { /* A próxima atualização tenta registrar a leitura novamente. */ }
+    finally { if (pendingViewRef.current === pending) pendingViewRef.current = null; }
+  }, [canWriteChat]);
+
+  useLayoutEffect(() => {
+    const pane = messagePaneRef.current;
+    if (!pane || !messages.length) return;
+    if (initialScrollRef.current) {
+      const first = pane.querySelector('[data-first-unread]');
+      if (first) pane.scrollTop += first.getBoundingClientRect().top - pane.getBoundingClientRect().top;
+      else pane.scrollTop = pane.scrollHeight;
+      initialScrollRef.current = false;
+    } else if (atBottomRef.current) pane.scrollTop = pane.scrollHeight;
+    atBottomRef.current = pane.scrollHeight - pane.scrollTop - pane.clientHeight <= 24;
+    void markVisibleRead();
+  }, [messages, selected?.id, unreadBoundary, markVisibleRead]);
+
+  useEffect(() => {
+    const check = () => void markVisibleRead();
+    window.addEventListener('focus', check);
+    document.addEventListener('visibilitychange', check);
+    return () => { window.removeEventListener('focus', check); document.removeEventListener('visibilitychange', check); };
+  }, [markVisibleRead]);
 
   useEffect(() => { loadConversations(); }, [loadConversations]);
 
@@ -165,6 +210,11 @@ export default function ConnectchatConversas({ embedded = false, selectedConvers
 
   async function selectConversation(conversation) {
     stopTyping();
+    selectedRef.current = conversation;
+    viewedRef.current = /^\d+$/.test(conversation.lastReadSequence ?? '') ? conversation.lastReadSequence : '0';
+    setUnreadBoundary(conversation.unread ? viewedRef.current : null);
+    initialScrollRef.current = true;
+    atBottomRef.current = true;
     setSelected(conversation);
     setMessages([]);
     setCustomerActivity(null);
@@ -297,9 +347,12 @@ export default function ConnectchatConversas({ embedded = false, selectedConvers
             >
               <div className="flex items-center justify-between gap-2">
                 <strong style={{ fontSize: 13, color: 'hsl(var(--foreground))' }}>{labelForConversation(conversation)}</strong>
-                <Badge tone={conversation.status === 'OPEN' ? 'success' : 'neutral'}>{conversation.status === 'OPEN' ? 'Aberta' : 'Encerrada'}</Badge>
+                <div className="flex items-center gap-1">
+                  {conversation.unread && <Badge tone="info">Nova</Badge>}
+                  <Badge tone={conversation.status === 'OPEN' ? 'success' : 'neutral'}>{conversation.status === 'OPEN' ? 'Aberta' : 'Encerrada'}</Badge>
+                </div>
               </div>
-              <span style={{ display: 'block', marginTop: 4, fontSize: 11, color: 'hsl(var(--muted-foreground))' }}>Atividade #{conversation.lastSequence}</span>
+              <span className="truncate" style={{ display: 'block', marginTop: 4, fontSize: 11, color: 'hsl(var(--muted-foreground))' }}>{conversation.lastMessage || `Atividade #${conversation.lastSequence}`}</span>
             </button>
           ))}
         </div>
@@ -380,14 +433,22 @@ export default function ConnectchatConversas({ embedded = false, selectedConvers
                 <div className="md:hidden"><Button variant="ghost" size="sm" onClick={() => setSelected(null)}>Voltar</Button></div>
               </div>
             </header>
-            <div className="flex-1 min-h-0 overflow-y-auto space-y-2" style={{ padding: '14px', background: 'transparent' }}>
+            <div ref={messagePaneRef} onScroll={(event) => {
+              const pane = event.currentTarget;
+              atBottomRef.current = pane.scrollHeight - pane.scrollTop - pane.clientHeight <= 24;
+              if (atBottomRef.current) void markVisibleRead();
+            }} className="flex-1 min-h-0 overflow-y-auto space-y-2" style={{ padding: '14px', background: 'transparent' }}>
               {messages.length === 0 ? <EmptyState icon="message" title="Sem mensagens" description="Ainda não há mensagens para mostrar nesta conversa." /> : messages.map((message) => {
                 const outgoing = message.senderKind === 'BUSINESS';
                 const receipt = receiptMark(message);
+                const firstUnread = unreadBoundary !== null && !outgoing && BigInt(message.serverSequence) > BigInt(unreadBoundary)
+                  && !messages.slice(0, messages.indexOf(message)).some((m) => m.senderKind === 'CUSTOMER' && BigInt(m.serverSequence) > BigInt(unreadBoundary));
                 return (
-                  <div key={message.id} className={`flex ${outgoing ? 'justify-end' : 'justify-start'}`}>
+                  <React.Fragment key={message.id}>
+                  {firstUnread && <div data-first-unread className="text-center text-xs font-semibold py-2" style={{ color: 'hsl(var(--primary))' }}>Mensagens não lidas</div>}
+                  <div className={`flex ${outgoing ? 'justify-end' : 'justify-start'}`}>
                     <div className={outgoing ? 'ap-glass-accent' : 'ap-glass'} style={{ maxWidth: '80%', padding: '10px', borderRadius: 16, color: outgoing ? '#fff' : 'hsl(var(--foreground))' }}>
-                      {message.body ? <CommercialMessage body={message.body} /> : null}
+                      {message.body ? <CommercialMessage body={message.body} actions={message.actions} /> : null}
                       {message.attachments?.map((attachment) => <MessageAttachment key={attachment.id} attachment={attachment} />)}
                       <span style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 4, marginTop: 4, fontSize: 10, opacity: 0.82 }}>
                         <time>{new Date(message.createdAt).toLocaleString('pt-BR')}</time>
@@ -395,6 +456,7 @@ export default function ConnectchatConversas({ embedded = false, selectedConvers
                       </span>
                     </div>
                   </div>
+                  </React.Fragment>
                 );
               })}
             </div>

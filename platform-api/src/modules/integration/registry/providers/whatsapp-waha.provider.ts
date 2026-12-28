@@ -7,8 +7,8 @@ import {
 import { RichMessage } from '../../../../shared/integration/whatsapp.types';
 import { safeHttpsUrl } from '../../../../shared/integration/message-actions';
 import {
-  WahaRefs, downloadWahaMedia, ensureWahaSession, getWahaMe, getWahaSession,
-  markWahaRead, sendWahaMedia, sendWahaText, stopWahaSession,
+  WahaRefs, WahaApiError, downloadWahaMedia, ensureWahaSession, getWahaMe, getWahaSession,
+  markWahaRead, sendWahaMedia, sendWahaText, sendWahaUrlButton, stopWahaSession,
   resolveWahaRuntime,
 } from '../../../../shared/integration/waha.client';
 import { WHATSAPP_WAHA_PROVIDER_KEY } from '../../../../shared/integration/whatsapp-provider.constants';
@@ -120,9 +120,17 @@ export class WhatsappWahaProvider extends BaseProvider {
       const message = p['message'] as RichMessage | undefined;
       if (!message) throw new BadRequestException('sendRich exige uma mensagem.');
       if (message.kind === 'text') return sendWahaText(refs, to, message.body);
-      // WAHA não oferece CTA de URL oficial. O link literal é clicável no WhatsApp.
+      // O endpoint de botões da WAHA depende do motor. Uma recusa deve chegar
+      // ao operador, pois texto com URL não equivale a um botão entregue.
       if (message.kind === 'cta_url' && safeHttpsUrl(message.cta.url)) {
-        return sendWahaText(refs, to, `${message.body}\n${message.cta.text}: ${message.cta.url}`);
+        try {
+          return await sendWahaUrlButton(refs, to, message.body, message.cta.text, message.cta.url);
+        } catch (error) {
+          if (error instanceof WahaApiError && [404, 405, 501].includes(error.status)) {
+            throw new BadRequestException('Este motor WAHA não oferece envio de botões de URL. Nenhum texto alternativo foi enviado.');
+          }
+          throw error;
+        }
       }
       if (['image', 'audio', 'video', 'document'].includes(message.kind)) {
         const media = message as Extract<RichMessage, { kind: 'image' | 'audio' | 'video' | 'document' }>;

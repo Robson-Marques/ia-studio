@@ -22,7 +22,7 @@ import { breakSentences } from './connectchat-response-format';
 import { commercialReferral } from './commercial-referral';
 import { buildAttendanceProtocol } from './connectchat-attendance-protocol';
 import { buildDiagnosis } from './connectchat-diagnosis';
-import { extractSubscriberDocument, redactSubscriberDocuments } from './subscriber-document';
+import { extractSubscriberDocument, isValidSubscriberDocument, redactSubscriberDocuments } from './subscriber-document';
 import { formatVerifiedInvoices } from './billing-response';
 import { ToolRegistryService } from '../tools/tool-registry.service';
 import { ToolsRepository } from '../tools/tools.repository';
@@ -31,9 +31,8 @@ import { TechnicalCaseService } from './technical-case.service';
 import { communicateTechnicalPlan } from './technical-case-planner';
 import { analyzeTechnicalConversation } from './technical-conversation-state';
 import {
-  greetingForNewnet,
-  habitualCustomerConfirmed,
-  habitualCustomerQuestion,
+  locatedCustomerQuestion,
+  identityConfirmation,
 } from './customer-dialogue';
 import {
   decideTechnicalGovernance,
@@ -169,15 +168,19 @@ export class ConnectchatAutoResponderService {
             ? `ixc:${pending.connectionId}:${pending.customerId}` : null;
           const verified = conversation.businessContact?.status === 'CUSTOMER'
             && conversation.businessContact.linkStatus === 'ACTIVE';
+          if (pending.consent === true && typeof pending.confirmationSequence === 'string' && /^\d+$/.test(pending.confirmationSequence)
+            && conversation.lastCustomerSequence && /^\d+$/.test(conversation.lastCustomerSequence)
+            && BigInt(conversation.lastCustomerSequence) > BigInt(pending.confirmationSequence)) {
+            await this.settings.set(pendingKey, { consent: false, awaitingConfirmation: false });
+            await this.respond(agent, conversation);
+            continue;
+          }
           if (verified && pending.consent === true && expectedRef !== null
             && conversation.customerRef?.toLowerCase() === expectedRef.toLowerCase()
             && (pending.requestIdentity === undefined
               || pending.requestIdentity === conversation.globalIdentityId)
             && pending.resumed !== true) {
-            await this.respond(agent, conversation);
-            // Retomada sÃ³ apÃ³s checkpoint; nÃ£o processar o mesmo turno duas vezes.
-            const resumeCursor = await this.settings.getValue(`ai.connectchat.resume.${conversation.id}`);
-            if (BigInt(this.cursor.state(resumeCursor).sequence) >= BigInt(conversation.lastSequence)) {
+            if (await this.resumeAfterIdentity(agent, conversation, pending)) {
               await this.settings.set(pendingKey, { ...pending, resumed: true, linkedAt: new Date().toISOString() });
             }
           } else {
@@ -268,6 +271,55 @@ export class ConnectchatAutoResponderService {
   // infra), dado sensível escopado pela conexão verificada. Aqui NÃO há máquina de
   // estados de atendimento: só o encanamento do canal (cursor/claim/debounce/dedup)
   // e a montagem de protocolo + diagnóstico como instruções do atendimento.
+  private async resumeAfterIdentity(
+    agent: AiAgent, conversation: ConnectchatConversation, pending: Record<string, unknown>,
+  ): Promise<boolean> {
+    const sequence = typeof pending.documentSequence === 'string' && /^\d+$/.test(pending.documentSequence)
+      ? pending.documentSequence : null;
+    if (!sequence || !conversation.globalIdentityId) return false;
+    const key = `ai.connectchat.resume.${conversation.id}`;
+    const raw = await this.settings.getValue(key);
+    if (BigInt(this.cursor.state(raw).sequence) >= BigInt(sequence)) return true;
+    const claim = randomUUID();
+    if (!(await this.cursor.claim(key, sequence, claim))) return false;
+    try {
+      const context = await this.inbox.contextForAgentPreview(conversation.id);
+      const prior = context.messages.filter((message) => message.senderKind === 'CUSTOMER'
+        && /^\d+$/.test(message.serverSequence) && BigInt(message.serverSequence) < BigInt(sequence));
+      const request = [...prior].reverse().find((message) => message.body?.trim()
+        && !extractSubscriberDocument(message.body)
+        && !identityConfirmation(message.body)
+        && !/^(oi|ol[aá]|bom dia|boa tarde|boa noite)[!. ]*$/i.test(message.body.trim()));
+      const token = createHash('sha256').update(`newnet-resume:${conversation.id}:${sequence}`).digest('hex').slice(0, 32);
+      let answer = 'Obrigada por confirmar. Como posso ajudar você?';
+      if (request && context.verified) {
+        const identified = await this.inbox.resolveLinkedCustomer(context.conversation).catch(() => null);
+        const support = await this.withTimeout(this.support.byVerifiedConversation(context.conversation, request.body), 10000).catch(() => null);
+        const billing = await this.withTimeout(this.support.billingForVerifiedConversation(context.conversation), 8000).catch(() => null);
+        const memory = buildDiagnosis(identified, support, billing);
+        const result = await this.runner.run({
+          agentId: agent.id, input: redactSubscriberDocuments(request.body), history: [], createdBy: null,
+          scopeKeys: { channel: 'connectchat', session: conversation.id,
+            connectchat_conversation: await this.aiContextScope(conversation.id),
+            cc_sequence: sequence, cc_identity: conversation.globalIdentityId },
+          channelInstructions: buildAttendanceProtocol(identified) + (memory ? '\n\n' + memory : ''),
+          dryRun: false,
+        });
+        answer = result.status === 'COMPLETED' && typeof result.output === 'string' && result.output.trim()
+          ? breakSentences(result.output) : 'Não consegui concluir agora. Um atendente pode continuar com você.';
+      }
+      const fresh = await this.inbox.contextForAgentPreview(conversation.id);
+      if (fresh.conversation.status === 'OPEN' && fresh.conversation.lastSequence === context.conversation.lastSequence) {
+        await this.replyService.sendReply(conversation.id, answer, `newnet-resume-${token}`, key, sequence, claim);
+      }
+      await this.cursor.complete(key, sequence, claim);
+      return true;
+    } catch (error) {
+      this.logger.warn(`Retomada ConnectChat ${conversation.id}: ${(error as Error).message}`);
+      return false;
+    }
+  }
+
   private async respond(agent: AiAgent, conversation: ConnectchatConversation): Promise<void> {
     const sequence = conversation.lastSequence;
     if (!/^\d+$/.test(sequence) || BigInt(sequence) === 0n) return;
@@ -320,7 +372,72 @@ export class ConnectchatAutoResponderService {
       // Nova contratação é atendida pelo comercial. Não solicitar endereço ou
       // documento que o canal não consegue usar para consultar disponibilidade.
       const previousBusiness = messages.slice(0, -1).reverse().find((m) => m.senderKind === 'BUSINESS');
-      const referral = commercialReferral(newest.body, previousBusiness?.body);
+      const previousBusinessText = [previousBusiness?.body, ...(previousBusiness?.actions ?? []).map((a) => a.url)].filter(Boolean).join('\n');
+      const sendIdentityReply = async (answer: string) => {
+        const token = createHash('sha256').update(`newnet-agent:${conversation.id}:${sequence}`).digest('hex').slice(0, 32);
+        await this.replyService.sendReply(conversation.id, answer, `newnet-agent-${token}`, key, sequence, claim);
+        await this.cursor.complete(key, sequence, claim);
+      };
+      const pendingKey = `ai.connectchat.pending_identity.${conversation.id}`;
+      const pendingRaw = await this.settings.getValue(pendingKey);
+      const pending = pendingRaw && typeof pendingRaw === 'object' && !Array.isArray(pendingRaw)
+        ? pendingRaw as Record<string, unknown> : {};
+      const document = extractSubscriberDocument(newest.body);
+      if (document) {
+        if (!isValidSubscriberDocument(document)) {
+          await sendIdentityReply('Esse CPF ou CNPJ parece estar incompleto ou inválido. Pode conferir e enviar novamente?');
+          return;
+        }
+        const found = await this.withTimeout(this.support.lookupDocument(document), 10000)
+          .catch(() => ({ status: 'UNAVAILABLE' as const }));
+        if (found.status !== 'FOUND' || !found.customerId || !found.connectionId) {
+          await sendIdentityReply(found.status === 'NOT_FOUND'
+            ? 'Não localizei o cadastro com esse CPF ou CNPJ. Pode conferir os números?'
+            : 'Não consegui consultar o cadastro agora. Vou precisar que um atendente continue com você.');
+          return;
+        }
+        await this.settings.set(pendingKey, {
+          customerId: found.customerId, connectionId: found.connectionId,
+          requestIdentity: conversation.globalIdentityId, awaitingConfirmation: true,
+          documentSequence: sequence,
+          requestedAt: new Date().toISOString(),
+        });
+        await sendIdentityReply(locatedCustomerQuestion(found.name ?? null, !previousBusiness));
+        return;
+      }
+      let confirmedLinked = false;
+      if (pending.awaitingConfirmation === true && pending.requestIdentity === conversation.globalIdentityId) {
+        const confirmation = identityConfirmation(newest.body);
+        if (confirmation === 'NO') {
+          await this.settings.set(pendingKey, { awaitingConfirmation: false, consent: false });
+          await sendIdentityReply('Tudo bem. Informe o CPF ou CNPJ do titular correto, por favor.');
+          return;
+        }
+        if (confirmation === 'YES') {
+          await this.settings.set(pendingKey, { ...pending, awaitingConfirmation: false, consent: true,
+            confirmationSequence: sequence });
+          const linked = conversation.businessContact?.status === 'CUSTOMER'
+            && conversation.businessContact.linkStatus === 'ACTIVE'
+            && conversation.customerRef?.toLowerCase() === `ixc:${pending.connectionId}:${pending.customerId}`.toLowerCase();
+          if (linked) {
+            confirmedLinked = true;
+            await this.settings.set(pendingKey, { ...pending, awaitingConfirmation: false, consent: true,
+              confirmationSequence: sequence, resumed: true });
+          } else if (conversation.businessContact?.linkStatus !== 'ACTIVE' && process.env['CONNECTCHAT_AI_LINKING'] === 'on') {
+            await sendIdentityReply('Obrigada por confirmar. Vamos validar o vínculo na sua área de acesso para seguir com o atendimento.');
+            return;
+          } else {
+            await sendIdentityReply('Obrigada por confirmar. Um atendente precisa validar o vínculo antes de consultar ou alterar sua conta.');
+            await this.pauseForHuman(conversation, 'Vínculo autenticado indisponível.');
+            return;
+          }
+        }
+        if (!confirmedLinked) {
+          await sendIdentityReply('Só para confirmar, o atendimento é para o titular do cadastro que localizei?');
+          return;
+        }
+      }
+      const referral = commercialReferral(newest.body, previousBusinessText);
       if (referral) {
         const token = createHash('sha256').update(`newnet-agent:${conversation.id}:${sequence}`).digest('hex').slice(0, 32);
         await this.replyService.sendReply(conversation.id, referral, `newnet-agent-${token}`, key, sequence, claim);
@@ -334,7 +451,7 @@ export class ConnectchatAutoResponderService {
         .slice(-25, -1)
         .map((m) => ({
           role: (m.senderKind === 'CUSTOMER' ? 'user' : 'assistant') as 'user' | 'assistant',
-          content: m.body.slice(0, 4000),
+          content: redactSubscriberDocuments(m.body).slice(0, 4000),
         }));
 
       // Escopo do run: canal + conversa. As tools ISP auto-resolvem a conexão/ERP
@@ -376,7 +493,8 @@ export class ConnectchatAutoResponderService {
       const result = await this.runner
         .run({
           agentId: agent.id,
-          input: newest.body.slice(0, 8000),
+          input: confirmedLinked ? 'O cliente confirmou que o atendimento é para o titular localizado. Continue o atendimento do problema já informado, sem pedir o CPF novamente.'
+            : redactSubscriberDocuments(newest.body).slice(0, 8000),
           history,
           createdBy: null,
           scopeKeys,

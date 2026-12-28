@@ -170,7 +170,7 @@ export class ConnectchatSupportContextService {
   /** Busca CPF somente em cadastro e jamais usa a existência como prova de
    * posse ou autorização de acesso. Não retorna PII ao modelo nem ao chat. */
   /** CPF e CNPJ (somente dígitos para a consulta IXC). */
-  async lookupDocument(document: string): Promise<{ status: 'FOUND' | 'NOT_FOUND' | 'UNAVAILABLE'; customerId?: string; connectionId?: string }> {
+  async lookupDocument(document: string): Promise<{ status: 'FOUND' | 'NOT_FOUND' | 'UNAVAILABLE'; customerId?: string; connectionId?: string; name?: string }> {
     const digits = normalizeSubscriberDocument(document);
     if (!isValidSubscriberDocument(digits)) return { status: 'NOT_FOUND' };
     const providers = (await this.repository.findAll({ providerKey: 'ixc', status: 'ACTIVE' }))
@@ -181,7 +181,9 @@ export class ConnectchatSupportContextService {
       if (data.length !== 1 || !/^\d+$/.test(String(data[0]['id'] ?? ''))) {
         return { status: 'NOT_FOUND' };
       }
-      return { status: 'FOUND', customerId: String(data[0]['id']), connectionId: providers[0].id };
+      const name = [data[0]['razao'], data[0]['fantasia']].find((value) => typeof value === 'string' && value.trim());
+      return { status: 'FOUND', customerId: String(data[0]['id']), connectionId: providers[0].id,
+        ...(typeof name === 'string' ? { name: name.trim().slice(0, 160) } : {}) };
     } catch (error) {
       this.logger.warn(`Consulta CPF/CNPJ não concluída: ${(error as Error).message}`);
       return { status: 'UNAVAILABLE' };

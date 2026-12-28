@@ -37,6 +37,7 @@ export async function renderConnectchatTranscript(name: string, messages: Connec
     const date = new Date(message.createdAt).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' });
     line(`${message.senderKind === 'CUSTOMER' ? 'Cliente' : 'Empresa'} — ${date}`, true);
     if (message.body) line(message.body);
+    for (const action of message.actions ?? []) line(`${action.label}: ${action.url}`);
     for (const attachment of message.attachments ?? []) line(`[Anexo: ${attachment.originalName} · ${attachment.mimeType}]`);
   }
   return Buffer.from(await pdf.save());
