@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import { analyzeUispStructure } from './uisp-structure';
+import { analyzeUispStructure, uispDeviceStatus } from './uisp-structure';
 
 test('agrupa equipamentos por site e separa estados e tags explícitas', () => {
   const result = analyzeUispStructure([
@@ -33,4 +33,25 @@ test('identifica rádios sem incluir equipamentos cabeados', () => {
     { identification: { id: 'r2', type: 'airFiber', status: 'active' } },
   ]);
   assert.deepEqual(result.unassigned.map((d) => d.is_radio), [true, false, true]);
+});
+
+test('usa estado operacional e impede recuperação com sinais conflitantes', () => {
+  assert.equal(uispDeviceStatus({ status: 'active' }, { status: 'disconnected' }).state, 'offline');
+  assert.equal(uispDeviceStatus({ status: 'disconnected' }, { status: 'active' }).state, 'offline');
+  assert.equal(uispDeviceStatus({}, { status: 'offline' }).state, 'offline');
+  assert.equal(uispDeviceStatus({}, { status: 'online' }).state, 'online');
+  assert.equal(uispDeviceStatus({ status: 'active' }, { status: 'unknown' }).state, 'unknown');
+  assert.equal(uispDeviceStatus({ status: 'disabled' }, { status: 'active' }).state, 'inactive');
+  assert.equal(uispDeviceStatus({ status: 'active' }, {}).state, 'online');
+});
+
+test('conta os dois rádios desconectados mesmo quando o site e a identificação divergem', () => {
+  const result = analyzeUispStructure([{ id: 's', identification: { status: 'disconnected' } }], [
+    { identification: { id: 'r1', status: 'active', site: { id: 's' } }, overview: { status: 'disconnected', lastSeen: 1700000000000 } },
+    { identification: { id: 'r2', site: { id: 's' } }, overview: { status: 'offline' } },
+  ]);
+  assert.equal(result.counts.offline, 2);
+  assert.equal(result.counts.online, 0);
+  assert.equal(result.sites[0].devices[0].last_seen, '2023-11-14T22:13:20.000Z');
+  assert.equal(result.sites[0].devices[0].overview_status, 'disconnected');
 });

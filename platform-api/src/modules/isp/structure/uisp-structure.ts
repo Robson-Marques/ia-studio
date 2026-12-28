@@ -3,6 +3,8 @@ export type NetworkState = 'online' | 'offline' | 'inactive' | 'unknown';
 export interface UispDevice {
   id: string; name: string; model: string; type: string; state: NetworkState;
   tags: string[]; last_seen: string | null; is_radio: boolean;
+  identification_status?: string | null; overview_status?: string | null;
+  status_source?: 'overview' | 'identification' | null;
 }
 
 function record(value: unknown): RecordValue {
@@ -11,11 +13,39 @@ function record(value: unknown): RecordValue {
 function string(value: unknown): string { return typeof value === 'string' ? value.trim() : ''; }
 function state(value: unknown): NetworkState {
   switch (string(value).toLowerCase()) {
-    case 'active': return 'online';
-    case 'disconnected': return 'offline';
+    case 'active': case 'online': case 'connected': return 'online';
+    case 'disconnected': case 'offline': return 'offline';
     case 'inactive': case 'disabled': return 'inactive';
     default: return 'unknown';
   }
+}
+
+function timestamp(value: unknown): string | null {
+  if (typeof value === 'string' && value.trim()) {
+    const parsed = new Date(value);
+    return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString();
+  }
+  if (typeof value === 'number' && Number.isFinite(value) && value > 0) {
+    const parsed = new Date(value);
+    return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString();
+  }
+  return null;
+}
+
+/** O estado operacional vem de overview.status. Usa identification.status em versões
+ * que não enviam overview.status. Um valor desconhecido não confirma recuperação. */
+export function uispDeviceStatus(id: RecordValue, overview: RecordValue) {
+  const identification = string(id.status) || null;
+  const operational = string(overview.status) || null;
+  const identifiedState = state(identification), operationalState = state(operational);
+  // Uma indicação explícita de desconexão impede que um valor ativo conflitante
+  // encerre o incidente. A recuperação exige ausência de sinal offline.
+  const effective: NetworkState = identifiedState === 'offline' || operationalState === 'offline' ? 'offline'
+    : identifiedState === 'inactive' ? 'inactive' : operational ? operationalState : identifiedState;
+  const source = identifiedState === 'offline' || (identifiedState === 'inactive' && operationalState !== 'offline')
+    ? 'identification' as const : operational ? 'overview' as const : identification ? 'identification' as const : null;
+  return { state: effective, identification_status: identification,
+    overview_status: operational, status_source: source };
 }
 function isRadio(id: RecordValue): boolean {
   const category = string(id.category).toLowerCase();
@@ -58,15 +88,15 @@ export function analyzeUispStructure(rawSites: unknown, rawDevices: unknown) {
   const unassigned: UispDevice[] = [];
   const seen = new Set<string>();
   for (const item of rawDevices) {
-    const row = record(item), id = record(row.identification), site = record(id.site);
+    const row = record(item), id = record(row.identification), site = record(id.site), overview = record(row.overview);
     const key = string(id.id);
     if (!key || seen.has(key)) throw new Error('UISP retornou equipamentos sem ID único.');
     seen.add(key);
     const tags = tagsOf(row, id, record(row.meta));
     tagsAvailable ||= tags.available;
     const device = { id: key, name: string(id.displayName) || string(id.name) || string(id.hostname) || key,
-      model: string(id.modelName) || string(id.model), type: string(id.type), state: state(id.status),
-      tags: tags.tags, last_seen: string(record(row.overview).lastSeen) || null, is_radio: isRadio(id) };
+      model: string(id.modelName) || string(id.model), type: string(id.type), ...uispDeviceStatus(id, overview),
+      tags: tags.tags, last_seen: timestamp(overview.lastSeen), is_radio: isRadio(id) };
     const parent = sites.get(string(site.id));
     if (parent) parent.devices.push(device);
     else unassigned.push(device);

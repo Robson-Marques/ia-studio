@@ -19,6 +19,7 @@ function DeviceList({ devices }) {
   return <div className="space-y-2">{devices.map((device) => (
     <div key={device.id} className="flex flex-wrap items-center justify-between gap-2 border-b py-2">
       <div><strong>{device.name}</strong><div className="text-sm text-muted-foreground">{[device.model, device.type, ...device.tags].filter(Boolean).join(' · ')}</div></div>
+      <div className="text-xs text-muted-foreground">UISP overview: {device.overview_status || 'sem valor'} · identificação: {device.identification_status || 'sem valor'}</div>
       <StateBadge state={device.state} />
     </div>
   ))}</div>;
@@ -64,7 +65,7 @@ function RadioIncidents({ connectionId, canSync }) {
     {error && <p role="alert" className="text-sm text-red-500">{error}</p>}
     {dashboard && <>
       <p className="text-sm text-muted-foreground">Última coleta bem-sucedida: {date(dashboard.monitor?.last_success_at)}</p>
-      {dashboard.monitor?.last_counts && <p className="text-sm">{dashboard.monitor.last_counts.total} rádios monitorados · {dashboard.monitor.last_counts.online} online · {dashboard.monitor.last_counts.offline} offline</p>}
+      {dashboard.monitor?.last_counts && <p className="text-sm">{dashboard.monitor.last_counts.total} rádios monitorados · {dashboard.monitor.last_counts.online} online · {dashboard.monitor.last_counts.offline} offline · {dashboard.monitor.last_counts.inactive ?? 0} inativos · {dashboard.monitor.last_counts.unknown ?? 0} desconhecidos</p>}
       {dashboard.monitor?.last_error && <p role="alert" className="text-sm text-red-500">Última falha: {dashboard.monitor.last_error}</p>}
       <div className="flex flex-wrap items-center gap-3">
         <Badge tone="danger">{dashboard.open_count} abertos</Badge><Badge tone="success">{dashboard.resolved_count} resolvidos</Badge>
@@ -164,7 +165,7 @@ export default function AnaliseEstrutural() {
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={offlineOnly} onChange={(e) => setOfflineOnly(e.target.checked)} /> Apenas sites com estado offline</label>
         {!sites.length && <p>Nenhum site encontrado para estes filtros.</p>}
         {sites.map((site) => <details key={site.id} className="rounded border p-3">
-          <summary className="cursor-pointer"><strong>{site.name}</strong> · {site.devices.length} equipamentos · {site.devices.filter((d) => d.state === 'offline').length} offline {' '}<StateBadge state={site.state} /></summary>
+          <summary className="cursor-pointer"><strong>{site.name}</strong> · {site.devices.length} equipamentos · {site.devices.filter((d) => d.state === 'offline').length} offline · {site.devices.filter((d) => d.state === 'unknown').length} desconhecidos · Site {' '}<StateBadge state={site.state} /></summary>
           <div className="space-y-3 pt-3">
             <p className="text-sm text-muted-foreground">{[site.type, ...site.tags].filter(Boolean).join(' · ')}{site.parent_id ? ` · Site pai: ${site.parent_id}` : ''}</p>
             <DeviceList devices={site.devices} />

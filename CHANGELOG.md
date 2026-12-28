@@ -1,5 +1,11 @@
 # Changelog
 
+## [v0.13.74] - 2026-12-28 — Correção de estado dos rádios UISP
+
+- Considera o status operacional dos equipamentos na contagem e no monitor de incidentes. Sinais explícitos de desconexão impedem a resolução de um incidente.
+- Exibe os estados originais do UISP e os equipamentos desconhecidos na análise estrutural.
+- Validação local dos builds e de seis testes de estrutura e incidentes.
+
 ## [v0.13.73] - 2026-12-28 — Ações WhatsApp e leitura do ConnectChat
 
 - Envia ações de URL estruturadas ao ConnectChat para exibição no painel e na
