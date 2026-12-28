@@ -315,7 +315,7 @@ function responseMessageId(response: Record<string, unknown>): string | null {
 export async function sendWahaText(refs: WahaRefs, to: string, text: string): Promise<{ wamid: string | null }> {
   const response = await request<Record<string, unknown>>(refs, '/api/sendText', {
     method: 'POST',
-    body: JSON.stringify({ session: refs.session, chatId: normalizeWahaChatId(to), text }),
+    body: JSON.stringify({ session: refs.session, chatId: normalizeWahaChatId(to), text, linkPreview: true }),
   });
   return { wamid: responseMessageId(response) };
 }

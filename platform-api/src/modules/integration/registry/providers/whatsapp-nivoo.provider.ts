@@ -2,7 +2,9 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import { ProviderCategory } from '@prisma/client';
 import { BaseProvider } from './base.provider';
 import { DiscoveryResult, HealthResult, ProviderContext, ProviderMetadata } from '../../../../shared/integration/provider.interface';
-import { NivooWhatsappClient } from '../../../../shared/integration/nivoo-whatsapp.client';
+import { NivooCentralError, NivooWhatsappClient } from '../../../../shared/integration/nivoo-whatsapp.client';
+import { RichMessage } from '../../../../shared/integration/whatsapp.types';
+import { safeHttpsUrl } from '../../../../shared/integration/message-actions';
 
 export const NIVOO_PROVIDER_KEY = 'whatsapp-nivoo';
 
@@ -48,7 +50,7 @@ export class WhatsappNivooProvider extends BaseProvider {
       icon: 'message-circle',
       secretKind: 'API_KEY',
       capabilities: [
-        'health', 'discover', 'execute:sendText', 'execute:sendTemplate', 'execute:sendMedia',
+        'health', 'discover', 'execute:sendText', 'execute:sendRich', 'execute:sendTemplate', 'execute:sendMedia',
         'execute:uploadMedia', 'execute:listTemplates', 'execute:createTemplate',
         'execute:editTemplate', 'execute:deleteTemplate', 'execute:uploadTemplateMedia',
         'execute:syncStatus', 'execute:markRead',
@@ -101,6 +103,19 @@ export class WhatsappNivooProvider extends BaseProvider {
     switch (operation) {
       case 'sendText':
         return client.sendText(id, to, String(p['body'] ?? ''));
+      case 'sendRich': {
+        const message = p['message'] as RichMessage | undefined;
+        if (!message || message.kind !== 'cta_url' || !safeHttpsUrl(message.cta.url)) {
+          throw new BadRequestException('Ação de URL inválida.');
+        }
+        try {
+          return await client.sendCtaUrl(id, to, message.body, message.cta.text, message.cta.url);
+        } catch (error) {
+          // Só repetir após recusa explícita. Timeout pode ter enfileirado o envio.
+          if (!(error instanceof NivooCentralError) || error.requiresTemplate || ![400, 404, 422].includes(error.remoteStatus)) throw error;
+          return client.sendText(id, to, `${message.body}\n${message.cta.text}: ${message.cta.url}`);
+        }
+      }
       case 'sendTemplate':
         return client.sendTemplate(id, to, String(p['name'] ?? ''), String(p['language'] ?? 'pt_BR'), templateValues(p['variables']));
       case 'sendMedia': {

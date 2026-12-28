@@ -49,7 +49,7 @@ export function formatVerifiedInvoices(invoices: Record<string, unknown>[], tota
     const title = String(index + 1) + '. Título' + (due ? ' com vencimento em ' + due : '')
       + (value ? ' — R$ ' + value : '') + '.';
     return [title, digitLine ? 'Linha digitável: ' + digitLine : '',
-      url ? 'Boleto: ' + url : ''].filter(Boolean).join('\n');
+      url ? '[Baixar boleto](' + url + ')' : ''].filter(Boolean).join('\n');
   });
   const remaining = Number.isFinite(total) && total > visibleCount
     ? '\nExistem mais ' + Math.trunc(total - visibleCount) + ' títulos; mostrei os primeiros.' : '';

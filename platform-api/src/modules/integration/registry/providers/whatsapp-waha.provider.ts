@@ -5,6 +5,7 @@ import {
   ConnectResult, DiscoveryResult, HealthResult, ProviderContext, ProviderMetadata,
 } from '../../../../shared/integration/provider.interface';
 import { RichMessage } from '../../../../shared/integration/whatsapp.types';
+import { safeHttpsUrl } from '../../../../shared/integration/message-actions';
 import {
   WahaRefs, downloadWahaMedia, ensureWahaSession, getWahaMe, getWahaSession,
   markWahaRead, sendWahaMedia, sendWahaText, stopWahaSession,
@@ -119,6 +120,10 @@ export class WhatsappWahaProvider extends BaseProvider {
       const message = p['message'] as RichMessage | undefined;
       if (!message) throw new BadRequestException('sendRich exige uma mensagem.');
       if (message.kind === 'text') return sendWahaText(refs, to, message.body);
+      // WAHA não oferece CTA de URL oficial. O link literal é clicável no WhatsApp.
+      if (message.kind === 'cta_url' && safeHttpsUrl(message.cta.url)) {
+        return sendWahaText(refs, to, `${message.body}\n${message.cta.text}: ${message.cta.url}`);
+      }
       if (['image', 'audio', 'video', 'document'].includes(message.kind)) {
         const media = message as Extract<RichMessage, { kind: 'image' | 'audio' | 'video' | 'document' }>;
         return sendWahaMedia(refs, { to, kind: media.kind, data: media.data ?? media.mediaId, url: media.url, mimeType: media.mimeType, filename: media.filename, caption: media.caption });

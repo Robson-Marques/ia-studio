@@ -4,8 +4,8 @@
 id: ia-studio.system-memory
 type: system-memory
 status: active
-updated_at: 2026-12-22
-# última atualização em 2026-12-22 (modelo e esforço na identidade da IA, v0.13.69)
+updated_at: 2026-12-28
+# última atualização em 2026-12-28 (ConnectChat e ações de URL, v0.13.70)
 policy_refs:
   - workflow.structural-documentation@1.0.0
   - project.source-of-truth
@@ -144,6 +144,7 @@ continuam sendo a documentação detalhada dos contratos e operações.
 
 | Record ID | Status | Escopo | Fonte autoritativa |
 |---|---|---|---|
+| `record.connectchat-acoes-e-exportacao` | `completed` | Vínculo, PDF e ações de URL no atendimento, v0.13.70 | [`records/2026-12-28-connectchat-acoes-e-exportacao.md`](records/2026-12-28-connectchat-acoes-e-exportacao.md) |
 | `record.frente-conversas-unificadas` | `active` | Frente de Conversas (chat unificado, Visão da IA, atendimento ConnectChat, resolução de LID, limpeza do histórico WhatsApp) — v0.12.74 a v0.13.9 | [`records/2026-12-11-frente-conversas-unificadas.md`](records/2026-12-11-frente-conversas-unificadas.md) |
 | `record.agent-validation-nete` | `active` | Base de `workflow.agent-validation@1.0.0` para a Nete: scorecard + 3 cenários iniciais; próxima leva = rodadas reais | [`records/2026-12-11-agent-validation-nete.md`](records/2026-12-11-agent-validation-nete.md) |
 | Frente WhatsApp (Central Nivoo + WAHA) | validação em host | Canal WhatsApp | [`platform-api/src/modules/comm/README.md`](../../platform-api/src/modules/comm/README.md) |

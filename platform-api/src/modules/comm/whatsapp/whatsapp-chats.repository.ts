@@ -119,7 +119,10 @@ export class WhatsappChatsRepository {
       where: { chat_id: chat.id, external_id: remote.meta_message_id, remote_message_id: null },
     }) : null;
     if (queued) {
-      await this.prisma.whatsappMessage.update({ where: { id: queued.id }, data: { ...details, sender: queued.sender, created_at: occurredAt } });
+      await this.prisma.whatsappMessage.update({ where: { id: queued.id }, data: {
+        ...details, sender: queued.sender, created_at: occurredAt,
+        ...(queued.type === 'cta_url' ? { type: queued.type, content: queued.content } : {}),
+      } });
       return false;
     }
     try {
@@ -184,7 +187,9 @@ export class WhatsappChatsRepository {
         await this.prisma.$transaction([
           this.prisma.whatsappMessage.delete({ where: { id: queued.id } }),
           this.prisma.whatsappMessage.update({
-            where: { id: synced.id }, data: { remote_job_id: id, sender: queued.sender },
+            where: { id: synced.id }, data: { remote_job_id: id, sender: queued.sender,
+              ...(queued.type === 'cta_url' ? { type: queued.type, content: queued.content } : {}),
+            },
           }),
         ]);
       }

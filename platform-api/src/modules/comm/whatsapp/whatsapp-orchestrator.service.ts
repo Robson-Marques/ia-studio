@@ -18,6 +18,7 @@ import {
   WindowState,
   computeWindowState,
 } from '../../../shared/integration/whatsapp.types';
+import { messageWithActions, whatsappPlainLinks } from '../../../shared/integration/message-actions';
 import {
   WHATSAPP_OFFICIAL_PROVIDER_KEY,
   WHATSAPP_WAHA_PROVIDER_KEY,
@@ -130,6 +131,7 @@ export class WhatsappOrchestratorService {
     sender = 'system',
     explicitWahaChatId?: string,
   ): Promise<OrchestratorSendResult> {
+    message = messageWithActions(message);
     const phone = normalizePhone(rawPhone);
     if (!phone) throw new BadRequestException('Telefone de destino inválido.');
 
@@ -296,7 +298,9 @@ export class WhatsappOrchestratorService {
   private toOperation(destination: string, message: RichMessage): { operation: string; params: unknown } {
     switch (message.kind) {
       case 'text':
-        return { operation: 'sendText', params: { to: destination, body: message.body } };
+        return { operation: 'sendText', params: { to: destination, body: whatsappPlainLinks(message.body) } };
+      case 'cta_url':
+        return { operation: 'sendRich', params: { to: destination, message } };
       case 'template':
         return {
           operation: 'sendTemplate',
@@ -340,6 +344,7 @@ export class WhatsappOrchestratorService {
       case 'document':
         return message.caption ?? message.filename ?? '[Documento]';
       case 'cta_url':
+        return `${message.body}\n[${message.cta.text}](${message.cta.url})`;
       case 'reply_buttons':
       case 'list':
         return message.body;

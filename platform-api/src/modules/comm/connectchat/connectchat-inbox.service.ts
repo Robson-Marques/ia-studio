@@ -6,6 +6,7 @@ import { ConnectionsRepository } from '../../integration/connections/connections
 import { ConnectionsService } from '../../integration/connections/connections.service';
 import { PrismaService } from '../../../shared/prisma/prisma.service';
 import { ConnectchatAttendanceService } from './connectchat-attendance.service';
+import { renderConnectchatTranscript } from './connectchat-transcript-pdf';
 
 @Injectable()
 export class ConnectchatInboxService {
@@ -98,7 +99,8 @@ export class ConnectchatInboxService {
     // linkContactDirectly para completar o nome visual: isso contornaria o
     // fluxo de prova aprovado pelo próprio assinante.
     const { customerRef: _customerRef, globalIdentityId: _globalIdentityId, ...safeConversation } = conversation;
-    return customerDisplayName ? { ...safeConversation, customerDisplayName } : safeConversation;
+    return { ...safeConversation, customerLinked: Boolean(conversation.customerRef && conversation.businessContact?.linkStatus === 'ACTIVE'),
+      ...(customerDisplayName ? { customerDisplayName } : {}) };
   }
 
   /**
@@ -203,6 +205,27 @@ export class ConnectchatInboxService {
     }) as ConnectchatMessage[];
     return messages.filter((m) => /^\d+$/.test(m.serverSequence)
       && BigInt(m.serverSequence) > boundary);
+  }
+
+  /** Exporta a origem completa até a sequência existente no início da exportação. */
+  async exportTranscript(conversationId: string): Promise<Buffer> {
+    const conversations = await this.listRawConversations();
+    const conversation = conversations.find((item) => item.id === conversationId);
+    if (!conversation || !/^\d+$/.test(conversation.lastSequence)) {
+      throw new BadRequestException('Conversa indisponível para exportação.');
+    }
+    const end = BigInt(conversation.lastSequence);
+    let after = 0n;
+    const messages: ConnectchatMessage[] = [];
+    while (after < end) {
+      const page = await this.execute('getMessages', { conversationId, afterSequence: after.toString(), limit: 100 }) as ConnectchatMessage[];
+      const valid = page.filter((item) => /^\d+$/.test(item.serverSequence) && BigInt(item.serverSequence) > after && BigInt(item.serverSequence) <= end);
+      if (!valid.length) throw new ConflictException('O histórico retornado está incompleto. A exportação foi interrompida.');
+      messages.push(...valid);
+      after = valid.reduce((max, item) => BigInt(item.serverSequence) > max ? BigInt(item.serverSequence) : max, after);
+    }
+    const name = await this.getLinkedCustomerName(conversation) || conversation.businessContact?.displayName || conversationId;
+    return renderConnectchatTranscript(name, messages);
   }
 
   getTyping(conversationId: string) {

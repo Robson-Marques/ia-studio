@@ -88,6 +88,20 @@ export async function unlinkConnectchatCustomer(conversationId) {
   } catch (err) { throw new Error(extractErrorMessage(err, 'Não foi possível desvincular o cliente')); }
 }
 
+export async function linkConnectchatCustomer(conversationId, customerId) {
+  try {
+    const { data } = await api.post(`/comm/connectchat/conversations/${conversationId}/customer-link-requests`, { customerId });
+    return data;
+  } catch (err) { throw new Error(extractErrorMessage(err, 'Não foi possível identificar o cliente')); }
+}
+
+export async function downloadConnectchatTranscript(conversationId) {
+  try {
+    const { data } = await api.get(`/comm/connectchat/conversations/${conversationId}/transcript.pdf`, { responseType: 'blob' });
+    return data;
+  } catch { throw new Error('Não foi possível exportar a conversa em PDF.'); }
+}
+
 /** Reinicia somente a memória/estado da Nete; não apaga mensagens do ConnectChat. */
 export async function resetConnectchatAiContext(conversationId) {
   try {

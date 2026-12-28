@@ -26,6 +26,7 @@ import { WhatsappOrchestratorService } from '../../comm/whatsapp/whatsapp-orches
 import { ChatAssignmentService } from '../../comm/attendance/chat-assignment.service';
 import { AgentsRepository } from '../agents/agents.repository';
 import { AgentRunnerService } from '../agents/agent-runner.service';
+import { commercialReferral } from '../connectchat/commercial-referral';
 import { AgentConversation, parseConversation } from '../agents/agent-conversation';
 
 interface InboundPayload {
@@ -119,6 +120,13 @@ export class WhatsappAssistantResponderService {
     // Continuidade: turnos anteriores (tira o atual, que vai no input).
     const history = await this.loadHistory(chatId);
     const linkedNote = this.linkedNote(chat);
+    const previousBusiness = [...(history ?? [])].reverse().find((item) => item.role === 'assistant')?.content;
+    const referral = !linkedNote ? commercialReferral(content, previousBusiness) : null;
+    if (referral) {
+      await this.assignment.assignBot(chatId, agent.id).catch(() => undefined);
+      await this.orchestrator.send({ phone, criteria: { connectionId }, sender: 'bot' }, { kind: 'text', body: referral });
+      return;
+    }
     const input = linkedNote ? `${linkedNote}\n\n${content}` : content;
 
     const result = await this.runner.run({
@@ -126,6 +134,7 @@ export class WhatsappAssistantResponderService {
       input,
       scopeKeys: { contact: phone, session: chatId },
       history,
+      channelInstructions: 'Para links HTTPS confirmados pelo sistema, use rótulos curtos no formato [Baixar boleto](URL) ou [Abrir link](URL). Nunca invente links. Novas contratações são orientadas pelo comercial no WhatsApp (27) 99825-0025, sem solicitar endereço para consulta que não esteja disponível.',
     });
 
     const text = typeof result.output === 'string' ? result.output.trim() : '';

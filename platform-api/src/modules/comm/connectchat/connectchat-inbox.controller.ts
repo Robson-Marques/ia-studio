@@ -124,6 +124,13 @@ export class ConnectchatInboxController {
     return this.inbox.getMessages(conversationId, afterSequence, limit ? Number(limit) : undefined);
   }
 
+  @Get('conversations/:conversationId/transcript.pdf')
+  @RequirePermissions(PERMISSIONS.COMM_CONNECTCHAT_READ)
+  async transcript(@Param('conversationId', new ParseUUIDPipe()) conversationId: string) {
+    const data = await this.inbox.exportTranscript(conversationId);
+    return new StreamableFile(data, { type: 'application/pdf', disposition: `attachment; filename="conversa-${conversationId}.pdf"` });
+  }
+
   @Post('conversations/:conversationId/messages')
   @RequirePermissions(PERMISSIONS.COMM_CONNECTCHAT_WRITE)
   send(

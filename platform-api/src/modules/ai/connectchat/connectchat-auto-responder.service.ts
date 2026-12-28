@@ -19,6 +19,7 @@ import { ConnectchatAutoResponderCursorService } from './connectchat-auto-respon
 import { ConnectchatAuthenticatedLinkService } from './connectchat-authenticated-link.service';
 import { ConnectchatAutoResponderReplyService } from './connectchat-auto-responder-reply.service';
 import { breakSentences } from './connectchat-response-format';
+import { commercialReferral } from './commercial-referral';
 import { buildAttendanceProtocol } from './connectchat-attendance-protocol';
 import { buildDiagnosis } from './connectchat-diagnosis';
 import { extractSubscriberDocument, redactSubscriberDocuments } from './subscriber-document';
@@ -312,6 +313,17 @@ export class ConnectchatAutoResponderService {
         && BigInt(m.serverSequence) > boundarySequence);
       const newest = messages.at(-1);
       if (!newest || newest.serverSequence !== sequence || newest.senderKind !== 'CUSTOMER') {
+        await this.cursor.complete(key, sequence, claim);
+        return;
+      }
+
+      // Nova contratação é atendida pelo comercial. Não solicitar endereço ou
+      // documento que o canal não consegue usar para consultar disponibilidade.
+      const previousBusiness = messages.slice(0, -1).reverse().find((m) => m.senderKind === 'BUSINESS');
+      const referral = commercialReferral(newest.body, previousBusiness?.body);
+      if (referral) {
+        const token = createHash('sha256').update(`newnet-agent:${conversation.id}:${sequence}`).digest('hex').slice(0, 32);
+        await this.replyService.sendReply(conversation.id, referral, `newnet-agent-${token}`, key, sequence, claim);
         await this.cursor.complete(key, sequence, claim);
         return;
       }

@@ -36,6 +36,13 @@ seu transporte e suas operações específicas; regras de negócio ISP ficam em
   credenciais e mensagens continuam isoladas por canal/Connection.
 - Sessões NOWEB novas já ativam o Store; sessões antigas exigem ação confirmada
   no diagnóstico e novo escaneamento de QR.
+- ConnectChat permite vincular e desvincular o código IXC com permissão de
+  vínculo. O PDF pagina o histórico na origem até a sequência da exportação,
+  incluindo nomes e tipos dos anexos. O reset local não apaga a origem.
+- Ações HTTPS rotuladas são renderizadas no painel e no PWA. A Central oficial
+  recebe uma solicitação de CTA de URL e pode recusá-la por incompatibilidade.
+  O WAHA envia endereço literal com prévia. A confirmação do CTA nativo depende
+  do contrato e da versão da Central e da Meta.
 
 ## Arquivos-fonte autoritativos
 

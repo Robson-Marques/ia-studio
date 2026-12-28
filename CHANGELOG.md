@@ -1,5 +1,19 @@
 # Changelog
 
+## [v0.13.70] - 2026-12-28 — Identificação e ações clicáveis no atendimento
+
+- Restaura identificar, trocar e desvincular cliente no ConnectChat e adiciona
+  exportação PDF do histórico completo. Remove a visão da Nete do cabeçalho e
+  mantém o histórico de responsáveis.
+- Orienta novos interessados ao WhatsApp comercial (27) 99825-0025 sem pedir
+  endereço para uma consulta indisponível. Exibe ações HTTPS, incluindo boleto,
+  como links clicáveis no painel e no PWA do ConnectChat.
+- Encaminha uma ação de URL ao formato interativo da Central oficial, com link
+  literal após recusa explícita de formato. No WAHA o endereço segue como texto
+  clicável com prévia. O suporte nativo da Central requer validação na instalação.
+- **Validação:** builds da API, painel e PWA. PDF lista nomes dos anexos, sem
+  incorporar seus arquivos. Sem envio real a provedores nesta máquina.
+
 ## [v0.13.69] - 2026-12-22 — Modelo e esforço na identidade da IA
 
 - Adiciona Modelo e Esforço de raciocínio ao cartão Identidade em Configurações

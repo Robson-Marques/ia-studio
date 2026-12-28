@@ -96,6 +96,19 @@ não importa serviço de WhatsApp nem conhece endpoints de canal. As rotas
 legadas de administração continuam em `/whatsapp/equipes` e `/whatsapp/filas`
 para preservar os endereços existentes.
 
+### Identificação, exportação e ações de URL
+
+O painel usa a permissão `comm.connectchat.link.customer` para identificar,
+trocar ou desvincular o código IXC. A troca desvincula o cadastro anterior e
+preserva as mensagens. `GET /comm/connectchat/conversations/:id/transcript.pdf`
+exige leitura e pagina a origem até a sequência inicial da exportação. Os anexos
+aparecem por nome e tipo no PDF.
+
+Links HTTPS rotulados são exibidos como ações no painel e no PWA. O WAHA recebe
+texto com URL e prévia. A Central oficial recebe uma solicitação `cta_url` e usa
+texto com URL se houver recusa explícita de formato. A aceitação do CTA depende
+da versão da Central. Erros de transporte não provocam reenvio automático.
+
 ### Mídia por endereço público no ConnectChat
 
 Igual ao modal do WhatsApp — a diferença de baixo pano fica no README para quem

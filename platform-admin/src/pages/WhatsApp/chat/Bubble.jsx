@@ -1,6 +1,7 @@
 import React from 'react';
 import ChatMedia from './ChatMedia';
 import StatusTicks from './StatusTicks';
+import MessageLinks from '../../../components/MessageLinks';
 
 // Balão de mensagem — verde à direita (OUTGOING), branco à esquerda. As cores
 // são fixas de propósito (convenção do WhatsApp — ver comentário no ChatWindow.jsx).
@@ -38,7 +39,7 @@ export default function Bubble({ chatId, message, reactions }) {
         {message.content && !(message.type === 'document'
           && message.media?.filename
           && message.content.trim() === message.media.filename.trim()) && (
-          <p className="whitespace-pre-wrap break-words">{message.content}</p>
+          <MessageLinks body={message.content} />
         )}
         {message.type === 'reaction' && message.reaction_emoji && <p>{message.reaction_emoji} · reação a uma mensagem anterior</p>}
         {message.interactive_reply && <p className="text-xs">Opção: {message.interactive_reply.title || message.interactive_reply.id || 'resposta interativa'}{message.interactive_reply.description ? ` · ${message.interactive_reply.description}` : ''}</p>}

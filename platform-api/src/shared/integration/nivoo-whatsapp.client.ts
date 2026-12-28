@@ -187,6 +187,17 @@ export class NivooWhatsappClient {
     });
   }
 
+  /** Solicita à Central uma ação de URL no formato interativo da Meta. */
+  sendCtaUrl(connectionId: string, to: string, body: string, text: string, url: string) {
+    return this.request<{ job_id: string; connection_id: string }>('POST', '/messages', {
+      body: {
+        connection_id: connectionId, to, type: 'interactive',
+        interactive: { type: 'cta_url', body: { text: body },
+          action: { name: 'cta_url', parameters: { display_text: text, url } } },
+      },
+    });
+  }
+
   uploadMedia(connectionId: string, type: string, data: Buffer, mime: string, filename: string) {
     return this.request<{ id: string; type: string; mime_type: string }>('POST', '/media/upload', {
       query: { installation_id: this.installationId, connection_id: connectionId, type },

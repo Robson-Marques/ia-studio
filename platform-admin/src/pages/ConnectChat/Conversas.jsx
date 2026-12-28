@@ -5,7 +5,8 @@ import { usePermissions } from '../../hooks/usePermissions';
 import { useAuth } from '../../context/AuthContext';
 import TransferModal from '../Conversas/TransferModal';
 import TimelineModal from './TimelineModal';
-import AiViewModal from '../Conversas/AiViewModal';
+import CommercialMessage from './CommercialMessage';
+import { linkConnectchatCustomer, downloadConnectchatTranscript } from '../../services/connectchat';
 import MessageAttachment from './MessageAttachment';
 import { attachmentKind, attachmentLabel, labelForConversation, mergeMessages, messageId, presenceCopy, receiptMark } from './conversation.helpers';
 
@@ -33,12 +34,16 @@ export default function ConnectchatConversas({ embedded = false, selectedConvers
   const [resettingNete, setResettingNete] = useState(false);
   const [unlinkingCustomer, setUnlinkingCustomer] = useState(false);
   const [confirmUnlinkCustomer, setConfirmUnlinkCustomer] = useState(false);
+  const [linkOpen, setLinkOpen] = useState(false);
+  const [switchAfterUnlink, setSwitchAfterUnlink] = useState(false);
+  const [customerId, setCustomerId] = useState('');
+  const [linking, setLinking] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [customerActivity, setCustomerActivity] = useState(null);
   const [acting, setActing] = useState(false);
   const [transferOpen, setTransferOpen] = useState(false);
   const [confirmCloseAtt, setConfirmCloseAtt] = useState(false);
   const [timelineOpen, setTimelineOpen] = useState(false);
-  const [aiViewOpen, setAiViewOpen] = useState(false);
   const [mediaOpen, setMediaOpen] = useState(false);
   const [media, setMedia] = useState({ kind: 'IMAGE', url: '', caption: '' });
   const [sendingMedia, setSendingMedia] = useState(false);
@@ -261,6 +266,8 @@ export default function ConnectchatConversas({ embedded = false, selectedConvers
       setConfirmUnlinkCustomer(false);
       await loadConversations(true);
       toast.success('Cliente desvinculado. O histórico da conversa foi mantido.');
+      if (switchAfterUnlink) { setCustomerId(''); setLinkOpen(true); }
+      setSwitchAfterUnlink(false);
     } catch (error) {
       toast.error(error.message);
     } finally {
@@ -308,11 +315,11 @@ export default function ConnectchatConversas({ embedded = false, selectedConvers
                 <div className="min-w-0">
                   <strong style={{ color: 'hsl(var(--foreground))' }}>{labelForConversation(selected)}</strong>
                   <span style={{ display: 'block', fontSize: 11, color: 'hsl(var(--muted-foreground))' }}>
-                    {selected.businessContact?.status === 'CUSTOMER'
+                    {selected.customerLinked
                       ? `Conta ConnectChat: ${selected.businessContact?.displayName ?? 'não informada'}`
                       : 'Cliente em identificação'}
                   </span>
-                  {selected.businessContact?.status === 'CUSTOMER' ? <span style={{ display: 'block', marginTop: 2, fontSize: 11, color: 'hsl(var(--muted-foreground))' }}>Cliente vinculado</span> : null}
+                  {selected.customerLinked ? <span style={{ display: 'block', marginTop: 2, fontSize: 11, color: 'hsl(var(--muted-foreground))' }}>Cliente vinculado</span> : null}
                 </div>
               </div>
               <div className="flex flex-wrap items-center justify-end gap-2">
@@ -331,22 +338,34 @@ export default function ConnectchatConversas({ embedded = false, selectedConvers
                       {canWriteChat && !closedAtt && <Button variant="secondary" size="sm" icon="arrow-right" disabled={acting} title="Passar para outra pessoa, fila ou equipe" onClick={() => setTransferOpen(true)}>Transferir</Button>}
                       {canWriteChat && !closedAtt && <Button variant="secondary" size="sm" icon="check" disabled={acting} title="Encerra o atendimento. Se o cliente escrever de novo, a conversa reabre sozinha." onClick={() => setConfirmCloseAtt(true)}>Encerrar</Button>}
                       {canWriteChat && closedAtt && <Button variant="secondary" size="sm" icon="refresh" disabled={acting} title="Voltar a atender esta conversa" onClick={() => runAttendance(reopenConnectchatAttendance, 'Conversa reaberta.')}>Reabrir</Button>}
-                      <IconButton icon="bot" aria-label="Ver o que a Nete fez nesta conversa" title="O que a Nete fez nesta conversa (visão da IA)" onClick={() => setAiViewOpen(true)} />
                       <IconButton icon="history" aria-label="Ver o histórico de atendimento" title="Quem assumiu, transferiu e encerrou esta conversa" onClick={() => setTimelineOpen(true)} />
                     </>
                   );
                 })()}
-                {selected.businessContact?.status === 'CUSTOMER' && canLinkCustomer ? (
+                {canLinkCustomer && !selected.customerLinked && <Button variant="secondary" size="sm" onClick={() => { setCustomerId(''); setLinkOpen(true); }}>Identificar cliente</Button>}
+                {selected.customerLinked && canLinkCustomer && <Button variant="secondary" size="sm" disabled={unlinkingCustomer} onClick={() => { setSwitchAfterUnlink(true); setConfirmUnlinkCustomer(true); }}>Trocar cliente</Button>}
+                {selected.customerLinked && canLinkCustomer ? (
                   <Button
                     variant="secondary"
                     size="sm"
                     disabled={unlinkingCustomer}
                     title="Retira o cadastro deste contato sem apagar o histórico da conversa"
-                    onClick={() => setConfirmUnlinkCustomer(true)}
+                    onClick={() => { setSwitchAfterUnlink(false); setConfirmUnlinkCustomer(true); }}
                   >
                     Desvincular cliente
                   </Button>
                 ) : null}
+                <Button variant="secondary" size="sm" loading={exporting} onClick={async () => {
+                  setExporting(true);
+                  try {
+                    const blob = await downloadConnectchatTranscript(selected.id);
+                    const url = URL.createObjectURL(blob);
+                    const anchor = document.createElement('a');
+                    anchor.href = url; anchor.download = `conversa-${selected.id}.pdf`; anchor.click();
+                    setTimeout(() => URL.revokeObjectURL(url), 1000);
+                  } catch (error) { toast.error(error.message); }
+                  finally { setExporting(false); }
+                }}>Exportar PDF</Button>
                 {canResetNete ? (
                   <Button
                     variant="secondary"
@@ -368,7 +387,7 @@ export default function ConnectchatConversas({ embedded = false, selectedConvers
                 return (
                   <div key={message.id} className={`flex ${outgoing ? 'justify-end' : 'justify-start'}`}>
                     <div className={outgoing ? 'ap-glass-accent' : 'ap-glass'} style={{ maxWidth: '80%', padding: '10px', borderRadius: 16, color: outgoing ? '#fff' : 'hsl(var(--foreground))' }}>
-                      {message.body ? <p style={{ margin: 0, whiteSpace: 'pre-wrap', fontSize: 14 }}>{message.body}</p> : null}
+                      {message.body ? <CommercialMessage body={message.body} /> : null}
                       {message.attachments?.map((attachment) => <MessageAttachment key={attachment.id} attachment={attachment} />)}
                       <span style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 4, marginTop: 4, fontSize: 10, opacity: 0.82 }}>
                         <time>{new Date(message.createdAt).toLocaleString('pt-BR')}</time>
@@ -419,9 +438,9 @@ export default function ConnectchatConversas({ embedded = false, selectedConvers
       <ConfirmDialog
         open={confirmUnlinkCustomer}
         loading={unlinkingCustomer}
-        title="Desvincular cliente"
+        title={switchAfterUnlink ? 'Trocar cliente' : 'Desvincular cliente'}
         message={`Desvincular ${selected ? labelForConversation(selected) : 'este cliente'}? A Nete deixará de usar o cadastro atual e pedirá uma nova identificação quando necessário. O histórico da conversa será mantido.`}
-        confirmLabel="Desvincular"
+        confirmLabel={switchAfterUnlink ? 'Desvincular e trocar' : 'Desvincular'}
         onClose={() => { if (!unlinkingCustomer) setConfirmUnlinkCustomer(false); }}
         onConfirm={unlinkCustomer}
       />
@@ -441,7 +460,21 @@ export default function ConnectchatConversas({ embedded = false, selectedConvers
         onTransfer={(target) => transferConnectchat(selectedRef.current.id, { type: target.type, id: target.id })}
       />
       <TimelineModal open={timelineOpen} conversation={selected} onClose={() => setTimelineOpen(false)} />
-      <AiViewModal open={aiViewOpen} channel="connectchat" conversationId={selected?.id} onClose={() => setAiViewOpen(false)} />
+      <Modal open={linkOpen} onClose={() => { if (!linking) setLinkOpen(false); }} title="Identificar cliente" maxWidth={420} footer={<>
+        <Button variant="secondary" disabled={linking} onClick={() => setLinkOpen(false)}>Cancelar</Button>
+        <Button variant="primary" loading={linking} disabled={!/^[1-9]\d*$/.test(customerId)} onClick={async () => {
+          if (!selectedRef.current) return;
+          setLinking(true);
+          try {
+            const result = await linkConnectchatCustomer(selectedRef.current.id, customerId);
+            setLinkOpen(false); await loadConversations(true);
+            toast.success(`Cliente vinculado: ${result.customerName}`);
+          } catch (error) { toast.error(error.message); }
+          finally { setLinking(false); }
+        }}>Vincular cliente</Button>
+      </>}>
+        <Field label="Código do cliente no IXC" required><Input value={customerId} onChange={(e) => setCustomerId(e.target.value.replace(/\D/g, ''))} placeholder="Ex.: 2070" /></Field>
+      </Modal>
       <Modal
         open={mediaOpen}
         onClose={sendingMedia ? undefined : () => setMediaOpen(false)}
