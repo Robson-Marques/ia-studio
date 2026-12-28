@@ -69,11 +69,11 @@ export default function AudioRecorderBar({ rec, sending, onSend }) {
         <span style={{ flex: 1, fontSize: 12, fontWeight: 600, color: 'hsl(var(--success))' }}>
           Ouça antes de enviar — {fmtTime(rec.secs)}
         </span>
-        <IconButton icon="close" aria-label="Descartar o áudio" title="Descartar" onClick={rec.cancel} />
+        <IconButton icon="close" aria-label="Descartar o áudio" title="Descartar" disabled={sending} onClick={rec.cancel} />
       </div>
       {rec.url && <AudioPlayer src={rec.url} light />}
       <div className="flex gap-2">
-        <Button variant="secondary" size="sm" className="flex-1" onClick={rec.redo}>
+        <Button variant="secondary" size="sm" className="flex-1" disabled={sending} onClick={rec.redo}>
           <DSIcon name="rotate" size="sm" /> Gravar de novo
         </Button>
         <Button variant="primary" size="sm" icon="send" className="flex-1" loading={sending} onClick={onSend}>

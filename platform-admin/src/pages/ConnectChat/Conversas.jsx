@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Avatar, Badge, Button, ConfirmDialog, EmptyState, Field, IconButton, Input, Modal, Select, useToast } from '@/components/ds';
+import { Avatar, Badge, Button, ConfirmDialog, DSIcon, EmptyState, Field, IconButton, Input, Modal, Select, useToast } from '@/components/ds';
 import { claimConnectchat, closeConnectchatAttendance, getConnectchatTyping, listConnectchatConversations, listConnectchatMessages, markConnectchatDelivered, markConnectchatRead, releaseConnectchat, reopenConnectchatAttendance, resetConnectchatAiContext, sendConnectchatAttachment, sendConnectchatMediaUrl, sendConnectchatMessage, setConnectchatTyping, transferConnectchat, unlinkConnectchatCustomer } from '../../services/connectchat';
 import { usePermissions } from '../../hooks/usePermissions';
 import { useAuth } from '../../context/AuthContext';
@@ -9,6 +9,8 @@ import CommercialMessage from './CommercialMessage';
 import { linkConnectchatCustomer, downloadConnectchatTranscript, markConnectchatViewed } from '../../services/connectchat';
 import MessageAttachment from './MessageAttachment';
 import { attachmentKind, attachmentLabel, labelForConversation, mergeMessages, messageId, presenceCopy, receiptMark } from './conversation.helpers';
+import { useAudioRecorder } from '../WhatsApp/composer/useAudioRecorder';
+import AudioRecorderBar from '../WhatsApp/composer/AudioRecorderBar';
 
 const POLL_MS = 5000;
 const TYPING_POLL_MS = 1500;
@@ -59,6 +61,31 @@ export default function ConnectchatConversas({ embedded = false, selectedConvers
   const typingHeartbeatRef = useRef(null);
   const typingConversationRef = useRef(null);
   const attachmentInputRef = useRef(null);
+  const audioMessageIdRef = useRef(null);
+  const rec = useAudioRecorder({ allowWebm: true, onError: (message) => toast.error(message) });
+
+  function cancelAudio() {
+    rec.cancel();
+    audioMessageIdRef.current = null;
+  }
+
+  function startAudio() {
+    audioMessageIdRef.current = null;
+    stopTyping();
+    void rec.start();
+  }
+
+  function redoAudio() {
+    audioMessageIdRef.current = null;
+    rec.redo();
+  }
+
+  useEffect(() => {
+    // Uma gravação pertence à conversa em que foi iniciada.
+    rec.cancel();
+    audioMessageIdRef.current = null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selected?.id]);
   // Compositor cresce com o texto até um teto (igual ao WhatsApp/MessageComposer).
   const composerRef = useRef(null);
   const growComposer = () => {
@@ -307,6 +334,26 @@ export default function ConnectchatConversas({ embedded = false, selectedConvers
     }
   }
 
+  async function sendRecordedAudio() {
+    const file = rec.toFile();
+    const conversation = selectedRef.current;
+    if (!file || !conversation || sendingAttachment) return;
+    if (!audioMessageIdRef.current) audioMessageIdRef.current = messageId();
+    setSendingAttachment(true);
+    try {
+      const sent = await sendConnectchatAttachment(conversation.id, file, 'AUDIO', audioMessageIdRef.current);
+      if (selectedRef.current?.id === conversation.id) {
+        setMessages((current) => mergeMessages(current, [sent]));
+        cancelAudio();
+      }
+      await loadConversations(true);
+    } catch (error) {
+      toast.error(error.message);
+    } finally {
+      setSendingAttachment(false);
+    }
+  }
+
   async function unlinkCustomer() {
     if (!selected) return;
     setUnlinkingCustomer(true);
@@ -475,19 +522,24 @@ export default function ConnectchatConversas({ embedded = false, selectedConvers
                 }}
               >
                 {customerActivity ? <p style={{ margin: 0, color: 'hsl(var(--muted-foreground))', fontSize: 12 }}>{presenceCopy(customerActivity)}</p> : null}
-                <div className="flex items-end gap-1.5">
+                {rec.isBusy && <AudioRecorderBar
+                  rec={{ ...rec, cancel: cancelAudio, redo: redoAudio }}
+                  sending={sendingAttachment}
+                  onSend={sendRecordedAudio}
+                />}
+                {!rec.isBusy && <div className="flex items-end gap-1.5">
                   <input ref={attachmentInputRef} type="file" accept="image/*,audio/*,video/*,.pdf,.doc,.docx,.xls,.xlsx,.txt" hidden onChange={sendAttachment} />
                   <IconButton icon="plus" aria-label="Anexar" title="Anexar imagem, foto ou arquivo" disabled={sending || sendingAttachment} onClick={() => attachmentInputRef.current?.click()} />
                   <textarea ref={composerRef} className="su-textarea" value={text} rows={1} onChange={(event) => { const value = event.target.value; setText(value); growComposer(); if (value.trim()) scheduleTyping(); else stopTyping(selected.id); }} onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); send(); } }} placeholder="Mensagem" disabled={sending || sendingAttachment} style={{ flex: 1, resize: 'none', minHeight: 38, maxHeight: 170 }} />
-                  <button type="button" onClick={send} disabled={!text.trim() || sending || sendingAttachment} title="Enviar" aria-label="Enviar mensagem" className="flex items-center justify-center shrink-0" style={{ width: 36, height: 36, borderRadius: '50%', border: 0, cursor: 'pointer', background: '#25d366', color: '#fff', opacity: (!text.trim() || sending || sendingAttachment) ? 0.5 : 1 }}>
-                    {sending ? <span className="su-spinner" aria-hidden="true" /> : (
+                  <button type="button" onClick={text.trim() ? send : startAudio} disabled={sending || sendingAttachment} title={text.trim() ? 'Enviar' : 'Gravar um áudio'} aria-label={text.trim() ? 'Enviar mensagem' : 'Gravar um áudio'} className="flex items-center justify-center shrink-0" style={{ width: 36, height: 36, borderRadius: '50%', border: 0, cursor: 'pointer', background: '#25d366', color: '#fff', opacity: (sending || sendingAttachment) ? 0.5 : 1 }}>
+                    {sending || sendingAttachment ? <span className="su-spinner" aria-hidden="true" /> : !text.trim() ? <DSIcon name="mic" size="sm" /> : (
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 4L3 11l7 3 3 7 7-17z" /><path d="M20 4l-10 10" /></svg>
                     )}
                   </button>
-                </div>
-                <Button variant="ghost" size="sm" icon="external-link" disabled={sending || sendingAttachment} onClick={() => setMediaOpen(true)}>
+                </div>}
+                {!rec.isBusy && <Button variant="ghost" size="sm" icon="external-link" disabled={sending || sendingAttachment} onClick={() => setMediaOpen(true)}>
                   Enviar mídia por endereço público
-                </Button>
+                </Button>}
               </div>
             ) : (
               <p style={{ margin: 0, padding: '10px', textAlign: 'center', color: 'hsl(var(--muted-foreground))', borderTop: '1px solid hsl(var(--border))' }}>{selected.status === 'CLOSED' ? 'Esta conversa foi encerrada no ConnectChat.' : 'Você não tem permissão para responder.'}</p>

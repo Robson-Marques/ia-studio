@@ -114,6 +114,11 @@ podem gerar mensagens individuais para manter uma ação por botão.
 
 ### Atividade e leitura do ConnectChat
 
+O compositor mostra o microfone quando não há texto. A gravação usa o
+navegador, permite pausar e ouvir a prévia e envia o arquivo como anexo
+`AUDIO` pela integração existente. O navegador precisa de HTTPS ou localhost
+e permissão de microfone. Trocar de conversa descarta a gravação local.
+
 O envio empresarial aceita ações HTTPS estruturadas. O ConnectChat persiste
 as ações e a PWA e o painel exibem os botões. A Nete confirma o cadastro
 localizado pelo documento antes de continuar. A confirmação textual não

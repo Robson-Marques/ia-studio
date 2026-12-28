@@ -1,165 +1,179 @@
 import { useEffect, useRef, useState } from 'react';
 
-// Gravação de áudio do composer — extraída do MessageComposer na v0.10.9.
-//
-// Eram ~120 linhas com 5 refs e 4 estados no meio de um arquivo que também cuidava
-// de texto, anexo, template e envio. Aqui responde UMA pergunta: "como grava,
-// pausa, escuta e descarta um áudio?". O componente que usa só recebe o estado e
-// as funções — e o cleanup (microfone e blob) vive junto de quem os criou, que é o
-// motivo de ser um hook e não um componente.
-//
-// Estados: idle → recording ⇄ paused → preview → idle.
-
-export function pickAudioMime() {
+export function pickAudioMime({ allowWebm = false } = {}) {
   if (typeof MediaRecorder === 'undefined') return null;
   const candidates = [
+    ...(allowWebm ? ['audio/webm;codecs=opus'] : []),
     'audio/ogg;codecs=opus',
     'audio/mp4',
+    ...(allowWebm ? ['audio/webm'] : []),
   ];
-  for (const m of candidates) {
-    try { if (MediaRecorder.isTypeSupported(m)) return m; } catch { /* noop */ }
-  }
-  return null;
+  return candidates.find((mime) => {
+    try { return MediaRecorder.isTypeSupported(mime); } catch { return false; }
+  }) ?? null;
 }
 
 export const fmtTime = (s) =>
   `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 
-const MAX_SECS = 60 * 5;
+const MAX_MS = 5 * 60 * 1000;
 
-/**
- * @param {(msg: string) => void} onError  como avisar o usuário (toast do produto)
- */
-export function useAudioRecorder({ onError } = {}) {
-  const [state, setState] = useState('idle'); // idle | recording | paused | preview
+/** Gravação com prévia. WebM pode ser habilitado para canais que o aceitam. */
+export function useAudioRecorder({ onError, allowWebm = false } = {}) {
+  const [state, setState] = useState('idle');
   const [secs, setSecs] = useState(0);
   const [blob, setBlob] = useState(null);
   const [url, setUrl] = useState(null);
+  const recorder = useRef(null);
+  const stream = useRef(null);
+  const timer = useRef(null);
+  const objectUrl = useRef(null);
+  const generation = useRef(0);
+  const starting = useRef(false);
+  const elapsed = useRef(0);
+  const startedAt = useRef(0);
+  const errorHandler = useRef(onError);
+  errorHandler.current = onError;
 
-  const recorderRef = useRef(null);
-  const chunksRef = useRef([]);
-  const timerRef = useRef(null);
-  const streamRef = useRef(null);
-  const mimeRef = useRef('');
-
-  // Libera timer, microfone e URL do blob ao desmontar — sem isto o microfone
-  // fica ligado depois de sair da tela, e o blob vaza memória.
-  useEffect(() => () => {
-    if (timerRef.current) clearInterval(timerRef.current);
-    if (recorderRef.current && recorderRef.current.state !== 'inactive') {
-      try { recorderRef.current.stop(); } catch { /* noop */ }
+  function release() {
+    if (timer.current) clearInterval(timer.current);
+    timer.current = null;
+    const mr = recorder.current;
+    if (mr) {
+      mr.onstop = null;
+      mr.ondataavailable = null;
+      mr.onerror = null;
+      if (mr.state !== 'inactive') { try { mr.stop(); } catch { /* já encerrado */ } }
     }
-    if (streamRef.current) streamRef.current.getTracks().forEach((t) => t.stop());
-    if (url) URL.revokeObjectURL(url);
-  }, [url]);
+    recorder.current = null;
+    stream.current?.getTracks().forEach((track) => track.stop());
+    stream.current = null;
+    if (objectUrl.current) URL.revokeObjectURL(objectUrl.current);
+    objectUrl.current = null;
+  }
+
+  useEffect(() => () => {
+    generation.current += 1;
+    release();
+  }, []);
+
+  function tick() {
+    if (timer.current) clearInterval(timer.current);
+    timer.current = setInterval(() => {
+      const duration = elapsed.current + Date.now() - startedAt.current;
+      setSecs(Math.floor(duration / 1000));
+      if (duration >= MAX_MS) stop();
+    }, 250);
+  }
 
   async function start() {
+    if (starting.current || recorder.current) return;
     if (!navigator.mediaDevices?.getUserMedia) {
-      onError?.('Este navegador não consegue gravar áudio.');
+      errorHandler.current?.('O microfone exige uma conexão HTTPS ou localhost e permissão do navegador.');
       return;
     }
-    const mime = pickAudioMime();
-    if (mime === null) {
-      onError?.('Este navegador não grava em formato aceito pelo WhatsApp. Use outro navegador ou anexe um áudio compatível.');
+    const mime = pickAudioMime({ allowWebm });
+    if (!mime) {
+      errorHandler.current?.('Este navegador não oferece um formato de gravação compatível.');
       return;
     }
+    const session = ++generation.current;
+    starting.current = true;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      streamRef.current = stream;
-      chunksRef.current = [];
-      mimeRef.current = mime;
-
-      const mr = new MediaRecorder(stream, { mimeType: mime });
-      mr.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunksRef.current.push(e.data); };
+      const media = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (session !== generation.current) {
+        media.getTracks().forEach((track) => track.stop());
+        return;
+      }
+      stream.current = media;
+      const chunks = [];
+      const mr = new MediaRecorder(media, { mimeType: mime });
+      recorder.current = mr;
+      mr.ondataavailable = (event) => { if (event.data?.size) chunks.push(event.data); };
       mr.onstop = () => {
-        // Preserva o MIME real; renomear WebM para OGG não converte o arquivo.
-        const b = new Blob(chunksRef.current, { type: mime });
-        setBlob(b);
-        setUrl(URL.createObjectURL(b));
-        setState('preview');
-        if (timerRef.current) { clearInterval(timerRef.current); timerRef.current = null; }
-        if (streamRef.current) {
-          streamRef.current.getTracks().forEach((t) => t.stop());
-          streamRef.current = null;
+        if (session !== generation.current) return;
+        const result = new Blob(chunks, { type: mr.mimeType || mime });
+        release();
+        if (!result.size) {
+          setState('idle');
+          errorHandler.current?.('A gravação ficou vazia. Tente novamente.');
+          return;
         }
+        objectUrl.current = URL.createObjectURL(result);
+        setBlob(result);
+        setUrl(objectUrl.current);
+        setState('preview');
       };
-
-      mr.start(100); // pedaços de 100ms — necessário para pausar e retomar
-      recorderRef.current = mr;
-      setState('recording');
+      mr.onerror = () => {
+        generation.current += 1;
+        release();
+        setState('idle');
+        errorHandler.current?.('Não foi possível concluir a gravação.');
+      };
+      mr.start(100);
+      elapsed.current = 0;
+      startedAt.current = Date.now();
       setSecs(0);
-      timerRef.current = setInterval(() => {
-        setSecs((s) => {
-          if (s >= MAX_SECS) {
-            try { mr.stop(); } catch { /* noop */ }
-            return s;
-          }
-          return s + 1;
-        });
-      }, 1000);
-    } catch (err) {
-      onError?.(err?.name === 'NotAllowedError'
-        ? 'O navegador bloqueou o microfone. Libere o acesso e tente de novo.'
-        : (err.message || 'Não foi possível usar o microfone.'));
+      setState('recording');
+      tick();
+    } catch (error) {
+      if (session !== generation.current) return;
+      release();
+      setState('idle');
+      errorHandler.current?.(error?.name === 'NotAllowedError'
+        ? 'O navegador bloqueou o microfone. Libere o acesso e tente novamente.'
+        : (error?.message || 'Não foi possível usar o microfone.'));
+    } finally {
+      if (session === generation.current) starting.current = false;
     }
   }
 
   function pause() {
-    if (recorderRef.current?.state === 'recording') {
-      recorderRef.current.pause();
-      if (timerRef.current) { clearInterval(timerRef.current); timerRef.current = null; }
-      setState('paused');
-    }
+    if (recorder.current?.state !== 'recording') return;
+    recorder.current.pause();
+    elapsed.current += Date.now() - startedAt.current;
+    if (timer.current) clearInterval(timer.current);
+    timer.current = null;
+    setSecs(Math.floor(elapsed.current / 1000));
+    setState('paused');
   }
 
   function resume() {
-    if (recorderRef.current?.state === 'paused') {
-      recorderRef.current.resume();
-      timerRef.current = setInterval(() => setSecs((s) => s + 1), 1000);
-      setState('recording');
-    }
+    if (recorder.current?.state !== 'paused') return;
+    recorder.current.resume();
+    startedAt.current = Date.now();
+    setState('recording');
+    tick();
   }
 
   function stop() {
-    if (timerRef.current) { clearInterval(timerRef.current); timerRef.current = null; }
-    try { recorderRef.current?.stop(); } catch { /* noop */ }
-    // o onstop leva para 'preview'
+    const mr = recorder.current;
+    if (!mr || mr.state === 'inactive') return;
+    if (mr.state === 'recording') elapsed.current += Date.now() - startedAt.current;
+    if (timer.current) clearInterval(timer.current);
+    timer.current = null;
+    setSecs(Math.floor(elapsed.current / 1000));
+    mr.stop();
   }
 
   function cancel() {
-    if (timerRef.current) { clearInterval(timerRef.current); timerRef.current = null; }
-    try { recorderRef.current?.stop(); } catch { /* noop */ }
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach((t) => t.stop());
-      streamRef.current = null;
-    }
-    chunksRef.current = [];
-    if (url) URL.revokeObjectURL(url);
+    generation.current += 1;
+    starting.current = false;
+    release();
     setBlob(null);
     setUrl(null);
     setState('idle');
     setSecs(0);
   }
 
-  function redo() {
-    if (url) URL.revokeObjectURL(url);
-    setBlob(null);
-    setUrl(null);
-    setSecs(0);
-    start();
-  }
+  function redo() { cancel(); void start(); }
 
-  /** Arquivo pronto para upload, com extensão coerente com o mime gravado. */
   function toFile() {
     if (!blob) return null;
-    const mime = mimeRef.current || blob.type;
-    const ext = mime.includes('ogg') ? 'ogg' : 'm4a';
-    return new File([blob], `audio-${Date.now()}.${ext}`, { type: blob.type });
+    const mime = blob.type.split(';')[0];
+    const ext = mime === 'audio/webm' ? 'webm' : mime === 'audio/ogg' ? 'ogg' : 'm4a';
+    return new File([blob], `audio-${Date.now()}.${ext}`, { type: mime });
   }
 
-  return {
-    state, secs, url, blob,
-    isBusy: state !== 'idle',
-    start, pause, resume, stop, cancel, redo, toFile,
-  };
+  return { state, secs, url, blob, isBusy: state !== 'idle', start, pause, resume, stop, cancel, redo, toFile };
 }

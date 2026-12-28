@@ -1,5 +1,13 @@
 # Changelog
 
+## [v0.13.75] - 2026-12-28 — Áudio no ConnectChat
+
+- Exibe o microfone no compositor do ConnectChat quando o campo está vazio.
+- Permite gravar, pausar, ouvir, descartar e enviar áudio como anexo de voz.
+  A gravação aceita WebM nos navegadores compatíveis com esse formato.
+- Libera o microfone ao sair da conversa e mantém a prévia em caso de erro no envio.
+- Validação local do build do painel e teste de seleção de formato.
+
 ## [v0.13.74] - 2026-12-28 — Correção de estado dos rádios UISP
 
 - Considera o status operacional dos equipamentos na contagem e no monitor de incidentes. Sinais explícitos de desconexão impedem a resolução de um incidente.
