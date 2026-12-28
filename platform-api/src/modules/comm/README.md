@@ -120,9 +120,9 @@ navegador, permite pausar e ouvir a prévia e envia o arquivo como anexo
 e permissão de microfone. Trocar de conversa descarta a gravação local.
 
 O envio empresarial aceita ações HTTPS estruturadas. O ConnectChat persiste
-as ações e a PWA e o painel exibem os botões. A Nete confirma o cadastro
-localizado pelo documento antes de continuar. A confirmação textual não
-substitui o vínculo autenticado para operações sobre a conta.
+as ações e a PWA e o painel exibem os botões. A Nete continua o atendimento
+do cadastro vinculado sem pedir confirmação textual adicional. O operador pode
+usar Identificar cliente quando a conversa ainda não tiver cadastro associado.
 
 A lista usa a última mensagem ou alteração do atendimento para ordenar as
 conversas. A leitura local é registrada por operador quando o painel está

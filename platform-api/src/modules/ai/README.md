@@ -53,11 +53,10 @@ As responsabilidades com estado ou efeitos externos ficam separadas:
 | Arquivo | Responsabilidade |
 |---|---|
 | `connectchat-auto-responder-cursor.service.ts` | Cursor por conversa, checkpoint, claim e conclusão transacional. |
-| `connectchat-authenticated-link.service.ts` | Pedido e acompanhamento do vínculo autenticado; só continua para a mesma identidade e referência IXC após a aprovação/prova da PWA. |
 | `connectchat-auto-responder-reply.service.ts` | Supressão de eco, identificação obrigatória no primeiro turno e envio pelo inbox. |
 | `connectchat-response-format.ts` | Funções puras para detectar resposta repetida e formatar frases. |
 
-O caminho de consentimento e retomada em `poll()` é comportamento ativo, não
-código legado: validar cliente e identidade, concluir o pedido autenticado,
-esperar o estado de vínculo e só então retomar a resposta. `DT-006` registra a
-remoção dos métodos realmente sem chamadas e a preservação deste fluxo.
+O fluxo de identificação usa a associação existente no inbox e continua o
+pedido no mesmo turno quando o documento corresponde ao cadastro vinculado.
+Sem vínculo, o operador pode usar Identificar cliente. CPF/CNPJ não autoriza
+associação automática. Pausas de atendimento humano são preservadas.

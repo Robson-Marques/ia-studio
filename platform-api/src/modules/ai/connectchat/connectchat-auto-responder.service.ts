@@ -14,9 +14,8 @@ import { SettingsService } from '../../core/settings/settings.service';
 import { AgentRunnerService } from '../agents/agent-runner.service';
 import { AgentsRepository } from '../agents/agents.repository';
 import { parseConversation } from '../agents/agent-conversation';
-import { ConnectchatSupportContextService, IdentifiedOperationalSnapshot } from './connectchat-support-context.service';
+import { ConnectchatSupportContextService } from './connectchat-support-context.service';
 import { ConnectchatAutoResponderCursorService } from './connectchat-auto-responder-cursor.service';
-import { ConnectchatAuthenticatedLinkService } from './connectchat-authenticated-link.service';
 import { ConnectchatAutoResponderReplyService } from './connectchat-auto-responder-reply.service';
 import { breakSentences } from './connectchat-response-format';
 import { commercialReferral } from './commercial-referral';
@@ -24,20 +23,8 @@ import { buildAttendanceProtocol } from './connectchat-attendance-protocol';
 import { buildDiagnosis } from './connectchat-diagnosis';
 import { extractSubscriberDocument, isValidSubscriberDocument, redactSubscriberDocuments } from './subscriber-document';
 import { formatVerifiedInvoices } from './billing-response';
-import { ToolRegistryService } from '../tools/tool-registry.service';
-import { ToolsRepository } from '../tools/tools.repository';
-import { ApprovalPolicyService } from '../approvals/approval-policy.service';
 import { TechnicalCaseService } from './technical-case.service';
-import { communicateTechnicalPlan } from './technical-case-planner';
-import { analyzeTechnicalConversation } from './technical-conversation-state';
-import {
-  locatedCustomerQuestion,
-  identityConfirmation,
-} from './customer-dialogue';
-import {
-  decideTechnicalGovernance,
-  shouldInterruptTechnicalExperiment,
-} from './technical-case-governance';
+import { documentLookupGuardFor } from '../../isp/tools/_helpers';
 
 @Injectable()
 export class ConnectchatAutoResponderService {
@@ -64,12 +51,8 @@ export class ConnectchatAutoResponderService {
     private readonly inbox: ConnectchatInboxService,
     private readonly prisma: PrismaService,
     private readonly cursor: ConnectchatAutoResponderCursorService,
-    private readonly authenticatedLink: ConnectchatAuthenticatedLinkService,
     private readonly replyService: ConnectchatAutoResponderReplyService,
     private readonly support: ConnectchatSupportContextService,
-    private readonly toolRegistry: ToolRegistryService,
-    private readonly toolsRepository: ToolsRepository,
-    private readonly approvalPolicy: ApprovalPolicyService,
     private readonly technicalCases: TechnicalCaseService,
   ) {}
 
@@ -83,23 +66,19 @@ export class ConnectchatAutoResponderService {
     const raw = await this.settings.getValue(`ai.connectchat.human_handoff.${conversation.id}`);
     const state = raw && typeof raw === 'object' && !Array.isArray(raw)
       ? raw as Record<string, unknown> : {};
+    // Libera somente a pausa criada pelo fluxo antigo de confirmação, quando
+    // chegar uma nova mensagem do mesmo contato. Encaminhamentos reais permanecem.
+    if (state.active === true && state.reason === 'Vínculo autenticado indisponível.'
+      && state.customerRef === conversation.customerRef && state.globalIdentityId === conversation.globalIdentityId
+      && typeof state.pausedAtSequence === 'string' && /^\d+$/.test(state.pausedAtSequence)
+      && typeof conversation.lastCustomerSequence === 'string' && /^\d+$/.test(conversation.lastCustomerSequence)
+      && BigInt(conversation.lastCustomerSequence) > BigInt(state.pausedAtSequence)) {
+      await this.settings.set(`ai.connectchat.human_handoff.${conversation.id}`, { active: false });
+      return false;
+    }
     return state.active === true
       && state.customerRef === conversation.customerRef
       && state.globalIdentityId === conversation.globalIdentityId;
-  }
-
-  private async pauseForHuman(
-    conversation: ConnectchatConversation,
-    reason: string,
-  ): Promise<void> {
-    await this.settings.set(`ai.connectchat.human_handoff.${conversation.id}`, {
-      active: true,
-      customerRef: conversation.customerRef,
-      globalIdentityId: conversation.globalIdentityId,
-      pausedAtSequence: conversation.lastSequence,
-      reason: reason.slice(0, 300),
-      pausedAt: new Date().toISOString(),
-    });
   }
 
   // Garante o catálogo completo no agente nativo (idempotente: só grava quando
@@ -134,10 +113,11 @@ export class ConnectchatAutoResponderService {
   // Blindagem: nenhuma etapa auxiliar (leitura de estado no IXC) pode congelar o
   // atendimento. Se nao responder no tempo, segue sem ela.
   private withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
-    return Promise.race([
-      promise,
-      new Promise<T>((_, reject) => setTimeout(() => reject(new Error('timeout')), ms)),
-    ]);
+    let timer: ReturnType<typeof setTimeout>;
+    const timeout = new Promise<T>((_, reject) => {
+      timer = setTimeout(() => reject(new Error('timeout')), ms);
+    });
+    return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
   }
 
   // Laco de atendimento: acorda a cada 5s para ler mensagens novas e responder.
@@ -156,47 +136,8 @@ export class ConnectchatAutoResponderService {
       const conversations = await this.inbox.listRawConversations();
       for (const conversation of conversations.filter((c) => c.status === 'OPEN')) {
         try {
-          // Escalonamento real neste canal significa: o atendimento continua
-          // aberto para o operador e a Nete para de responder atÃ© o reset local.
           if (await this.isPausedForHuman(conversation)) continue;
-          const pendingKey = `ai.connectchat.pending_identity.${conversation.id}`;
-          const rawPending = await this.settings.getValue(pendingKey);
-          const pending = rawPending && typeof rawPending === 'object' && !Array.isArray(rawPending)
-            ? rawPending as Record<string, unknown> : {};
-          const expectedRef = typeof pending.connectionId === 'string'
-            && typeof pending.customerId === 'string'
-            ? `ixc:${pending.connectionId}:${pending.customerId}` : null;
-          const verified = conversation.businessContact?.status === 'CUSTOMER'
-            && conversation.businessContact.linkStatus === 'ACTIVE';
-          if (pending.consent === true && typeof pending.confirmationSequence === 'string' && /^\d+$/.test(pending.confirmationSequence)
-            && conversation.lastCustomerSequence && /^\d+$/.test(conversation.lastCustomerSequence)
-            && BigInt(conversation.lastCustomerSequence) > BigInt(pending.confirmationSequence)) {
-            await this.settings.set(pendingKey, { consent: false, awaitingConfirmation: false });
-            await this.respond(agent, conversation);
-            continue;
-          }
-          if (verified && pending.consent === true && expectedRef !== null
-            && conversation.customerRef?.toLowerCase() === expectedRef.toLowerCase()
-            && (pending.requestIdentity === undefined
-              || pending.requestIdentity === conversation.globalIdentityId)
-            && pending.resumed !== true) {
-            if (await this.resumeAfterIdentity(agent, conversation, pending)) {
-              await this.settings.set(pendingKey, { ...pending, resumed: true, linkedAt: new Date().toISOString() });
-            }
-          } else {
-            // A Ãºltima mensagem pode ser uma REVOGAÃ‡ÃƒO ("nÃ£o") ou outro CPF.
-            // ProcessÃ¡-la ANTES de solicitar/concluir o vÃ­nculo evita utilizar
-            // autorizaÃ§Ã£o antiga num intervalo de polling.
-            await this.respond(agent, conversation);
-            if (!verified) {
-              const currentRaw = await this.settings.getValue(pendingKey);
-              const current = currentRaw && typeof currentRaw === 'object' && !Array.isArray(currentRaw)
-                ? currentRaw as Record<string, unknown> : {};
-              if (current.consent === true) {
-                await this.authenticatedLink.progressAuthenticatedLink(conversation, pendingKey, current);
-              }
-            }
-          }
+          await this.respond(agent, conversation);
         } catch (error) { this.logger.warn(`ConnectChat ${conversation.id}: ${(error as Error).message}`); }
       }
     } catch (error) {
@@ -271,55 +212,6 @@ export class ConnectchatAutoResponderService {
   // infra), dado sensível escopado pela conexão verificada. Aqui NÃO há máquina de
   // estados de atendimento: só o encanamento do canal (cursor/claim/debounce/dedup)
   // e a montagem de protocolo + diagnóstico como instruções do atendimento.
-  private async resumeAfterIdentity(
-    agent: AiAgent, conversation: ConnectchatConversation, pending: Record<string, unknown>,
-  ): Promise<boolean> {
-    const sequence = typeof pending.documentSequence === 'string' && /^\d+$/.test(pending.documentSequence)
-      ? pending.documentSequence : null;
-    if (!sequence || !conversation.globalIdentityId) return false;
-    const key = `ai.connectchat.resume.${conversation.id}`;
-    const raw = await this.settings.getValue(key);
-    if (BigInt(this.cursor.state(raw).sequence) >= BigInt(sequence)) return true;
-    const claim = randomUUID();
-    if (!(await this.cursor.claim(key, sequence, claim))) return false;
-    try {
-      const context = await this.inbox.contextForAgentPreview(conversation.id);
-      const prior = context.messages.filter((message) => message.senderKind === 'CUSTOMER'
-        && /^\d+$/.test(message.serverSequence) && BigInt(message.serverSequence) < BigInt(sequence));
-      const request = [...prior].reverse().find((message) => message.body?.trim()
-        && !extractSubscriberDocument(message.body)
-        && !identityConfirmation(message.body)
-        && !/^(oi|ol[aá]|bom dia|boa tarde|boa noite)[!. ]*$/i.test(message.body.trim()));
-      const token = createHash('sha256').update(`newnet-resume:${conversation.id}:${sequence}`).digest('hex').slice(0, 32);
-      let answer = 'Obrigada por confirmar. Como posso ajudar você?';
-      if (request && context.verified) {
-        const identified = await this.inbox.resolveLinkedCustomer(context.conversation).catch(() => null);
-        const support = await this.withTimeout(this.support.byVerifiedConversation(context.conversation, request.body), 10000).catch(() => null);
-        const billing = await this.withTimeout(this.support.billingForVerifiedConversation(context.conversation), 8000).catch(() => null);
-        const memory = buildDiagnosis(identified, support, billing);
-        const result = await this.runner.run({
-          agentId: agent.id, input: redactSubscriberDocuments(request.body), history: [], createdBy: null,
-          scopeKeys: { channel: 'connectchat', session: conversation.id,
-            connectchat_conversation: await this.aiContextScope(conversation.id),
-            cc_sequence: sequence, cc_identity: conversation.globalIdentityId },
-          channelInstructions: buildAttendanceProtocol(identified) + (memory ? '\n\n' + memory : ''),
-          dryRun: false,
-        });
-        answer = result.status === 'COMPLETED' && typeof result.output === 'string' && result.output.trim()
-          ? breakSentences(result.output) : 'Não consegui concluir agora. Um atendente pode continuar com você.';
-      }
-      const fresh = await this.inbox.contextForAgentPreview(conversation.id);
-      if (fresh.conversation.status === 'OPEN' && fresh.conversation.lastSequence === context.conversation.lastSequence) {
-        await this.replyService.sendReply(conversation.id, answer, `newnet-resume-${token}`, key, sequence, claim);
-      }
-      await this.cursor.complete(key, sequence, claim);
-      return true;
-    } catch (error) {
-      this.logger.warn(`Retomada ConnectChat ${conversation.id}: ${(error as Error).message}`);
-      return false;
-    }
-  }
-
   private async respond(agent: AiAgent, conversation: ConnectchatConversation): Promise<void> {
     const sequence = conversation.lastSequence;
     if (!/^\d+$/.test(sequence) || BigInt(sequence) === 0n) return;
@@ -378,14 +270,22 @@ export class ConnectchatAutoResponderService {
         await this.replyService.sendReply(conversation.id, answer, `newnet-agent-${token}`, key, sequence, claim);
         await this.cursor.complete(key, sequence, claim);
       };
-      const pendingKey = `ai.connectchat.pending_identity.${conversation.id}`;
-      const pendingRaw = await this.settings.getValue(pendingKey);
-      const pending = pendingRaw && typeof pendingRaw === 'object' && !Array.isArray(pendingRaw)
-        ? pendingRaw as Record<string, unknown> : {};
       const document = extractSubscriberDocument(newest.body);
+      let locatedName: string | null = null;
       if (document) {
         if (!isValidSubscriberDocument(document)) {
-          await sendIdentityReply('Esse CPF ou CNPJ parece estar incompleto ou inválido. Pode conferir e enviar novamente?');
+          await sendIdentityReply('Esse CPF ou CNPJ parece estar inválido. Pode conferir e enviar novamente?');
+          return;
+        }
+        // Documento identifica um cadastro, mas não comprova titularidade.
+        // Dados da conta só podem ser usados com o vínculo já existente.
+        if (!context.verified) {
+          await sendIdentityReply('Para consultar os dados da conta, um atendente pode identificar o cadastro nesta conversa.');
+          return;
+        }
+        const guard = await documentLookupGuardFor(this.settings, conversation.id);
+        if (guard.blocked) {
+          await sendIdentityReply(guard.motivo ?? 'Não posso consultar outro cadastro agora.');
           return;
         }
         const found = await this.withTimeout(this.support.lookupDocument(document), 10000)
@@ -393,49 +293,15 @@ export class ConnectchatAutoResponderService {
         if (found.status !== 'FOUND' || !found.customerId || !found.connectionId) {
           await sendIdentityReply(found.status === 'NOT_FOUND'
             ? 'Não localizei o cadastro com esse CPF ou CNPJ. Pode conferir os números?'
-            : 'Não consegui consultar o cadastro agora. Vou precisar que um atendente continue com você.');
+            : 'Não consegui consultar o cadastro agora. Tente novamente em instantes.');
           return;
         }
-        await this.settings.set(pendingKey, {
-          customerId: found.customerId, connectionId: found.connectionId,
-          requestIdentity: conversation.globalIdentityId, awaitingConfirmation: true,
-          documentSequence: sequence,
-          requestedAt: new Date().toISOString(),
-        });
-        await sendIdentityReply(locatedCustomerQuestion(found.name ?? null, !previousBusiness));
-        return;
-      }
-      let confirmedLinked = false;
-      if (pending.awaitingConfirmation === true && pending.requestIdentity === conversation.globalIdentityId) {
-        const confirmation = identityConfirmation(newest.body);
-        if (confirmation === 'NO') {
-          await this.settings.set(pendingKey, { awaitingConfirmation: false, consent: false });
-          await sendIdentityReply('Tudo bem. Informe o CPF ou CNPJ do titular correto, por favor.');
+        const expected = `ixc:${found.connectionId}:${found.customerId}`;
+        if (context.conversation.customerRef?.toLowerCase() !== expected.toLowerCase()) {
+          await sendIdentityReply('O documento informado não corresponde ao cadastro identificado nesta conversa. Um atendente pode trocar a identificação.');
           return;
         }
-        if (confirmation === 'YES') {
-          await this.settings.set(pendingKey, { ...pending, awaitingConfirmation: false, consent: true,
-            confirmationSequence: sequence });
-          const linked = conversation.businessContact?.status === 'CUSTOMER'
-            && conversation.businessContact.linkStatus === 'ACTIVE'
-            && conversation.customerRef?.toLowerCase() === `ixc:${pending.connectionId}:${pending.customerId}`.toLowerCase();
-          if (linked) {
-            confirmedLinked = true;
-            await this.settings.set(pendingKey, { ...pending, awaitingConfirmation: false, consent: true,
-              confirmationSequence: sequence, resumed: true });
-          } else if (conversation.businessContact?.linkStatus !== 'ACTIVE' && process.env['CONNECTCHAT_AI_LINKING'] === 'on') {
-            await sendIdentityReply('Obrigada por confirmar. Vamos validar o vínculo na sua área de acesso para seguir com o atendimento.');
-            return;
-          } else {
-            await sendIdentityReply('Obrigada por confirmar. Um atendente precisa validar o vínculo antes de consultar ou alterar sua conta.');
-            await this.pauseForHuman(conversation, 'Vínculo autenticado indisponível.');
-            return;
-          }
-        }
-        if (!confirmedLinked) {
-          await sendIdentityReply('Só para confirmar, o atendimento é para o titular do cadastro que localizei?');
-          return;
-        }
+        locatedName = found.name ?? null;
       }
       const referral = commercialReferral(newest.body, previousBusinessText);
       if (referral) {
@@ -482,6 +348,25 @@ export class ConnectchatAutoResponderService {
       const billing = context.verified
         ? await this.withTimeout(this.support.billingForVerifiedConversation(convo), 8000).catch(() => null)
         : null;
+      // A solicitação pode ter vindo antes do CPF. Retome-a no mesmo turno.
+      const billingIntent = /\b(?:boleto|boletos|fatura|faturas|segunda via|2a via)\b/i;
+      const priorRequest = messages.slice(0, -1).reverse()
+        .find((m) => m.senderKind === 'CUSTOMER' && m.body?.trim() && !extractSubscriberDocument(m.body));
+      if (context.verified && (billingIntent.test(newest.body)
+        || (locatedName && priorRequest && billingIntent.test(priorRequest.body)))) {
+        const fresh = await this.inbox.contextForAgentPreview(conversation.id);
+        if (fresh.conversation.status !== 'OPEN' || fresh.conversation.lastSequence !== sequence
+          || !fresh.verified || fresh.conversation.customerRef !== convo.customerRef
+          || fresh.conversation.globalIdentityId !== convo.globalIdentityId) {
+          await this.cursor.complete(key, sequence, claim);
+          return;
+        }
+        const answer = billing?.available
+          ? formatVerifiedInvoices(billing.invoices, billing.total)
+          : 'Não consegui consultar seus títulos em aberto agora. Tente novamente em instantes.';
+        await sendIdentityReply((locatedName ? `Localizei o cadastro de ${locatedName}.\n\n` : '') + answer);
+        return;
+      }
       let systemMemory: string | null = null;
       try {
         systemMemory = buildDiagnosis(identified, support, billing);
@@ -493,8 +378,11 @@ export class ConnectchatAutoResponderService {
       const result = await this.runner
         .run({
           agentId: agent.id,
-          input: confirmedLinked ? 'O cliente confirmou que o atendimento é para o titular localizado. Continue o atendimento do problema já informado, sem pedir o CPF novamente.'
-            : redactSubscriberDocuments(newest.body).slice(0, 8000),
+          input: redactSubscriberDocuments(
+            locatedName && !redactSubscriberDocuments(newest.body).replace('[documento protegido]', '').trim()
+              ? (priorRequest?.body ?? 'Cadastro localizado. Como posso ajudar?')
+              : newest.body,
+          ).slice(0, 8000),
           history,
           createdBy: null,
           scopeKeys,
@@ -520,7 +408,8 @@ export class ConnectchatAutoResponderService {
         || 'Tive uma dificuldade técnica aqui agora para concluir. Vou acionar um atendente para seguir com você.');
       const token = createHash('sha256')
         .update(`newnet-agent:${conversation.id}:${sequence}`).digest('hex').slice(0, 32);
-      await this.replyService.sendReply(conversation.id, reply, `newnet-agent-${token}`, key, sequence, claim);
+      const introduction = locatedName ? `Localizei o cadastro de ${locatedName}.\n\n` : '';
+      await this.replyService.sendReply(conversation.id, introduction + reply, `newnet-agent-${token}`, key, sequence, claim);
       await this.cursor.complete(key, sequence, claim);
     } catch (error) {
       this.logger.warn(`Resposta ConnectChat ${conversation.id}: ${(error as Error).message}`);

@@ -10,10 +10,10 @@ O ConnectChat recebe ações de URL estruturadas na mensagem empresarial,
 persistidas em `Message.actions` e exibidas no painel e na PWA. A migração
 do ConnectChat deve ser aplicada antes de iniciar a nova API.
 
-Após receber CPF/CNPJ, a Nete consulta o cadastro e informa o nome encontrado,
-pedindo confirmação do titular. A confirmação textual não substitui o vínculo
-autenticado. O atendimento continua após a validação do vínculo ou é encaminhado
-para atendimento humano quando a vinculação não está disponível.
+O fluxo de confirmação textual descrito na versão inicial foi removido na
+v0.13.76. A Nete utiliza a associação existente no inbox e continua o pedido
+sem solicitar confirmação adicional. A associação de cadastro é feita pelo
+operador no ConnectChat.
 
 ## Contrato de envio
 

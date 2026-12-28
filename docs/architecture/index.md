@@ -5,7 +5,7 @@ id: ia-studio.system-memory
 type: system-memory
 status: active
 updated_at: 2026-12-28
-# última atualização em 2026-12-28 (áudio no ConnectChat, v0.13.75)
+# última atualização em 2026-12-28 (identificação no ConnectChat, v0.13.76)
 policy_refs:
   - workflow.structural-documentation@1.0.0
   - project.source-of-truth
@@ -84,7 +84,7 @@ continuam sendo a documentação detalhada dos contratos e operações.
 | `platform-api/prisma/schema.prisma` | Modelo de dados | Fonte única da verdade do schema; `db push` no upgrade, sem `--accept-data-loss` |
 | `CLAUDE.md` | Regra máxima do projeto | Princípios, proibições (SaaS), UX, ACL, templates HSM, governança |
 | `docs/diretrizes-arquiteturais.md` | Diretrizes arquiteturais | Invariantes (Event Bus, broker, providers, secrets, camadas de API) |
-| `platform-api/src/modules/ai/connectchat/connectchat-auto-responder.service.ts` + `connectchat-auto-responder-{cursor,reply}.service.ts`, `connectchat-authenticated-link.service.ts`, `connectchat-response-format.ts` | Poll/orquestração, cursor, consentimento/vínculo, envio e formatação de resposta separados por responsabilidade | Consentimento autenticado e retomada permanecem ativos; métodos sem chamadas removidos |
+| `platform-api/src/modules/ai/connectchat/connectchat-auto-responder.service.ts` + `connectchat-auto-responder-{cursor,reply}.service.ts`, `connectchat-response-format.ts` | Poll/orquestração, cursor, identificação pelo inbox existente, envio e formatação | Sem confirmação textual adicional |
 | `platform-api/src/modules/ai/connectchat/connectchat-diagnosis.ts` | Diagnóstico determinístico da conduta | O que a Nete afirma/conduz a partir do estado |
 | `platform-api/src/modules/ai/connectchat/connectchat-attendance-protocol.ts` | Identidade e princípios do atendimento | Saudação, grounding, interpretar-não-copiar |
 | `platform-api/src/modules/ai/connectchat/connectchat-recent-history.ts` | Histórico recente literal/datado (OS+chamados) | Classificação de resolução e filtro de ruído/teste |

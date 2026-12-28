@@ -14,7 +14,6 @@ import { ConnectchatAgentController } from './connectchat/connectchat-agent.cont
 import { AiConversationViewController } from './connectchat/ai-conversation-view.controller';
 import { ConnectchatAutoResponderService } from './connectchat/connectchat-auto-responder.service';
 import { ConnectchatAutoResponderCursorService } from './connectchat/connectchat-auto-responder-cursor.service';
-import { ConnectchatAuthenticatedLinkService } from './connectchat/connectchat-authenticated-link.service';
 import { ConnectchatAutoResponderReplyService } from './connectchat/connectchat-auto-responder-reply.service';
 import { ConnectchatSupportContextService } from './connectchat/connectchat-support-context.service';
 import { TechnicalCaseRepository } from './connectchat/technical-case.repository';
@@ -147,7 +146,6 @@ import { AiProvidersSeedService } from './seed/ai-providers-seed.service';
     PromptSecurityService,
     ConnectchatAutoResponderService,
     ConnectchatAutoResponderCursorService,
-    ConnectchatAuthenticatedLinkService,
     ConnectchatAutoResponderReplyService,
     ConnectchatSupportContextService,
     TechnicalCaseRepository,

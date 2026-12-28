@@ -1,5 +1,17 @@
 # Changelog
 
+## [v0.13.76] - 2026-12-28 — Identificação no ConnectChat
+
+- Remove a pergunta de confirmação e o fluxo de pedido de vínculo autenticado
+  que interrompiam o atendimento da Nete.
+- Reutiliza o cadastro já vinculado no inbox e retoma o pedido de boleto no
+  mesmo turno. Sem vínculo, o operador pode usar Identificar cliente.
+- Remove a associação automática por CPF/CNPJ no ConnectChat. Documento de
+  busca não comprova titularidade nem autoriza acesso a dados financeiros.
+- Libera apenas a pausa legada causada por esse fluxo quando chega nova mensagem
+  do mesmo contato. Encaminhamentos reais para atendimento humano são mantidos.
+- Validação local do build da API e testes do fluxo de identificação.
+
 ## [v0.13.75] - 2026-12-28 — Áudio no ConnectChat
 
 - Exibe o microfone no compositor do ConnectChat quando o campo está vazio.
