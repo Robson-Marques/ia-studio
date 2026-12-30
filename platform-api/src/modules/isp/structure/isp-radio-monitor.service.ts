@@ -25,13 +25,13 @@ export class IspRadioMonitorService {
           .map((device) => ({ ...device, site_id: site.id, site_name: site.name }))),
         ...analysis.unassigned.map((device) => ({ ...device, site_id: null, site_name: null })),
       ];
-      const radioCounts = radios.filter((r) => r.is_radio);
+      const radioCounts = radios;
       return await this.repository.reconcile(connectionId, observedAt, radios, {
         total: radioCounts.length, online: radioCounts.filter((r) => r.state === 'online').length,
         offline: radioCounts.filter((r) => r.state === 'offline').length,
         unknown: radioCounts.filter((r) => r.state === 'unknown').length,
         inactive: radioCounts.filter((r) => r.state === 'inactive').length,
-      });
+      }, analysis.sites.map(({ id, name, state }) => ({ id, name, state })));
     } catch (error) {
       const message = error instanceof HttpException ? error.message : 'Falha ao sincronizar a rede UISP.';
       await this.repository.recordFailure(connectionId, observedAt, message);

@@ -41,12 +41,12 @@ export class IspStructureSyncService {
 
   async lookupOptions(ixcId: string, kind: string, search = '', rawPage = '1', selectedId = '') {
     await this.connection(ixcId, 'ixc');
-    if (!['filiais', 'cidades', 'assuntos', 'setores'].includes(kind)) throw new BadRequestException('Tipo de cadastro inválido.');
+    if (!['filiais', 'cidades', 'assuntos', 'setores', 'os_setores'].includes(kind)) throw new BadRequestException('Tipo de cadastro inválido.');
     const page = Number(rawPage);
     if (!Number.isSafeInteger(page) || page < 1 || page > 1000) throw new BadRequestException('Página inválida.');
     const query = String(search).trim().slice(0, 80);
-    const table = kind === 'filiais' ? 'filial' : kind === 'cidades' ? 'cidade' : kind === 'assuntos' ? 'su_oss_assunto' : 'su_ticket_setor';
-    const field = kind === 'filiais' ? 'fantasia' : kind === 'assuntos' ? 'assunto' : kind === 'setores' ? 'setor' : 'nome';
+    const table = kind === 'filiais' ? 'filial' : kind === 'cidades' ? 'cidade' : kind === 'assuntos' ? 'su_oss_assunto' : kind === 'os_setores' ? 'empresa_setor' : 'su_ticket_setor';
+    const field = kind === 'filiais' ? 'fantasia' : kind === 'assuntos' ? 'assunto' : ['setores', 'os_setores'].includes(kind) ? 'setor' : 'nome';
     const size = kind === 'filiais' ? '200' : '50';
     const id = selectedId ? numericId(selectedId, 'Cadastro') : '';
     const remoteQuery = kind !== 'filiais' ? query : '';

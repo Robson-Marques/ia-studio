@@ -24,9 +24,9 @@ test('preserva nomes e identifica AP pelo nome existente', () => {
 test('distingue queda de AP e POP inteiro sem assumir estados desconhecidos', () => {
   const a = ap('a', 'offline'), b = ap('b', 'offline');
   const all = networkIncidentObservations([a, b, { ...ap('ptp', 'offline'), is_ap: false }]);
-  assert.equal(all.length, 3);
+  assert.equal(all.length, 4);
   assert.equal(all.find((r) => r.kind === 'POP')?.state, 'offline');
-  assert.equal(all.filter((r) => r.kind === 'AP' && r.ticket_suppressed).length, 2);
+  assert.equal(all.filter((r) => r.kind === 'DEVICE' && r.ticket_suppressed).length, 3);
   const partial = networkIncidentObservations([a, { ...b, state: 'online' }]);
   assert.equal(partial.find((r) => r.kind === 'POP')?.state, 'online');
   assert.equal(partial[0].ticket_suppressed, false);
@@ -38,11 +38,12 @@ test('distingue queda de AP e POP inteiro sem assumir estados desconhecidos', ()
   assert.equal(backhaulUp[0].ticket_suppressed, false);
   assert.equal(networkIncidentObservations([a]).some((r) => r.state === 'offline' && r.kind === 'POP'), false);
   assert.equal(networkIncidentObservations([{ ...a, site_name: 'Escritório' }, { ...b, site_name: 'Escritório' }])
-    .some((r) => r.kind === 'POP'), false);
+    .find((r) => r.kind === 'POP')?.name, 'Escritório');
 });
 
 test('descrição de chamado identifica o escopo e o POP original', () => {
   const incident = { id: 'i', device_name: 'AP Centro', site_name: 'POP Centro', opened_at: new Date(), resolved_at: null };
-  assert.match(radioEventText({ ...incident, kind: 'AP' }, 'DOWN', null), /AP: AP Centro\nPOP: POP Centro/);
-  assert.match(radioEventText({ ...incident, kind: 'POP' }, 'DOWN', null), /POP inteiro: POP Centro/);
+  assert.match(radioEventText({ ...incident, kind: 'AP' }, 'DOWN', null), /AP Centro\nSite: POP Centro/);
+  assert.match(radioEventText({ ...incident, kind: 'POP' }, 'DOWN', null), /Site: POP Centro/);
+  assert.match(radioEventText({ ...incident, kind: 'DEVICE' }, 'DOWN', null), /\nAP Centro\nSite: POP Centro/);
 });

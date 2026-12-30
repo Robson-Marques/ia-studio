@@ -61,8 +61,16 @@ export class IspWhatsappGroupService {
     const whatsapp = String(input.whatsapp_id ?? '');
     const chat = String(input.chat_id ?? '');
     if (!/^\d+(?:-\d+)?@g\.us$/.test(chat)) throw new BadRequestException('Selecione um grupo WhatsApp válido.');
-    const group = input.invite ? await this.resolveGroup(whatsapp, input.invite)
-      : (await this.groups(whatsapp)).find((g) => g.id === chat);
+    let group: { id: string; name: string } | undefined;
+    if (input.manual === true) {
+      await this.connection(whatsapp);
+      const name = String(input.group_name ?? '').trim();
+      if (!name || name.length > 200) throw new BadRequestException('Informe o nome do grupo.');
+      group = { id: chat, name };
+    } else {
+      group = input.invite ? await this.resolveGroup(whatsapp, input.invite)
+        : (await this.groups(whatsapp)).find((g) => g.id === chat);
+    }
     if (!group || group.id !== chat) throw new BadRequestException('O grupo não foi encontrado nesta conexão.');
     const existing = await this.db.ispWhatsappGroupRoute.findUnique({ where: {
       uisp_id_whatsapp_id_chat_id: { uisp_id: uispId, whatsapp_id: whatsapp, chat_id: chat } } });
@@ -77,17 +85,25 @@ export class IspWhatsappGroupService {
     const route = await this.db.ispWhatsappGroupRoute.findFirst({ where: { id, uisp_id: uispId } });
     if (!route) throw new BadRequestException('Grupo não cadastrado.');
     if (route.enabled === enabled) return this.routes(uispId);
-    if (enabled) {
-      await this.connection(route.whatsapp_id);
-      const result = await this.integration.execute(route.whatsapp_id, 'getGroup', { id: route.chat_id }) as { group?: { id: string } };
-      if (result.group?.id !== route.chat_id) throw new BadRequestException('O grupo não está disponível nesta conexão.');
-    }
+    if (enabled) await this.connection(route.whatsapp_id);
     await this.db.$transaction(async (tx) => {
       await tx.ispWhatsappGroupRoute.update({ where: { id }, data: { enabled } });
       await tx.ispWhatsappGroupEvent.updateMany({ where: { route_id: id, status: 'PENDING' }, data: { status: 'CANCELED' } });
       if (enabled) await tx.ispWhatsappSiteState.updateMany({ where: { route_id: id }, data: { state: 'UNKNOWN', down_at: null } });
     });
     return this.routes(uispId);
+  }
+
+  async test(uispId: string, id: string, confirmed: unknown) {
+    if (confirmed !== true) throw new BadRequestException('Confirme o envio da mensagem de teste.');
+    const route = await this.db.ispWhatsappGroupRoute.findFirst({ where: { id, uisp_id: uispId } });
+    if (!route) throw new BadRequestException('Grupo não cadastrado.');
+    await this.connection(route.whatsapp_id);
+    const result = await this.integration.execute(route.whatsapp_id, 'sendText', {
+      to: route.chat_id, body: 'Teste de integração dos avisos de rede.',
+    }) as { wamid?: string | null };
+    if (!result?.wamid) throw new Error('WAHA não confirmou o identificador da mensagem de teste.');
+    return { accepted: true };
   }
 
   async retry(uispId: string, id: string, confirmed: unknown, delivered = false) {
@@ -106,8 +122,12 @@ export class IspWhatsappGroupService {
       data: { status: 'UNCERTAIN', error: 'Envio interrompido. Confira o grupo antes de tentar novamente.' } });
     await this.db.ispWhatsappGroupEvent.updateMany({ where: { status: 'PENDING', route: { enabled: false } },
       data: { status: 'CANCELED' } });
+    await this.db.ispWhatsappGroupEvent.updateMany({ where: { status: 'PENDING', body: { startsWith: '🟢' } },
+      data: { status: 'CANCELED' } });
     // Avisos pendentes de versões anteriores eram por site inteiro.
-    await this.db.ispWhatsappGroupEvent.updateMany({ where: { status: 'PENDING', site_id: { not: { startsWith: 'ap:' } } },
+    await this.db.ispWhatsappGroupEvent.updateMany({ where: { status: 'PENDING', NOT: [
+      { site_id: { startsWith: 'ap:' } }, { site_id: { startsWith: 'device:' } }, { site_id: { startsWith: 'site:' } },
+    ] },
       data: { status: 'CANCELED' } });
     let cursor: string | undefined;
     for (;;) {

@@ -27,10 +27,10 @@ export default function IxcRadioTickets({ connectionId, canWrite }) {
     const timer = window.setInterval(() => { void load(); }, 20000);
     return () => { live = false; window.clearInterval(timer); };
   }, [path]);
-  async function toggle() {
+  async function toggle(saveSettings = false) {
     setBusy(true); setError('');
     try {
-      const { data } = await api.put(path, { ...form, enabled: !config?.enabled });
+      const { data } = await api.put(path, { ...form, enabled: saveSettings ? true : !config?.enabled });
       setConfig(data.config);
     } catch (err) { setError(extractErrorMessage(err, 'Falha ao alterar a automação.')); }
     finally { setBusy(false); }
@@ -45,22 +45,23 @@ export default function IxcRadioTickets({ connectionId, canWrite }) {
     finally { setBusy(false); }
   }
   return <Card><div className="space-y-4 p-5">
-    <div className="flex items-center gap-3"><h2 className="font-semibold">Chamados estruturais no IXC</h2>
+    <div className="flex items-center gap-3"><h2 className="font-semibold">Ordens de serviço estruturais no IXC</h2>
       <Badge tone={config?.enabled ? 'success' : 'neutral'}>{config?.enabled ? 'Ativa' : 'Desativada'}</Badge></div>
-    <p className="text-sm text-muted-foreground">Abre um chamado por rádio offline. A normalização e as novas quedas são registradas no mesmo chamado enquanto ele estiver aberto no IXC. O encerramento é manual.</p>
+    <p className="text-sm text-muted-foreground">Abre uma OS de estrutura própria diretamente no IXC. A normalização e as novas quedas são registradas na mesma OS enquanto estiver aberta. O encerramento é manual.</p>
     <div className="grid gap-3 md:grid-cols-2">
       <IxcNameSelect connectionId={structure?.ixc_id} kind="assuntos" label="Assunto estrutural IXC" value={form.assunto_id}
-        disabled={!canWrite || busy || config?.enabled} onChange={(v) => setForm((f) => ({ ...f, assunto_id: v }))} />
-      <IxcNameSelect connectionId={structure?.ixc_id} kind="setores" label="Setor IXC" value={form.setor_id}
-        disabled={!canWrite || busy || config?.enabled} onChange={(v) => setForm((f) => ({ ...f, setor_id: v }))} />
+        disabled={!canWrite || busy || (config?.enabled && !!config?.setor_id)} onChange={(v) => setForm((f) => ({ ...f, assunto_id: v }))} />
+      <IxcNameSelect connectionId={structure?.ixc_id} kind="os_setores" label="Setor de OS IXC" value={form.setor_id}
+        disabled={!canWrite || busy || (config?.enabled && !!config?.setor_id)} onChange={(v) => setForm((f) => ({ ...f, setor_id: v }))} />
     </div>
-    {canWrite && <Button onClick={toggle} disabled={busy || !config || (!config.enabled && (!structure?.enabled || !form.assunto_id || !form.setor_id))}>
+    {canWrite && config?.enabled && !config.setor_id && <Button disabled={busy || !form.assunto_id || !form.setor_id} onClick={() => toggle(true)}>Salvar configuração de OS</Button>}
+    {canWrite && <Button onClick={() => toggle()} disabled={busy || !config || (!config.enabled && (!structure?.enabled || !form.assunto_id || !form.setor_id))}>
       {config?.enabled ? 'Desativar abertura automática' : 'Ativar abertura automática'}</Button>}
     {config?.last_run_at && <p className="text-sm">Última execução {new Date(config.last_run_at).toLocaleString('pt-BR')}</p>}
     {(error || config?.last_error) && <p role="alert" className="text-sm text-red-500">{error || config.last_error}</p>}
     {config?.pending?.map((p) => <div key={p.id} className="space-y-2 rounded border p-3 text-sm">
-      <p>Criação sem confirmação · rádio {p.device_id} · {new Date(p.create_attempt_at).toLocaleString('pt-BR')}</p>
-      {canWrite && <Button variant="secondary" disabled={busy || Date.now() - new Date(p.create_attempt_at).getTime() < 300000}
+      <p>Criação sem confirmação · equipamento {p.device_id} · {new Date(p.os_create_attempt_at || p.create_attempt_at).toLocaleString('pt-BR')}</p>
+      {canWrite && <Button variant="secondary" disabled={busy || Date.now() - new Date(p.os_create_attempt_at || p.create_attempt_at).getTime() < 300000}
         onClick={() => retry(p.id)}>Verificar no IXC e liberar tentativa</Button>}
     </div>)}
   </div></Card>;

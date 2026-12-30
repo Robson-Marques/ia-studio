@@ -42,7 +42,7 @@ test('repara vínculo ausente somente em atendimento próprio identificado', asy
 
 test('reutiliza chamado nas reincidências, respeita fechamento humano e não fecha no retorno', async () => {
   const config: any = { uisp_id: 'u', ixc_id: 'x', filial_id: '1', enabled: true, tickets_enabled: true,
-    tickets_enabled_at: new Date(0), ticket_assunto_id: '2', ticket_setor_id: '3' };
+    tickets_enabled_at: new Date(0), os_enabled_at: new Date(0), ticket_assunto_id: '2', os_setor_id: '3' };
   const incidents: any[] = [];
   const tickets: any[] = [];
   const occurrences: any[] = [];
@@ -82,17 +82,21 @@ test('reutiliza chamado nas reincidências, respeita fechamento humano e não fe
     },
   };
   const ixc: any = { execute: async (_id: string, op: string, args: any) => {
-    if (op === 'ixc.listar') return { data: [{ id: args.query, id_processo: '0' }] };
+    if (op === 'ixc.listar') {
+      if (args.tabela === 'su_oss_chamado') return { data: remote.filter((r) => String(r[args.qtype.split('.')[1]]) === args.query) };
+      return { data: [{ id: args.query, id_processo: '0' }] };
+    }
     if (op === 'atendimento.estrutura_listar') return { data: args.id
       ? remote.filter((r) => r.id === args.id) : remote.filter((r) => r.id_estrutura === args.id_estrutura) };
     writes.push({ op, args });
     if (op === 'ixc.inserir') {
-      const r = { ...args.dados, id: String(remote.length + 100), su_status: 'EP' };
+      assert.equal(args.tabela, 'su_oss_chamado');
+      const r = { ...args.dados, id: String(remote.length + 100) };
       remote.push(r);
       if (loseNextResponse) { loseNextResponse = false; throw new Error('Timeout após inserção'); }
       return { id: r.id };
     }
-    if (op === 'ixc.editar') { Object.assign(remote.find((r) => r.id === args.id), args.dados); return {}; }
+    if (op === 'ixc.editar') { assert.equal(args.tabela, 'su_oss_chamado'); Object.assign(remote.find((r) => r.id === args.id), args.dados); return {}; }
     throw new Error('Operação inesperada');
   } };
   const service = new IspRadioTicketService(db, ixc);
@@ -104,27 +108,32 @@ test('reutiliza chamado nas reincidências, respeita fechamento humano e não fe
   const first = add('i1', 1000);
   await service.process('u');
   assert.equal(remote.length, 1);
+  assert.equal(remote[0].tipo, 'E');
+  assert.equal(remote[0].id_estrutura, '9');
+  assert.equal(remote[0].setor, '3');
+  assert.equal(remote[0].status, 'A');
+  assert.equal(remote[0].id_ticket, undefined);
   (first as any).resolved_at = new Date(61000);
   await service.process('u');
-  assert.match(remote[0].menssagem, /Normalização detectada/);
-  assert.equal(remote[0].status, 'T');
+  assert.match(remote[0].mensagem, /Normalização detectada/);
+  assert.equal(remote[0].status, 'A');
   const second = add('i2', 121000);
   await service.process('u');
   assert.equal(remote.length, 1);
-  assert.match(remote[0].menssagem, /Reincidência/);
-  assert.match(remote[0].menssagem, /0h 1min 0s/);
+  assert.match(remote[0].mensagem, /Reincidência/);
+  assert.match(remote[0].mensagem, /0h 1min 0s/);
   await service.process('u');
   assert.equal(writes.length, 3);
   (second as any).resolved_at = new Date(151000);
   await service.process('u');
-  remote[0].su_status = 'S'; // Encerramento manual no IXC.
+  remote[0].status = 'F'; // Encerramento manual no IXC.
   const third = add('i3', 181000);
   await service.process('u');
   assert.equal(remote.length, 2);
   assert.ok(tickets[0].closed_at);
   (third as any).resolved_at = new Date(201000);
   await service.process('u');
-  remote[1].su_status = 'S';
+  remote[1].status = 'F';
   add('i4', 241000);
   loseNextResponse = true;
   await service.process('u');
@@ -132,5 +141,5 @@ test('reutiliza chamado nas reincidências, respeita fechamento humano e não fe
   await service.process('u');
   assert.equal(remote.length, 3); // Recupera o POST aceito pelo marcador.
   for (const write of writes.filter((w) => w.op === 'ixc.editar'))
-    assert.deepEqual(Object.keys(write.args.dados), ['menssagem']);
+    assert.deepEqual(Object.keys(write.args.dados), ['mensagem']);
 });

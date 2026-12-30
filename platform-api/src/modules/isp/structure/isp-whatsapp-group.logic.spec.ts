@@ -1,24 +1,22 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import { RadioObservation } from './isp-radio-monitor.repository';
-import { groupAlertText, siteRadioStates } from './isp-whatsapp-group.logic';
+import type { RadioObservation } from './isp-radio-monitor.repository';
+import { groupAlertText, networkAlertStates } from './isp-whatsapp-group.logic';
 import { reconcileWhatsappGroups } from './isp-whatsapp-group.reconcile';
 import { normalizeWahaChatId } from '../../../shared/integration/waha.client';
 
-const radio = (state: RadioObservation['state'], id = 'r1'): RadioObservation => ({
-  id, name: 'AP ' + id, model: 'LiteBeam', type: 'airMax', state, is_radio: true, is_ap: true, tags: [],
-  last_seen: null, site_id: 's1', site_name: 'POP',
+const device = (state: RadioObservation['state'], id = 'r1', name = 'AP Centro'): RadioObservation => ({
+  id, name, model: '', type: '', state, is_radio: true, tags: [], last_seen: null,
+  site_id: 's1', site_name: 'POP Centro',
 });
 
-test('avisos são individuais por AP com vínculo ao POP e estado conhecido', () => {
-  assert.deepEqual(siteRadioStates([radio('offline'), radio('offline', 'r2')]),
-    [{ id: 'ap:r1', name: 'AP r1 | POP', state: 'DOWN', count: 1 },
-      { id: 'ap:r2', name: 'AP r2 | POP', state: 'DOWN', count: 1 }]);
-  assert.deepEqual(siteRadioStates([radio('online'), radio('unknown', 'r2')]),
-    [{ id: 'ap:r1', name: 'AP r1 | POP', state: 'UP', count: 1 }]);
-  assert.deepEqual(siteRadioStates([{ ...radio('offline'), is_ap: false }]), []);
-  assert.deepEqual(siteRadioStates([radio('inactive')]), []);
-  assert.equal(siteRadioStates([radio('online'), radio('inactive', 'r2')])[0].state, 'UP');
+test('usa nomes originais de qualquer equipamento e site, sem exigir prefixo', () => {
+  const states = networkAlertStates([device('offline'), device('online', 'r2', 'Switch sala'),
+    device('unknown', 'r3', 'PTP')], [{ id: 's1', name: 'POP Centro', state: 'offline' }]);
+  assert.deepEqual(states.map((s) => [s.name, s.state]), [
+    ['AP Centro', 'DOWN'], ['Switch sala', 'UP'], ['POP Centro', 'DOWN'],
+  ]);
+  assert.match(groupAlertText('Switch sala', 'DOWN', new Date(), null, 'POP Centro'), /Switch sala offline\nSite: POP Centro/);
 });
 
 test('identificadores de grupo são preservados no envio WAHA', () => {
@@ -27,28 +25,28 @@ test('identificadores de grupo são preservados no envio WAHA', () => {
   assert.equal(normalizeWahaChatId('5511999999999'), '5511999999999@c.us');
 });
 
-test('gera um aviso por transição, sem repetir em coletas iguais', async () => {
-  const states: any[] = [];
+test('avisa transições sem repetir e preserva estado legado de AP', async () => {
+  const states = new Map<string, any>([['ap:r1', { site_id: 'ap:r1', state: 'DOWN', down_at: new Date(0), revision: 1 }]]);
   const events: any[] = [];
   const tx: any = {
     ispWhatsappGroupRoute: { findMany: async () => [{ id: 'g1' }] },
     ispWhatsappSiteState: {
-      findMany: async () => states,
+      findMany: async () => [...states.values()],
       upsert: async ({ create, update }: any) => {
-        if (states.length) Object.assign(states[0], update); else states.push(create);
+        const old = states.get(create.site_id);
+        states.set(create.site_id, old ? { ...old, ...update } : create);
       },
     },
     ispWhatsappGroupEvent: { create: async ({ data }: any) => { events.push(data); } },
   };
-  const at = new Date('2026-01-01T12:00:00Z');
-  await reconcileWhatsappGroups(tx, 'u', at, [radio('online')]);
-  await reconcileWhatsappGroups(tx, 'u', at, [radio('offline')]);
-  await reconcileWhatsappGroups(tx, 'u', at, [radio('offline')]);
-  await reconcileWhatsappGroups(tx, 'u', new Date(at.getTime() + 60000), [radio('unknown')]);
-  await reconcileWhatsappGroups(tx, 'u', new Date(at.getTime() + 120000), [radio('online')]);
+  const at = new Date(120000);
+  await reconcileWhatsappGroups(tx, 'u', at, [device('online'), device('offline', 'r2', 'Switch sala')]);
+  await reconcileWhatsappGroups(tx, 'u', at, [device('online'), device('offline', 'r2', 'Switch sala')]);
+  await reconcileWhatsappGroups(tx, 'u', at, [device('unknown'), device('online', 'r2', 'Switch sala')]);
+  assert.equal(events.length, 1);
+  assert.match(events[0].body, /Switch sala offline/);
+  assert.equal(states.get('ap:r1').state, 'UP');
+  await reconcileWhatsappGroups(tx, 'u', at, [device('offline', 'r2', 'Switch sala')]);
   assert.equal(events.length, 2);
-  assert.deepEqual(events.map((e) => e.revision), [1, 2]);
-  assert.match(events[0].body, /AP offline/);
-  assert.match(events[1].body, /Duração observada: 2min/);
-  assert.match(groupAlertText('POP', 'UP', at, null, 2), /AP online/);
+  assert.match(events[1].body, /Switch sala offline/);
 });

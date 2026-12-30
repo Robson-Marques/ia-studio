@@ -66,17 +66,28 @@ function RadioIncidents({ connectionId, canSync }) {
     } catch (err) { setError(extractErrorMessage(err, 'Falha na sincronização UISP.')); }
     finally { setSyncing(false); }
   }
+  async function processTickets() {
+    setSyncing(true); setError('');
+    try {
+      await api.post('/isp/structure/ixc/tickets/process/' + encodeURIComponent(connectionId));
+      setRevision((v) => v + 1);
+    } catch (err) { setError(extractErrorMessage(err, 'Falha ao reprocessar chamados IXC.')); }
+    finally { setSyncing(false); }
+  }
   const date = (value) => value ? new Date(value).toLocaleString('pt-BR') : 'Ainda não realizada';
   return <Card><div className="space-y-4 p-5">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div><h2 className="font-semibold">Incidentes automáticos de rádio</h2>
-        <p className="text-sm text-muted-foreground">Monitoramento de APs e POPs a cada minuto. O retorno online resolve o incidente local. O chamado IXC permanece aberto.</p></div>
+        <p className="text-sm text-muted-foreground">Monitoramento dos equipamentos do NMS a cada minuto. O retorno online resolve o incidente local. A OS IXC permanece aberta.</p></div>
       {canSync && <Button variant="secondary" loading={syncing} disabled={syncing} onClick={sync}>Sincronizar agora</Button>}
     </div>
     {error && <p role="alert" className="text-sm text-red-500">{error}</p>}
     {dashboard && <>
       <p className="text-sm text-muted-foreground">Última coleta bem-sucedida: {date(dashboard.monitor?.last_success_at)}</p>
-      {dashboard.monitor?.last_counts && <p className="text-sm">{dashboard.monitor.last_counts.total} rádios monitorados · {dashboard.monitor.last_counts.online} online · {dashboard.monitor.last_counts.offline} offline · {dashboard.monitor.last_counts.inactive ?? 0} inativos · {dashboard.monitor.last_counts.unknown ?? 0} desconhecidos</p>}
+      {dashboard.ticket_config?.ticket_last_error && <p role="alert" className="text-sm text-red-500">IXC: {dashboard.ticket_config.ticket_last_error}</p>}
+      {!dashboard.ticket_config?.tickets_enabled && <p className="text-sm">A abertura automática de chamados IXC está desativada.</p>}
+      {canSync && dashboard.ticket_config?.tickets_enabled && <Button variant="secondary" disabled={syncing} onClick={processTickets}>Reprocessar chamados IXC</Button>}
+      {dashboard.monitor?.last_counts && <p className="text-sm">{dashboard.monitor.last_counts.total} equipamentos monitorados · {dashboard.monitor.last_counts.online} online · {dashboard.monitor.last_counts.offline} offline · {dashboard.monitor.last_counts.inactive ?? 0} inativos · {dashboard.monitor.last_counts.unknown ?? 0} desconhecidos</p>}
       {dashboard.monitor?.last_error && <p role="alert" className="text-sm text-red-500">Última falha: {dashboard.monitor.last_error}</p>}
       <div className="flex flex-wrap items-center gap-3">
         <Badge tone="danger">{dashboard.open_count} abertos</Badge><Badge tone="success">{dashboard.resolved_count} resolvidos</Badge>
@@ -87,7 +98,7 @@ function RadioIncidents({ connectionId, canSync }) {
       {!dashboard.incidents.length && <p className="text-sm">Nenhum incidente nesta seleção.</p>}
       {dashboard.incidents.map((incident) => <details key={incident.id} className="border-b py-3">
         <summary className="cursor-pointer"><strong>{incident.device_name}</strong>{' '}
-          {incident.kind === 'POP' && <Badge tone="danger">POP inteiro</Badge>}{' '}
+          {incident.kind === 'POP' && <Badge tone="danger">Site inteiro</Badge>}{' '}
           {incident.kind === 'AP' && <Badge tone="neutral">AP</Badge>}{' '}
           <Badge tone={incident.status === 'OPEN' ? 'danger' : 'success'}>{incident.status === 'OPEN' ? 'Aberto' : 'Resolvido'}</Badge>
           <span className="ml-2 text-sm text-muted-foreground">{incident.site_name || 'Sem site associado'}</span>
@@ -96,7 +107,16 @@ function RadioIncidents({ connectionId, canSync }) {
           <p>{incident.model}</p><p>Offline detectado em {date(incident.opened_at)}</p>
           {incident.status === 'OPEN' && <p>Último offline observado em {date(incident.last_seen_at)}</p>}
           {incident.resolved_at && <p>Online detectado em {date(incident.resolved_at)}</p>}
-          {incident.ticket_occurrence?.ticket?.ixc_ticket_id && <p>Chamado IXC #{incident.ticket_occurrence.ticket.ixc_ticket_id} · {incident.ticket_occurrence.ticket.closed_at ? 'Encerramento identificado' : 'Acompanhamento no IXC'}</p>}
+          {incident.status === 'OPEN' && !incident.ticket_occurrence?.ticket?.ixc_os_id && <p>
+            {incident.last_observed_state === 'missing' ? 'Equipamento não retornado na última coleta. Confira o vínculo e o ID no UISP.' :
+              incident.last_observed_state === 'unknown' ? 'Estado atual desconhecido. Aguardando confirmação do UISP.' :
+              incident.last_observed_state === 'inactive' ? 'Equipamento inativo no UISP.' :
+              incident.ticket_suppressed ? 'Queda agrupada no chamado do POP.' :
+              incident.kind === 'LEGACY' ? 'Incidente antigo aguardando identificação na coleta.' :
+              'Sem chamado IXC confirmado. Confira a configuração e o diagnóstico IXC acima.'}
+          </p>}
+          {incident.ticket_occurrence?.ticket?.ixc_os_id ? <p>OS IXC #{incident.ticket_occurrence.ticket.ixc_os_id} · {incident.ticket_occurrence.ticket.closed_at ? 'Encerramento identificado' : 'Acompanhamento no IXC'}</p>
+            : incident.ticket_occurrence?.ticket?.ixc_ticket_id && <p>Atendimento IXC #{incident.ticket_occurrence.ticket.ixc_ticket_id}</p>}
         </div>
       </details>)}
       <div className="flex items-center gap-3"><Button variant="secondary" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>Anterior</Button>

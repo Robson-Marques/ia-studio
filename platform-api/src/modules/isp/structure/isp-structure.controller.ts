@@ -46,6 +46,12 @@ export class IspStructureController {
     return this.groups.toggle(id, route, body?.enabled);
   }
 
+  @Post('whatsapp/test/:uispId/:routeId')
+  @RequirePermissions(PERMISSIONS.ISP_INCIDENTS_WRITE)
+  testWhatsapp(@Param('uispId') id: string, @Param('routeId') route: string, @Body() body: Record<string, unknown>) {
+    return this.groups.test(id, route, body?.confirmed);
+  }
+
   @Post('whatsapp/retry/:uispId/:eventId')
   @RequirePermissions(PERMISSIONS.ISP_INCIDENTS_WRITE)
   retryWhatsapp(@Param('uispId') id: string, @Param('eventId') event: string, @Body() body: Record<string, unknown>) {
@@ -60,6 +66,14 @@ export class IspStructureController {
   @RequirePermissions(PERMISSIONS.ISP_INCIDENTS_WRITE)
   saveTicketConfig(@Param('uispId') id: string, @Body() body: Record<string, unknown>) {
     return this.tickets.save(id, body ?? {});
+  }
+
+  @Post('ixc/tickets/process/:uispId')
+  @RequirePermissions(PERMISSIONS.ISP_INCIDENTS_WRITE)
+  async processTickets(@Param('uispId') id: string) {
+    await this.monitor.sync(id);
+    await this.tickets.process(id);
+    return this.tickets.config(id);
   }
 
   @Post('ixc/tickets/retry/:uispId/:ticketId')

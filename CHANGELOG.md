@@ -1,5 +1,13 @@
 # Changelog
 
+## [v0.13.85] — Ordens estruturais e avisos do NMS
+
+- Abre ordens de serviço diretamente em `su_oss_chamado`, vinculadas à estrutura do IXC.
+- Adiciona seleção do setor de OS e preserva atendimentos anteriores. A OS permanece aberta até encerramento manual.
+- Monitora equipamentos do NMS pelos nomes e IDs originais. Os avisos WhatsApp são enviados nas quedas.
+- Permite cadastrar o grupo pelo ID ou convite e enviar uma mensagem de teste mediante confirmação.
+- Exibe o estado observado do incidente e o diagnóstico de processamento do IXC.
+
 ## [v0.13.84] — Incidentes por AP e POP
 
 - Identifica APs pelo nome original no UISP e associa cada AP ao site POP, sem acrescentar prefixos aos nomes.

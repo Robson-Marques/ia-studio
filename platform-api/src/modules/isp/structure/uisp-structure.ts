@@ -93,9 +93,13 @@ export function analyzeUispStructure(rawSites: unknown, rawDevices: unknown) {
       return Number.isFinite(n) ? String(n) : null;
     };
     const lat = coordinate(location.latitude), lon = coordinate(location.longitude);
+    const siteStatus = string(record(row.overview).status) || string(id.status);
+    // "active" em um site pode indicar cadastro habilitado, sem confirmar conectividade.
+    const siteState = ['online', 'offline', 'connected', 'disconnected', 'inactive', 'disabled'].includes(siteStatus.toLowerCase())
+      ? state(siteStatus) : 'unknown';
     sites.set(key, { id: key, name: string(id.name) || key, type: string(id.type),
       parent_id: string(id.parent) || string(record(id.parent).id) || null,
-      state: state(id.status), tags: tags.tags,
+      state: siteState, tags: tags.tags,
       latitude: lat !== null && Math.abs(Number(lat)) <= 90 ? lat : null,
       longitude: lon !== null && Math.abs(Number(lon)) <= 180 ? lon : null, devices: [] });
   }

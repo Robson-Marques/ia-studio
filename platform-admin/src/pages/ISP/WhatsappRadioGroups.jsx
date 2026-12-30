@@ -11,6 +11,9 @@ export default function WhatsappRadioGroups({ connectionId, canWrite }) {
   const [group, setGroup] = useState('');
   const [invite, setInvite] = useState('');
   const [resolvedInvite, setResolvedInvite] = useState('');
+  const [manualId, setManualId] = useState('');
+  const [manualName, setManualName] = useState('');
+  const [manual, setManual] = useState(false);
   const [data, setData] = useState({ routes: [], events: [] });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -26,7 +29,7 @@ export default function WhatsappRadioGroups({ connectionId, canWrite }) {
     return () => { live = false; window.clearInterval(timer); };
   }, [id, canWrite]);
   useEffect(() => {
-    setGroups([]); setGroup(''); setInvite(''); setResolvedInvite('');
+    setGroups([]); setGroup(''); setInvite(''); setResolvedInvite(''); setManual(false); setManualId(''); setManualName('');
     if (!whatsapp) return undefined;
     let live = true;
     setBusy(true);
@@ -49,11 +52,21 @@ export default function WhatsappRadioGroups({ connectionId, canWrite }) {
     try {
       const r = route
         ? await api.put(base + '/routes/' + id + '/' + encodeURIComponent(route), { enabled })
-        : await api.post(base + '/routes/' + id, { whatsapp_id: whatsapp, chat_id: group,
+        : await api.post(base + '/routes/' + id, { whatsapp_id: whatsapp, chat_id: manual ? manualId.trim() : group,
+          ...(manual ? { manual: true, group_name: manualName.trim() } : {}),
           ...(resolvedInvite && group === groups[0]?.id ? { invite: resolvedInvite } : {}) });
       setData(r.data);
-      if (!route) { setGroup(''); setInvite(''); setResolvedInvite(''); }
+      if (!route) { setGroup(''); setInvite(''); setResolvedInvite(''); setManual(false); setManualId(''); setManualName(''); }
     } catch (e) { setError(extractErrorMessage(e, 'Falha ao salvar grupo.')); }
+    finally { setBusy(false); }
+  }
+  async function testGroup(routeId) {
+    if (!window.confirm('Enviar uma mensagem de teste para este grupo WhatsApp?')) return;
+    setBusy(true); setError('');
+    try {
+      await api.post(base + '/test/' + id + '/' + encodeURIComponent(routeId), { confirmed: true });
+      setError('WAHA aceitou a mensagem de teste. Confira a chegada no grupo.');
+    } catch (e) { setError(extractErrorMessage(e, 'Falha ao enviar teste. Confira o grupo antes de repetir.')); }
     finally { setBusy(false); }
   }
   async function retry(eventId, delivered = false) {
@@ -66,7 +79,7 @@ export default function WhatsappRadioGroups({ connectionId, canWrite }) {
   const labels = { PENDING: 'Pendente', SENDING: 'Enviando', SENT: 'Aceito pelo WhatsApp', UNCERTAIN: 'Envio incerto', CANCELED: 'Cancelado' };
   return <Card><div className="space-y-4 p-5">
     <h2 className="font-semibold">Grupos WhatsApp para avisos de rede</h2>
-    <p className="text-sm text-muted-foreground">Receba avisos por AP quando ele ficar offline ou voltar online, com o nome do POP associado no UISP. Cadastrar e ativar autoriza os avisos deste grupo pela conexão selecionada.</p>
+    <p className="text-sm text-muted-foreground">Receba avisos de equipamentos e sites offline informados pelo UISP, usando os nomes originais. Cadastrar e ativar autoriza os avisos neste grupo.</p>
     {canWrite && <>
       <div className="grid gap-3 md:grid-cols-2">
         <Field label="Conexão WhatsApp"><Select value={whatsapp} placeholder="Selecione a conexão" disabled={busy}
@@ -80,17 +93,28 @@ export default function WhatsappRadioGroups({ connectionId, canWrite }) {
       </div>
       {!connections.length && <p className="text-sm">Conecte um WhatsApp por QR Code em Integrações → Conexões para listar os grupos.</p>}
       {whatsapp && <div className="space-y-2">
+        <Button variant="secondary" onClick={() => { setManual(!manual); setGroup(''); setResolvedInvite(''); }}>
+          {manual ? 'Usar lista de grupos' : 'Cadastrar pelo ID do grupo'}
+        </Button>
+        {manual ? <>
+          <Field label="ID do grupo WhatsApp"><Input value={manualId} placeholder="123456789@g.us" onChange={(e) => setManualId(e.target.value)} /></Field>
+          <Field label="Nome do grupo"><Input value={manualName} onChange={(e) => setManualName(e.target.value)} /></Field>
+          <p className="text-sm">O ID será salvo sem consulta à lista do WAHA. Use o ID completo do grupo e teste o envio após cadastrar.</p>
+        </> : <>
         <Field label="Link de convite do grupo, se a listagem falhar">
           <Input value={invite} placeholder="https://chat.whatsapp.com/..." disabled={busy}
             onChange={(e) => { setInvite(e.target.value); setResolvedInvite(''); setGroup(''); }} />
         </Field>
         <Button variant="secondary" disabled={busy || !invite.trim()} onClick={resolveInvite}>Confirmar grupo pelo link</Button>
+        <p className="text-sm text-muted-foreground">O convite identifica o grupo. Após cadastrar, use Enviar teste para verificar o envio pela sessão.</p>
+        </>}
       </div>}
-      <Button disabled={busy || !whatsapp || !group} onClick={() => save()}>Cadastrar e ativar grupo</Button>
+      <Button disabled={busy || !whatsapp || (manual ? !/^\d+(?:-\d+)?@g\.us$/.test(manualId.trim()) || !manualName.trim() : !group)} onClick={() => save()}>Cadastrar e ativar grupo</Button>
     </>}
     {data.routes.map((r) => <div key={r.id} className="flex flex-wrap items-center gap-3 rounded border p-3">
       <strong>{r.group_name}</strong><Badge tone={r.enabled ? 'success' : 'neutral'}>{r.enabled ? 'Ativo' : 'Inativo'}</Badge>
       {canWrite && <Button variant="secondary" disabled={busy} onClick={() => save(r.id, !r.enabled)}>{r.enabled ? 'Desativar' : 'Ativar'}</Button>}
+      {canWrite && <Button variant="secondary" disabled={busy} onClick={() => testGroup(r.id)}>Enviar teste</Button>}
     </div>)}
     {data.events.length > 0 && <details><summary className="cursor-pointer font-medium">Últimos avisos</summary>
       <div className="space-y-2 pt-2">{data.events.map((e) => <div key={e.id} className="rounded border p-3 text-sm">

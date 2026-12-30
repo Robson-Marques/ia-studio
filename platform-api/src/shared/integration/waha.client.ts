@@ -206,7 +206,7 @@ export function normalizeWahaChatId(value: string): string {
 }
 
 function wahaGroup(row: Record<string, unknown>): { id: string; name: string } | null {
-  const raw = row.id;
+  const raw = row.id ?? row.groupId;
   const id = typeof raw === 'string' ? raw : raw && typeof raw === 'object'
     ? String((raw as Record<string, unknown>)._serialized ?? '') : '';
   if (!/^\d+(?:-\d+)?@g\.us$/i.test(id)) return null;
@@ -249,14 +249,14 @@ export async function listWahaGroups(refs: WahaRefs) {
   throw new Error('WAHA não conseguiu listar grupos. Verifique a sessão ou informe o link do grupo.');
 }
 
-/** Consulta o convite sem entrar no grupo. Confirma o grupo na sessão antes de cadastrá-lo. */
+/** Consulta o convite sem entrar no grupo. O envio de teste confirma a entrega na sessão. */
 export async function resolveWahaGroupInvite(refs: WahaRefs, code: string) {
   if (!/^[A-Za-z0-9_-]{10,100}$/.test(code)) throw new Error('Convite de grupo inválido.');
   const info = await request<Record<string, unknown>>(refs,
     `/api/${encodeURIComponent(refs.session)}/groups/join-info?code=${encodeURIComponent(code)}`);
   const group = wahaGroup(info);
   if (!group) throw new Error('WAHA não identificou o grupo pelo convite.');
-  return getWahaGroup(refs, group.id);
+  return group;
 }
 
 export async function getWahaGroup(refs: WahaRefs, id: string) {

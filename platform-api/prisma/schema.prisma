@@ -1651,6 +1651,7 @@ model IspRadioIncident {
   model          String
   kind           String                 @default("LEGACY")
   ticket_suppressed Boolean             @default(false)
+  last_observed_state String            @default("unknown")
   site_id        String?
   site_name      String?
   tags           Json                   @default("[]")
@@ -1738,6 +1739,8 @@ model IspStructureSyncConfig {
   tickets_enabled Boolean @default(false)
   ticket_assunto_id String?
   ticket_setor_id String?
+  os_setor_id String?
+  os_enabled_at DateTime?
   tickets_enabled_at DateTime?
   ticket_lease_token String?
   ticket_lease_until DateTime?
@@ -1756,6 +1759,8 @@ model IspRadioTicket {
   structure_id String
   active_key String? @unique
   ixc_ticket_id String?
+  ixc_os_id String?
+  os_create_attempt_at DateTime?
   create_attempt_at DateTime?
   structure_repair_attempt_at DateTime?
   created_at DateTime @default(now())
