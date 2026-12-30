@@ -242,11 +242,48 @@ export async function listWahaGroups(refs: WahaRefs) {
     const groups = await listWahaGroupPages(refs, 'chats/overview');
     if (groups.length || !primaryError) return groups;
   } catch (error) {
-    const code = (e: unknown) => e instanceof WahaApiError ? 'HTTP ' + e.status : 'falha de consulta';
-    throw new Error('WAHA não conseguiu listar grupos (' + code(primaryError) + '; chats: ' + code(error) +
-      '). Verifique a sessão e o Store do motor NOWEB ou informe o link do grupo.');
+    throw await wahaGroupListingError(refs, primaryError, error);
   }
-  throw new Error('WAHA não conseguiu listar grupos. Verifique a sessão ou informe o link do grupo.');
+  throw await wahaGroupListingError(refs, primaryError, null);
+}
+
+function wahaFailureReason(error: unknown): string {
+  if (!error) return 'sem grupos';
+  if (error instanceof WahaApiError) {
+    if (/rate.?overlimit|rate.?limit/i.test(error.message) || error.status === 429) return 'limite de consultas (HTTP ' + error.status + ')';
+    const hints: Record<number, string> = {
+      401: 'credencial recusada', 403: 'acesso recusado', 404: 'rota ou sessão não encontrada',
+      500: 'erro interno do WAHA', 501: 'operação não suportada', 503: 'WAHA indisponível',
+    };
+    return (hints[error.status] ?? 'falha na API') + ' (HTTP ' + error.status + ')';
+  }
+  return error instanceof Error && error.message.includes('20 segundos')
+    ? 'tempo de resposta excedido' : 'falha de comunicação ou resposta inválida';
+}
+
+export class WahaGroupListingError extends Error {}
+
+async function wahaGroupListingError(refs: WahaRefs, groupsError: unknown, chatsError: unknown) {
+  const session = await getWahaSession(refs).catch(() => null);
+  const config = session?.config as Record<string, unknown> | undefined;
+  const noweb = config?.noweb as Record<string, unknown> | undefined;
+  const store = noweb?.store as Record<string, unknown> | undefined;
+  const storeState = typeof store?.enabled === 'boolean' ? (store.enabled ? 'ativo' : 'desativado') : 'não informado';
+  const state = session?.status === 'WORKING' || session?.status === 'STOPPED' || session?.status === 'FAILED'
+    || session?.status === 'SCAN_QR_CODE' || session?.status === 'STARTING' ? session.status : 'não confirmado';
+  return new WahaGroupListingError('Falha ao localizar grupos. Grupos: ' + wahaFailureReason(groupsError) +
+    '; chats: ' + wahaFailureReason(chatsError) + '. Sessão: ' + state + '; Store NOWEB: ' + storeState +
+    '. Tente atualizar grupos pelo WAHA ou use o convite do grupo.');
+}
+
+/** Atualização explícita, pois o WAHA pode limitar consultas frequentes ao WhatsApp. */
+export async function refreshWahaGroups(refs: WahaRefs) {
+  try {
+    await request<unknown>(refs, '/api/' + encodeURIComponent(refs.session) + '/groups/refresh', { method: 'POST' });
+  } catch (error) {
+    throw new WahaGroupListingError('Não foi possível atualizar grupos no WAHA: ' + wahaFailureReason(error) + '.');
+  }
+  return listWahaGroups(refs);
 }
 
 /** Consulta o convite sem entrar no grupo. O envio de teste confirma a entrega na sessão. */

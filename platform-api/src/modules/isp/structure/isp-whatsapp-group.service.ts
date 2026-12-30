@@ -7,6 +7,7 @@ import { ConnectionsService } from '../../integration/connections/connections.se
 
 @Injectable()
 export class IspWhatsappGroupService {
+  private readonly lastRefresh = new Map<string, number>();
   constructor(private readonly db: PrismaService, private readonly connections: ConnectionsRepository,
     private readonly integration: ConnectionsService) {}
 
@@ -25,6 +26,18 @@ export class IspWhatsappGroupService {
   async groups(id: string) {
     await this.connection(id);
     const result = await this.integration.execute(id, 'listGroups', {}) as { groups?: Array<{ id: string; name: string }> };
+    if (!Array.isArray(result.groups)) throw new Error('Lista de grupos WhatsApp inválida.');
+    return result.groups;
+  }
+
+  async refreshGroups(id: string) {
+    await this.connection(id);
+    const now = Date.now();
+    const last = this.lastRefresh.get(id);
+    if (last && now - last < 300000)
+      throw new BadRequestException('Aguarde cinco minutos entre atualizações de grupos para evitar bloqueio por excesso de consultas.');
+    this.lastRefresh.set(id, now);
+    const result = await this.integration.execute(id, 'refreshGroups', {}) as { groups?: Array<{ id: string; name: string }> };
     if (!Array.isArray(result.groups)) throw new Error('Lista de grupos WhatsApp inválida.');
     return result.groups;
   }

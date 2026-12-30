@@ -24,6 +24,10 @@ export class IspStructureController {
   @RequirePermissions(PERMISSIONS.ISP_INCIDENTS_WRITE)
   whatsappGroups(@Param('connectionId') id: string) { return this.groups.groups(id); }
 
+  @Post('whatsapp/refresh-groups/:connectionId')
+  @RequirePermissions(PERMISSIONS.ISP_INCIDENTS_WRITE)
+  refreshWhatsappGroups(@Param('connectionId') id: string) { return this.groups.refreshGroups(id); }
+
   @Post('whatsapp/resolve-group/:connectionId')
   @RequirePermissions(PERMISSIONS.ISP_INCIDENTS_WRITE)
   resolveWhatsappGroup(@Param('connectionId') id: string, @Body() body: Record<string, unknown>) {

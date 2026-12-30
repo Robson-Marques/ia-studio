@@ -1,6 +1,6 @@
 import * as assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { deleteWahaSession, ensureWahaSession, WahaRefs } from './waha.client';
+import { deleteWahaSession, ensureWahaSession, listWahaGroups, refreshWahaGroups, WahaRefs } from './waha.client';
 
 const refs: WahaRefs = {
   apiUrl: 'http://waha.test',
@@ -79,4 +79,41 @@ test('excluir uma sessão WAHA ausente é idempotente', async () => {
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+test('falha na listagem informa códigos e estado sem expor a resposta privada', async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (input) => {
+    const url = String(input);
+    if (url.includes('/api/sessions/')) return response({
+      name: refs.session, status: 'WORKING', config: { noweb: { store: { enabled: false } } },
+    });
+    return response({ message: 'private server detail' }, url.includes('/groups?') ? 500 : 404);
+  };
+  try {
+    await assert.rejects(listWahaGroups(refs), (error: Error) => {
+      assert.match(error.message, /HTTP 500/);
+      assert.match(error.message, /HTTP 404/);
+      assert.match(error.message, /WORKING/);
+      assert.match(error.message, /desativado/);
+      assert.doesNotMatch(error.message, /private server detail/);
+      return true;
+    });
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+test('atualização explícita consulta o WAHA antes de listar grupos', async () => {
+  const originalFetch = globalThis.fetch;
+  const calls: string[] = [];
+  globalThis.fetch = async (input, init = {}) => {
+    const url = String(input);
+    calls.push((init.method ?? 'GET') + ' ' + url);
+    if (url.endsWith('/groups/refresh')) return response(null);
+    return response([{ id: '123456@g.us', subject: 'Alertas' }]);
+  };
+  try {
+    assert.deepEqual(await refreshWahaGroups(refs), [{ id: '123456@g.us', name: 'Alertas' }]);
+    assert.match(calls[0], /^POST .*\/groups\/refresh$/);
+    assert.match(calls[1], /^GET .*\/groups\?/);
+  } finally { globalThis.fetch = originalFetch; }
 });

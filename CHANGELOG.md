@@ -1,5 +1,11 @@
 # Changelog
 
+## [v0.13.86] — Diagnóstico de grupos WhatsApp
+
+- Exibe o código HTTP da consulta de grupos e o estado conhecido da sessão e do Store NOWEB.
+- Permite solicitar a atualização dos grupos no WAHA manualmente, com intervalo de cinco minutos entre tentativas.
+- Informa quando a consulta retorna uma lista vazia.
+
 ## [v0.13.85] — Ordens estruturais e avisos do NMS
 
 - Abre ordens de serviço diretamente em `su_oss_chamado`, vinculadas à estrutura do IXC.

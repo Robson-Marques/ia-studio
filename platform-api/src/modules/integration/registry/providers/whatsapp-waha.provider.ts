@@ -9,7 +9,7 @@ import { safeHttpsUrl } from '../../../../shared/integration/message-actions';
 import {
   WahaRefs, WahaApiError, downloadWahaMedia, ensureWahaSession, getWahaMe, getWahaSession,
   markWahaRead, sendWahaMedia, sendWahaText, sendWahaUrlButton, stopWahaSession,
-  resolveWahaRuntime, listWahaGroups, resolveWahaGroupInvite, getWahaGroup,
+  resolveWahaRuntime, listWahaGroups, refreshWahaGroups, WahaGroupListingError, resolveWahaGroupInvite, getWahaGroup,
 } from '../../../../shared/integration/waha.client';
 import { WHATSAPP_WAHA_PROVIDER_KEY } from '../../../../shared/integration/whatsapp-provider.constants';
 
@@ -27,7 +27,7 @@ export class WhatsappWahaProvider extends BaseProvider {
       capabilities: [
         'health', 'discover', 'execute:sendText', 'execute:sendMedia',
         'execute:uploadMedia', 'execute:sendRich', 'execute:downloadMedia', 'execute:markRead',
-        'execute:listGroups', 'execute:resolveGroup', 'execute:getGroup',
+        'execute:listGroups', 'execute:refreshGroups', 'execute:resolveGroup', 'execute:getGroup',
       ],
       wizardSchema: {
         testable: true,
@@ -94,12 +94,14 @@ export class WhatsappWahaProvider extends BaseProvider {
   override async execute(ctx: ProviderContext, operation: string, params: unknown): Promise<unknown> {
     const refs = await this.refs(ctx);
     const p = (params ?? {}) as Record<string, unknown>;
-    if (operation === 'listGroups' || operation === 'resolveGroup' || operation === 'getGroup') {
+    if (operation === 'listGroups' || operation === 'refreshGroups' || operation === 'resolveGroup' || operation === 'getGroup') {
       try {
         return operation === 'listGroups' ? { groups: await listWahaGroups(refs) }
+          : operation === 'refreshGroups' ? { groups: await refreshWahaGroups(refs) }
           : { group: operation === 'getGroup' ? await getWahaGroup(refs, String(p.id ?? ''))
             : await resolveWahaGroupInvite(refs, String(p.code ?? '')) };
-      } catch {
+      } catch (error) {
+        if (error instanceof WahaGroupListingError) throw new BadGatewayException(error.message);
         throw new BadGatewayException(operation === 'listGroups'
           ? 'WAHA não conseguiu listar grupos. Verifique a sessão e o Store NOWEB ou use o convite do grupo.'
           : 'WAHA não confirmou o grupo pelo convite. Verifique o link e se o número participa do grupo.');

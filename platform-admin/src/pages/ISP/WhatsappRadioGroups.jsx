@@ -16,6 +16,7 @@ export default function WhatsappRadioGroups({ connectionId, canWrite }) {
   const [manual, setManual] = useState(false);
   const [data, setData] = useState({ routes: [], events: [] });
   const [error, setError] = useState('');
+  const [groupStatus, setGroupStatus] = useState('');
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     let live = true;
@@ -29,16 +30,26 @@ export default function WhatsappRadioGroups({ connectionId, canWrite }) {
     return () => { live = false; window.clearInterval(timer); };
   }, [id, canWrite]);
   useEffect(() => {
-    setGroups([]); setGroup(''); setInvite(''); setResolvedInvite(''); setManual(false); setManualId(''); setManualName('');
+    setGroups([]); setGroup(''); setInvite(''); setResolvedInvite(''); setManual(false); setManualId(''); setManualName(''); setGroupStatus('');
     if (!whatsapp) return undefined;
     let live = true;
     setBusy(true);
     api.get(base + '/groups/' + encodeURIComponent(whatsapp)).then((r) => {
-      if (live) { setGroups(r.data); setError(''); }
+      if (live) { setGroups(r.data); setError(''); setGroupStatus(r.data.length ? '' : 'O WAHA respondeu sem grupos nesta sessão.'); }
     }).catch((e) => { if (live) setError(extractErrorMessage(e, 'Falha ao consultar grupos.')); })
       .finally(() => { if (live) setBusy(false); });
     return () => { live = false; };
   }, [whatsapp]);
+  async function refreshGroups() {
+    if (!window.confirm('Solicitar ao WAHA uma atualização dos grupos no WhatsApp? Consultas frequentes podem atingir o limite do serviço.')) return;
+    setBusy(true); setError(''); setGroupStatus(''); setGroup('');
+    try {
+      const r = await api.post(base + '/refresh-groups/' + encodeURIComponent(whatsapp));
+      setGroups(r.data);
+      setGroupStatus(r.data.length ? 'Grupos atualizados. Selecione o grupo desejado.' : 'O WAHA continua sem retornar grupos. Use o convite ou confira a sessão selecionada.');
+    } catch (e) { setGroups([]); setError(extractErrorMessage(e, 'Falha ao atualizar grupos.')); }
+    finally { setBusy(false); }
+  }
   async function resolveInvite() {
     setBusy(true); setError(''); setResolvedInvite(''); setGroup('');
     try {
@@ -93,6 +104,8 @@ export default function WhatsappRadioGroups({ connectionId, canWrite }) {
       </div>
       {!connections.length && <p className="text-sm">Conecte um WhatsApp por QR Code em Integrações → Conexões para listar os grupos.</p>}
       {whatsapp && <div className="space-y-2">
+        <Button variant="secondary" disabled={busy} onClick={refreshGroups}>Atualizar grupos no WAHA</Button>
+        {groupStatus && <p className="text-sm text-muted-foreground">{groupStatus}</p>}
         <Button variant="secondary" onClick={() => { setManual(!manual); setGroup(''); setResolvedInvite(''); }}>
           {manual ? 'Usar lista de grupos' : 'Cadastrar pelo ID do grupo'}
         </Button>
