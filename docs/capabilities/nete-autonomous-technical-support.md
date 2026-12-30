@@ -31,7 +31,8 @@ operacional do caso.
 2. `online` não comprova navegação, equipamento ou resolução.
 3. Falha de consulta não equivale a resultado vazio.
 4. Hipótese nunca é apresentada como medição ou fato.
-5. CPF/CNPJ seleciona cadastro, mas não concede autorização para dados privados.
+5. O cadastro localizado pelo CPF/CNPJ é associado pelo fluxo existente do
+   ConnectChat e usado para dar continuidade ao atendimento.
 6. Troca ou desvínculo de cliente cancela o escopo técnico anterior.
 7. Operação sensível reutiliza autorização, aprovação, idempotência e auditoria existentes.
 8. Observação agendada possui concessão persistente: API e worker não executam o mesmo ciclo em paralelo.

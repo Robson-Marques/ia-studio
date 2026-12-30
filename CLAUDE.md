@@ -109,6 +109,12 @@ Uma feature só está pronta se: service tem a regra (sem lógica em controller)
 > Regra geral em `COMO-INTERAGIR-COM-ROBSON.md` §4. Aqui só o específico:
 
 - **Papéis:** `CHANGELOG.md` = histórico (o que mudou e quando). `docs/` + READMEs + comentários = estado atual (o que existe e como funciona). `docs/ESTADO-e-handoff.md` = índice do estado vigente para re-ancorar entre sessões (a memória do assistente é compactada em sessões longas — a verdade mora no git + nos arquivos, nunca na memória).
+- **Correções de comportamento:** a decisão atual do usuário e o funcionamento
+  solicitado orientam a correção. Quando uma orientação antiga divergir dessa
+  decisão, remova ou corrija a orientação na mesma alteração, incluindo
+  README, glossário, contratos, comentários e testes afetados. Confira o código
+  existente antes de adicionar lógica e retire o caminho substituído. Não
+  trate um documento desatualizado como motivo para mudar a operação solicitada.
 - **Glossário da Nete** (`docs/glossario-nete.md`): base de conhecimento docs-as-code que a Nete consulta (RAG) — descreve O NOSSO jeito de fazer cada coisa (caminho, dependências, o que a IA decide × o que vem da config, o que nunca vai ao cliente). Não é a API crua do IXC. **Regra de ouro: toda vez que se programa algo na Nete/ISP, alimenta-se o glossário na MESMA mudança** (é item da Definição de Pronto). A Nete nunca é tratada como fluxo/código travado — ela raciocina em cima do glossário, com liberdade e sob controle; o processo/etapas do diagnóstico se mantêm.
 
 *Versão do documento: 1.3.0 — 04/12/2026 (glossário da Nete como base de RAG + regra de alimentá-lo a cada mudança na IA/ISP). 1.2.0 — 12/07/2026 (doc/código vivos sem lixo; ESTADO-e-handoff como índice de re-ancoragem). 1.1.0 — 10/07/2026 (base amarrada via Aquapark).*

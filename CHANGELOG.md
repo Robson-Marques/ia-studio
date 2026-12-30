@@ -1,5 +1,12 @@
 # Changelog
 
+## [v0.13.77] - 2026-12-28 — Fluxo operacional de identificação
+
+- Restaura a associação automática do cadastro localizado pelo CPF/CNPJ e
+  a continuidade do pedido de boleto sem confirmação adicional.
+- Remove a restrição de identificação manual introduzida na v0.13.76 e atualiza
+  a documentação operacional e os testes do fluxo.
+
 ## [v0.13.76] - 2026-12-28 — Identificação no ConnectChat
 
 - Remove a pergunta de confirmação e o fluxo de pedido de vínculo autenticado

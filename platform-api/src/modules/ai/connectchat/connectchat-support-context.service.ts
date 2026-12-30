@@ -26,8 +26,7 @@ export interface IdentifiedOperationalSnapshot {
   sourceStatus: Record<string, TechnicalSourceState>;
 }
 
-/** Evidências restritas ao vínculo confirmado da conversa; nunca recebe
- * identificador escolhido pelo LLM ou CPF digitado como prova de titularidade. */
+/** Evidências restritas à referência IXC vinculada à conversa. */
 export interface VerifiedSupportContext {
   available: boolean;
   reason?: string;
@@ -167,9 +166,7 @@ export class ConnectchatSupportContextService {
     };
   }
 
-  /** Busca CPF somente em cadastro e jamais usa a existência como prova de
-   * posse ou autorização de acesso. Não retorna PII ao modelo nem ao chat. */
-  /** CPF e CNPJ (somente dígitos para a consulta IXC). */
+  /** Localiza o cadastro único por CPF/CNPJ para associação à conversa. */
   async lookupDocument(document: string): Promise<{ status: 'FOUND' | 'NOT_FOUND' | 'UNAVAILABLE'; customerId?: string; connectionId?: string; name?: string }> {
     const digits = normalizeSubscriberDocument(document);
     if (!isValidSubscriberDocument(digits)) return { status: 'NOT_FOUND' };

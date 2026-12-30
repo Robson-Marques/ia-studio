@@ -42,8 +42,8 @@ de canais pertence a `comm/`; conexões e segredos pertencem a `integration/`.
 - Configurações da IA edita `AiAgent.model` e `AiAgent.reasoning_effort` no cartão
   Identidade. O executor encaminha o esforço do agente em cada chamada; valor
   nulo herda o padrão da conexão. O catálogo vem da conexão vinculada.
-- O consentimento e a retomada do ConnectChat permanecem sujeitos à prova de
-  identidade e de vínculo descrita no README.
+- O ConnectChat associa o cadastro único localizado pelo documento e retoma
+  o pedido pelo vínculo retornado pelo inbox, sem confirmação textual adicional.
 
 ## Arquivos-fonte autoritativos
 

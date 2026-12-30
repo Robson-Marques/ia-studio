@@ -16,6 +16,7 @@ function fixture(body: string, prior?: string, linked = true) {
   ];
   const replies: string[] = [];
   let lookups = 0;
+  let links = 0;
   let runs = 0;
   const service = Object.assign(Object.create(ConnectchatAutoResponderService.prototype), {
     bootTime: 0,
@@ -28,6 +29,11 @@ function fixture(body: string, prior?: string, linked = true) {
     inbox: {
       getMessages: async () => messages,
       contextForAgentPreview: async () => ({ conversation: { ...conversation }, messages, verified: !!conversation.customerRef }),
+      autoLinkIdentifiedCustomer: async () => {
+        links++;
+        conversation.customerRef = ref;
+        return { linked: true, customerName: 'Cliente de teste' };
+      },
       resolveLinkedCustomer: async () => ({ name: 'Cliente de teste', document: null }),
       setAgentTyping: async () => undefined,
     },
@@ -44,7 +50,7 @@ function fixture(body: string, prior?: string, linked = true) {
   });
   return {
     run: () => service.respond({ id: 'agent', conversation: { debounce_seconds: 1 } }, conversation) as Promise<void>,
-    replies, lookups: () => lookups, runs: () => runs,
+    replies, lookups: () => lookups, links: () => links, runs: () => runs,
   };
 }
 
@@ -73,10 +79,12 @@ test('documento inválido não associa cadastro', async () => {
   assert.match(f.replies[0], /inválido/);
 });
 
-test('CPF sem cadastro vinculado não libera dados financeiros', async () => {
+test('CPF de cadastro ainda não vinculado associa e retoma o boleto sem confirmação', async () => {
   const f = fixture('Meu CPF é 529.982.247-25. Quero meu boleto.', undefined, false);
   await f.run();
-  assert.equal(f.lookups(), 0);
-  assert.match(f.replies[0], /identificar o cadastro nesta conversa/);
-  assert.doesNotMatch(f.replies[0], /Baixar boleto|Cliente de teste/);
+  assert.equal(f.lookups(), 1);
+  assert.equal(f.links(), 1);
+  assert.match(f.replies[0], /Localizei o cadastro de Cliente de teste/);
+  assert.match(f.replies[0], /Baixar boleto/);
+  assert.doesNotMatch(f.replies[0], /confirmar|validar|titular\?/i);
 });

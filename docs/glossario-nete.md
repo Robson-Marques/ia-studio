@@ -129,6 +129,14 @@ financeiro (2ª via/desbloqueio), múltiplos logins, offline/online, reinício d
 
 **Não aplica a:** reenvios (`REOPENING`, `FOLLOW_UP`) nem turnos subsequentes — a identificação é do primeiro contato dela com o cliente, não repetida em cada mensagem.
 
+## Cadastro do cliente no ConnectChat
+
+Quando o cliente informa CPF/CNPJ, a Nete localiza o cadastro único no IXC,
+associa-o à conversa pelo inbox existente e informa o nome localizado. Continua
+o pedido já feito, inclusive a segunda via do boleto, sem pedir confirmação
+textual ou validação adicional. O operador pode trocar ou remover o vínculo
+pelos controles do ConnectChat.
+
 ## Nome do contato: nunca gravar o nome do business como nome do cliente
 
 **Regra:** o sync do WhatsApp (webhook da WAHA) NÃO pode gravar o nome do próprio business como `contact_name` do cliente. Quando a WAHA devolve `notifyName`/`pushName` igual ao `display_name` da `connection.config` (nome do business), o campo é **descartado** (vira `null`) — o chat fica sem nome em vez de parecer um cliente chamado "Newnet Telecom".

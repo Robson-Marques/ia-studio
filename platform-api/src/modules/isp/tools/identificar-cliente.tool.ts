@@ -31,16 +31,6 @@ export function registerIdentificarCliente(deps: IspToolDeps): void {
         }
       }
       const connectionId = await connectionIdFor(deps.resolver, args);
-      const session = ctx.scopeKeys?.['session'];
-      let linkedRef: string | null = null;
-      if (channelKey(ctx) === 'connectchat') {
-        if (!session) return { bloqueado: true, motivo: 'Conversa não identificada.' };
-        const conversation = await deps.connectchatInbox.contextForAgentPreview(session);
-        if (!conversation.verified || !conversation.conversation.customerRef) {
-          return { bloqueado: true, motivo: 'O cadastro ainda não está identificado nesta conversa.' };
-        }
-        linkedRef = conversation.conversation.customerRef.toLowerCase();
-      }
       // CPF/CNPJ tem PRECEDÊNCIA: se o cliente digitou um documento, é ele quem
       // identifica — nunca o telefone. O número só vale quando NENHUM documento
       // foi informado (1º contato); ele pode estar salvo no cadastro de OUTRA
@@ -48,20 +38,31 @@ export function registerIdentificarCliente(deps: IspToolDeps): void {
       const raw = cpf
         ? await deps.connections.execute(connectionId, 'cliente.dados', { cpf })
         : await deps.connections.execute(connectionId, 'cliente.por_telefone', { telefone });
-      const clientes = rows(raw).map(projectCliente).filter((cliente) =>
-        linkedRef === null || linkedRef === `ixc:${connectionId}:${String(cliente['id'] ?? '')}`.toLowerCase());
+      const clientes = rows(raw).map(projectCliente);
       // Determinístico: o modelo NÃO adivinha como o cliente foi achado.
       const identificadoPor = cpf ? 'documento' : 'telefone';
-      // O ConnectChat usa o vínculo existente, sem associar um cadastro por CPF.
-      if (clientes.length === 1 && session && channelKey(ctx) !== 'connectchat') {
+      // Auto-vínculo (determinístico, não depende do modelo chamar outra tool).
+      const session = ctx.scopeKeys?.['session'];
+      if (clientes.length === 1 && session) {
         const c = clientes[0];
-        await deps.whatsappInbox
+        if (channelKey(ctx) === 'connectchat') {
+          const customerId = c['id'] != null ? String(c['id']) : '';
+          const identity = ctx.scopeKeys?.['cc_identity'] ?? '';
+          const seq = ctx.scopeKeys?.['cc_sequence'] ?? '';
+          if (customerId && identity && seq) {
+            await deps.connectchatInbox
+              .autoLinkIdentifiedCustomer(session, identity, seq, connectionId, customerId)
+              .catch(() => undefined);
+          }
+        } else {
+          await deps.whatsappInbox
             .linkCustomer(session, {
               document: typeof c['cpf_cnpj'] === 'string' ? (c['cpf_cnpj'] as string) : null,
               name: typeof c['nome'] === 'string' ? (c['nome'] as string) : null,
               ref: typeof c['id'] === 'string' ? (c['id'] as string) : null,
             })
             .catch(() => undefined);
+        }
       }
       return { identificado_por: identificadoPor, clientes };
     },

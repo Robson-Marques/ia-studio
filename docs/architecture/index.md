@@ -5,7 +5,7 @@ id: ia-studio.system-memory
 type: system-memory
 status: active
 updated_at: 2026-12-28
-# última atualização em 2026-12-28 (identificação no ConnectChat, v0.13.76)
+# última atualização em 2026-12-28 (associação no ConnectChat, v0.13.77)
 policy_refs:
   - workflow.structural-documentation@1.0.0
   - project.source-of-truth
@@ -17,6 +17,8 @@ policy_refs:
 > divergência entre este índice, o código e o comportamento vira `drift` e não
 > se resolve em silêncio. Versão em produção NÃO mora aqui: é `git tag` +
 > [`CHANGELOG.md`](../../CHANGELOG.md) por tag.
+> Uma mudança solicitada pelo usuário atualiza o contrato vigente e o código
+> na mesma entrega. Orientações substituídas são retiradas das fontes ativas.
 
 ## Sistema
 

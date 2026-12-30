@@ -56,7 +56,6 @@ As responsabilidades com estado ou efeitos externos ficam separadas:
 | `connectchat-auto-responder-reply.service.ts` | Supressão de eco, identificação obrigatória no primeiro turno e envio pelo inbox. |
 | `connectchat-response-format.ts` | Funções puras para detectar resposta repetida e formatar frases. |
 
-O fluxo de identificação usa a associação existente no inbox e continua o
-pedido no mesmo turno quando o documento corresponde ao cadastro vinculado.
-Sem vínculo, o operador pode usar Identificar cliente. CPF/CNPJ não autoriza
-associação automática. Pausas de atendimento humano são preservadas.
+O fluxo consulta o cadastro pelo CPF/CNPJ, reutiliza a associação automática
+do inbox e continua o pedido no mesmo turno. Não solicita confirmação textual
+adicional. Pausas de atendimento humano são preservadas.

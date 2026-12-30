@@ -252,7 +252,7 @@ export class ConnectchatAutoResponderService {
     if (!(await this.cursor.claim(key, sequence, claim))) return;
 
     try {
-      const context = await this.inbox.contextForAgentPreview(conversation.id);
+      let context = await this.inbox.contextForAgentPreview(conversation.id);
       const messages = context.messages.filter((m) => /^\d+$/.test(m.serverSequence)
         && BigInt(m.serverSequence) > boundarySequence);
       const newest = messages.at(-1);
@@ -277,12 +277,6 @@ export class ConnectchatAutoResponderService {
           await sendIdentityReply('Esse CPF ou CNPJ parece estar inválido. Pode conferir e enviar novamente?');
           return;
         }
-        // Documento identifica um cadastro, mas não comprova titularidade.
-        // Dados da conta só podem ser usados com o vínculo já existente.
-        if (!context.verified) {
-          await sendIdentityReply('Para consultar os dados da conta, um atendente pode identificar o cadastro nesta conversa.');
-          return;
-        }
         const guard = await documentLookupGuardFor(this.settings, conversation.id);
         if (guard.blocked) {
           await sendIdentityReply(guard.motivo ?? 'Não posso consultar outro cadastro agora.');
@@ -297,11 +291,26 @@ export class ConnectchatAutoResponderService {
           return;
         }
         const expected = `ixc:${found.connectionId}:${found.customerId}`;
-        if (context.conversation.customerRef?.toLowerCase() !== expected.toLowerCase()) {
-          await sendIdentityReply('O documento informado não corresponde ao cadastro identificado nesta conversa. Um atendente pode trocar a identificação.');
+        if (!conversation.globalIdentityId) {
+          await sendIdentityReply('Não consegui associar o cadastro à conversa agora. Tente novamente em instantes.');
           return;
         }
-        locatedName = found.name ?? null;
+        try {
+          const linked = await this.inbox.autoLinkIdentifiedCustomer(
+            conversation.id, conversation.globalIdentityId, sequence, found.connectionId, found.customerId);
+          context = await this.inbox.contextForAgentPreview(conversation.id);
+          if (!linked.linked || !context.verified
+            || context.conversation.customerRef?.toLowerCase() !== expected.toLowerCase()
+            || context.conversation.globalIdentityId !== conversation.globalIdentityId
+            || context.conversation.lastSequence !== sequence) {
+            throw new Error('O vínculo não foi retornado para esta conversa.');
+          }
+          locatedName = linked.customerName ?? found.name ?? null;
+        } catch (error) {
+          this.logger.warn(`Associação ConnectChat ${conversation.id}: ${(error as Error).message}`);
+          await sendIdentityReply('Não consegui associar o cadastro à conversa agora. Tente novamente em instantes.');
+          return;
+        }
       }
       const referral = commercialReferral(newest.body, previousBusinessText);
       if (referral) {
