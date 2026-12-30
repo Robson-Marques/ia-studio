@@ -16,6 +16,7 @@ export default function WhatsappRadioGroups({ connectionId, canWrite }) {
   const [manual, setManual] = useState(false);
   const [data, setData] = useState({ routes: [], events: [] });
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   const [groupStatus, setGroupStatus] = useState('');
   const [busy, setBusy] = useState(false);
   useEffect(() => {
@@ -73,10 +74,12 @@ export default function WhatsappRadioGroups({ connectionId, canWrite }) {
   }
   async function testGroup(routeId) {
     if (!window.confirm('Enviar uma mensagem de teste para este grupo WhatsApp?')) return;
-    setBusy(true); setError('');
+    setBusy(true); setError(''); setNotice('');
     try {
-      await api.post(base + '/test/' + id + '/' + encodeURIComponent(routeId), { confirmed: true });
-      setError('WAHA aceitou a mensagem de teste. Confira a chegada no grupo.');
+      const r = await api.post(base + '/test/' + id + '/' + encodeURIComponent(routeId), { confirmed: true });
+      setNotice(r.data.messageIdConfirmed
+        ? 'WAHA aceitou o teste. Confira a chegada no grupo.'
+        : 'WAHA respondeu ao envio sem um ID de mensagem reconhecível. Confira o grupo antes de repetir.');
     } catch (e) { setError(extractErrorMessage(e, 'Falha ao enviar teste. Confira o grupo antes de repetir.')); }
     finally { setBusy(false); }
   }
@@ -141,5 +144,6 @@ export default function WhatsappRadioGroups({ connectionId, canWrite }) {
       </div>)}</div>
     </details>}
     {error && <p role="alert" className="text-sm text-red-500">{error}</p>}
+    {notice && <p role="status" className="text-sm text-emerald-500">{notice}</p>}
   </div></Card>;
 }

@@ -115,8 +115,9 @@ export class IspWhatsappGroupService {
     const result = await this.integration.execute(route.whatsapp_id, 'sendText', {
       to: route.chat_id, body: 'Teste de integração dos avisos de rede.',
     }) as { wamid?: string | null };
-    if (!result?.wamid) throw new Error('WAHA não confirmou o identificador da mensagem de teste.');
-    return { accepted: true };
+    // O WAHA pode aceitar o envio sem retornar um ID reconhecível.
+    // A entrega ao grupo deve ser conferida no WhatsApp.
+    return { accepted: true, messageIdConfirmed: !!result?.wamid };
   }
 
   async retry(uispId: string, id: string, confirmed: unknown, delivered = false) {

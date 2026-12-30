@@ -1,5 +1,11 @@
 # Changelog
 
+## [v0.13.87] — Retorno do teste WhatsApp
+
+- Evita erro interno no teste quando o WAHA responde sem um identificador reconhecível.
+- Preserva o resultado do envio aceito pelo WAHA quando o registro local de uso falha.
+- Mantém a confirmação de identificador exigida nos avisos automáticos.
+
 ## [v0.13.86] — Diagnóstico de grupos WhatsApp
 
 - Exibe o código HTTP da consulta de grupos e o estado conhecido da sessão e do Store NOWEB.

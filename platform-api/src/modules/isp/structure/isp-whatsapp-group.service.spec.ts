@@ -62,3 +62,13 @@ test('envio incerto bloqueia o próximo aviso até confirmação humana', async 
   assert.equal(events[1].status, 'SENT');
   assert.equal(sends.length, 2);
 });
+
+test('teste aceito sem ID não vira erro interno nem dispara um segundo envio', async () => {
+  let sends = 0;
+  const db: any = { ispWhatsappGroupRoute: { findFirst: async () => ({ whatsapp_id: 'w', chat_id: '123@g.us' }) } };
+  const connections: any = { findById: async () => ({ status: 'ACTIVE', provider_key: 'whatsapp-waha' }) };
+  const integration: any = { execute: async () => { sends++; return { wamid: null }; } };
+  const service = new IspWhatsappGroupService(db, connections, integration);
+  assert.deepEqual(await service.test('u', 'r', true), { accepted: true, messageIdConfirmed: false });
+  assert.equal(sends, 1);
+});

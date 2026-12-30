@@ -339,7 +339,11 @@ export class ConnectionsService {
         const acceptedNivooJob = connection.provider_key === 'whatsapp-nivoo' &&
           ['sendText', 'sendMedia', 'sendTemplate'].includes(operation) &&
           !!(result as { job_id?: string } | null)?.job_id;
-        if (!acceptedNivooJob) throw logError;
+        // O retorno do WAHA já concluiu a requisição externa. Uma falha no
+        // registro local não deve induzir o operador a reenviar a mensagem.
+        const acceptedWahaSend = connection.provider_key === 'whatsapp-waha' &&
+          ['sendText', 'sendMedia', 'sendRich'].includes(operation);
+        if (!acceptedNivooJob && !acceptedWahaSend) throw logError;
         this.logger.error(`A Central aceitou o envio, mas o registro de uso/log local falhou: ${(logError as Error).message}`);
       }
       return result;

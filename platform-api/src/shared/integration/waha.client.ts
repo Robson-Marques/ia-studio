@@ -401,7 +401,8 @@ export function isWahaStoreEnabled(session: WahaSession | null): boolean {
   return enabled === true;
 }
 
-function responseMessageId(response: Record<string, unknown>): string | null {
+function responseMessageId(response: Record<string, unknown> | null): string | null {
+  if (!response || typeof response !== 'object') return null;
   const direct = response['id'];
   if (typeof direct === 'string' || typeof direct === 'number') return String(direct) || null;
   const directRecord = direct && typeof direct === 'object' ? direct as Record<string, unknown> : undefined;
