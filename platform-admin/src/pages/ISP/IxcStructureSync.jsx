@@ -2,6 +2,57 @@ import React, { useEffect, useState } from 'react';
 import { Badge, Button, Card, Field, Input, Select } from '@/components/ds';
 import api, { extractErrorMessage } from '../../lib/api';
 
+function IxcNameSelect({ connectionId, kind, label, value, disabled, onChange }) {
+  const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [options, setOptions] = useState([]);
+  const [selected, setSelected] = useState(null);
+  const [more, setMore] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    setSelected(null);
+    if (!connectionId || !value) return undefined;
+    let live = true;
+    api.get('/isp/structure/ixc/options/' + encodeURIComponent(connectionId) + '/' + kind, { params: { selected: value } })
+      .then(({ data }) => { if (live) setSelected(data.options[0] || null); })
+      .catch((err) => { if (live) setError(extractErrorMessage(err, 'Falha ao consultar o cadastro selecionado.')); });
+    return () => { live = false; };
+  }, [connectionId, kind, value]);
+  useEffect(() => {
+    setOptions([]); setMore(false); setPage(1); setSearch(''); setError('');
+  }, [connectionId, kind]);
+  useEffect(() => {
+    if (!connectionId) return undefined;
+    let live = true;
+    setLoading(true);
+    const timer = window.setTimeout(() => {
+      api.get('/isp/structure/ixc/options/' + encodeURIComponent(connectionId) + '/' + kind,
+        { params: { q: search, page } })
+        .then(({ data }) => {
+          if (!live) return;
+          setOptions((old) => page === 1 ? data.options : [...new Map([...old, ...data.options].map((o) => [o.id, o])).values()]);
+          setMore(data.has_more); setError('');
+        }).catch((err) => { if (live) setError(extractErrorMessage(err, 'Falha ao buscar cadastros no IXC.')); })
+        .finally(() => { if (live) setLoading(false); });
+    }, 250);
+    return () => { live = false; window.clearTimeout(timer); };
+  }, [connectionId, kind, search, page]);
+  const choices = selected && !options.some((o) => o.id === selected.id) ? [selected, ...options] : options;
+  return <Field label={label}>
+    <Input aria-label={'Buscar ' + label} placeholder={'Buscar ' + label.toLowerCase() + ' pelo nome'}
+      value={search} disabled={disabled || !connectionId}
+      onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
+    <Select aria-label={label} value={value || ''} placeholder="Selecione pelo nome" disabled={disabled || !connectionId}
+      onChange={(e) => onChange(e.target.value)}>
+      {choices.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+    </Select>
+    {loading && <span className="text-xs text-muted-foreground">Buscando…</span>}
+    {more && !loading && !disabled && <Button variant="secondary" onClick={() => setPage((p) => p + 1)}>Carregar mais</Button>}
+    {error && <span role="alert" className="text-xs text-red-500">{error}</span>}
+  </Field>;
+}
+
 export default function IxcStructureSync({ connectionId, canWrite }) {
   const [options, setOptions] = useState([]);
   const [form, setForm] = useState({ ixc_id: '', filial_id: '', cidade_id: '' });
@@ -54,16 +105,16 @@ export default function IxcStructureSync({ connectionId, canWrite }) {
     </div>
     <p className="text-sm text-muted-foreground">Ao ativar, o sistema vincula ou cadastra os sites como estruturas próprias no IXC. A cada 5 minutos confirma os vínculos e inativa estruturas de sites removidos após duas coletas válidas. O histórico permanece no IXC.</p>
     <div className="grid gap-3 md:grid-cols-3">
-      <Field label="Conexão IXC"><Select value={form.ixc_id} disabled={!canWrite || busy || status?.enabled}
-        onChange={(e) => change('ixc_id', e.target.value)}>
-        <option value="">Selecione…</option>{options.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+      <Field label="Conexão IXC"><Select value={form.ixc_id} placeholder="Selecione uma conexão" disabled={!canWrite || busy || status?.enabled}
+        onChange={(e) => setForm({ ixc_id: e.target.value, filial_id: '', cidade_id: '' })}>
+        {options.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
       </Select></Field>
-      <Field label="ID da filial IXC"><Input value={form.filial_id} disabled={!canWrite || busy || status?.enabled}
-        onChange={(e) => change('filial_id', e.target.value)} /></Field>
-      <Field label="ID da cidade IXC"><Input value={form.cidade_id} disabled={!canWrite || busy || status?.enabled}
-        onChange={(e) => change('cidade_id', e.target.value)} /></Field>
+      <IxcNameSelect connectionId={form.ixc_id} kind="filiais" label="Filial IXC" value={form.filial_id}
+        disabled={!canWrite || busy || status?.enabled} onChange={(v) => change('filial_id', v)} />
+      <IxcNameSelect connectionId={form.ixc_id} kind="cidades" label="Cidade padrão IXC" value={form.cidade_id}
+        disabled={!canWrite || busy || status?.enabled} onChange={(v) => change('cidade_id', v)} />
     </div>
-    {canWrite && <Button disabled={busy || (!status?.enabled && (!form.ixc_id || !/^[1-9]\d*$/.test(form.filial_id) || !/^[1-9]\d*$/.test(form.cidade_id)))}
+    {canWrite && <Button disabled={busy || (!status?.enabled && (!form.ixc_id || !form.filial_id || !form.cidade_id))}
       onClick={toggle}>{status?.enabled ? 'Desativar sincronização' : 'Ativar e sincronizar'}</Button>}
     {status?.running && <p className="text-sm" role="status">Varredura em execução.</p>}
     {status?.last_run_at && <p className="text-sm">Última execução {new Date(status.last_run_at).toLocaleString('pt-BR')}</p>}

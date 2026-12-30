@@ -17,6 +17,13 @@ export class IspStructureController {
   @RequirePermissions(PERMISSIONS.ISP_INCIDENTS_READ)
   ixcConnections() { return this.structureSync.options(); }
 
+  @Get('ixc/options/:ixcId/:kind')
+  @RequirePermissions(PERMISSIONS.ISP_INCIDENTS_READ)
+  ixcOptions(@Param('ixcId') id: string, @Param('kind') kind: string, @Query('q') q?: string,
+    @Query('page') page?: string, @Query('selected') selected?: string) {
+    return this.structureSync.lookupOptions(id, kind, q, page, selected);
+  }
+
   @Get('ixc/config/:uispId')
   @RequirePermissions(PERMISSIONS.ISP_INCIDENTS_READ)
   structureConfig(@Param('uispId') id: string) { return this.structureSync.config(id); }

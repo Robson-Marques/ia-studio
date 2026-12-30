@@ -130,3 +130,23 @@ test('sincronização automática desativada não grava no IXC', async () => {
   assert.deepEqual(await f.service.sync('u', true), { skipped: true, created: 0, confirmed: 0, inactivated: 0, waiting: 0 });
   assert.equal(f.calls.length, 0);
 });
+
+test('seletores retornam nomes de filial e cidade com UF e consultam cidade por nome', async () => {
+  const requests: Item[] = [];
+  const connections = { findById: async () => ({ provider_key: 'ixc', status: 'ACTIVE' }) };
+  const integration = { execute: async (_id: string, _operation: string, args: Item) => {
+    requests.push(args);
+    return { data: args.tabela === 'filial'
+      ? [{ id: '1', fantasia: 'Matriz', razao: 'Provedor Ltda', ativo: 'S' }, { id: '2', fantasia: 'Antiga', ativo: 'N' }]
+      : [{ id: '235', nome: 'Curitiba', uf: '41', cod_ibge: '4106902' }] };
+  } };
+  const service = new IspStructureSyncService(null as never, connections as never, integration as never, null as never);
+  assert.deepEqual((await service.lookupOptions('x', 'filiais')).options, [{ id: '1', name: 'Matriz · Provedor Ltda' }]);
+  assert.deepEqual((await service.lookupOptions('x', 'cidades', 'Curitiba')).options, [{ id: '235', name: 'Curitiba / PR' }]);
+  assert.equal(requests[1].qtype, 'cidade.nome');
+  assert.equal(requests[1].oper, 'L');
+  await service.lookupOptions('x', 'cidades', '', '1', '235');
+  assert.equal(requests[2].qtype, 'cidade.id');
+  assert.equal(requests[2].query, '235');
+  await assert.rejects(service.lookupOptions('x', 'clientes'));
+});

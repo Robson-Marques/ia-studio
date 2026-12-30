@@ -1,5 +1,12 @@
 # Changelog
 
+## [v0.13.79] - 2026-12-28 — Abas e seleção de cadastros IXC
+
+- Organiza a Análise estrutural em Relatório da rede, Incidentes e Configurações.
+- Pagina sites e equipamentos e apresenta incidentes em linhas expansíveis.
+- Permite selecionar filial e cidade pelo nome consultado no IXC.
+- Adiciona busca de cidades com paginação e mantém os identificadores internamente.
+
 ## [v0.13.78] - 2026-12-28 — Sincronização automática de estruturas IXC
 
 - Ativa a sincronização dos sites UISP com estruturas próprias no IXC.

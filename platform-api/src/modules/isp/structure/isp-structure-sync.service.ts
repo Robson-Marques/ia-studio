@@ -39,6 +39,40 @@ export class IspStructureSyncService {
     return rows.map(({ id, name }) => ({ id, name }));
   }
 
+  async lookupOptions(ixcId: string, kind: string, search = '', rawPage = '1', selectedId = '') {
+    await this.connection(ixcId, 'ixc');
+    if (kind !== 'filiais' && kind !== 'cidades') throw new BadRequestException('Tipo de cadastro inválido.');
+    const page = Number(rawPage);
+    if (!Number.isSafeInteger(page) || page < 1 || page > 1000) throw new BadRequestException('Página inválida.');
+    const query = String(search).trim().slice(0, 80);
+    const table = kind === 'filiais' ? 'filial' : 'cidade';
+    const field = kind === 'filiais' ? 'fantasia' : 'nome';
+    const size = kind === 'filiais' ? '200' : '50';
+    const id = selectedId ? numericId(selectedId, 'Cadastro') : '';
+    const remoteQuery = kind === 'cidades' ? query : '';
+    const result = await this.integration.execute(ixcId, 'ixc.listar', {
+      tabela: table, qtype: table + '.' + (id ? 'id' : remoteQuery ? field : 'id'),
+      query: id || remoteQuery || '0', oper: id ? '=' : remoteQuery ? 'L' : '>',
+      page: id ? '1' : String(page), rp: size, sortname: table + '.' + field, sortorder: 'asc',
+    }) as { data?: Row[] };
+    if (!Array.isArray(result?.data)) throw new Error('O IXC retornou uma lista inválida.');
+    const rows = result.data;
+    const options = rows.filter((r) => kind !== 'filiais' || (String(r.ativo ?? 'S').toUpperCase() === 'S'
+      && (!query || [r.fantasia, r.razao].some((v) => String(v ?? '').toLocaleLowerCase('pt-BR').includes(query.toLocaleLowerCase('pt-BR'))))))
+      .map((r) => {
+        const code = rowId(r);
+        const name = kind === 'filiais' ? [...new Set([r.fantasia, r.razao].filter(Boolean).map(String))].join(' · ') : String(r.nome || '');
+        const uf = String(r.uf ?? '').trim();
+        const ibge = String(r.cod_ibge ?? '');
+        const states: Record<string, string> = { '11':'RO','12':'AC','13':'AM','14':'RR','15':'PA','16':'AP','17':'TO',
+          '21':'MA','22':'PI','23':'CE','24':'RN','25':'PB','26':'PE','27':'AL','28':'SE','29':'BA',
+          '31':'MG','32':'ES','33':'RJ','35':'SP','41':'PR','42':'SC','43':'RS','50':'MS','51':'MT','52':'GO','53':'DF' };
+        const state = /^[A-Z]{2}$/i.test(uf) ? uf.toUpperCase() : states[ibge.slice(0, 2)] ?? '';
+        return { id: code, name: name + (kind === 'cidades' && state ? ' / ' + state : '') };
+      }).filter((r) => /^[1-9]\d*$/.test(r.id) && r.name.trim());
+    return { options, has_more: !id && rows.length >= Number(size) };
+  }
+
   async config(uispId: string) {
     await this.connection(uispId, 'uisp');
     const config = await this.db.ispStructureSyncConfig.findUnique({ where: { uisp_id: uispId } });

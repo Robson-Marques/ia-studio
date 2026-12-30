@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Badge, Button, Card, Field, Input, PageHeader, Screen, Select, Spinner, useToast } from '@/components/ds';
+import { Badge, Button, Card, Field, Input, PageHeader, Screen, Select, Spinner, Tabs, useToast } from '@/components/ds';
 import { usePermissions } from '../../hooks/usePermissions';
 import api, { extractErrorMessage } from '../../lib/api';
 import IxcStructureSync from './IxcStructureSync';
@@ -16,19 +16,27 @@ function StateBadge({ state }) {
 }
 
 function DeviceList({ devices }) {
+  const [page, setPage] = useState(1);
+  const size = 20;
   if (!devices.length) return <p className="text-sm text-muted-foreground">Nenhum equipamento associado.</p>;
-  return <div className="space-y-2">{devices.map((device) => (
+  return <div className="space-y-2">{devices.slice((page - 1) * size, page * size).map((device) => (
     <div key={device.id} className="flex flex-wrap items-center justify-between gap-2 border-b py-2">
       <div><strong>{device.name}</strong><div className="text-sm text-muted-foreground">{[device.model, device.type, ...device.tags].filter(Boolean).join(' · ')}</div></div>
       <div className="text-xs text-muted-foreground">UISP overview: {device.overview_status || 'sem valor'} · identificação: {device.identification_status || 'sem valor'}</div>
       <StateBadge state={device.state} />
     </div>
-  ))}</div>;
+  ))}
+    {devices.length > size && <div className="flex items-center gap-3 pt-2">
+      <Button variant="secondary" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>Anterior</Button>
+      <span className="text-sm">{page} de {Math.ceil(devices.length / size)}</span>
+      <Button variant="secondary" disabled={page * size >= devices.length} onClick={() => setPage((p) => p + 1)}>Próxima</Button>
+    </div>}
+  </div>;
 }
 
 function RadioIncidents({ connectionId, canSync }) {
   const [dashboard, setDashboard] = useState(null);
-  const [filter, setFilter] = useState('');
+  const [filter, setFilter] = useState('OPEN');
   const [error, setError] = useState('');
   const [syncing, setSyncing] = useState(false);
   const [revision, setRevision] = useState(0);
@@ -70,19 +78,22 @@ function RadioIncidents({ connectionId, canSync }) {
       {dashboard.monitor?.last_error && <p role="alert" className="text-sm text-red-500">Última falha: {dashboard.monitor.last_error}</p>}
       <div className="flex flex-wrap items-center gap-3">
         <Badge tone="danger">{dashboard.open_count} abertos</Badge><Badge tone="success">{dashboard.resolved_count} resolvidos</Badge>
-        <Select aria-label="Filtrar incidentes" value={filter} onChange={(e) => { setFilter(e.target.value); setPage(1); }}>
-          <option value="">Todos</option><option value="OPEN">Abertos</option><option value="RESOLVED">Resolvidos</option>
+        <Select aria-label="Filtrar incidentes" value={filter || 'ALL'} onChange={(e) => { setFilter(e.target.value === 'ALL' ? '' : e.target.value); setPage(1); }}>
+          <option value="ALL">Todos</option><option value="OPEN">Abertos</option><option value="RESOLVED">Resolvidos</option>
         </Select>
       </div>
       {!dashboard.incidents.length && <p className="text-sm">Nenhum incidente nesta seleção.</p>}
-      {dashboard.incidents.map((incident) => <div key={incident.id} className="border-b py-3 space-y-1">
-        <div className="flex flex-wrap items-center gap-2"><strong>{incident.device_name}</strong>
-          <Badge tone={incident.status === 'OPEN' ? 'danger' : 'success'}>{incident.status === 'OPEN' ? 'Aberto · offline detectado' : 'Online · resolvido'}</Badge></div>
-        <p className="text-sm text-muted-foreground">{[incident.site_name || 'Sem site associado', incident.model].filter(Boolean).join(' · ')}</p>
-        <p className="text-sm">Offline detectado em {date(incident.opened_at)}</p>
-        {incident.status === 'OPEN' && <p className="text-sm text-muted-foreground">Último offline observado em {date(incident.last_seen_at)}</p>}
-        {incident.resolved_at && <p className="text-sm">Online detectado em {date(incident.resolved_at)}</p>}
-      </div>)}
+      {dashboard.incidents.map((incident) => <details key={incident.id} className="border-b py-3">
+        <summary className="cursor-pointer"><strong>{incident.device_name}</strong>{' '}
+          <Badge tone={incident.status === 'OPEN' ? 'danger' : 'success'}>{incident.status === 'OPEN' ? 'Aberto' : 'Resolvido'}</Badge>
+          <span className="ml-2 text-sm text-muted-foreground">{incident.site_name || 'Sem site associado'}</span>
+        </summary>
+        <div className="space-y-1 pt-2 text-sm">
+          <p>{incident.model}</p><p>Offline detectado em {date(incident.opened_at)}</p>
+          {incident.status === 'OPEN' && <p>Último offline observado em {date(incident.last_seen_at)}</p>}
+          {incident.resolved_at && <p>Online detectado em {date(incident.resolved_at)}</p>}
+        </div>
+      </details>)}
       <div className="flex items-center gap-3"><Button variant="secondary" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>Anterior</Button>
         <span className="text-sm">Página {page}</span>
         <Button variant="secondary" disabled={page * dashboard.page_size >= (filter === 'OPEN' ? dashboard.open_count : filter === 'RESOLVED' ? dashboard.resolved_count : dashboard.open_count + dashboard.resolved_count)} onClick={() => setPage((p) => p + 1)}>Próxima</Button></div>
@@ -102,6 +113,12 @@ export default function AnaliseEstrutural() {
   const [search, setSearch] = useState('');
   const [tag, setTag] = useState('');
   const [offlineOnly, setOfflineOnly] = useState(false);
+  const [tab, setTab] = useState('report');
+  const [revision, setRevision] = useState(0);
+  const [reportError, setReportError] = useState('');
+  const [sitePage, setSitePage] = useState(1);
+  const [unassignedPage, setUnassignedPage] = useState(1);
+  const pageSize = 20;
   const canWrite = can('isp.incidents.write');
 
   useEffect(() => {
@@ -116,6 +133,20 @@ export default function AnaliseEstrutural() {
     return () => { alive = false; };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  useEffect(() => {
+    if (!uisp || tab !== 'report') { setCollecting(false); return undefined; }
+    let live = true;
+    setCollecting(true); setReportError('');
+    api.get('/isp/structure/' + encodeURIComponent(uisp))
+      .then(({ data }) => { if (live) setAnalysis(data); })
+      .catch((err) => { if (live) setReportError(extractErrorMessage(err, 'Falha ao consultar UISP.')); })
+      .finally(() => { if (live) setCollecting(false); });
+    return () => { live = false; };
+  }, [uisp, tab, revision]);
+
+  useEffect(() => { setSitePage(1); }, [search, tag, offlineOnly, analysis]);
+  useEffect(() => { setUnassignedPage(1); }, [analysis]);
+
   const tags = useMemo(() => [...new Set((analysis?.sites || []).flatMap((s) => [
     ...s.tags, ...s.devices.flatMap((d) => d.tags),
   ]).concat((analysis?.unassigned || []).flatMap((d) => d.tags)))].sort(), [analysis]);
@@ -126,29 +157,35 @@ export default function AnaliseEstrutural() {
       (!offlineOnly || s.state === 'offline' || s.devices.some((d) => d.state === 'offline'));
   }), [analysis, search, tag, offlineOnly]);
 
-  async function collect() {
-    setCollecting(true); setAnalysis(null); setTag('');
-    try {
-      const { data } = await api.get(`/isp/structure/${encodeURIComponent(uisp)}`);
-      setAnalysis(data);
-    } catch (error) { toast.error(extractErrorMessage(error, 'Falha ao consultar UISP.')); }
-    finally { setCollecting(false); }
-  }
-
-  return <Screen as="div" className="space-y-6">
-    <PageHeader title="Análise estrutural" subtitle="Rede de rádio UISP · sites, equipamentos e estados de conectividade."
-      actions={can('integrations.connections.write') && <Button variant="secondary" onClick={() => navigate('/integracoes/conexoes/nova?provider=uisp')}>Configurar API UISP</Button>} />
-    <Card><div className="space-y-4 p-5">
-      <Field label="Conexão UISP"><Select value={uisp} disabled={loading || collecting} onChange={(e) => { setUisp(e.target.value); setAnalysis(null); }}>
-        <option value="">Selecione…</option>{connections.filter((c) => c.provider_key === 'uisp').map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+  return <Screen as="div" className="space-y-4">
+    <PageHeader title="Análise estrutural" subtitle="Rede de rádio UISP · sites, equipamentos e estados de conectividade." />
+    <div className="max-w-md">
+      <Field label="Conexão UISP"><Select value={uisp} placeholder="Selecione uma conexão" disabled={loading} onChange={(e) => { setUisp(e.target.value); setAnalysis(null); setReportError(''); }}>
+        {connections.filter((c) => c.provider_key === 'uisp').map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
       </Select></Field>
       {!loading && !connections.some((c) => c.provider_key === 'uisp') && <p className="text-sm">Cadastre a URL do servidor e o token da API UISP em Integrações → Conexões.</p>}
-      <Button variant="primary" disabled={!uisp || collecting} loading={collecting} onClick={collect}>Consultar estrutura</Button>
-    </div></Card>
-    {uisp && <RadioIncidents key={uisp} connectionId={uisp} canSync={canWrite} />}
-    {uisp && <IxcStructureSync key={'ixc-' + uisp} connectionId={uisp} canWrite={canWrite} />}
-    {(loading || collecting) && <Spinner center />}
-    {analysis && <>
+    </div>
+    <Tabs items={[{ id: 'report', label: 'Relatório da rede' }, { id: 'incidents', label: 'Incidentes' },
+      { id: 'settings', label: 'Configurações' }]} value={tab} onChange={setTab} />
+    {uisp && tab === 'incidents' && <RadioIncidents key={uisp} connectionId={uisp} canSync={canWrite} />}
+    {tab === 'settings' && <div className="space-y-4">
+      {uisp && <IxcStructureSync key={'ixc-' + uisp} connectionId={uisp} canWrite={canWrite} />}
+      {can('integrations.connections.write') && <Card><div className="flex flex-wrap items-center justify-between gap-3 p-5">
+        <div><h2 className="font-semibold">Conexões de integração</h2><p className="text-sm text-muted-foreground">Cadastrar acesso aos servidores UISP e IXC.</p></div>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="secondary" onClick={() => navigate('/integracoes/conexoes/nova?provider=uisp')}>Configurar API UISP</Button>
+          <Button variant="secondary" onClick={() => navigate('/integracoes/conexoes/nova?provider=ixc')}>Configurar API IXC</Button>
+        </div>
+      </div></Card>}
+    </div>}
+    {loading && <Spinner center />}
+    {tab === 'report' && uisp && <div className="flex items-center justify-between gap-3">
+      <span className="text-sm text-muted-foreground">{analysis ? 'Última coleta ' + new Date(analysis.collected_at).toLocaleString('pt-BR') : 'Relatório UISP'}</span>
+      <Button variant="secondary" disabled={collecting} loading={collecting} onClick={() => setRevision((v) => v + 1)}>Atualizar relatório</Button>
+    </div>}
+    {tab === 'report' && reportError && <p role="alert" className="text-sm text-red-500">{reportError}</p>}
+    {tab === 'report' && collecting && !analysis && <Spinner center />}
+    {tab === 'report' && analysis && <>
       <Card><div className="space-y-3 p-5">
         <h2 className="font-semibold">Resumo da coleta</h2>
         <p className="text-sm text-muted-foreground">Consultado em {new Date(analysis.collected_at).toLocaleString('pt-BR')}</p>
@@ -162,18 +199,32 @@ export default function AnaliseEstrutural() {
       <Card><div className="space-y-4 p-5">
         <div className="flex flex-wrap gap-3">
           <Field label="Buscar site ou equipamento"><Input value={search} onChange={(e) => setSearch(e.target.value)} /></Field>
-          <Field label="Tag"><Select value={tag} onChange={(e) => setTag(e.target.value)}><option value="">Todas</option>{tags.map((t) => <option key={t}>{t}</option>)}</Select></Field>
+          <Field label="Tag"><Select value={tag ? 'tag:' + tag : 'ALL'} onChange={(e) => setTag(e.target.value === 'ALL' ? '' : e.target.value.slice(4))}>
+            <option value="ALL">Todas</option>{tags.map((t) => <option key={t} value={'tag:' + t}>{t}</option>)}</Select></Field>
         </div>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={offlineOnly} onChange={(e) => setOfflineOnly(e.target.checked)} /> Apenas sites com estado offline</label>
         {!sites.length && <p>Nenhum site encontrado para estes filtros.</p>}
-        {sites.map((site) => <details key={site.id} className="rounded border p-3">
+        {sites.slice((sitePage - 1) * pageSize, sitePage * pageSize).map((site) => <details key={site.id} className="rounded border p-3">
           <summary className="cursor-pointer"><strong>{site.name}</strong> · {site.devices.length} equipamentos · {site.devices.filter((d) => d.state === 'offline').length} offline · {site.devices.filter((d) => d.state === 'unknown').length} desconhecidos · Site {' '}<StateBadge state={site.state} /></summary>
           <div className="space-y-3 pt-3">
             <p className="text-sm text-muted-foreground">{[site.type, ...site.tags].filter(Boolean).join(' · ')}{site.parent_id ? ` · Site pai: ${site.parent_id}` : ''}</p>
             <DeviceList devices={site.devices} />
           </div>
         </details>)}
-        {analysis.unassigned.length > 0 && <details className="rounded border p-3"><summary className="cursor-pointer">Sem site associado · {analysis.unassigned.length}</summary><DeviceList devices={analysis.unassigned} /></details>}
+        {sites.length > pageSize && <div className="flex items-center gap-3">
+          <Button variant="secondary" disabled={sitePage <= 1} onClick={() => setSitePage((p) => p - 1)}>Anterior</Button>
+          <span className="text-sm">Página {sitePage} de {Math.ceil(sites.length / pageSize)}</span>
+          <Button variant="secondary" disabled={sitePage * pageSize >= sites.length} onClick={() => setSitePage((p) => p + 1)}>Próxima</Button>
+        </div>}
+        {analysis.unassigned.length > 0 && <details className="rounded border p-3">
+          <summary className="cursor-pointer">Sem site associado · {analysis.unassigned.length}</summary>
+          <DeviceList devices={analysis.unassigned.slice((unassignedPage - 1) * pageSize, unassignedPage * pageSize)} />
+          {analysis.unassigned.length > pageSize && <div className="flex items-center gap-3 pt-3">
+            <Button variant="secondary" disabled={unassignedPage <= 1} onClick={() => setUnassignedPage((p) => p - 1)}>Anterior</Button>
+            <span className="text-sm">Página {unassignedPage}</span>
+            <Button variant="secondary" disabled={unassignedPage * pageSize >= analysis.unassigned.length} onClick={() => setUnassignedPage((p) => p + 1)}>Próxima</Button>
+          </div>}
+        </details>}
       </div></Card>
     </>}
   </Screen>;
