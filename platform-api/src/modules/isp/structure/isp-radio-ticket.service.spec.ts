@@ -65,14 +65,14 @@ test('reutiliza chamado nas reincidências, respeita fechamento humano e não fe
     ispStructureBinding: { findFirst: async () => ({ ixc_structure_id: '9' }) },
     ispRadioIncident: { findMany: async () => incidents.filter((i) => {
       const o = occurrences.find((x) => x.incident_id === i.id);
-      return !o || !o.down_delivered_at || (i.resolved_at && !o.up_delivered_at && !o.up_skipped);
+      return !o || !o.down_delivered_at || i.status === 'OPEN' || (i.resolved_at && !o.up_delivered_at && !o.up_skipped);
     }) },
     ispRadioTicket: {
       findMany: async ({ where }: any) => where.ixc_os_id
         ? tickets.filter((t) => t.ixc_os_id && !t.os_markers_cleaned_at).map((t) => ({ ...t,
           occurrences: occurrences.filter((o) => o.ticket_id === t.id) }))
         : tickets.filter((t) => t.connection_id === where.connection_id && t.ixc_id === where.ixc_id &&
-          t.structure_id === where.structure_id && t.active_key),
+          t.structure_id === where.structure_id && (t.active_key || t.ixc_os_id)),
       findUnique: async ({ where }: any) => tickets.find((t) => t.active_key === where.active_key) ?? null,
       create: async ({ data }: any) => { const t = { ...data, id: String(tickets.length + 1), ixc_ticket_id: null }; tickets.push(t); return t; },
       update: async ({ where, data }: any) => Object.assign(tickets.find((t) => t.id === where.id), data),
@@ -133,7 +133,7 @@ test('reutiliza chamado nas reincidências, respeita fechamento humano e não fe
   assert.equal(remote[0].setor, '3');
   assert.equal(remote[0].id_assunto, '2');
   assert.equal(remote[0].prioridade, 'N');
-  assert.match(remote[0].mensagem, /Offline detectado/);
+  assert.match(remote[0].mensagem, /Queda detectada/);
   assert.equal(remote[0].status, 'A');
   assert.equal(remote[0].id_ticket, undefined);
   (first as any).resolved_at = new Date(61000);
@@ -143,8 +143,8 @@ test('reutiliza chamado nas reincidências, respeita fechamento humano e não fe
   const second = add('i2', 121000);
   await service.process('u');
   assert.equal(remote.length, 1);
-  assert.match(remote[0].mensagem, /Reincidência/);
-  assert.match(remote[0].mensagem, /0h 1min 0s/);
+  assert.equal(remote[0].mensagem.split('Queda detectada').length - 1, 2);
+  assert.match(remote[0].mensagem, /Duração observada: 0h 1min 0s/);
   await service.process('u');
   assert.equal(writes.length, 3);
   (second as any).resolved_at = new Date(151000);
@@ -163,6 +163,7 @@ test('reutiliza chamado nas reincidências, respeita fechamento humano e não fe
   assert.equal(remote.length, 3);
   await service.process('u');
   assert.equal(remote.length, 3); // Recupera o POST aceito pelo marcador.
+  tickets[tickets.length - 1].active_key = null; // Vínculo legado sem chave ativa.
   const other = { id: 'i5', device_id: 'r2', device_name: 'Outro rádio', site_id: 's', site_name: 'POP',
     opened_at: new Date(300000), resolved_at: null as Date | null, status: 'OPEN' };
   incidents.push(other);
@@ -174,7 +175,23 @@ test('reutiliza chamado nas reincidências, respeita fechamento humano e não fe
   await service.process('u');
   assert.equal(remote.length, 3);
   assert.match(remote[2].mensagem, /Normalização detectada/);
+  assert.match(remote[2].mensagem, /Outro rádio\nQueda detectada em [^\n]+\nNormalização detectada em /);
   assert.doesNotMatch(remote[2].mensagem, /IASTUDIO-RADIO/);
+  // Uma OS antiga por dispositivo já vinculada é reconciliada com a OS da estrutura.
+  const legacy = { id: 'i6', device_id: 'r3', device_name: 'CLI IGREJA ROQUE', site_id: 's', site_name: 'POP',
+    opened_at: new Date(400000), resolved_at: null, status: 'OPEN' };
+  incidents.push(legacy);
+  const legacyTicket = { id: 'legacy', connection_id: 'u', ixc_id: 'x', structure_id: '9',
+    active_key: 'u:device:r3', ixc_os_id: '999', os_markers_cleaned_at: new Date() };
+  tickets.push(legacyTicket);
+  remote.push({ id: '999', tipo: 'E', id_estrutura: '9', status: 'A',
+    id_assunto: '2', setor: '3', prioridade: 'N', mensagem: 'OS antiga' });
+  occurrences.push({ incident_id: 'i6', ticket_id: 'legacy', down_delivered_at: new Date(), up_delivered_at: null });
+  await service.process('u');
+  assert.equal(remote.length, 4);
+  assert.equal(occurrences.find((o) => o.incident_id === 'i6').ticket_id, tickets[2].id);
+  assert.match(remote[2].mensagem, /CLI IGREJA ROQUE\nQueda detectada/);
+  assert.equal(remote[3].mensagem, 'OS antiga'); // Não exclui nem encerra a OS antiga.
   for (const write of writes.filter((w) => w.op === 'ixc.editar')) {
     assert.equal(write.args.dados.tipo, 'E');
     assert.equal(write.args.dados.id_estrutura, '9');

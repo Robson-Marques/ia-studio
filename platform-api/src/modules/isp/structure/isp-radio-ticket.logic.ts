@@ -22,7 +22,7 @@ function stamp(date: Date) {
   return date.toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' });
 }
 
-export function radioEventText(
+export function legacyRadioEventText(
   incident: { id: string; device_name: string; site_name: string | null; opened_at: Date; resolved_at: Date | null; kind?: string },
   kind: 'DOWN' | 'UP', previousUp: Date | null,
 ) {
@@ -42,4 +42,90 @@ export function radioEventText(
       'Atendimento permanece aberto para encerramento pela equipe.');
   }
   return lines.join('\n');
+}
+
+type RadioEvent = Parameters<typeof legacyRadioEventText>[0];
+const openNote = 'Atendimento permanece aberto para encerramento pela equipe.';
+const radioName = (i: RadioEvent) => i.kind === 'POP' ? (i.site_name ?? i.device_name) : i.device_name;
+const downLine = (i: RadioEvent) => 'Queda detectada em ' + stamp(i.opened_at);
+
+export function radioEventText(incident: RadioEvent, kind: 'DOWN' | 'UP', previousUp: Date | null) {
+  if (kind === 'UP') {
+    if (!incident.resolved_at) throw new Error('Restabelecimento ainda não observado.');
+    return ['Normalização detectada em ' + stamp(incident.resolved_at),
+      'Duração observada: ' + elapsed((incident.resolved_at.getTime() - incident.opened_at.getTime()) / 1000),
+      openNote].join('\n');
+  }
+  return radioName(incident) + '\n' + downLine(incident);
+}
+
+export function downTextCandidates(incident: RadioEvent, previous: Date | null) {
+  return [radioEventText(incident, 'DOWN', previous),
+    radioName(incident) + ' offline detectado em ' + stamp(incident.opened_at),
+    legacyRadioEventText(incident, 'DOWN', previous)];
+}
+
+function deviceBlock(message: string, incident: RadioEvent) {
+  const name = radioName(incident);
+  const start = message === name || message.startsWith(name + '\n') ? 0 : message.indexOf('\n' + name + '\n') + 1;
+  if (start === 0 && !message.startsWith(name + '\n')) return null;
+  const separator = message.indexOf('\n\n', start);
+  const end = separator < 0 ? message.length : separator;
+  return { start, end, text: message.slice(start, end) };
+}
+
+export function appendRadioDown(message: string, incident: RadioEvent, previous: Date | null) {
+  if (message.includes(eventMarker(incident.id, 'DOWN')) ||
+      downTextCandidates(incident, previous).some((text) => message.includes(text))) return message;
+  const block = deviceBlock(message, incident);
+  if (block) {
+    if (block.text.split('\n').includes(downLine(incident))) return message;
+    const note = block.text.indexOf('\n' + openNote);
+    const pos = note < 0 ? block.end : block.start + note;
+    return message.slice(0, pos) + '\n' + downLine(incident) + message.slice(pos);
+  }
+  return [message, radioEventText(incident, 'DOWN', previous)].filter(Boolean).join('\n\n');
+}
+
+// Insere a normalização logo após a queda correspondente no bloco do equipamento.
+export function appendRadioOnline(message: string, incident: RadioEvent, previous: Date | null) {
+  const online = radioEventText(incident, 'UP', previous).split('\n');
+  if (message.includes(eventMarker(incident.id, 'UP')) ||
+      message.includes(legacyRadioEventText(incident, 'UP', previous))) return message;
+  const block = deviceBlock(message, incident);
+  const line = downLine(incident);
+  if (block && block.text.split('\n').includes(line)) {
+    const pos = block.start + block.text.indexOf(line) + line.length;
+    if (message.slice(pos).startsWith('\n' + online[0])) return message;
+    const hasNote = block.text.includes(openNote);
+    const addition = '\n' + online.slice(0, 2).join('\n') + (hasNote ? '' : '\n' + openNote);
+    // A nota fica ao final do bloco quando há reincidências.
+    if (hasNote) return message.slice(0, pos) + addition + message.slice(pos);
+    if (pos !== block.end) return message.slice(0, pos) + '\n' + online.slice(0, 2).join('\n') + message.slice(pos, block.end) + '\n' + openNote + message.slice(block.end);
+    return message.slice(0, pos) + addition + message.slice(pos);
+  }
+  for (const down of downTextCandidates(incident, previous)) {
+    const start = message.indexOf(down);
+    if (start < 0) continue;
+    const end = start + down.length;
+    if (message.slice(end).startsWith('\n' + online[0])) return message;
+    return message.slice(0, end) + '\n' + online.join('\n') + message.slice(end);
+  }
+  const withDown = appendRadioDown(message, incident, previous);
+  if (withDown !== message) return appendRadioOnline(withDown, incident, previous);
+  return message;
+}
+
+// Atualiza apenas trechos gerados anteriormente cujo conteúdo corresponde integralmente ao evento.
+export function normalizeRadioEvent(message: string, incident: RadioEvent, previous: Date | null) {
+  let result = message;
+  const oldDown = legacyRadioEventText(incident, 'DOWN', previous);
+  const oldOnline = incident.resolved_at ? legacyRadioEventText(incident, 'UP', previous) : null;
+  const hadOnline = !!oldOnline && result.includes(oldOnline);
+  if (hadOnline) result = result.replace(oldOnline!, '').replace(/\n{3,}/g, '\n\n').trim();
+  const newDown = radioEventText(incident, 'DOWN', previous);
+  for (const old of [oldDown, radioName(incident) + ' offline detectado em ' + stamp(incident.opened_at)]) {
+    if (result.includes(old)) result = result.replace(old, newDown);
+  }
+  return hadOnline ? appendRadioOnline(result, incident, previous) : result;
 }

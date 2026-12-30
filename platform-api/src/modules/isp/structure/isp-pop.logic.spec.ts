@@ -43,7 +43,7 @@ test('distingue queda de AP e POP inteiro sem assumir estados desconhecidos', ()
 
 test('descrição de chamado identifica o escopo e o POP original', () => {
   const incident = { id: 'i', device_name: 'AP Centro', site_name: 'POP Centro', opened_at: new Date(), resolved_at: null };
-  assert.match(radioEventText({ ...incident, kind: 'AP' }, 'DOWN', null), /AP Centro\nSite: POP Centro/);
-  assert.match(radioEventText({ ...incident, kind: 'POP' }, 'DOWN', null), /Site: POP Centro/);
-  assert.match(radioEventText({ ...incident, kind: 'DEVICE' }, 'DOWN', null), /^AP Centro\nSite: POP Centro/);
+  assert.match(radioEventText({ ...incident, kind: 'AP' }, 'DOWN', null), /^AP Centro\nQueda detectada em /);
+  assert.match(radioEventText({ ...incident, kind: 'POP' }, 'DOWN', null), /^POP Centro\nQueda detectada em /);
+  assert.match(radioEventText({ ...incident, kind: 'DEVICE' }, 'DOWN', null), /^AP Centro\nQueda detectada em /);
 });

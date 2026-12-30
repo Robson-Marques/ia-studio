@@ -3,7 +3,7 @@ import { randomUUID } from 'crypto';
 import { IspRadioIncident, IspRadioTicket } from '@prisma/client';
 import { PrismaService } from '../../../shared/prisma/prisma.service';
 import { ConnectionsService } from '../../integration/connections/connections.service';
-import { eventMarker, radioEventText, TicketRow } from './isp-radio-ticket.logic';
+import { appendRadioDown, appendRadioOnline, downTextCandidates, eventMarker, normalizeRadioEvent, radioEventText, TicketRow } from './isp-radio-ticket.logic';
 
 const numeric = (value: unknown, label: string) => {
   const id = String(value ?? '').trim();
@@ -123,13 +123,13 @@ export class IspRadioTicketService {
 
   private async recoverOs(ticket: IspRadioTicket, incident?: IspRadioIncident, previous: Date | null = null) {
     const matches: TicketRow[] = [];
-    const expected = incident ? radioEventText(incident, 'DOWN', previous) : null;
+    const expected = incident ? downTextCandidates(incident, previous) : [];
     for (let page = 1; page <= 100; page++) {
       const rows = await this.list(ticket.ixc_id, 'su_oss_chamado', 'id_estrutura', ticket.structure_id, page);
       matches.push(...rows.filter((r) => {
         const message = String(r.mensagem ?? '');
-        return message.includes(osMarker(ticket.id)) || (!!expected && String(r.id_estrutura) === ticket.structure_id &&
-          String(r.tipo).toUpperCase() === 'E' && message.includes(expected));
+        return message.includes(osMarker(ticket.id)) || (String(r.id_estrutura) === ticket.structure_id &&
+          String(r.tipo).toUpperCase() === 'E' && expected.some((text) => message.includes(text)));
       }));
       if (rows.length < 200) {
         if (matches.length > 1) throw new Error('Mais de uma OS corresponde à tentativa. Confira o IXC.');
@@ -163,7 +163,9 @@ export class IspRadioTicketService {
 
   private async structureTicket(uispId: string, ixcId: string, structureId: string, siteId: string, deviceId: string) {
     const candidates = await this.db.ispRadioTicket.findMany({ where: { connection_id: uispId,
-      ixc_id: ixcId, structure_id: structureId, active_key: { not: null } }, orderBy: [{ created_at: 'asc' }, { id: 'asc' }] });
+      ixc_id: ixcId, structure_id: structureId,
+      OR: [{ active_key: { not: null } }, { ixc_os_id: { not: null } }] },
+      orderBy: [{ created_at: 'asc' }, { id: 'asc' }] });
     let pending: IspRadioTicket | null = null;
     for (const candidate of candidates) {
       if (!candidate.ixc_os_id) {
@@ -209,20 +211,23 @@ export class IspRadioTicketService {
     return ticket;
   }
 
-  private async deliver(ticket: IspRadioTicket, incident: IspRadioIncident, kind: 'DOWN' | 'UP', previous: Date | null) {
+  private async deliver(ticket: IspRadioTicket, incident: IspRadioIncident, kind: 'DOWN' | 'UP', previous: Date | null, formatOnly = false) {
     if (ticket.ixc_os_id) {
       const row = await this.remoteOs(ticket);
       if (typeof row.mensagem !== 'string') throw new Error('IXC não retornou a mensagem da OS.');
-      const eventText = radioEventText(incident, kind, previous);
-      if (row.mensagem.includes(eventMarker(incident.id, kind)) || row.mensagem.includes(eventText)) return true;
+      const original = row.mensagem;
+      const normalized = normalizeRadioEvent(original, incident, previous);
+      const message = formatOnly ? normalized : kind === 'UP' ? appendRadioOnline(normalized, incident, previous)
+        : appendRadioDown(normalized, incident, previous);
+      if (message === original) return true;
       const state = osState(row);
       if (state === 'closed') return false;
       if (state !== 'open') throw new Error('Estado da OS IXC não reconhecido.');
       // O IXC pode validar campos obrigatórios também no PUT. Preserve os
       // valores atuais da OS, incluindo alterações feitas pela equipe.
       await this.ixc.execute(ticket.ixc_id, 'ixc.editar', { tabela: 'su_oss_chamado', id: ticket.ixc_os_id,
-        dados: { ...osUpdateFields(row, ticket), mensagem: row.mensagem + '\n\n' + eventText } });
-      if (!String((await this.remoteOs(ticket)).mensagem ?? '').includes(eventText))
+        dados: { ...osUpdateFields(row, ticket), mensagem: message } });
+      if (String((await this.remoteOs(ticket)).mensagem ?? '') !== message)
         throw new Error('IXC não confirmou a anotação da OS.');
       return true;
     }
@@ -282,7 +287,7 @@ export class IspRadioTicketService {
           { ticket_occurrence: { isNot: null } }] }, { OR: [{ ticket_occurrence: null }, { status: 'RESOLVED',
           ticket_occurrence: { up_delivered_at: null, up_skipped: false } },
           { ticket_occurrence: { down_delivered_at: null, up_skipped: false } },
-          { status: 'OPEN', ticket_occurrence: { ticket: { ixc_os_id: null } } }] },
+          { status: 'OPEN', ticket_occurrence: { isNot: null } }] },
           { OR: [{ status: 'RESOLVED' }, { last_observed_state: 'offline' }, { ticket_occurrence: { isNot: null } }] }] },
         orderBy: [{ opened_at: 'asc' }, { id: 'asc' }] });
       const blocked = new Set<string>();
@@ -305,7 +310,7 @@ export class IspRadioTicketService {
               ticket_id: ticket.id, previous_up_at: prev?.incident.resolved_at }, include: { ticket: true } });
           }
           let ticket = occurrence.ticket;
-          if (ticket.ixc_os_id && ticket.active_key && osState(await this.remoteOs(ticket)) === 'open') {
+          if (ticket.ixc_os_id && osState(await this.remoteOs(ticket)) === 'open') {
             const shared = await this.structureTicket(uispId, ticket.ixc_id, ticket.structure_id, ticket.site_id, incident.device_id);
             if (shared.id !== ticket.id) {
               const oldId = ticket.id;
@@ -340,6 +345,9 @@ export class IspRadioTicketService {
                 throw new Error('Novo atendimento encerrado antes de registrar a queda.');
             }
             await this.db.ispRadioTicketOccurrence.update({ where: { incident_id: incident.id }, data: { down_delivered_at: new Date() } });
+          } else if (incident.status === 'OPEN' && ticket.ixc_os_id) {
+            // Reescreve somente trechos antigos reconhecidos, sem alterar notas da equipe.
+            await this.deliver(ticket, incident, 'DOWN', occurrence.previous_up_at, true);
           }
           if (incident.resolved_at && !occurrence.up_delivered_at && !occurrence.up_skipped) {
             const delivered = await this.deliver(ticket, incident, 'UP', occurrence.previous_up_at);

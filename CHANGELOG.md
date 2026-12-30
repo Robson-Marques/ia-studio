@@ -1,5 +1,12 @@
 # Changelog
 
+## [v0.13.91] — Histórico compacto por POP
+
+- Reutiliza OS abertas da mesma estrutura, inclusive vínculos legados sem chave ativa.
+- Registra o nome uma vez por equipamento, com queda, normalização e duração no mesmo bloco.
+- Compacta trechos antigos reconhecidos ao atualizar a OS e preserva notas da equipe.
+- Preserva OS duplicadas existentes e o encerramento manual.
+
 ## [v0.13.90] — OS por estrutura e avisos de normalização
 
 - Reutiliza uma OS aberta por estrutura para registrar quedas e normalizações dos equipamentos na mensagem.
