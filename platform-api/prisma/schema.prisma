@@ -1755,6 +1755,7 @@ model IspRadioTicket {
   active_key String? @unique
   ixc_ticket_id String?
   create_attempt_at DateTime?
+  structure_repair_attempt_at DateTime?
   created_at DateTime @default(now())
   closed_at DateTime?
   occurrences IspRadioTicketOccurrence[]

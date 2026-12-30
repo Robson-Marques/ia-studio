@@ -55,7 +55,7 @@ export default function WhatsappRadioGroups({ connectionId, canWrite }) {
   const labels = { PENDING: 'Pendente', SENDING: 'Enviando', SENT: 'Aceito pelo WhatsApp', UNCERTAIN: 'Envio incerto', CANCELED: 'Cancelado' };
   return <Card><div className="space-y-4 p-5">
     <h2 className="font-semibold">Grupos WhatsApp para avisos de rede</h2>
-    <p className="text-sm text-muted-foreground">Receba avisos por site quando todos os rádios monitorados ficarem offline e quando todos voltarem online. Estados desconhecidos não geram normalização. O envio usa WhatsApp por QR Code com automações habilitadas.</p>
+    <p className="text-sm text-muted-foreground">Receba avisos por site quando todos os rádios monitorados ficarem offline e quando todos voltarem online. Estados desconhecidos não geram normalização. Cadastrar e ativar autoriza os avisos deste grupo pela conexão selecionada.</p>
     {canWrite && <>
       <div className="grid gap-3 md:grid-cols-2">
         <Field label="Conexão WhatsApp"><Select value={whatsapp} placeholder="Selecione a conexão" disabled={busy}
@@ -67,7 +67,7 @@ export default function WhatsappRadioGroups({ connectionId, canWrite }) {
           {groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
         </Select></Field>
       </div>
-      {!connections.length && <p className="text-sm">Habilite uma conexão WhatsApp por QR Code para automações em Integrações → Conexões.</p>}
+      {!connections.length && <p className="text-sm">Conecte um WhatsApp por QR Code em Integrações → Conexões para listar os grupos.</p>}
       <Button disabled={busy || !whatsapp || !group} onClick={() => save()}>Cadastrar e ativar grupo</Button>
     </>}
     {data.routes.map((r) => <div key={r.id} className="flex flex-wrap items-center gap-3 rounded border p-3">

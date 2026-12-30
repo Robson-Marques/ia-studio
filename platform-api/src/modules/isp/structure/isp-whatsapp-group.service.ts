@@ -1,7 +1,7 @@
 import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
 import { ConnectionStatus } from '@prisma/client';
 import { PrismaService } from '../../../shared/prisma/prisma.service';
-import { allowsAutomaticWhatsappSend, WHATSAPP_WAHA_PROVIDER_KEY } from '../../../shared/integration/whatsapp-provider.constants';
+import { WHATSAPP_WAHA_PROVIDER_KEY } from '../../../shared/integration/whatsapp-provider.constants';
 import { ConnectionsRepository } from '../../integration/connections/connections.repository';
 import { ConnectionsService } from '../../integration/connections/connections.service';
 
@@ -12,15 +12,14 @@ export class IspWhatsappGroupService {
 
   private async connection(id: string) {
     const c = await this.connections.findById(id);
-    if (!c || c.status !== ConnectionStatus.ACTIVE || c.provider_key !== WHATSAPP_WAHA_PROVIDER_KEY ||
-      !allowsAutomaticWhatsappSend(c))
-      throw new BadRequestException('Selecione uma conexão WhatsApp por QR Code ativa e habilitada para automações.');
+    if (!c || c.status !== ConnectionStatus.ACTIVE || c.provider_key !== WHATSAPP_WAHA_PROVIDER_KEY)
+      throw new BadRequestException('Selecione uma conexão WhatsApp por QR Code ativa.');
     return c;
   }
 
   async options() {
     const rows = await this.connections.findAll({ providerKey: WHATSAPP_WAHA_PROVIDER_KEY, status: ConnectionStatus.ACTIVE });
-    return rows.filter(allowsAutomaticWhatsappSend).map(({ id, name }) => ({ id, name }));
+    return rows.map(({ id, name }) => ({ id, name }));
   }
 
   async groups(id: string) {

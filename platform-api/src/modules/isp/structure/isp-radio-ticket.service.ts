@@ -76,12 +76,35 @@ export class IspRadioTicketService {
 
   private async remote(ticket: IspRadioTicket) {
     if (!ticket.ixc_ticket_id) throw new Error('Atendimento IXC ainda não confirmado.');
-    const result = await this.ixc.execute(ticket.ixc_id, 'atendimento.estrutura_listar', { id: ticket.ixc_ticket_id }) as { data: TicketRow[] };
-    const row = result.data?.find((r) => String(r.id) === ticket.ixc_ticket_id);
-    if (!row) throw new Error('Atendimento não encontrado no IXC.');
-    if (String(row.id_estrutura) !== ticket.structure_id || String(row.tipo).toUpperCase() !== 'E')
-      throw new Error('O atendimento IXC não está vinculado à estrutura esperada.');
-    return row;
+    const read = async () => {
+      const result = await this.ixc.execute(ticket.ixc_id, 'atendimento.estrutura_listar', { id: ticket.ixc_ticket_id }) as { data: TicketRow[] };
+      const row = result.data?.find((r) => String(r.id) === ticket.ixc_ticket_id);
+      if (!row) throw new Error('Atendimento IXC #' + ticket.ixc_ticket_id + ' não encontrado.');
+      return row;
+    };
+    const valid = (row: TicketRow) => String(row.id_estrutura ?? '').trim() === ticket.structure_id &&
+      String(row.tipo ?? '').trim().toUpperCase() === 'E';
+    let row = await read();
+    if (valid(row)) return row;
+    // Só tenta corrigir um atendimento criado por nós, sem cliente ou outra estrutura vinculada.
+    const structure = String(row.id_estrutura ?? '').trim();
+    const customer = String(row.id_cliente ?? '').trim();
+    const type = String(row.tipo ?? '').trim().toUpperCase();
+    const owned = String(row.menssagem ?? '').includes(ticketMarker(ticket.id));
+    const safe = owned && ['', '0'].includes(customer) && ['', '0', ticket.structure_id].includes(structure) &&
+      ['', 'C', 'E'].includes(type) && ticketState(row) === 'open';
+    const lastAttempt = ticket.structure_repair_attempt_at?.getTime() ?? 0;
+    if (safe && Date.now() - lastAttempt > 900000) {
+      await this.db.ispRadioTicket.update({ where: { id: ticket.id }, data: { structure_repair_attempt_at: new Date() } });
+      await this.ixc.execute(ticket.ixc_id, 'ixc.editar', { tabela: 'su_ticket', id: ticket.ixc_ticket_id,
+        dados: { tipo: 'E', id_estrutura: ticket.structure_id } });
+      row = await read();
+      if (valid(row)) return row;
+    }
+    const display = (v: unknown) => /^[a-z0-9_-]{1,20}$/i.test(String(v ?? '').trim()) ? String(v).trim() : 'ausente';
+    throw new Error('IXC atendimento #' + ticket.ixc_ticket_id + ': estrutura esperada #' + ticket.structure_id +
+      ', retornada ' + display(row.id_estrutura) + ', tipo ' + display(row.tipo) +
+      '. Confira o vínculo no IXC; nenhum novo chamado será aberto para este vínculo.');
   }
 
   private async recover(ticket: IspRadioTicket) {

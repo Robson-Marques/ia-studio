@@ -2,6 +2,27 @@ import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import { IspRadioTicketService } from './isp-radio-ticket.service';
 
+test('repara vínculo ausente somente em atendimento próprio identificado', async () => {
+  const ticket: any = { id: 'local', ixc_id: 'x', ixc_ticket_id: '42', structure_id: '9' };
+  const row: any = { id: '42', tipo: 'C', id_estrutura: '0', id_cliente: '0', status: 'T', su_status: 'EP',
+    menssagem: '[IASTUDIO-RADIO-TICKET:local]' };
+  const writes: any[] = [];
+  const db: any = { ispRadioTicket: { update: async ({ data }: any) => Object.assign(ticket, data) } };
+  const ixc: any = { execute: async (_id: string, op: string, args: any) => {
+    if (op === 'atendimento.estrutura_listar') return { data: [row] };
+    writes.push(args); Object.assign(row, args.dados); return {};
+  } };
+  const service = new IspRadioTicketService(db, ixc) as any;
+  assert.equal((await service.remote(ticket)).id_estrutura, '9');
+  assert.deepEqual(writes[0].dados, { tipo: 'E', id_estrutura: '9' });
+  row.id_estrutura = '88'; row.tipo = 'E';
+  await assert.rejects(() => service.remote(ticket), /esperada #9, retornada 88/);
+  assert.equal(writes.length, 1);
+  row.id_estrutura = '0'; row.id_cliente = '123'; ticket.structure_repair_attempt_at = null;
+  await assert.rejects(() => service.remote(ticket), /Confira o vínculo/);
+  assert.equal(writes.length, 1);
+});
+
 test('reutiliza chamado nas reincidências, respeita fechamento humano e não fecha no retorno', async () => {
   const config: any = { uisp_id: 'u', ixc_id: 'x', filial_id: '1', enabled: true, tickets_enabled: true,
     tickets_enabled_at: new Date(0), ticket_assunto_id: '2', ticket_setor_id: '3' };

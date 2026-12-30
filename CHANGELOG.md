@@ -1,5 +1,12 @@
 # Changelog
 
+## [v0.13.83] — Conexão WhatsApp ativa e diagnóstico do vínculo IXC
+
+- Lista conexões WhatsApp por QR Code ativas no cadastro de grupos.
+- A ativação do grupo autoriza seus avisos sem alterar a permissão global de outras automações.
+- Confere o vínculo estrutural retornado pelo IXC e tenta corrigir vínculos ausentes em atendimentos próprios identificados.
+- Exibe o ID do atendimento, a estrutura esperada e os campos retornados quando o vínculo continua divergente.
+
 ## [v0.13.82] - 2026-12-30 — Avisos de rede em grupos WhatsApp
 
 - Permite cadastrar grupos existentes de uma conexão WhatsApp por QR Code.
