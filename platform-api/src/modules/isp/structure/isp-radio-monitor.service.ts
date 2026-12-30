@@ -21,15 +21,16 @@ export class IspRadioMonitorService {
     try {
       const analysis = await this.structure.analyze(connectionId);
       const radios: RadioObservation[] = [
-        ...analysis.sites.flatMap((site) => site.devices.filter((d) => d.is_radio)
+        ...analysis.sites.flatMap((site) => site.devices
           .map((device) => ({ ...device, site_id: site.id, site_name: site.name }))),
-        ...analysis.unassigned.filter((d) => d.is_radio).map((device) => ({ ...device, site_id: null, site_name: null })),
+        ...analysis.unassigned.map((device) => ({ ...device, site_id: null, site_name: null })),
       ];
+      const radioCounts = radios.filter((r) => r.is_radio);
       return await this.repository.reconcile(connectionId, observedAt, radios, {
-        total: radios.length, online: radios.filter((r) => r.state === 'online').length,
-        offline: radios.filter((r) => r.state === 'offline').length,
-        unknown: radios.filter((r) => r.state === 'unknown').length,
-        inactive: radios.filter((r) => r.state === 'inactive').length,
+        total: radioCounts.length, online: radioCounts.filter((r) => r.state === 'online').length,
+        offline: radioCounts.filter((r) => r.state === 'offline').length,
+        unknown: radioCounts.filter((r) => r.state === 'unknown').length,
+        inactive: radioCounts.filter((r) => r.state === 'inactive').length,
       });
     } catch (error) {
       const message = error instanceof HttpException ? error.message : 'Falha ao sincronizar a rede UISP.';

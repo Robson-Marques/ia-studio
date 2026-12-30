@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Badge, Button, Card, Field, Select } from '@/components/ds';
+import { Badge, Button, Card, Field, Input, Select } from '@/components/ds';
 import api, { extractErrorMessage } from '../../lib/api';
 
 export default function WhatsappRadioGroups({ connectionId, canWrite }) {
@@ -9,6 +9,8 @@ export default function WhatsappRadioGroups({ connectionId, canWrite }) {
   const [whatsapp, setWhatsapp] = useState('');
   const [groups, setGroups] = useState([]);
   const [group, setGroup] = useState('');
+  const [invite, setInvite] = useState('');
+  const [resolvedInvite, setResolvedInvite] = useState('');
   const [data, setData] = useState({ routes: [], events: [] });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -24,7 +26,7 @@ export default function WhatsappRadioGroups({ connectionId, canWrite }) {
     return () => { live = false; window.clearInterval(timer); };
   }, [id, canWrite]);
   useEffect(() => {
-    setGroups([]); setGroup('');
+    setGroups([]); setGroup(''); setInvite(''); setResolvedInvite('');
     if (!whatsapp) return undefined;
     let live = true;
     setBusy(true);
@@ -34,14 +36,23 @@ export default function WhatsappRadioGroups({ connectionId, canWrite }) {
       .finally(() => { if (live) setBusy(false); });
     return () => { live = false; };
   }, [whatsapp]);
+  async function resolveInvite() {
+    setBusy(true); setError(''); setResolvedInvite(''); setGroup('');
+    try {
+      const r = await api.post(base + '/resolve-group/' + encodeURIComponent(whatsapp), { invite });
+      setGroups([r.data]); setGroup(r.data.id); setResolvedInvite(invite.trim());
+    } catch (e) { setError(extractErrorMessage(e, 'Falha ao confirmar o convite.')); }
+    finally { setBusy(false); }
+  }
   async function save(route, enabled) {
     setBusy(true); setError('');
     try {
       const r = route
         ? await api.put(base + '/routes/' + id + '/' + encodeURIComponent(route), { enabled })
-        : await api.post(base + '/routes/' + id, { whatsapp_id: whatsapp, chat_id: group });
+        : await api.post(base + '/routes/' + id, { whatsapp_id: whatsapp, chat_id: group,
+          ...(resolvedInvite && group === groups[0]?.id ? { invite: resolvedInvite } : {}) });
       setData(r.data);
-      if (!route) setGroup('');
+      if (!route) { setGroup(''); setInvite(''); setResolvedInvite(''); }
     } catch (e) { setError(extractErrorMessage(e, 'Falha ao salvar grupo.')); }
     finally { setBusy(false); }
   }
@@ -55,7 +66,7 @@ export default function WhatsappRadioGroups({ connectionId, canWrite }) {
   const labels = { PENDING: 'Pendente', SENDING: 'Enviando', SENT: 'Aceito pelo WhatsApp', UNCERTAIN: 'Envio incerto', CANCELED: 'Cancelado' };
   return <Card><div className="space-y-4 p-5">
     <h2 className="font-semibold">Grupos WhatsApp para avisos de rede</h2>
-    <p className="text-sm text-muted-foreground">Receba avisos por site quando todos os rádios monitorados ficarem offline e quando todos voltarem online. Estados desconhecidos não geram normalização. Cadastrar e ativar autoriza os avisos deste grupo pela conexão selecionada.</p>
+    <p className="text-sm text-muted-foreground">Receba avisos por AP quando ele ficar offline ou voltar online, com o nome do POP associado no UISP. Cadastrar e ativar autoriza os avisos deste grupo pela conexão selecionada.</p>
     {canWrite && <>
       <div className="grid gap-3 md:grid-cols-2">
         <Field label="Conexão WhatsApp"><Select value={whatsapp} placeholder="Selecione a conexão" disabled={busy}
@@ -68,6 +79,13 @@ export default function WhatsappRadioGroups({ connectionId, canWrite }) {
         </Select></Field>
       </div>
       {!connections.length && <p className="text-sm">Conecte um WhatsApp por QR Code em Integrações → Conexões para listar os grupos.</p>}
+      {whatsapp && <div className="space-y-2">
+        <Field label="Link de convite do grupo, se a listagem falhar">
+          <Input value={invite} placeholder="https://chat.whatsapp.com/..." disabled={busy}
+            onChange={(e) => { setInvite(e.target.value); setResolvedInvite(''); setGroup(''); }} />
+        </Field>
+        <Button variant="secondary" disabled={busy || !invite.trim()} onClick={resolveInvite}>Confirmar grupo pelo link</Button>
+      </div>}
       <Button disabled={busy || !whatsapp || !group} onClick={() => save()}>Cadastrar e ativar grupo</Button>
     </>}
     {data.routes.map((r) => <div key={r.id} className="flex flex-wrap items-center gap-3 rounded border p-3">

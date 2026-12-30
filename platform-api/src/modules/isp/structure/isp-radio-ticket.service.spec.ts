@@ -2,6 +2,23 @@ import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import { IspRadioTicketService } from './isp-radio-ticket.service';
 
+test('confirma vínculo omitido pela listagem apenas com filtros efetivos', async () => {
+  const ticket: any = { id: 'local', ixc_id: 'x', ixc_ticket_id: '42', structure_id: '9' };
+  let ignoresFilters = false;
+  const ixc: any = { execute: async (_id: string, op: string, args: any) => {
+    if (op === 'atendimento.estrutura_listar') return { data: [{ id: '42', status: 'T' }] };
+    if (op === 'ixc.listar') {
+      const match = args.grid_param[0].P === '9' && args.grid_param[1].P === 'E';
+      return { data: ignoresFilters || match ? [{ id: '42' }] : [] };
+    }
+    throw new Error('Não deve editar atendimento sem confirmação.');
+  } };
+  const service = new IspRadioTicketService({} as never, ixc) as any;
+  assert.equal((await service.remote(ticket)).id_estrutura, '9');
+  ignoresFilters = true;
+  await assert.rejects(() => service.remote(ticket), /Confira o vínculo/);
+});
+
 test('repara vínculo ausente somente em atendimento próprio identificado', async () => {
   const ticket: any = { id: 'local', ixc_id: 'x', ixc_ticket_id: '42', structure_id: '9' };
   const row: any = { id: '42', tipo: 'C', id_estrutura: '0', id_cliente: '0', status: 'T', su_status: 'EP',

@@ -70,7 +70,7 @@ function RadioIncidents({ connectionId, canSync }) {
   return <Card><div className="space-y-4 p-5">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div><h2 className="font-semibold">Incidentes automáticos de rádio</h2>
-        <p className="text-sm text-muted-foreground">Monitoramento a cada minuto. O retorno online resolve o incidente automaticamente.</p></div>
+        <p className="text-sm text-muted-foreground">Monitoramento de APs e POPs a cada minuto. O retorno online resolve o incidente local. O chamado IXC permanece aberto.</p></div>
       {canSync && <Button variant="secondary" loading={syncing} disabled={syncing} onClick={sync}>Sincronizar agora</Button>}
     </div>
     {error && <p role="alert" className="text-sm text-red-500">{error}</p>}
@@ -87,6 +87,8 @@ function RadioIncidents({ connectionId, canSync }) {
       {!dashboard.incidents.length && <p className="text-sm">Nenhum incidente nesta seleção.</p>}
       {dashboard.incidents.map((incident) => <details key={incident.id} className="border-b py-3">
         <summary className="cursor-pointer"><strong>{incident.device_name}</strong>{' '}
+          {incident.kind === 'POP' && <Badge tone="danger">POP inteiro</Badge>}{' '}
+          {incident.kind === 'AP' && <Badge tone="neutral">AP</Badge>}{' '}
           <Badge tone={incident.status === 'OPEN' ? 'danger' : 'success'}>{incident.status === 'OPEN' ? 'Aberto' : 'Resolvido'}</Badge>
           <span className="ml-2 text-sm text-muted-foreground">{incident.site_name || 'Sem site associado'}</span>
         </summary>

@@ -86,6 +86,28 @@ export class IspRadioTicketService {
       String(row.tipo ?? '').trim().toUpperCase() === 'E';
     let row = await read();
     if (valid(row)) return row;
+    // Algumas versões do IXC omitem tipo e id_estrutura na projeção da listagem.
+    // Confirma os dois campos por filtros, incluindo controles negativos para
+    // detectar servidores que ignoram os filtros.
+    const absent = (v: unknown) => v === undefined || v === null || String(v).trim() === '';
+    if ((absent(row.id_estrutura) || String(row.id_estrutura) === ticket.structure_id) &&
+        (absent(row.tipo) || String(row.tipo).toUpperCase() === 'E') &&
+        (absent(row.id_estrutura) || absent(row.tipo))) {
+      const matches = async (structure: string, type: string) => {
+        const result = await this.ixc.execute(ticket.ixc_id, 'ixc.listar', {
+          tabela: 'su_ticket', qtype: 'su_ticket.id', query: ticket.ixc_ticket_id, oper: '=',
+          rp: '200', page: '1', grid_param: [
+            { TB: 'su_ticket.id_estrutura', OP: '=', P: structure },
+            { TB: 'su_ticket.tipo', OP: '=', P: type },
+          ],
+        }) as { data?: TicketRow[] };
+        if (!Array.isArray(result?.data)) throw new Error('IXC não confirmou a consulta de vínculo.');
+        return result.data.some((r) => String(r.id) === ticket.ixc_ticket_id);
+      };
+      if (await matches(ticket.structure_id, 'E') &&
+          !await matches('0', 'E') && !await matches(ticket.structure_id, 'C'))
+        return { ...row, tipo: 'E', id_estrutura: ticket.structure_id };
+    }
     // Só tenta corrigir um atendimento criado por nós, sem cliente ou outra estrutura vinculada.
     const structure = String(row.id_estrutura ?? '').trim();
     const customer = String(row.id_cliente ?? '').trim();
@@ -135,7 +157,9 @@ export class IspRadioTicketService {
       ticket = await this.db.ispRadioTicket.update({ where: { id: ticket.id }, data: { create_attempt_at: new Date() } });
       const response = await this.ixc.execute(ticket.ixc_id, 'ixc.inserir', { tabela: 'su_ticket', dados: {
         tipo: 'E', id_estrutura: ticket.structure_id, id_filial: filial,
-        id_assunto: assunto, id_ticket_setor: setor, titulo: ('Rádio offline — ' + incident.device_name).slice(0, 200),
+        id_assunto: assunto, id_ticket_setor: setor, titulo: (incident.kind === 'POP'
+          ? 'POP inteiro offline — ' + (incident.site_name ?? incident.device_name)
+          : 'AP offline — ' + incident.device_name + ' | ' + (incident.site_name ?? 'Sem POP')).slice(0, 200),
         ...(/^[1-9]\d*$/.test(process) ? { id_wfl_processo: process } : {}),
         menssagem: text, su_status: 'N', status: 'T', prioridade: 'N', id_ticket_origem: 'I',
         interacao_pendente: 'N', origem_cadastro: 'P',
@@ -154,6 +178,8 @@ export class IspRadioTicketService {
 
   private async deliver(ticket: IspRadioTicket, incident: IspRadioIncident, kind: 'DOWN' | 'UP', previous: Date | null) {
     const row = await this.remote(ticket);
+    if (typeof row.menssagem !== 'string')
+      throw new Error('IXC não retornou a mensagem do atendimento. Anotação preservada; confira a permissão de leitura.');
     const original = String(row.menssagem ?? '');
     if (original.includes(eventMarker(incident.id, kind))) return true;
     const state = ticketState(row);
@@ -190,7 +216,8 @@ export class IspRadioTicketService {
       const incidents = await this.db.ispRadioIncident.findMany({ where: { connection_id: uispId,
         OR: [{ opened_at: { gte: config.tickets_enabled_at } }, { resolved_at: null },
           { resolved_at: { gte: config.tickets_enabled_at } }],
-        AND: [{ OR: [{ ticket_occurrence: null }, { status: 'RESOLVED',
+        AND: [{ OR: [{ kind: { in: ['AP', 'POP'] }, ticket_suppressed: false },
+          { ticket_occurrence: { isNot: null } }] }, { OR: [{ ticket_occurrence: null }, { status: 'RESOLVED',
           ticket_occurrence: { up_delivered_at: null, up_skipped: false } },
           { ticket_occurrence: { down_delivered_at: null } }] }] },
         orderBy: [{ opened_at: 'asc' }, { id: 'asc' }] });

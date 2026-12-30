@@ -1,5 +1,13 @@
 # Changelog
 
+## [v0.13.84] — Incidentes por AP e POP
+
+- Identifica APs pelo nome original no UISP e associa cada AP ao site POP, sem acrescentar prefixos aos nomes.
+- Diferencia a queda de um AP da indisponibilidade de todos os equipamentos ativos do POP. Estados desconhecidos impedem confirmar a queda total.
+- Envia avisos WhatsApp por AP, com o nome do POP associado, e mantém o fechamento dos chamados IXC manual.
+- Permite confirmar um grupo WAHA pelo link de convite quando a listagem falha, sem entrar automaticamente no grupo.
+- Verifica o vínculo estrutural IXC por filtros quando a listagem omite os campos, e preserva mensagens cuja leitura não foi confirmada.
+
 ## [v0.13.83] — Conexão WhatsApp ativa e diagnóstico do vínculo IXC
 
 - Lista conexões WhatsApp por QR Code ativas no cadastro de grupos.

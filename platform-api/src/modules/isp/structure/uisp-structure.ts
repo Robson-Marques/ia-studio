@@ -3,6 +3,7 @@ export type NetworkState = 'online' | 'offline' | 'inactive' | 'unknown';
 export interface UispDevice {
   id: string; name: string; model: string; type: string; state: NetworkState;
   tags: string[]; last_seen: string | null; is_radio: boolean;
+  is_ap?: boolean;
   identification_status?: string | null; overview_status?: string | null;
   status_source?: 'overview' | 'identification' | null;
 }
@@ -52,6 +53,10 @@ function isRadio(id: RecordValue): boolean {
   if (category) return category === 'wireless';
   return ['airmax', 'airfiber', 'aircube', 'wave', 'uisplte', 'solarbeam'].includes(string(id.type).toLowerCase())
     || ['ap', 'station', 'wireless'].includes(string(id.role).toLowerCase());
+}
+/** Convenção operacional do provedor: AP é o prefixo do nome no UISP. */
+export function isNamedAp(name: string): boolean {
+  return /^AP(?:$|[\s_:\-])/i.test(name.trim());
 }
 function tagsOf(...sources: RecordValue[]): { tags: string[]; available: boolean } {
   const tags = new Set<string>();
@@ -103,10 +108,11 @@ export function analyzeUispStructure(rawSites: unknown, rawDevices: unknown) {
     seen.add(key);
     const tags = tagsOf(row, id, record(row.meta));
     tagsAvailable ||= tags.available;
-    const device = { id: key, name: string(id.displayName) || string(id.name) || string(id.hostname) || key,
+    const name = string(id.displayName) || string(id.name) || string(id.hostname) || key;
+    const device = { id: key, name, is_ap: isNamedAp(name),
       model: string(id.modelName) || string(id.model), type: string(id.type), ...uispDeviceStatus(id, overview),
-      tags: tags.tags, last_seen: timestamp(overview.lastSeen), is_radio: isRadio(id) };
-    const parent = sites.get(string(site.id));
+      tags: tags.tags, last_seen: timestamp(overview.lastSeen), is_radio: isRadio(id) || isNamedAp(name) };
+    const parent = sites.get(string(site.id) || string(id.site));
     if (parent) parent.devices.push(device);
     else unassigned.push(device);
   }

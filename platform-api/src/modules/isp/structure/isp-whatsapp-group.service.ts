@@ -29,6 +29,17 @@ export class IspWhatsappGroupService {
     return result.groups;
   }
 
+  async resolveGroup(id: string, input: unknown) {
+    await this.connection(id);
+    const value = String(input ?? '').trim();
+    const code = value.match(/^https:\/\/chat\.whatsapp\.com\/([A-Za-z0-9_-]{10,100})(?:\?[^#]*)?$/i)?.[1];
+    if (!code) throw new BadRequestException('Informe o link de convite do grupo WhatsApp.');
+    const result = await this.integration.execute(id, 'resolveGroup', { code }) as { group?: { id: string; name: string } };
+    if (!result.group || !/^\d+(?:-\d+)?@g\.us$/i.test(result.group.id))
+      throw new BadRequestException('WAHA não confirmou o grupo.');
+    return result.group;
+  }
+
   async routes(uispId: string) {
     const routes = await this.db.ispWhatsappGroupRoute.findMany({ where: { uisp_id: uispId }, orderBy: { created_at: 'asc' } });
     const select = { id: true, route_id: true, status: true, created_at: true, sent_at: true, error: true, body: true } as const;
@@ -50,8 +61,9 @@ export class IspWhatsappGroupService {
     const whatsapp = String(input.whatsapp_id ?? '');
     const chat = String(input.chat_id ?? '');
     if (!/^\d+(?:-\d+)?@g\.us$/.test(chat)) throw new BadRequestException('Selecione um grupo WhatsApp válido.');
-    const group = (await this.groups(whatsapp)).find((g) => g.id === chat);
-    if (!group) throw new BadRequestException('O grupo não foi encontrado nesta conexão.');
+    const group = input.invite ? await this.resolveGroup(whatsapp, input.invite)
+      : (await this.groups(whatsapp)).find((g) => g.id === chat);
+    if (!group || group.id !== chat) throw new BadRequestException('O grupo não foi encontrado nesta conexão.');
     const existing = await this.db.ispWhatsappGroupRoute.findUnique({ where: {
       uisp_id_whatsapp_id_chat_id: { uisp_id: uispId, whatsapp_id: whatsapp, chat_id: chat } } });
     if (existing) throw new ConflictException('Este grupo já está cadastrado para a conexão UISP.');
@@ -65,8 +77,11 @@ export class IspWhatsappGroupService {
     const route = await this.db.ispWhatsappGroupRoute.findFirst({ where: { id, uisp_id: uispId } });
     if (!route) throw new BadRequestException('Grupo não cadastrado.');
     if (route.enabled === enabled) return this.routes(uispId);
-    if (enabled && !(await this.groups(route.whatsapp_id)).some((g) => g.id === route.chat_id))
-      throw new BadRequestException('O grupo não está disponível nesta conexão.');
+    if (enabled) {
+      await this.connection(route.whatsapp_id);
+      const result = await this.integration.execute(route.whatsapp_id, 'getGroup', { id: route.chat_id }) as { group?: { id: string } };
+      if (result.group?.id !== route.chat_id) throw new BadRequestException('O grupo não está disponível nesta conexão.');
+    }
     await this.db.$transaction(async (tx) => {
       await tx.ispWhatsappGroupRoute.update({ where: { id }, data: { enabled } });
       await tx.ispWhatsappGroupEvent.updateMany({ where: { route_id: id, status: 'PENDING' }, data: { status: 'CANCELED' } });
@@ -90,6 +105,9 @@ export class IspWhatsappGroupService {
     await this.db.ispWhatsappGroupEvent.updateMany({ where: { status: 'SENDING', started_at: { lt: stale } },
       data: { status: 'UNCERTAIN', error: 'Envio interrompido. Confira o grupo antes de tentar novamente.' } });
     await this.db.ispWhatsappGroupEvent.updateMany({ where: { status: 'PENDING', route: { enabled: false } },
+      data: { status: 'CANCELED' } });
+    // Avisos pendentes de versões anteriores eram por site inteiro.
+    await this.db.ispWhatsappGroupEvent.updateMany({ where: { status: 'PENDING', site_id: { not: { startsWith: 'ap:' } } },
       data: { status: 'CANCELED' } });
     let cursor: string | undefined;
     for (;;) {

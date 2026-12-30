@@ -205,19 +205,67 @@ export function normalizeWahaChatId(value: string): string {
   return `${input.replace(/\D/g, '')}@c.us`;
 }
 
-export async function listWahaGroups(refs: WahaRefs) {
+function wahaGroup(row: Record<string, unknown>): { id: string; name: string } | null {
+  const raw = row.id;
+  const id = typeof raw === 'string' ? raw : raw && typeof raw === 'object'
+    ? String((raw as Record<string, unknown>)._serialized ?? '') : '';
+  if (!/^\d+(?:-\d+)?@g\.us$/i.test(id)) return null;
+  return { id: id.toLowerCase(), name: String(row.name ?? row.subject ?? id) };
+}
+
+async function listWahaGroupPages(refs: WahaRefs, source: 'groups' | 'chats/overview') {
   const groups: Array<{ id: string; name: string }> = [];
+  const seen = new Set<string>();
   for (let offset = 0; offset < 10000; offset += 100) {
     const rows = await request<Array<Record<string, unknown>>>(refs,
-      `/api/${encodeURIComponent(refs.session)}/groups?limit=100&offset=${offset}&exclude=participants`);
+      `/api/${encodeURIComponent(refs.session)}/${source}?limit=100&offset=${offset}${source === 'groups' ? '&exclude=participants&sortBy=id&sortOrder=asc' : ''}`);
     if (!Array.isArray(rows)) throw new Error('WAHA retornou uma lista de grupos inválida.');
+    const signature = JSON.stringify(rows.map((r) => r.id));
+    if (seen.has(signature) && rows.length) throw new Error('WAHA repetiu a página de grupos.');
+    seen.add(signature);
     for (const row of rows) {
-      const id = String(row.id ?? '');
-      if (/^\d+(?:-\d+)?@g\.us$/i.test(id)) groups.push({ id, name: String(row.name ?? row.subject ?? id) });
+      const group = wahaGroup(row);
+      if (group) groups.push(group);
     }
     if (rows.length < 100) return [...new Map(groups.map((g) => [g.id, g])).values()];
   }
   throw new Error('Limite de grupos WAHA atingido.');
+}
+
+export async function listWahaGroups(refs: WahaRefs) {
+  let primaryError: unknown;
+  try {
+    const groups = await listWahaGroupPages(refs, 'groups');
+    if (groups.length) return groups;
+  } catch (error) { primaryError = error; }
+  try {
+    const groups = await listWahaGroupPages(refs, 'chats/overview');
+    if (groups.length || !primaryError) return groups;
+  } catch (error) {
+    const code = (e: unknown) => e instanceof WahaApiError ? 'HTTP ' + e.status : 'falha de consulta';
+    throw new Error('WAHA não conseguiu listar grupos (' + code(primaryError) + '; chats: ' + code(error) +
+      '). Verifique a sessão e o Store do motor NOWEB ou informe o link do grupo.');
+  }
+  throw new Error('WAHA não conseguiu listar grupos. Verifique a sessão ou informe o link do grupo.');
+}
+
+/** Consulta o convite sem entrar no grupo. Confirma o grupo na sessão antes de cadastrá-lo. */
+export async function resolveWahaGroupInvite(refs: WahaRefs, code: string) {
+  if (!/^[A-Za-z0-9_-]{10,100}$/.test(code)) throw new Error('Convite de grupo inválido.');
+  const info = await request<Record<string, unknown>>(refs,
+    `/api/${encodeURIComponent(refs.session)}/groups/join-info?code=${encodeURIComponent(code)}`);
+  const group = wahaGroup(info);
+  if (!group) throw new Error('WAHA não identificou o grupo pelo convite.');
+  return getWahaGroup(refs, group.id);
+}
+
+export async function getWahaGroup(refs: WahaRefs, id: string) {
+  if (!/^\d+(?:-\d+)?@g\.us$/i.test(id)) throw new Error('ID de grupo inválido.');
+  const member = await request<Record<string, unknown>>(refs,
+    `/api/${encodeURIComponent(refs.session)}/groups/${encodeURIComponent(id)}`);
+  const confirmed = wahaGroup(member);
+  if (!confirmed || confirmed.id !== id.toLowerCase()) throw new Error('O grupo não foi confirmado nesta sessão.');
+  return confirmed;
 }
 
 export function wahaChatIdFromMessageId(messageId: string): string | null {

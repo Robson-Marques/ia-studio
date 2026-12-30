@@ -20,8 +20,8 @@ test('abre uma vez, mantém em falha ou ausência, resolve online e reabre em no
   };
   const prisma = { $transaction: async (fn: (transaction: typeof tx) => unknown) => fn(tx) };
   const repository = new IspRadioMonitorRepository(prisma as never);
-  const radio: RadioObservation = { id: 'r1', name: 'Rádio 1', model: 'LiteBeam', type: 'airMax',
-    state: 'offline', is_radio: true, tags: [], last_seen: null, site_id: 's1', site_name: 'Torre' };
+  const radio: RadioObservation = { id: 'r1', name: 'AP 1', model: 'LiteBeam', type: 'airMax',
+    state: 'offline', is_radio: true, is_ap: true, tags: [], last_seen: null, site_id: 's1', site_name: 'POP Torre' };
   let time = 1000;
   const sync = (radios: RadioObservation[]) => repository.reconcile('uisp1', new Date(time++), radios, {});
   assert.equal((await sync([radio])).opened, 1);

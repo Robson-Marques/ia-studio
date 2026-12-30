@@ -318,7 +318,7 @@ export class ConnectionsService {
       : connection.provider_key === 'whatsapp-nivoo'
         ? ['to', 'body', 'variables', 'caption', 'url', 'media_id', 'remote_chat_id', 'filename']
         : connection.provider_key === 'whatsapp-waha'
-          ? ['to', 'body', 'data', 'variables', 'caption', 'url', 'media_id', 'filename']
+          ? ['to', 'body', 'data', 'variables', 'caption', 'url', 'media_id', 'filename', 'code']
             : connection.provider_key === 'ixc' ? ['cpf', 'customerId', 'dados'] : [];
     try {
       const result = await provider.execute(ctx, operation, params);

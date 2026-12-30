@@ -6,15 +6,17 @@ import { reconcileWhatsappGroups } from './isp-whatsapp-group.reconcile';
 import { normalizeWahaChatId } from '../../../shared/integration/waha.client';
 
 const radio = (state: RadioObservation['state'], id = 'r1'): RadioObservation => ({
-  id, name: id, model: 'LiteBeam', type: 'airMax', state, is_radio: true, tags: [],
+  id, name: 'AP ' + id, model: 'LiteBeam', type: 'airMax', state, is_radio: true, is_ap: true, tags: [],
   last_seen: null, site_id: 's1', site_name: 'POP',
 });
 
-test('queda e normalização exigem estado conhecido de todos os rádios ativos', () => {
+test('avisos são individuais por AP com vínculo ao POP e estado conhecido', () => {
   assert.deepEqual(siteRadioStates([radio('offline'), radio('offline', 'r2')]),
-    [{ id: 's1', name: 'POP', state: 'DOWN', count: 2 }]);
-  assert.deepEqual(siteRadioStates([radio('online'), radio('offline', 'r2')]), []);
-  assert.deepEqual(siteRadioStates([radio('online'), radio('unknown', 'r2')]), []);
+    [{ id: 'ap:r1', name: 'AP r1 | POP', state: 'DOWN', count: 1 },
+      { id: 'ap:r2', name: 'AP r2 | POP', state: 'DOWN', count: 1 }]);
+  assert.deepEqual(siteRadioStates([radio('online'), radio('unknown', 'r2')]),
+    [{ id: 'ap:r1', name: 'AP r1 | POP', state: 'UP', count: 1 }]);
+  assert.deepEqual(siteRadioStates([{ ...radio('offline'), is_ap: false }]), []);
   assert.deepEqual(siteRadioStates([radio('inactive')]), []);
   assert.equal(siteRadioStates([radio('online'), radio('inactive', 'r2')])[0].state, 'UP');
 });
@@ -46,7 +48,7 @@ test('gera um aviso por transição, sem repetir em coletas iguais', async () =>
   await reconcileWhatsappGroups(tx, 'u', new Date(at.getTime() + 120000), [radio('online')]);
   assert.equal(events.length, 2);
   assert.deepEqual(events.map((e) => e.revision), [1, 2]);
-  assert.match(events[0].body, /Rede offline/);
+  assert.match(events[0].body, /AP offline/);
   assert.match(events[1].body, /Duração observada: 2min/);
-  assert.match(groupAlertText('POP', 'UP', at, null, 2), /Rede normalizada/);
+  assert.match(groupAlertText('POP', 'UP', at, null, 2), /AP online/);
 });

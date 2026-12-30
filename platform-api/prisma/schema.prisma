@@ -1649,6 +1649,8 @@ model IspRadioIncident {
   device_id      String
   device_name    String
   model          String
+  kind           String                 @default("LEGACY")
+  ticket_suppressed Boolean             @default(false)
   site_id        String?
   site_name      String?
   tags           Json                   @default("[]")
