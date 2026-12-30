@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import { appendRadioDown, appendRadioOnline, elapsed, eventMarker, legacyRadioEventText, normalizeRadioEvent, radioEventText, ticketState } from './isp-radio-ticket.logic';
+import { appendRadioDown, appendRadioOnline, elapsed, eventMarker, legacyRadioEventText, normalizeRadioEvent, radioEventText, removePopAnnotations, ticketState } from './isp-radio-ticket.logic';
 
 const incident = { id: 'i1', device_name: 'AP', site_name: 'POP',
   opened_at: new Date('2026-01-01T12:00:00Z'), resolved_at: new Date('2026-01-01T12:02:00Z') };
@@ -49,6 +49,19 @@ test('compacta a mensagem antiga reconhecida e preserva notas da equipe', () => 
     radioEventText(incident, 'UP', null) + '\n\nNota da equipe';
   assert.equal(normalizeRadioEvent(old, incident, null), expected);
   assert.equal(normalizeRadioEvent(expected, incident, null), expected);
+});
+
+test('remove texto sintético do POP e mantém nomes reais e notas', () => {
+  const pop = { ...incident, kind: 'POP', device_name: 'POP GALDINO I', site_name: 'POP GALDINO I' };
+  const ap = { ...incident, device_name: 'AP GALDINO', site_name: pop.site_name };
+  const cli = { ...incident, id: 'i2', device_name: 'CLI GALDINO', site_name: pop.site_name };
+  const devices = appendRadioOnline(appendRadioDown(radioEventText(ap, 'DOWN', null), cli, null), cli, null);
+  const old = legacyRadioEventText(pop, 'DOWN', null) + '\n\n' + legacyRadioEventText(pop, 'UP', null);
+  const cleaned = removePopAnnotations(old + '\n\n' + devices + '\n\nNota da equipe', pop, null);
+  assert.doesNotMatch(cleaned, /POP GALDINO|Site:/);
+  assert.match(cleaned, /AP GALDINO\nQueda detectada/);
+  assert.match(cleaned, /CLI GALDINO\nQueda detectada[^\n]+\nNormalização detectada/);
+  assert.match(cleaned, /Nota da equipe/);
 });
 
 test('status desconhecido nunca autoriza criar outro atendimento', () => {

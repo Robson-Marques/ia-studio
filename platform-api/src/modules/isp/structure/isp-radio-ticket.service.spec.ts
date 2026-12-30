@@ -10,6 +10,27 @@ test('legacy tickets never receive partial updates', async () => {
   assert.equal(calls, 0);
 });
 
+test('remove apenas o vínculo local de OS ausente em consulta IXC válida', async () => {
+  const ticket: any = { id: 'local', ixc_id: 'x', ixc_os_id: '39150', structure_id: '15' };
+  const updates: any[] = [];
+  const tx: any = {
+    ispRadioTicket: { updateMany: async (args: any) => { updates.push(args); return { count: 1 }; } },
+    ispRadioTicketOccurrence: { updateMany: async (args: any) => { updates.push(args); } },
+  };
+  const db: any = { $transaction: async (fn: any) => fn(tx) };
+  const service = new IspRadioTicketService(db, { execute: async () => ({ data: [] }) } as never) as any;
+  await assert.rejects(() => service.remoteOs(ticket), /39150 não encontrada/);
+  await service.forgetMissingOs(ticket);
+  assert.deepEqual(updates[0].where, { id: 'local', ixc_os_id: '39150' });
+  assert.equal(updates[0].data.ixc_os_id, null);
+  assert.equal(updates[0].data.active_key, null);
+  assert.deepEqual(updates[1], { where: { ticket_id: 'local' }, data: { up_skipped: true } });
+  await assert.rejects(() => service.remoteOs({ ...ticket, os_create_attempt_at: new Date() }), /recém-criada/);
+  const failed = new IspRadioTicketService(db, { execute: async () => { throw new Error('Timeout'); } } as never) as any;
+  await assert.rejects(() => failed.remoteOs(ticket), /Timeout/);
+  assert.equal(updates.length, 2);
+});
+
 test('remove somente marcadores conhecidos da OS e preserva a mensagem e o status', async () => {
   const row: any = { id: '42', tipo: 'E', id_estrutura: '9', id_assunto: '2', setor: '3',
     prioridade: 'N', status: 'A', mensagem: '[IASTUDIO-RADIO-OS:local]\n[IASTUDIO-RADIO-EVENT:i1:DOWN]\nAP Centro\nNota da equipe' };

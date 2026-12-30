@@ -26,7 +26,8 @@ test('distingue queda de AP e POP inteiro sem assumir estados desconhecidos', ()
   const all = networkIncidentObservations([a, b, { ...ap('ptp', 'offline'), is_ap: false }]);
   assert.equal(all.length, 4);
   assert.equal(all.find((r) => r.kind === 'POP')?.state, 'offline');
-  assert.equal(all.filter((r) => r.kind === 'DEVICE' && r.ticket_suppressed).length, 3);
+  assert.equal(all.filter((r) => r.kind === 'DEVICE' && r.ticket_suppressed).length, 0);
+  assert.equal(all.find((r) => r.kind === 'POP')?.ticket_suppressed, true);
   const partial = networkIncidentObservations([a, { ...b, state: 'online' }]);
   assert.equal(partial.find((r) => r.kind === 'POP')?.state, 'online');
   assert.equal(partial[0].ticket_suppressed, false);
@@ -44,6 +45,6 @@ test('distingue queda de AP e POP inteiro sem assumir estados desconhecidos', ()
 test('descrição de chamado identifica o escopo e o POP original', () => {
   const incident = { id: 'i', device_name: 'AP Centro', site_name: 'POP Centro', opened_at: new Date(), resolved_at: null };
   assert.match(radioEventText({ ...incident, kind: 'AP' }, 'DOWN', null), /^AP Centro\nQueda detectada em /);
-  assert.match(radioEventText({ ...incident, kind: 'POP' }, 'DOWN', null), /^POP Centro\nQueda detectada em /);
+  assert.match(radioEventText({ ...incident, kind: 'POP' }, 'DOWN', null), /^AP Centro\nQueda detectada em /);
   assert.match(radioEventText({ ...incident, kind: 'DEVICE' }, 'DOWN', null), /^AP Centro\nQueda detectada em /);
 });

@@ -51,7 +51,7 @@ export class IspRadioMonitorRepository {
       }
       const resolvedIds = open.filter((r) => onlineIds.has(r.device_id)).map((r) => r.id);
       if (resolvedIds.length) await tx.ispRadioIncident.updateMany({ where: { id: { in: resolvedIds } }, data: {
-        status: 'RESOLVED', resolved_at: observedAt, last_seen_at: observedAt, active_key: null,
+        status: 'RESOLVED', resolved_at: observedAt, last_seen_at: observedAt, active_key: null, ticket_suppressed: false,
       } });
       await reconcileWhatsappGroups(tx, connectionId, observedAt, radios, sites);
       await tx.ispRadioMonitor.upsert({ where: { connection_id: connectionId }, create: {

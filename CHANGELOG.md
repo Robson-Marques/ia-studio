@@ -1,5 +1,14 @@
 # Changelog
 
+## [v0.13.92] — Equipamentos na OS e retorno WhatsApp
+
+- Usa os nomes dos equipamentos nas anotações da OS, mantendo o POP apenas como estrutura.
+- Deixa de suprimir eventos individuais quando todos os equipamentos do POP caem.
+- Remove anotações sintéticas de POP reconhecidas após registrar os equipamentos.
+- Desvincula localmente OS ausentes no IXC e preserva os incidentes sem recriar a mesma ocorrência.
+- Detecta a normalização do POP pelos estados dos equipamentos quando o site não informa conectividade.
+- Libera avisos seguintes quando o WAHA aceitou o envio sem retornar ID.
+
 ## [v0.13.91] — Histórico compacto por POP
 
 - Reutiliza OS abertas da mesma estrutura, inclusive vínculos legados sem chave ativa.

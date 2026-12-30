@@ -73,3 +73,33 @@ test('teste aceito sem ID não vira erro interno nem dispara um segundo envio', 
   assert.deepEqual(await service.test('u', 'r', true), { accepted: true, messageIdConfirmed: false });
   assert.equal(sends, 1);
 });
+
+test('aceite WAHA sem ID libera a normalização sem reenviar a queda', async () => {
+  const route = { id: 'r', whatsapp_id: 'w', chat_id: '123@g.us', enabled: true };
+  const events: any[] = [
+    { id: '1', route_id: 'r', site_id: 'site:s', revision: 1, status: 'UNCERTAIN',
+      error: 'WhatsApp não confirmou o identificador da mensagem.', route },
+    { id: '2', route_id: 'r', site_id: 'site:s', revision: 2, status: 'PENDING', body: 'POP online', route },
+  ];
+  const db: any = { ispWhatsappGroupEvent: {
+    updateMany: async ({ where, data }: any) => {
+      const matches = events.filter((e) => (!where.id || e.id === where.id) &&
+        (!where.status || e.status === where.status) && (!where.error || e.error === where.error) &&
+        (!where.route || where.route.enabled === undefined || where.route.enabled === route.enabled) &&
+        (!where.started_at || (e.started_at && e.started_at < where.started_at.lt)));
+      matches.forEach((e) => Object.assign(e, data)); return { count: matches.length };
+    },
+    findMany: async () => events.filter((e) => e.status === 'PENDING'),
+    count: async ({ where }: any) => events.filter((e) => e.revision < where.revision.lt &&
+      where.status.in.includes(e.status)).length,
+  } };
+  const connections: any = { findById: async () => ({ status: 'ACTIVE', provider_key: 'whatsapp-waha' }) };
+  const sends: any[] = [];
+  const integration: any = { execute: async (_id: string, _op: string, args: any) => {
+    sends.push(args); return { wamid: null };
+  } };
+  await new IspWhatsappGroupService(db, connections, integration).process();
+  assert.equal(events[0].status, 'SENT');
+  assert.equal(events[1].status, 'SENT');
+  assert.deepEqual(sends, [{ to: '123@g.us', body: 'POP online' }]);
+});

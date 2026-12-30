@@ -3,7 +3,7 @@ import { randomUUID } from 'crypto';
 import { IspRadioIncident, IspRadioTicket } from '@prisma/client';
 import { PrismaService } from '../../../shared/prisma/prisma.service';
 import { ConnectionsService } from '../../integration/connections/connections.service';
-import { appendRadioDown, appendRadioOnline, downTextCandidates, eventMarker, normalizeRadioEvent, radioEventText, TicketRow } from './isp-radio-ticket.logic';
+import { appendRadioDown, appendRadioOnline, downTextCandidates, eventMarker, normalizeRadioEvent, radioEventText, removePopAnnotations, TicketRow } from './isp-radio-ticket.logic';
 
 const numeric = (value: unknown, label: string) => {
   const id = String(value ?? '').trim();
@@ -12,6 +12,11 @@ const numeric = (value: unknown, label: string) => {
 };
 const ticketMarker = (id: string) => '[IASTUDIO-RADIO-TICKET:' + id + ']';
 const osMarker = (id: string) => '[IASTUDIO-RADIO-OS:' + id + ']';
+class MissingIxcOsError extends Error {
+  constructor(readonly ticket: IspRadioTicket) {
+    super('OS IXC #' + ticket.ixc_os_id + ' não encontrada.');
+  }
+}
 function removeLegacyMarkers(message: string, ticketId: string, incidentIds: string[]) {
   const markers = new Set([osMarker(ticketId), ...incidentIds.flatMap((id) => [eventMarker(id, 'DOWN'), eventMarker(id, 'UP')])]);
   if (!message.split('\n').some((line) => markers.has(line.trim()))) return message;
@@ -141,7 +146,14 @@ export class IspRadioTicketService {
 
   private async remoteOs(ticket: IspRadioTicket) {
     if (!ticket.ixc_os_id) throw new Error('OS IXC ainda não confirmada.');
-    const row = await this.lookup(ticket.ixc_id, 'su_oss_chamado', ticket.ixc_os_id);
+    const rows = await this.list(ticket.ixc_id, 'su_oss_chamado', 'id', ticket.ixc_os_id);
+    const row = rows.find((r) => String(r.id) === ticket.ixc_os_id);
+    if (!row) {
+      // Uma inserção recente pode ainda não estar visível na consulta do IXC.
+      if (ticket.os_create_attempt_at && Date.now() - ticket.os_create_attempt_at.getTime() < 300000)
+        throw new Error('OS recém-criada ainda não disponível no IXC.');
+      throw new MissingIxcOsError(ticket);
+    }
     const structure = String(row.id_estrutura ?? '').trim(), type = String(row.tipo ?? '').trim().toUpperCase();
     if (structure === ticket.structure_id && type === 'E') return row;
     if ((!structure || structure === ticket.structure_id) && (!type || type === 'E') && (!structure || !type)) {
@@ -161,6 +173,16 @@ export class IspRadioTicketService {
     throw new Error('OS #' + ticket.ixc_os_id + ': vínculo com a estrutura não confirmado no IXC.');
   }
 
+  private async forgetMissingOs(ticket: IspRadioTicket) {
+    await this.db.$transaction(async (tx) => {
+      const removed = await tx.ispRadioTicket.updateMany({ where: { id: ticket.id, ixc_os_id: ticket.ixc_os_id },
+        data: { ixc_os_id: null, active_key: null, os_create_attempt_at: null, closed_at: new Date(),
+          os_markers_cleaned_at: new Date() } });
+      if (removed.count) await tx.ispRadioTicketOccurrence.updateMany({ where: { ticket_id: ticket.id },
+        data: { up_skipped: true } });
+    });
+  }
+
   private async structureTicket(uispId: string, ixcId: string, structureId: string, siteId: string, deviceId: string) {
     const candidates = await this.db.ispRadioTicket.findMany({ where: { connection_id: uispId,
       ixc_id: ixcId, structure_id: structureId,
@@ -174,7 +196,13 @@ export class IspRadioTicketService {
         if (!pending || candidate.os_create_attempt_at) pending = candidate;
         continue;
       }
-      const state = osState(await this.remoteOs(candidate));
+      let state: ReturnType<typeof osState>;
+      try { state = osState(await this.remoteOs(candidate)); }
+      catch (error) {
+        if (!(error instanceof MissingIxcOsError)) throw error;
+        await this.forgetMissingOs(error.ticket);
+        continue;
+      }
       if (state === 'unknown') throw new Error('Estado da OS IXC não reconhecido.');
       if (state === 'open') return candidate;
       await this.db.ispRadioTicket.update({ where: { id: candidate.id }, data: { active_key: null, closed_at: new Date() } });
@@ -254,6 +282,24 @@ export class IspRadioTicketService {
     await this.db.ispRadioTicket.update({ where: { id: ticket.id }, data: { os_markers_cleaned_at: new Date() } });
   }
 
+  private async retirePopAnnotation(ticket: IspRadioTicket, incident: IspRadioIncident, previous: Date | null) {
+    if (!ticket.ixc_os_id) return true;
+    const row = await this.remoteOs(ticket);
+    if (osState(row) === 'closed') return true;
+    if (osState(row) !== 'open' || typeof row.mensagem !== 'string')
+      throw new Error('Não foi possível confirmar a mensagem da OS.');
+    const cleaned = removePopAnnotations(row.mensagem, incident, previous);
+    // Aguarda a anotação dos equipamentos antes de retirar o único texto existente.
+    if (!cleaned) return false;
+    if (cleaned !== row.mensagem) {
+      await this.ixc.execute(ticket.ixc_id, 'ixc.editar', { tabela: 'su_oss_chamado', id: ticket.ixc_os_id,
+        dados: { ...osUpdateFields(row, ticket), mensagem: cleaned } });
+      if (String((await this.remoteOs(ticket)).mensagem ?? '') !== cleaned)
+        throw new Error('IXC não confirmou a atualização da OS.');
+    }
+    return true;
+  }
+
   async process(uispId: string) {
     const config = await this.db.ispStructureSyncConfig.findUnique({ where: { uisp_id: uispId } });
     if (!config?.enabled || !config.tickets_enabled || !config.tickets_enabled_at) return;
@@ -278,6 +324,7 @@ export class IspRadioTicketService {
         await this.renew(uispId, token);
         try { await this.cleanLegacyMarkers(ticket, ticket.occurrences.map((o) => o.incident_id)); }
         catch (error) {
+          if (error instanceof MissingIxcOsError) { await this.forgetMissingOs(error.ticket); continue; }
           if (errors.length < 8) errors.push('OS #' + ticket.ixc_os_id + ': ' + (error instanceof Error ? error.message : 'Falha na limpeza.'));
         }
       }
@@ -287,7 +334,8 @@ export class IspRadioTicketService {
           { ticket_occurrence: { isNot: null } }] }, { OR: [{ ticket_occurrence: null }, { status: 'RESOLVED',
           ticket_occurrence: { up_delivered_at: null, up_skipped: false } },
           { ticket_occurrence: { down_delivered_at: null, up_skipped: false } },
-          { status: 'OPEN', ticket_occurrence: { isNot: null } }] },
+          { status: 'OPEN', ticket_occurrence: { is: { up_skipped: false } } },
+          { kind: 'POP', ticket_occurrence: { is: { up_skipped: false } } }] },
           { OR: [{ status: 'RESOLVED' }, { last_observed_state: 'offline' }, { ticket_occurrence: { isNot: null } }] }] },
         orderBy: [{ opened_at: 'asc' }, { id: 'asc' }] });
       const blocked = new Set<string>();
@@ -297,6 +345,12 @@ export class IspRadioTicketService {
         try {
           let occurrence = await this.db.ispRadioTicketOccurrence.findUnique({ where: { incident_id: incident.id },
             include: { ticket: true } });
+          if (occurrence?.up_skipped) continue;
+          if (incident.kind === 'POP') {
+            if (occurrence && await this.retirePopAnnotation(occurrence.ticket, incident, occurrence.previous_up_at))
+              await this.db.ispRadioTicketOccurrence.update({ where: { incident_id: incident.id }, data: { up_skipped: true } });
+            continue;
+          }
           if (!occurrence) {
             if (!incident.site_id) throw new Error('Rádio sem site associado.');
             const binding = await this.db.ispStructureBinding.findFirst({ where: { uisp_id: uispId,
@@ -355,6 +409,10 @@ export class IspRadioTicketService {
               data: delivered ? { up_delivered_at: new Date() } : { up_skipped: true } });
           }
         } catch (error) {
+          if (error instanceof MissingIxcOsError) {
+            await this.forgetMissingOs(error.ticket);
+            continue;
+          }
           blocked.add(incident.device_id);
           if (errors.length < 8) errors.push(incident.device_name + ': ' + (error instanceof Error ? error.message : 'Falha no IXC.'));
         }

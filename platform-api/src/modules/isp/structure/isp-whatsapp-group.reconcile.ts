@@ -11,7 +11,7 @@ export async function reconcileWhatsappGroups(tx: Prisma.TransactionClient, uisp
     const previous = new Map(states.map((s) => [s.site_id, s]));
     for (const site of observations) {
       // Mantém o histórico dos avisos de AP já existentes.
-      const key = site.legacyId && previous.has(site.legacyId) ? site.legacyId : site.id;
+      const key = !previous.has(site.id) && site.legacyId && previous.has(site.legacyId) ? site.legacyId : site.id;
       const old = previous.get(key);
       if (!old && site.state === 'UP') continue;
       if (old?.state === site.state) continue;

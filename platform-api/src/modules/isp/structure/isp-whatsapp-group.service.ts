@@ -136,11 +136,11 @@ export class IspWhatsappGroupService {
       data: { status: 'UNCERTAIN', error: 'Envio interrompido. Confira o grupo antes de tentar novamente.' } });
     await this.db.ispWhatsappGroupEvent.updateMany({ where: { status: 'PENDING', route: { enabled: false } },
       data: { status: 'CANCELED' } });
-    // Avisos pendentes de versões anteriores eram por site inteiro.
-    await this.db.ispWhatsappGroupEvent.updateMany({ where: { status: 'PENDING', NOT: [
-      { site_id: { startsWith: 'ap:' } }, { site_id: { startsWith: 'device:' } }, { site_id: { startsWith: 'site:' } },
-    ] },
-      data: { status: 'CANCELED' } });
+    // Versões anteriores marcavam como incerto um HTTP aceito sem ID WAHA.
+    // Libera a sequência desses avisos sem reenviá-los.
+    await this.db.ispWhatsappGroupEvent.updateMany({ where: { status: 'UNCERTAIN',
+      error: 'WhatsApp não confirmou o identificador da mensagem.' },
+      data: { status: 'SENT', sent_at: new Date(), error: null } });
     let cursor: string | undefined;
     for (;;) {
       const pending = await this.db.ispWhatsappGroupEvent.findMany({ where: { status: 'PENDING', route: { enabled: true } },
@@ -164,9 +164,10 @@ export class IspWhatsappGroupService {
       try {
         const result = await this.integration.execute(event.route.whatsapp_id, 'sendText',
           { to: event.route.chat_id, body: event.body }) as { wamid?: string | null };
-        if (!result?.wamid) throw new Error('WhatsApp não confirmou o identificador da mensagem.');
+        if (!result || !Object.prototype.hasOwnProperty.call(result, 'wamid'))
+          throw new Error('Resposta de envio WhatsApp inválida.');
         await this.db.ispWhatsappGroupEvent.updateMany({ where: { id: event.id, status: 'SENDING' },
-          data: { status: 'SENT', sent_at: new Date(), external_id: result.wamid } });
+          data: { status: 'SENT', sent_at: new Date(), external_id: result.wamid || null } });
       } catch (error) {
         await this.db.ispWhatsappGroupEvent.updateMany({ where: { id: event.id, status: 'SENDING' },
           data: { status: 'UNCERTAIN', error: (error instanceof Error ? error.message : 'Falha no envio.').slice(0, 500) } });

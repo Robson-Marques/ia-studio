@@ -46,7 +46,7 @@ export function legacyRadioEventText(
 
 type RadioEvent = Parameters<typeof legacyRadioEventText>[0];
 const openNote = 'Atendimento permanece aberto para encerramento pela equipe.';
-const radioName = (i: RadioEvent) => i.kind === 'POP' ? (i.site_name ?? i.device_name) : i.device_name;
+const radioName = (i: RadioEvent) => i.device_name;
 const downLine = (i: RadioEvent) => 'Queda detectada em ' + stamp(i.opened_at);
 
 export function radioEventText(incident: RadioEvent, kind: 'DOWN' | 'UP', previousUp: Date | null) {
@@ -128,4 +128,22 @@ export function normalizeRadioEvent(message: string, incident: RadioEvent, previ
     if (result.includes(old)) result = result.replace(old, newDown);
   }
   return hadOnline ? appendRadioOnline(result, incident, previous) : result;
+}
+
+// Retira apenas blocos sintéticos de POP gerados por versões anteriores.
+export function removePopAnnotations(message: string, incident: RadioEvent, previous: Date | null) {
+  if (incident.kind !== 'POP') return message;
+  const oldDown = legacyRadioEventText(incident, 'DOWN', previous);
+  const newDown = radioEventText(incident, 'DOWN', previous);
+  const oldUp = incident.resolved_at ? legacyRadioEventText(incident, 'UP', previous) : null;
+  const newUp = incident.resolved_at ? radioEventText(incident, 'UP', previous) : null;
+  const interimUp = incident.resolved_at ? 'Online detectado em ' + stamp(incident.resolved_at) : null;
+  let result = message;
+  for (const down of [oldDown, newDown]) {
+    for (const up of [oldUp, newUp, interimUp]) {
+      if (up) for (const sep of ['\n\n', '\n']) result = result.replace(down + sep + up, '');
+    }
+  }
+  for (const part of [oldDown, newDown, oldUp]) if (part) result = result.replace(part, '');
+  return result === message ? message : result.replace(/\n{3,}/g, '\n\n').trim();
 }
