@@ -5,13 +5,30 @@ import { PERMISSIONS } from '../../../shared/permissions.constants';
 import { IspStructureService } from './isp-structure.service';
 import { IspRadioMonitorService } from './isp-radio-monitor.service';
 import { IspStructureSyncService } from './isp-structure-sync.service';
+import { IspRadioTicketService } from './isp-radio-ticket.service';
 
 @ApiTags('ISP — Estrutura de rádio')
 @ApiBearerAuth()
 @Controller('isp/structure')
 export class IspStructureController {
   constructor(private readonly structure: IspStructureService, private readonly monitor: IspRadioMonitorService,
-    private readonly structureSync: IspStructureSyncService) {}
+    private readonly structureSync: IspStructureSyncService, private readonly tickets: IspRadioTicketService) {}
+
+  @Get('ixc/tickets/config/:uispId')
+  @RequirePermissions(PERMISSIONS.ISP_INCIDENTS_READ)
+  ticketConfig(@Param('uispId') id: string) { return this.tickets.config(id); }
+
+  @Put('ixc/tickets/config/:uispId')
+  @RequirePermissions(PERMISSIONS.ISP_INCIDENTS_WRITE)
+  saveTicketConfig(@Param('uispId') id: string, @Body() body: Record<string, unknown>) {
+    return this.tickets.save(id, body ?? {});
+  }
+
+  @Post('ixc/tickets/retry/:uispId/:ticketId')
+  @RequirePermissions(PERMISSIONS.ISP_INCIDENTS_WRITE)
+  retryTicket(@Param('uispId') id: string, @Param('ticketId') ticketId: string, @Body() body: Record<string, unknown>) {
+    return this.tickets.retryCreation(id, ticketId, body?.confirmed);
+  }
 
   @Get('ixc/connections')
   @RequirePermissions(PERMISSIONS.ISP_INCIDENTS_READ)

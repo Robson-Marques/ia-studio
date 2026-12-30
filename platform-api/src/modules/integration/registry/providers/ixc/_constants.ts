@@ -39,6 +39,7 @@ export const OPERATIONS = [
   'atendimento.listar_chamados_recentes',
   'atendimento.listar_setor',
   'atendimento.listar_motivo_atendimento',
+  'atendimento.estrutura_listar',
   'estrutura.listar',
   'ixc.listar',
   'ixc.inserir',

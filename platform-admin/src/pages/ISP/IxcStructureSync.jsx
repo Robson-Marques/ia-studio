@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Badge, Button, Card, Field, Input, Select } from '@/components/ds';
 import api, { extractErrorMessage } from '../../lib/api';
 
-function IxcNameSelect({ connectionId, kind, label, value, disabled, onChange }) {
+export function IxcNameSelect({ connectionId, kind, label, value, disabled, onChange }) {
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [options, setOptions] = useState([]);

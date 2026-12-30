@@ -227,6 +227,24 @@ export class IxcProvider extends BaseProvider {
       case 'atendimento.listar_motivo_atendimento':
         return { data: await ixcList(ctx, token, T.osAssunto, { rp: '200', sortname: `${T.osAssunto}.id` }) };
 
+      case 'atendimento.estrutura_listar': {
+        const id = strArg(args, 'id');
+        const estrutura = strArg(args, 'id_estrutura');
+        if ((!id && !estrutura) || (id && !/^[1-9]\d*$/.test(id)) ||
+          (estrutura && !/^[1-9]\d*$/.test(estrutura)))
+          throw new BadRequestException('Informe o ID do atendimento ou da estrutura.');
+        const res = await ixcRawList(ctx, token, T.ticket, {
+          qtype: T.ticket + (id ? '.id' : '.id_estrutura'), query: id ?? estrutura,
+          oper: '=', page: strArg(args, 'page') ?? '1', rp: '200',
+          sortname: T.ticket + '.id', sortorder: 'asc',
+        }, 20000);
+        const envelope = normalizeIxcStructureResponse(res.data);
+        if (res.status >= 200 && res.status < 300 && isIxcExplicitEmptyList(envelope))
+          return { data: [], total: 0 };
+        ixcAssertOk(res.status, envelope, T.ticket);
+        return parseIxcStructureList(envelope);
+      }
+
       case 'estrutura.listar': {
         const res = await ixcRawList(ctx, token, 'estrutura', {
           qtype: 'estrutura.id', query: strArg(args, 'id') ?? '0',

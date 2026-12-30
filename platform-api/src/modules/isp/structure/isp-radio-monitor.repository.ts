@@ -51,6 +51,7 @@ export class IspRadioMonitorRepository {
     const [monitor, incidents, openCount, resolvedCount] = await Promise.all([
       this.prisma.ispRadioMonitor.findUnique({ where: { connection_id: connectionId } }),
       this.prisma.ispRadioIncident.findMany({ where: { connection_id: connectionId, ...(status ? { status } : {}) },
+        include: { ticket_occurrence: { include: { ticket: { select: { ixc_ticket_id: true, closed_at: true } } } } },
         orderBy: [{ opened_at: 'desc' }, { id: 'desc' }], skip: (page - 1) * pageSize, take: pageSize }),
       this.prisma.ispRadioIncident.count({ where: { connection_id: connectionId, status: 'OPEN' } }),
       this.prisma.ispRadioIncident.count({ where: { connection_id: connectionId, status: 'RESOLVED' } }),

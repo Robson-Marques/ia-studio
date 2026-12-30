@@ -319,7 +319,7 @@ export class ConnectionsService {
         ? ['to', 'body', 'variables', 'caption', 'url', 'media_id', 'remote_chat_id', 'filename']
         : connection.provider_key === 'whatsapp-waha'
           ? ['to', 'body', 'data', 'variables', 'caption', 'url', 'media_id', 'filename']
-          : connection.provider_key === 'ixc' ? ['cpf', 'customerId'] : [];
+            : connection.provider_key === 'ixc' ? ['cpf', 'customerId', 'dados'] : [];
     try {
       const result = await provider.execute(ctx, operation, params);
       const durationMs = Date.now() - startedAt;

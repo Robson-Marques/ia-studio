@@ -1,0 +1,98 @@
+import { strict as assert } from 'node:assert';
+import { test } from 'node:test';
+import { IspRadioTicketService } from './isp-radio-ticket.service';
+
+test('reutiliza chamado nas reincidências, respeita fechamento humano e não fecha no retorno', async () => {
+  const config: any = { uisp_id: 'u', ixc_id: 'x', filial_id: '1', enabled: true, tickets_enabled: true,
+    tickets_enabled_at: new Date(0), ticket_assunto_id: '2', ticket_setor_id: '3' };
+  const incidents: any[] = [];
+  const tickets: any[] = [];
+  const occurrences: any[] = [];
+  const remote: any[] = [];
+  const writes: any[] = [];
+  let loseNextResponse = false;
+  const db: any = {
+    ispStructureSyncConfig: {
+      findUnique: async () => config,
+      updateMany: async () => ({ count: 1 }),
+    },
+    ispStructureBinding: { findFirst: async () => ({ ixc_structure_id: '9' }) },
+    ispRadioIncident: { findMany: async () => incidents.filter((i) => {
+      const o = occurrences.find((x) => x.incident_id === i.id);
+      return !o || !o.down_delivered_at || (i.resolved_at && !o.up_delivered_at && !o.up_skipped);
+    }) },
+    ispRadioTicket: {
+      findUnique: async ({ where }: any) => tickets.find((t) => t.active_key === where.active_key) ?? null,
+      create: async ({ data }: any) => { const t = { ...data, id: String(tickets.length + 1), ixc_ticket_id: null }; tickets.push(t); return t; },
+      update: async ({ where, data }: any) => Object.assign(tickets.find((t) => t.id === where.id), data),
+    },
+    ispRadioTicketOccurrence: {
+      findUnique: async ({ where }: any) => {
+        const o = occurrences.find((x) => x.incident_id === where.incident_id);
+        return o ? { ...o, ticket: tickets.find((t) => t.id === o.ticket_id) } : null;
+      },
+      findFirst: async ({ where }: any) => {
+        const o = occurrences.filter((x) => x.ticket_id === where.ticket_id)
+          .find((x) => incidents.find((i) => i.id === x.incident_id)?.resolved_at);
+        return o ? { ...o, incident: incidents.find((i) => i.id === o.incident_id) } : null;
+      },
+      create: async ({ data }: any) => {
+        const o = { ...data, down_delivered_at: null, up_delivered_at: null, up_skipped: false };
+        occurrences.push(o); return { ...o, ticket: tickets.find((t) => t.id === o.ticket_id) };
+      },
+      update: async ({ where, data }: any) => Object.assign(occurrences.find((o) => o.incident_id === where.incident_id), data),
+    },
+  };
+  const ixc: any = { execute: async (_id: string, op: string, args: any) => {
+    if (op === 'ixc.listar') return { data: [{ id: args.query, id_processo: '0' }] };
+    if (op === 'atendimento.estrutura_listar') return { data: args.id
+      ? remote.filter((r) => r.id === args.id) : remote.filter((r) => r.id_estrutura === args.id_estrutura) };
+    writes.push({ op, args });
+    if (op === 'ixc.inserir') {
+      const r = { ...args.dados, id: String(remote.length + 100), su_status: 'EP' };
+      remote.push(r);
+      if (loseNextResponse) { loseNextResponse = false; throw new Error('Timeout após inserção'); }
+      return { id: r.id };
+    }
+    if (op === 'ixc.editar') { Object.assign(remote.find((r) => r.id === args.id), args.dados); return {}; }
+    throw new Error('Operação inesperada');
+  } };
+  const service = new IspRadioTicketService(db, ixc);
+  const add = (id: string, start: number) => {
+    const i = { id, device_id: 'r', device_name: 'AP', site_id: 's', site_name: 'POP',
+      opened_at: new Date(start), resolved_at: null };
+    incidents.push(i); return i;
+  };
+  const first = add('i1', 1000);
+  await service.process('u');
+  assert.equal(remote.length, 1);
+  (first as any).resolved_at = new Date(61000);
+  await service.process('u');
+  assert.match(remote[0].menssagem, /Normalização detectada/);
+  assert.equal(remote[0].status, 'T');
+  const second = add('i2', 121000);
+  await service.process('u');
+  assert.equal(remote.length, 1);
+  assert.match(remote[0].menssagem, /Reincidência/);
+  assert.match(remote[0].menssagem, /0h 1min 0s/);
+  await service.process('u');
+  assert.equal(writes.length, 3);
+  (second as any).resolved_at = new Date(151000);
+  await service.process('u');
+  remote[0].su_status = 'S'; // Encerramento manual no IXC.
+  const third = add('i3', 181000);
+  await service.process('u');
+  assert.equal(remote.length, 2);
+  assert.ok(tickets[0].closed_at);
+  (third as any).resolved_at = new Date(201000);
+  await service.process('u');
+  remote[1].su_status = 'S';
+  add('i4', 241000);
+  loseNextResponse = true;
+  await service.process('u');
+  assert.equal(remote.length, 3);
+  await service.process('u');
+  assert.equal(remote.length, 3); // Recupera o POST aceito pelo marcador.
+  for (const write of writes.filter((w) => w.op === 'ixc.editar'))
+    assert.deepEqual(Object.keys(write.args.dados), ['menssagem']);
+});

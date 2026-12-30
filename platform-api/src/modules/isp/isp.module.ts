@@ -45,6 +45,8 @@ import { IspRadioMonitorService } from './structure/isp-radio-monitor.service';
 import { IspRadioMonitorCron } from './structure/isp-radio-monitor.cron';
 import { IspStructureSyncService } from './structure/isp-structure-sync.service';
 import { IspStructureSyncCron } from './structure/isp-structure-sync.cron';
+import { IspRadioTicketService } from './structure/isp-radio-ticket.service';
+import { IspRadioTicketCron } from './structure/isp-radio-ticket.cron';
 
 @Module({
   imports: [IntegrationModule, CommModule, AutomationModule, AiModule, SettingsModule],
@@ -55,6 +57,8 @@ import { IspStructureSyncCron } from './structure/isp-structure-sync.cron';
     IspRadioMonitorRepository,
     IspRadioMonitorService,
     IspRadioMonitorCron,
+    IspRadioTicketService,
+    IspRadioTicketCron,
     IspStructureSyncService,
     IspStructureSyncCron,
     IspConnectionResolver,

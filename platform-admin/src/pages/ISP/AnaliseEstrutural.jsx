@@ -4,6 +4,7 @@ import { Badge, Button, Card, Field, Input, PageHeader, Screen, Select, Spinner,
 import { usePermissions } from '../../hooks/usePermissions';
 import api, { extractErrorMessage } from '../../lib/api';
 import IxcStructureSync from './IxcStructureSync';
+import IxcRadioTickets from './IxcRadioTickets';
 
 const STATES = {
   online: ['Online', 'success'], offline: ['Offline', 'danger'],
@@ -92,6 +93,7 @@ function RadioIncidents({ connectionId, canSync }) {
           <p>{incident.model}</p><p>Offline detectado em {date(incident.opened_at)}</p>
           {incident.status === 'OPEN' && <p>Último offline observado em {date(incident.last_seen_at)}</p>}
           {incident.resolved_at && <p>Online detectado em {date(incident.resolved_at)}</p>}
+          {incident.ticket_occurrence?.ticket?.ixc_ticket_id && <p>Chamado IXC #{incident.ticket_occurrence.ticket.ixc_ticket_id} · {incident.ticket_occurrence.ticket.closed_at ? 'Encerramento identificado' : 'Acompanhamento no IXC'}</p>}
         </div>
       </details>)}
       <div className="flex items-center gap-3"><Button variant="secondary" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>Anterior</Button>
@@ -170,6 +172,7 @@ export default function AnaliseEstrutural() {
     {uisp && tab === 'incidents' && <RadioIncidents key={uisp} connectionId={uisp} canSync={canWrite} />}
     {tab === 'settings' && <div className="space-y-4">
       {uisp && <IxcStructureSync key={'ixc-' + uisp} connectionId={uisp} canWrite={canWrite} />}
+      {uisp && <IxcRadioTickets key={'tickets-' + uisp} connectionId={uisp} canWrite={canWrite} />}
       {can('integrations.connections.write') && <Card><div className="flex flex-wrap items-center justify-between gap-3 p-5">
         <div><h2 className="font-semibold">Conexões de integração</h2><p className="text-sm text-muted-foreground">Cadastrar acesso aos servidores UISP e IXC.</p></div>
         <div className="flex flex-wrap gap-2">

@@ -1,5 +1,13 @@
 # Changelog
 
+## [v0.13.81] - 2026-12-30 — Chamados estruturais de rádio no IXC
+
+- Abre atendimento vinculado à estrutura IXC quando um rádio fica offline.
+- Registra normalizações, duração e reincidências no mesmo atendimento enquanto estiver aberto.
+- Mantém o encerramento sob responsabilidade da equipe no IXC.
+- Adiciona configuração de assunto e setor, vínculo no painel e recuperação de tentativas sem confirmação.
+- Separa o processamento de chamados da coleta UISP e adiciona testes do ciclo de atendimento.
+
 ## [v0.13.80] - 2026-12-28 — Listagem inicial de estruturas IXC
 
 - Reconhece respostas vazias da API IXC para iniciar o cadastro de estruturas.

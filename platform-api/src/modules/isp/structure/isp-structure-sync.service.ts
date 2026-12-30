@@ -41,15 +41,15 @@ export class IspStructureSyncService {
 
   async lookupOptions(ixcId: string, kind: string, search = '', rawPage = '1', selectedId = '') {
     await this.connection(ixcId, 'ixc');
-    if (kind !== 'filiais' && kind !== 'cidades') throw new BadRequestException('Tipo de cadastro inválido.');
+    if (!['filiais', 'cidades', 'assuntos', 'setores'].includes(kind)) throw new BadRequestException('Tipo de cadastro inválido.');
     const page = Number(rawPage);
     if (!Number.isSafeInteger(page) || page < 1 || page > 1000) throw new BadRequestException('Página inválida.');
     const query = String(search).trim().slice(0, 80);
-    const table = kind === 'filiais' ? 'filial' : 'cidade';
-    const field = kind === 'filiais' ? 'fantasia' : 'nome';
+    const table = kind === 'filiais' ? 'filial' : kind === 'cidades' ? 'cidade' : kind === 'assuntos' ? 'su_oss_assunto' : 'su_ticket_setor';
+    const field = kind === 'filiais' ? 'fantasia' : kind === 'assuntos' ? 'assunto' : kind === 'setores' ? 'setor' : 'nome';
     const size = kind === 'filiais' ? '200' : '50';
     const id = selectedId ? numericId(selectedId, 'Cadastro') : '';
-    const remoteQuery = kind === 'cidades' ? query : '';
+    const remoteQuery = kind !== 'filiais' ? query : '';
     const result = await this.integration.execute(ixcId, 'ixc.listar', {
       tabela: table, qtype: table + '.' + (id ? 'id' : remoteQuery ? field : 'id'),
       query: id || remoteQuery || '0', oper: id ? '=' : remoteQuery ? 'L' : '>',
@@ -61,7 +61,8 @@ export class IspStructureSyncService {
       && (!query || [r.fantasia, r.razao].some((v) => String(v ?? '').toLocaleLowerCase('pt-BR').includes(query.toLocaleLowerCase('pt-BR'))))))
       .map((r) => {
         const code = rowId(r);
-        const name = kind === 'filiais' ? [...new Set([r.fantasia, r.razao].filter(Boolean).map(String))].join(' · ') : String(r.nome || '');
+        const name = kind === 'filiais' ? [...new Set([r.fantasia, r.razao].filter(Boolean).map(String))].join(' · ')
+          : String(r[field] || r.descricao || r.nome || '');
         const uf = String(r.uf ?? '').trim();
         const ibge = String(r.cod_ibge ?? '');
         const states: Record<string, string> = { '11':'RO','12':'AC','13':'AM','14':'RR','15':'PA','16':'AP','17':'TO',
@@ -89,6 +90,8 @@ export class IspStructureSyncService {
     const cidade = numericId(input.cidade_id, 'Cidade');
     if (typeof input.enabled !== 'boolean') throw new BadRequestException('Informe enabled.');
     const old = await this.db.ispStructureSyncConfig.findUnique({ where: { uisp_id: uispId } });
+    if (old?.ixc_id !== undefined && old.ixc_id !== ixcId && old.tickets_enabled)
+      throw new ConflictException('Desative a abertura de chamados antes de trocar o IXC.');
     const data = { ixc_id: ixcId, filial_id: filial, cidade_id: cidade, enabled: input.enabled };
     if (!old) await this.db.ispStructureSyncConfig.create({ data: { uisp_id: uispId, ...data } });
     else if (old.enabled && !input.enabled && old.ixc_id === ixcId && old.filial_id === filial && old.cidade_id === cidade) {

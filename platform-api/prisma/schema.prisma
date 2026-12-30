@@ -1658,6 +1658,7 @@ model IspRadioIncident {
   last_seen_at   DateTime
   resolved_at    DateTime?
   created_at     DateTime               @default(now())
+  ticket_occurrence IspRadioTicketOccurrence?
 
   @@index([connection_id, status, opened_at])
   @@index([connection_id, device_id, opened_at])
@@ -1687,7 +1688,46 @@ model IspStructureSyncConfig {
   last_run_at   DateTime?
   last_result   Json?
   last_error    String?
+  tickets_enabled Boolean @default(false)
+  ticket_assunto_id String?
+  ticket_setor_id String?
+  tickets_enabled_at DateTime?
+  ticket_lease_token String?
+  ticket_lease_until DateTime?
+  ticket_last_run_at DateTime?
+  ticket_last_error String?
   updated_at    DateTime @updatedAt
+}
+
+// O encerramento do atendimento pertence ao operador no IXC.
+model IspRadioTicket {
+  id String @id @default(uuid())
+  connection_id String
+  device_id String
+  site_id String
+  ixc_id String
+  structure_id String
+  active_key String? @unique
+  ixc_ticket_id String?
+  create_attempt_at DateTime?
+  created_at DateTime @default(now())
+  closed_at DateTime?
+  occurrences IspRadioTicketOccurrence[]
+
+  @@index([connection_id, device_id])
+}
+
+model IspRadioTicketOccurrence {
+  incident_id String @id
+  ticket_id String
+  down_delivered_at DateTime?
+  up_delivered_at DateTime?
+  up_skipped Boolean @default(false)
+  previous_up_at DateTime?
+  incident IspRadioIncident @relation(fields: [incident_id], references: [id])
+  ticket IspRadioTicket @relation(fields: [ticket_id], references: [id])
+
+  @@index([ticket_id])
 }
 
 // Cada geração conserva o ID IXC, inclusive depois da retirada do site.
