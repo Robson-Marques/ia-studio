@@ -179,6 +179,8 @@ export class IspRadioTicketService {
       await this.ixc.execute(ticket.ixc_id, 'ixc.editar', { tabela: 'su_oss_chamado', id: ticket.ixc_os_id,
         dados: { tipo: 'E', id_estrutura: ticket.structure_id, id_assunto: assunto, setor,
           status: row.status, prioridade,
+          origem_endereco: String(row.origem_endereco || 'M'),
+          origem_endereco_estrutura: String(row.origem_endereco_estrutura || 'E'),
           ...(row.id_filial ? { id_filial: row.id_filial } : {}),
           mensagem: row.mensagem + '\n\n' + radioEventText(incident, kind, previous) } });
       if (!String((await this.remoteOs(ticket)).mensagem ?? '').includes(eventMarker(incident.id, kind)))

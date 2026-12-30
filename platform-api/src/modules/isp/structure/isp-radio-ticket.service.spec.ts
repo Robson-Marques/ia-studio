@@ -139,6 +139,8 @@ test('reutiliza chamado nas reincidências, respeita fechamento humano e não fe
     assert.equal(write.args.dados.setor, '3');
     assert.equal(write.args.dados.prioridade, 'N');
     assert.equal(write.args.dados.status, 'A');
+    assert.equal(write.args.dados.origem_endereco, 'M');
+    assert.equal(write.args.dados.origem_endereco_estrutura, 'E');
     assert.ok(write.args.dados.mensagem);
   }
 });

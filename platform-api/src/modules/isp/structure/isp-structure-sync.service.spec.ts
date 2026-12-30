@@ -103,6 +103,19 @@ test('vincula automaticamente uma estrutura ativa única de mesmo nome', async (
   assert.equal(f.calls.includes('ixc.editar'), false);
 });
 
+test('envia localização UISP e preenche somente campos vazios no IXC', async () => {
+  const f = fixture();
+  f.sites([{ id: 's1', name: 'POP A', address: 'Rua A', latitude: '-20', longitude: '-40' }]);
+  await f.service.sync('u');
+  assert.equal(f.remote[0].endereco, 'Rua A');
+  assert.equal(f.remote[0].latitude, '-20');
+  f.remote[0].endereco = 'Endereço mantido no IXC';
+  f.remote[0].longitude = '';
+  await f.service.sync('u');
+  assert.equal(f.remote[0].endereco, 'Endereço mantido no IXC');
+  assert.equal(f.remote[0].longitude, '-40');
+});
+
 test('não vincula nomes ambíguos e não reutiliza estruturas inativas', async () => {
   const f = fixture();
   f.remote.push({ id: '7', descricao: 'POP A', ativo: 'S' }, { id: '8', descricao: 'POP A', ativo: 'S' });

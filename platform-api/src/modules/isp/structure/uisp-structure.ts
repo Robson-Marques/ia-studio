@@ -39,12 +39,12 @@ export function uispDeviceStatus(id: RecordValue, overview: RecordValue) {
   const identification = string(id.status) || null;
   const operational = string(overview.status) || null;
   const identifiedState = state(identification), operationalState = state(operational);
-  // Uma indicação explícita de desconexão impede que um valor ativo conflitante
-  // encerre o incidente. A recuperação exige ausência de sinal offline.
-  const effective: NetworkState = identifiedState === 'offline' || operationalState === 'offline' ? 'offline'
-    : identifiedState === 'inactive' ? 'inactive' : operational ? operationalState : identifiedState;
-  const source = identifiedState === 'offline' || (identifiedState === 'inactive' && operationalState !== 'offline')
-    ? 'identification' as const : operational ? 'overview' as const : identification ? 'identification' as const : null;
+  // O overview representa a conexão operacional. A identificação pode manter
+  // um estado antigo após a recuperação. Equipamento desativado segue inativo.
+  const effective: NetworkState = identifiedState === 'inactive' ? 'inactive'
+    : operational ? operationalState : identifiedState;
+  const source = identifiedState === 'inactive' ? 'identification' as const
+    : operational ? 'overview' as const : identification ? 'identification' as const : null;
   return { state: effective, identification_status: identification,
     overview_status: operational, status_source: source };
 }
@@ -78,7 +78,7 @@ export function analyzeUispStructure(rawSites: unknown, rawDevices: unknown) {
   let tagsAvailable = false;
   const sites = new Map<string, {
     id: string; name: string; type: string; parent_id: string | null; state: NetworkState;
-    tags: string[]; latitude: string | null; longitude: string | null; devices: UispDevice[];
+    tags: string[]; address: string | null; latitude: string | null; longitude: string | null; devices: UispDevice[];
   }>();
   for (const item of rawSites) {
     const row = record(item), id = record(row.identification);
@@ -86,20 +86,28 @@ export function analyzeUispStructure(rawSites: unknown, rawDevices: unknown) {
     if (!key || sites.has(key)) throw new Error('UISP retornou sites sem ID único.');
     const tags = tagsOf(row, id, record(row.description));
     tagsAvailable ||= tags.available;
-    const location = record(row.location ?? id.location);
+    const description = record(row.description);
+    const locations = [record(description.location), record(row.location), record(id.location)];
     const coordinate = (v: unknown) => {
-      if (v === null || v === undefined || v === '') return null;
+      if ((typeof v !== 'number' && typeof v !== 'string') || (typeof v === 'string' && !v.trim())) return null;
       const n = Number(v);
       return Number.isFinite(n) ? String(n) : null;
     };
-    const lat = coordinate(location.latitude), lon = coordinate(location.longitude);
+    const firstCoordinate = (key: 'latitude' | 'longitude', limit: number) => {
+      for (const location of locations) {
+        const value = coordinate(location[key]);
+        if (value !== null && Math.abs(Number(value)) <= limit) return value;
+      }
+      return null;
+    };
+    const lat = firstCoordinate('latitude', 90), lon = firstCoordinate('longitude', 180);
     const siteStatus = string(record(row.overview).status) || string(id.status);
     // "active" em um site pode indicar cadastro habilitado, sem confirmar conectividade.
     const siteState = ['online', 'offline', 'connected', 'disconnected', 'inactive', 'disabled'].includes(siteStatus.toLowerCase())
       ? state(siteStatus) : 'unknown';
     sites.set(key, { id: key, name: string(id.name) || key, type: string(id.type),
       parent_id: string(id.parent) || string(record(id.parent).id) || null,
-      state: siteState, tags: tags.tags,
+      state: siteState, tags: tags.tags, address: string(description.address) || string(row.address) || null,
       latitude: lat !== null && Math.abs(Number(lat)) <= 90 ? lat : null,
       longitude: lon !== null && Math.abs(Number(lon)) <= 180 ? lon : null, devices: [] });
   }

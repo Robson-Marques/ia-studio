@@ -105,6 +105,9 @@ function RadioIncidents({ connectionId, canSync }) {
         </summary>
         <div className="space-y-1 pt-2 text-sm">
           <p>{incident.model}</p><p>Offline detectado em {date(incident.opened_at)}</p>
+          {incident.status === 'OPEN' && <p className="text-sm text-muted-foreground">
+            Último estado UISP · {{ online: 'Online', offline: 'Offline', inactive: 'Inativo', unknown: 'Desconhecido', missing: 'Não retornado' }[incident.last_observed_state] || 'Não informado'}
+          </p>}
           {incident.status === 'OPEN' && <p>Último offline observado em {date(incident.last_seen_at)}</p>}
           {incident.resolved_at && <p>Online detectado em {date(incident.resolved_at)}</p>}
           {incident.status === 'OPEN' && !incident.ticket_occurrence?.ticket?.ixc_os_id && <p>
@@ -235,6 +238,8 @@ export default function AnaliseEstrutural() {
           <summary className="cursor-pointer"><strong>{site.name}</strong> · {site.devices.length} equipamentos · {site.devices.filter((d) => d.state === 'offline').length} offline · {site.devices.filter((d) => d.state === 'unknown').length} desconhecidos · Site {' '}<StateBadge state={site.state} /></summary>
           <div className="space-y-3 pt-3">
             <p className="text-sm text-muted-foreground">{[site.type, ...site.tags].filter(Boolean).join(' · ')}{site.parent_id ? ` · Site pai: ${site.parent_id}` : ''}</p>
+            <p className="text-sm">Endereço · {site.address || 'Não informado pelo UISP'}</p>
+            <p className="text-sm">Coordenadas · {site.latitude ?? 'Sem latitude'}, {site.longitude ?? 'sem longitude'}</p>
             <DeviceList devices={site.devices} />
           </div>
         </details>)}

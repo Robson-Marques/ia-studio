@@ -154,9 +154,9 @@ export class IspStructureSyncService {
     return row;
   }
 
-  private payload(config: IspStructureSyncConfig, site: { name: string; latitude: string | null; longitude: string | null }, bindingId: string): Row {
+  private payload(config: IspStructureSyncConfig, site: { name: string; address?: string | null; latitude: string | null; longitude: string | null }, bindingId: string): Row {
     return { ativo: 'S', id_filial: config.filial_id, id_cidade: config.cidade_id, descricao: site.name,
-      id_planejamento_analitico: '', cep: '', endereco: '', numero: '', complemento: '', bairro: '',
+      id_planejamento_analitico: '', cep: '', endereco: site.address ?? '', numero: '', complemento: '', bairro: '',
       referencia: '', observacao: marker(bindingId), latitude: site.latitude ?? '', longitude: site.longitude ?? '' };
   }
 
@@ -236,6 +236,28 @@ export class IspStructureSyncService {
             }
             if (String(linked.ativo).toUpperCase() !== 'S')
               throw new Error('Estado da estrutura IXC não reconhecido: ' + binding.ixc_structure_id);
+            // Preenche apenas campos vazios. Endereços mantidos pela equipe no
+            // IXC permanecem intactos, inclusive em vínculos preexistentes.
+            const location: Row = { endereco: site.address, latitude: site.latitude, longitude: site.longitude };
+            const supplied = Object.entries(location).filter(([, value]) => value !== null && value !== undefined && value !== '');
+            if (supplied.length) {
+              const row = await this.remoteById(config.ixc_id, binding.ixc_structure_id);
+              const changes: Row = {};
+              for (const [field, value] of supplied) {
+                if (!(field in row)) throw new Error('IXC não retornou o campo ' + field + ' da estrutura.');
+                if (row[field] === null || String(row[field]).trim() === '') changes[field] = value;
+              }
+              if (Object.keys(changes).length) {
+                if (['ativo', 'id_filial', 'id_cidade', 'descricao'].some((field) => !(field in row)))
+                  throw new Error('IXC retornou uma estrutura incompleta; localização preservada para revisão.');
+                const preserved = Object.fromEntries(fields.filter((field) => field in row).map((field) => [field, row[field]]));
+                await this.integration.execute(config.ixc_id, 'ixc.editar', { tabela: 'estrutura', id: binding.ixc_structure_id,
+                  dados: { ...preserved, ...changes } });
+                const confirmed = await this.remoteById(config.ixc_id, binding.ixc_structure_id);
+                if (Object.keys(changes).some((field) => confirmed[field] === null || confirmed[field] === undefined || String(confirmed[field]).trim() === ''))
+                  throw new Error('IXC não confirmou o preenchimento da localização.');
+              }
+            }
             await this.db.ispStructureBinding.update({ where: { id: binding.id }, data: { missing_count: 0, site_name: site.name } });
             counts.confirmed++; continue;
           }

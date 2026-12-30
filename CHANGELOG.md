@@ -1,5 +1,12 @@
 # Changelog
 
+## [v0.13.89] — Localização UISP e atualização de OS
+
+- Captura endereço e coordenadas de `description` no UISP e exibe os dados no relatório.
+- Preenche campos vazios de localização nas estruturas IXC vinculadas, preservando os valores existentes.
+- Inclui a origem do endereço na atualização da OS estrutural.
+- Prioriza o estado operacional do overview UISP e mostra o último estado observado no incidente.
+
 ## [v0.13.88] — Correção de OS estrutural IXC
 
 - Remove as escritas legadas em `su_ticket` do monitor de rádio.

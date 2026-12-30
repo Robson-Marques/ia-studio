@@ -2,6 +2,19 @@ import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import { analyzeUispStructure, uispDeviceStatus } from './uisp-structure';
 
+test('captura endereço e coordenadas de description no site UISP', () => {
+  const result = analyzeUispStructure([{ id: 's', identification: { name: 'POP' },
+    description: { address: 'Nepal', location: { latitude: 27.986065, longitude: 86.922623 } } }], []);
+  assert.equal(result.sites[0].address, 'Nepal');
+  assert.equal(result.sites[0].latitude, '27.986065');
+  assert.equal(result.sites[0].longitude, '86.922623');
+  const fallback = analyzeUispStructure([{ id: 's', identification: { name: 'POP' },
+    description: { location: { latitude: null, longitude: 999 } },
+    location: { latitude: 0, longitude: -41 } }], []);
+  assert.equal(fallback.sites[0].latitude, '0');
+  assert.equal(fallback.sites[0].longitude, '-41');
+});
+
 test('agrupa equipamentos por site e separa estados e tags explícitas', () => {
   const result = analyzeUispStructure([
     { id: 's1', identification: { name: 'Torre Centro', status: 'active', type: 'site' }, tags: ['Centro'] },
@@ -35,9 +48,10 @@ test('identifica rádios sem incluir equipamentos cabeados', () => {
   assert.deepEqual(result.unassigned.map((d) => d.is_radio), [true, false, true]);
 });
 
-test('usa estado operacional e impede recuperação com sinais conflitantes', () => {
+test('usa o overview operacional e preserva equipamentos desativados', () => {
   assert.equal(uispDeviceStatus({ status: 'active' }, { status: 'disconnected' }).state, 'offline');
-  assert.equal(uispDeviceStatus({ status: 'disconnected' }, { status: 'active' }).state, 'offline');
+  assert.equal(uispDeviceStatus({ status: 'disconnected' }, { status: 'active' }).state, 'online');
+  assert.equal(uispDeviceStatus({ status: 'disconnected' }, { status: 'active' }).status_source, 'overview');
   assert.equal(uispDeviceStatus({}, { status: 'offline' }).state, 'offline');
   assert.equal(uispDeviceStatus({}, { status: 'online' }).state, 'online');
   assert.equal(uispDeviceStatus({ status: 'active' }, { status: 'unknown' }).state, 'unknown');
