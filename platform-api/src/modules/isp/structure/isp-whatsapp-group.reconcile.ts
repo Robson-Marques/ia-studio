@@ -15,7 +15,7 @@ export async function reconcileWhatsappGroups(tx: Prisma.TransactionClient, uisp
       const old = previous.get(key);
       if (!old && site.state === 'UP') continue;
       if (old?.state === site.state) continue;
-      const notify = site.state === 'DOWN';
+      const notify = site.state === 'DOWN' || (site.state === 'UP' && old?.state === 'DOWN');
       const revision = (old?.revision ?? 0) + (notify ? 1 : 0);
       const previousDownAt = old?.down_at ?? null;
       const downAt = site.state === 'DOWN' ? at : null;

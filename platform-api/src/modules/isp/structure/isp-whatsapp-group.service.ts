@@ -136,8 +136,6 @@ export class IspWhatsappGroupService {
       data: { status: 'UNCERTAIN', error: 'Envio interrompido. Confira o grupo antes de tentar novamente.' } });
     await this.db.ispWhatsappGroupEvent.updateMany({ where: { status: 'PENDING', route: { enabled: false } },
       data: { status: 'CANCELED' } });
-    await this.db.ispWhatsappGroupEvent.updateMany({ where: { status: 'PENDING', body: { startsWith: '🟢' } },
-      data: { status: 'CANCELED' } });
     // Avisos pendentes de versões anteriores eram por site inteiro.
     await this.db.ispWhatsappGroupEvent.updateMany({ where: { status: 'PENDING', NOT: [
       { site_id: { startsWith: 'ap:' } }, { site_id: { startsWith: 'device:' } }, { site_id: { startsWith: 'site:' } },

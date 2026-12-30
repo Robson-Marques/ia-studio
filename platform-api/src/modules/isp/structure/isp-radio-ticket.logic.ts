@@ -26,7 +26,7 @@ export function radioEventText(
   incident: { id: string; device_name: string; site_name: string | null; opened_at: Date; resolved_at: Date | null; kind?: string },
   kind: 'DOWN' | 'UP', previousUp: Date | null,
 ) {
-  const lines = [eventMarker(incident.id, kind)];
+  const lines: string[] = [];
   if (incident.kind === 'POP') lines.push('Site: ' + (incident.site_name ?? incident.device_name));
   else lines.push(incident.device_name,
     'Site: ' + (incident.site_name ?? 'Sem site associado'));

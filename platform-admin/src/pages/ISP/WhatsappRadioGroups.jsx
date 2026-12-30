@@ -93,7 +93,7 @@ export default function WhatsappRadioGroups({ connectionId, canWrite }) {
   const labels = { PENDING: 'Pendente', SENDING: 'Enviando', SENT: 'Aceito pelo WhatsApp', UNCERTAIN: 'Envio incerto', CANCELED: 'Cancelado' };
   return <Card><div className="space-y-4 p-5">
     <h2 className="font-semibold">Grupos WhatsApp para avisos de rede</h2>
-    <p className="text-sm text-muted-foreground">Receba avisos de equipamentos e sites offline informados pelo UISP, usando os nomes originais. Cadastrar e ativar autoriza os avisos neste grupo.</p>
+    <p className="text-sm text-muted-foreground">Receba avisos de queda e normalização de equipamentos e sites informados pelo UISP, usando os nomes originais. Cadastrar e ativar autoriza os avisos neste grupo.</p>
     {canWrite && <>
       <div className="grid gap-3 md:grid-cols-2">
         <Field label="Conexão WhatsApp"><Select value={whatsapp} placeholder="Selecione a conexão" disabled={busy}

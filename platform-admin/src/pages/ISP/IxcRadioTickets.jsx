@@ -47,7 +47,7 @@ export default function IxcRadioTickets({ connectionId, canWrite }) {
   return <Card><div className="space-y-4 p-5">
     <div className="flex items-center gap-3"><h2 className="font-semibold">Ordens de serviço estruturais no IXC</h2>
       <Badge tone={config?.enabled ? 'success' : 'neutral'}>{config?.enabled ? 'Ativa' : 'Desativada'}</Badge></div>
-    <p className="text-sm text-muted-foreground">Abre uma OS de estrutura própria diretamente no IXC. A normalização e as novas quedas são registradas na mesma OS enquanto estiver aberta. O encerramento é manual.</p>
+    <p className="text-sm text-muted-foreground">Mantém uma OS aberta por estrutura no IXC. Quedas e normalizações dos equipamentos são acrescentadas à mensagem da mesma OS. O encerramento é manual.</p>
     <div className="grid gap-3 md:grid-cols-2">
       <IxcNameSelect connectionId={structure?.ixc_id} kind="assuntos" label="Assunto estrutural IXC" value={form.assunto_id}
         disabled={!canWrite || busy || (config?.enabled && !!config?.setor_id)} onChange={(v) => setForm((f) => ({ ...f, assunto_id: v }))} />

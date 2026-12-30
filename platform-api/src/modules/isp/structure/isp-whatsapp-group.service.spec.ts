@@ -27,7 +27,7 @@ test('cadastra grupo por ID sem depender da listagem WAHA e só envia teste com 
 test('envio incerto bloqueia o próximo aviso até confirmação humana', async () => {
   const route = { id: 'r', uisp_id: 'u', whatsapp_id: 'w', chat_id: '123@g.us', enabled: true };
   const events: any[] = [1, 2].map((n) => ({ id: String(n), route_id: 'r', site_id: 'ap:s',
-    revision: n, status: 'PENDING', body: 'aviso ' + n, route, created_at: new Date(n * 1000) }));
+    revision: n, status: 'PENDING', body: n === 2 ? '🟢 Rádio online' : 'aviso ' + n, route, created_at: new Date(n * 1000) }));
   const sends: any[] = [];
   const db: any = { ispWhatsappGroupRoute: { findMany: async () => [route] }, ispWhatsappGroupEvent: {
     updateMany: async ({ where, data }: any) => {
@@ -61,6 +61,7 @@ test('envio incerto bloqueia o próximo aviso até confirmação humana', async 
   await service.process();
   assert.equal(events[1].status, 'SENT');
   assert.equal(sends.length, 2);
+  assert.equal(sends[1].body, '🟢 Rádio online');
 });
 
 test('teste aceito sem ID não vira erro interno nem dispara um segundo envio', async () => {

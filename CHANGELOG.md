@@ -1,5 +1,12 @@
 # Changelog
 
+## [v0.13.90] — OS por estrutura e avisos de normalização
+
+- Reutiliza uma OS aberta por estrutura para registrar quedas e normalizações dos equipamentos na mensagem.
+- Remove identificadores técnicos da mensagem de novas OS e limpa marcadores conhecidos nas OS vinculadas.
+- Envia avisos WhatsApp na transição de offline para online, mantendo a ordem dos eventos.
+- Envia os campos de origem do endereço na atualização da OS estrutural.
+
 ## [v0.13.89] — Localização UISP e atualização de OS
 
 - Captura endereço e coordenadas de `description` no UISP e exibe os dados no relatório.

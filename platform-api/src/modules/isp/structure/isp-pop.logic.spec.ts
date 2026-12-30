@@ -45,5 +45,5 @@ test('descrição de chamado identifica o escopo e o POP original', () => {
   const incident = { id: 'i', device_name: 'AP Centro', site_name: 'POP Centro', opened_at: new Date(), resolved_at: null };
   assert.match(radioEventText({ ...incident, kind: 'AP' }, 'DOWN', null), /AP Centro\nSite: POP Centro/);
   assert.match(radioEventText({ ...incident, kind: 'POP' }, 'DOWN', null), /Site: POP Centro/);
-  assert.match(radioEventText({ ...incident, kind: 'DEVICE' }, 'DOWN', null), /\nAP Centro\nSite: POP Centro/);
+  assert.match(radioEventText({ ...incident, kind: 'DEVICE' }, 'DOWN', null), /^AP Centro\nSite: POP Centro/);
 });

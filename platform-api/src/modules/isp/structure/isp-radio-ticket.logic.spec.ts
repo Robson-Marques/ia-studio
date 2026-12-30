@@ -9,7 +9,8 @@ test('normalização registra duração e mantém o atendimento aberto', () => {
   const text = radioEventText(incident, 'UP', null);
   assert.match(text, /Duração observada: 0h 2min 0s/);
   assert.match(text, /permanece aberto/);
-  assert.ok(text.includes(eventMarker('i1', 'UP')));
+  assert.ok(!text.includes(eventMarker('i1', 'UP')));
+  assert.doesNotMatch(text, /IASTUDIO-RADIO/);
   assert.throws(() => radioEventText({ ...incident, resolved_at: null }, 'UP', null));
 });
 

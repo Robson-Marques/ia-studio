@@ -1760,6 +1760,7 @@ model IspRadioTicket {
   active_key String? @unique
   ixc_ticket_id String?
   ixc_os_id String?
+  os_markers_cleaned_at DateTime?
   os_create_attempt_at DateTime?
   create_attempt_at DateTime?
   structure_repair_attempt_at DateTime?

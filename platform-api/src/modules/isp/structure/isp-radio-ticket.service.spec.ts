@@ -10,6 +10,24 @@ test('legacy tickets never receive partial updates', async () => {
   assert.equal(calls, 0);
 });
 
+test('remove somente marcadores conhecidos da OS e preserva a mensagem e o status', async () => {
+  const row: any = { id: '42', tipo: 'E', id_estrutura: '9', id_assunto: '2', setor: '3',
+    prioridade: 'N', status: 'A', mensagem: '[IASTUDIO-RADIO-OS:local]\n[IASTUDIO-RADIO-EVENT:i1:DOWN]\nAP Centro\nNota da equipe' };
+  let cleaned = false;
+  const db: any = { ispRadioTicket: { update: async () => { cleaned = true; } } };
+  const ixc: any = { execute: async (_id: string, op: string, args: any) => {
+    if (op === 'ixc.listar') return { data: [row] };
+    assert.equal(args.dados.status, 'A');
+    assert.equal(args.dados.origem_endereco, 'M');
+    Object.assign(row, args.dados);
+    return {};
+  } };
+  const service = new IspRadioTicketService(db, ixc) as any;
+  await service.cleanLegacyMarkers({ id: 'local', ixc_id: 'x', ixc_os_id: '42', structure_id: '9' }, ['i1']);
+  assert.equal(row.mensagem, 'AP Centro\nNota da equipe');
+  assert.equal(cleaned, true);
+});
+
 test('incidente legado resolvido não cria OS nem altera atendimento', async () => {
   const updates: any[] = [];
   const db: any = {
@@ -19,6 +37,7 @@ test('incidente legado resolvido não cria OS nem altera atendimento', async () 
       updateMany: async () => ({ count: 1 }),
     },
     ispRadioIncident: { findMany: async () => [{ id: 'i', device_id: 'd', status: 'RESOLVED' }] },
+    ispRadioTicket: { findMany: async () => [] },
     ispRadioTicketOccurrence: {
       findUnique: async () => ({ ticket: { id: 't', ixc_ticket_id: '42', ixc_os_id: null } }),
       update: async (args: any) => { updates.push(args); },
@@ -49,6 +68,11 @@ test('reutiliza chamado nas reincidências, respeita fechamento humano e não fe
       return !o || !o.down_delivered_at || (i.resolved_at && !o.up_delivered_at && !o.up_skipped);
     }) },
     ispRadioTicket: {
+      findMany: async ({ where }: any) => where.ixc_os_id
+        ? tickets.filter((t) => t.ixc_os_id && !t.os_markers_cleaned_at).map((t) => ({ ...t,
+          occurrences: occurrences.filter((o) => o.ticket_id === t.id) }))
+        : tickets.filter((t) => t.connection_id === where.connection_id && t.ixc_id === where.ixc_id &&
+          t.structure_id === where.structure_id && t.active_key),
       findUnique: async ({ where }: any) => tickets.find((t) => t.active_key === where.active_key) ?? null,
       create: async ({ data }: any) => { const t = { ...data, id: String(tickets.length + 1), ixc_ticket_id: null }; tickets.push(t); return t; },
       update: async ({ where, data }: any) => Object.assign(tickets.find((t) => t.id === where.id), data),
@@ -60,14 +84,21 @@ test('reutiliza chamado nas reincidências, respeita fechamento humano e não fe
       },
       findFirst: async ({ where }: any) => {
         const o = occurrences.filter((x) => x.ticket_id === where.ticket_id)
-          .find((x) => incidents.find((i) => i.id === x.incident_id)?.resolved_at);
+          .find((x) => {
+            const i = incidents.find((row) => row.id === x.incident_id);
+            return !where.incident || (i?.resolved_at && (!where.incident.device_id || i.device_id === where.incident.device_id));
+          });
         return o ? { ...o, incident: incidents.find((i) => i.id === o.incident_id) } : null;
       },
       create: async ({ data }: any) => {
         const o = { ...data, down_delivered_at: null, up_delivered_at: null, up_skipped: false };
         occurrences.push(o); return { ...o, ticket: tickets.find((t) => t.id === o.ticket_id) };
       },
-      update: async ({ where, data }: any) => Object.assign(occurrences.find((o) => o.incident_id === where.incident_id), data),
+      update: async ({ where, data, include }: any) => {
+        const o = Object.assign(occurrences.find((o) => o.incident_id === where.incident_id), data);
+        return include?.ticket ? { ...o, ticket: tickets.find((t) => t.id === o.ticket_id) } : o;
+      },
+      count: async ({ where }: any) => occurrences.filter((o) => o.ticket_id === where.ticket_id).length,
     },
   };
   const ixc: any = { execute: async (_id: string, op: string, args: any) => {
@@ -132,6 +163,18 @@ test('reutiliza chamado nas reincidências, respeita fechamento humano e não fe
   assert.equal(remote.length, 3);
   await service.process('u');
   assert.equal(remote.length, 3); // Recupera o POST aceito pelo marcador.
+  const other = { id: 'i5', device_id: 'r2', device_name: 'Outro rádio', site_id: 's', site_name: 'POP',
+    opened_at: new Date(300000), resolved_at: null as Date | null, status: 'OPEN' };
+  incidents.push(other);
+  await service.process('u');
+  assert.equal(remote.length, 3);
+  assert.match(remote[2].mensagem, /Outro rádio/);
+  other.resolved_at = new Date(360000);
+  other.status = 'RESOLVED';
+  await service.process('u');
+  assert.equal(remote.length, 3);
+  assert.match(remote[2].mensagem, /Normalização detectada/);
+  assert.doesNotMatch(remote[2].mensagem, /IASTUDIO-RADIO/);
   for (const write of writes.filter((w) => w.op === 'ixc.editar')) {
     assert.equal(write.args.dados.tipo, 'E');
     assert.equal(write.args.dados.id_estrutura, '9');
