@@ -1,4 +1,4 @@
-import { BadRequestException, HttpException, Injectable } from '@nestjs/common';
+import { BadRequestException, ConflictException, HttpException, Injectable } from '@nestjs/common';
 import { ConnectionStatus } from '@prisma/client';
 import { ConnectionsRepository } from '../../integration/connections/connections.repository';
 import { IspStructureService } from './isp-structure.service';
@@ -46,5 +46,14 @@ export class IspRadioMonitorService {
     const page = Number(rawPage ?? 1);
     if (!Number.isSafeInteger(page) || page < 1 || page > 100000) throw new BadRequestException('Página inválida.');
     return this.repository.dashboard(connectionId, status as 'OPEN' | 'RESOLVED' | undefined, page);
+  }
+
+  async closeUnconfirmed(connectionId: string, incidentId: string, confirmed: unknown) {
+    if (confirmed !== true) throw new BadRequestException('Confirme o encerramento do incidente local.');
+    const connection = await this.connections.findById(connectionId);
+    if (!connection || connection.provider_key !== 'uisp') throw new BadRequestException('Conexão UISP inválida.');
+    const count = await this.repository.closeUnconfirmed(connectionId, incidentId);
+    if (!count) throw new ConflictException('Incidente já encerrado ou com estado confirmado pelo UISP.');
+    return { closed: true };
   }
 }

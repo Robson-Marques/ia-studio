@@ -16,6 +16,7 @@ test('remove apenas o vínculo local de OS ausente em consulta IXC válida', asy
   const tx: any = {
     ispRadioTicket: { updateMany: async (args: any) => { updates.push(args); return { count: 1 }; } },
     ispRadioTicketOccurrence: { updateMany: async (args: any) => { updates.push(args); } },
+    ispRadioIncident: { updateMany: async (args: any) => { updates.push(args); } },
   };
   const db: any = { $transaction: async (fn: any) => fn(tx) };
   const service = new IspRadioTicketService(db, { execute: async () => ({ data: [] }) } as never) as any;
@@ -28,7 +29,8 @@ test('remove apenas o vínculo local de OS ausente em consulta IXC válida', asy
   await assert.rejects(() => service.remoteOs({ ...ticket, os_create_attempt_at: new Date() }), /recém-criada/);
   const failed = new IspRadioTicketService(db, { execute: async () => { throw new Error('Timeout'); } } as never) as any;
   await assert.rejects(() => failed.remoteOs(ticket), /Timeout/);
-  assert.equal(updates.length, 2);
+  assert.equal(updates[2].where.last_observed_state, 'missing');
+  assert.equal(updates.length, 3);
 });
 
 test('remove somente marcadores conhecidos da OS e preserva a mensagem e o status', async () => {
@@ -60,6 +62,7 @@ test('incidente legado resolvido não cria OS nem altera atendimento', async () 
     ispRadioIncident: { findMany: async () => [{ id: 'i', device_id: 'd', status: 'RESOLVED' }] },
     ispRadioTicket: { findMany: async () => [] },
     ispRadioTicketOccurrence: {
+      findMany: async () => [],
       findUnique: async () => ({ ticket: { id: 't', ixc_ticket_id: '42', ixc_os_id: null } }),
       update: async (args: any) => { updates.push(args); },
     },
@@ -99,6 +102,7 @@ test('reutiliza chamado nas reincidências, respeita fechamento humano e não fe
       update: async ({ where, data }: any) => Object.assign(tickets.find((t) => t.id === where.id), data),
     },
     ispRadioTicketOccurrence: {
+      findMany: async () => [],
       findUnique: async ({ where }: any) => {
         const o = occurrences.find((x) => x.incident_id === where.incident_id);
         return o ? { ...o, ticket: tickets.find((t) => t.id === o.ticket_id) } : null;

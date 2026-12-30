@@ -180,6 +180,19 @@ export class IspRadioTicketService {
           os_markers_cleaned_at: new Date() } });
       if (removed.count) await tx.ispRadioTicketOccurrence.updateMany({ where: { ticket_id: ticket.id },
         data: { up_skipped: true } });
+      if (removed.count) await tx.ispRadioIncident.updateMany({ where: { status: 'OPEN', last_observed_state: 'missing',
+        ticket_occurrence: { is: { ticket_id: ticket.id } } },
+        data: { status: 'RESOLVED', resolved_at: new Date(), active_key: null, ticket_suppressed: false } });
+    });
+  }
+
+  private async closeMissingIncident(incident: IspRadioIncident) {
+    await this.db.$transaction(async (tx) => {
+      const result = await tx.ispRadioIncident.updateMany({ where: { id: incident.id, status: 'OPEN',
+        last_observed_state: 'missing' }, data: { status: 'RESOLVED', resolved_at: new Date(),
+        active_key: null, ticket_suppressed: false } });
+      if (result.count) await tx.ispRadioTicketOccurrence.updateMany({ where: { incident_id: incident.id },
+        data: { up_skipped: true } });
     });
   }
 
@@ -315,6 +328,29 @@ export class IspRadioTicketService {
     if (!acquired.count) return;
     const errors: string[] = [];
     try {
+      // Corrige mensagens antigas de OS abertas uma vez por ocorrência.
+      const unformatted = await this.db.ispRadioTicketOccurrence.findMany({ where: {
+        message_normalized_at: null, ticket: { connection_id: uispId, ixc_os_id: { not: null }, closed_at: null },
+      }, include: { incident: true, ticket: true }, orderBy: { incident: { opened_at: 'asc' } }, take: 100 });
+      for (const occurrence of unformatted) {
+        await this.renew(uispId, token);
+        try {
+          const { incident, ticket, previous_up_at: previous } = occurrence;
+          let done = true;
+          if (incident.kind === 'POP') done = await this.retirePopAnnotation(ticket, incident, previous);
+          else {
+            const open = await this.deliver(ticket, incident, 'DOWN', previous, true);
+            if (open && incident.resolved_at && occurrence.up_delivered_at && !occurrence.up_skipped)
+              await this.deliver(ticket, incident, 'UP', previous);
+          }
+          if (done) await this.db.ispRadioTicketOccurrence.update({ where: { incident_id: incident.id },
+            data: { message_normalized_at: new Date() } });
+        } catch (error) {
+          if (error instanceof MissingIxcOsError) { await this.forgetMissingOs(error.ticket); continue; }
+          if (errors.length < 8) errors.push('OS #' + occurrence.ticket.ixc_os_id + ': ' +
+            (error instanceof Error ? error.message : 'Falha na atualização da mensagem.'));
+        }
+      }
       // Remove apenas marcadores de OS vinculadas e ocorrências conhecidas.
       // O texto operacional e o status do IXC são preservados.
       const legacy = await this.db.ispRadioTicket.findMany({ where: { connection_id: uispId,
@@ -346,6 +382,12 @@ export class IspRadioTicketService {
           let occurrence = await this.db.ispRadioTicketOccurrence.findUnique({ where: { incident_id: incident.id },
             include: { ticket: true } });
           if (occurrence?.up_skipped) continue;
+          if (occurrence?.ticket.ixc_os_id && incident.status === 'OPEN' && incident.last_observed_state === 'missing') {
+            if (osState(await this.remoteOs(occurrence.ticket)) === 'closed') {
+              await this.closeMissingIncident(incident);
+              continue;
+            }
+          }
           if (incident.kind === 'POP') {
             if (occurrence && await this.retirePopAnnotation(occurrence.ticket, incident, occurrence.previous_up_at))
               await this.db.ispRadioTicketOccurrence.update({ where: { incident_id: incident.id }, data: { up_skipped: true } });
@@ -398,7 +440,8 @@ export class IspRadioTicketService {
               if (!await this.deliver(ticket, incident, 'DOWN', null))
                 throw new Error('Novo atendimento encerrado antes de registrar a queda.');
             }
-            await this.db.ispRadioTicketOccurrence.update({ where: { incident_id: incident.id }, data: { down_delivered_at: new Date() } });
+            await this.db.ispRadioTicketOccurrence.update({ where: { incident_id: incident.id },
+              data: { down_delivered_at: new Date(), message_normalized_at: new Date() } });
           } else if (incident.status === 'OPEN' && ticket.ixc_os_id) {
             // Reescreve somente trechos antigos reconhecidos, sem alterar notas da equipe.
             await this.deliver(ticket, incident, 'DOWN', occurrence.previous_up_at, true);

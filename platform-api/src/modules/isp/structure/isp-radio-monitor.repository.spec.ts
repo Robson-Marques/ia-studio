@@ -33,5 +33,8 @@ test('abre uma vez, mantém em falha ou ausência, resolve online e reabre em no
   assert.equal(incidents[0].active_key, null);
   assert.equal((await sync([radio])).opened, 1);
   assert.equal(incidents.length, 2);
+  assert.equal((await sync([{ ...radio, id: 'recreated' }])).opened, 0);
+  assert.equal((await sync([{ ...radio, id: 'recreated', state: 'online' }])).resolved, 1);
+  assert.equal(incidents[1].status, 'RESOLVED');
   assert.equal((await repository.reconcile('uisp1', new Date(1), [radio], {})).skipped, true);
 });

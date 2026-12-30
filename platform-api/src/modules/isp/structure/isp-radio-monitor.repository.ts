@@ -5,6 +5,7 @@ import { UispDevice } from './uisp-structure';
 import { reconcileWhatsappGroups } from './isp-whatsapp-group.reconcile';
 import type { AlertSite } from './isp-whatsapp-group.logic';
 import { networkIncidentObservations } from './isp-pop.logic';
+import { matchIncidentObservation } from './isp-incident-match';
 
 export interface RadioObservation extends UispDevice { site_id: string | null; site_name: string | null }
 
@@ -19,28 +20,26 @@ export class IspRadioMonitorRepository {
       if (!lock.locked) return { skipped: true, opened: 0, resolved: 0 };
       const monitor = await tx.ispRadioMonitor.findUnique({ where: { connection_id: connectionId } });
       if (monitor?.last_success_at && monitor.last_success_at >= observedAt) return { skipped: true, opened: 0, resolved: 0 };
-      const open = await tx.ispRadioIncident.findMany({ where: { connection_id: connectionId, status: 'OPEN' } });
+      const open = await tx.ispRadioIncident.findMany({ where: { connection_id: connectionId, status: 'OPEN' },
+        include: { ticket_occurrence: { include: { ticket: true } } } });
       const byDevice = new Map(open.map((item) => [item.device_id, item]));
       const observations = networkIncidentObservations(radios);
-      const currentStates = new Map([...radios, ...observations].map((r) => [r.id, r.state]));
-      // Incidentes sem correspondência na coleta permanecem abertos para investigação.
+      const matched = new Map(open.map((r) => [r.id, matchIncidentObservation(r, radios, observations)]));
       for (const state of ['online', 'offline', 'inactive', 'unknown', 'missing']) {
-        const ids = open.filter((r) => (currentStates.get(r.device_id) ?? 'missing') === state).map((r) => r.id);
+        const ids = open.filter((r) => (matched.get(r.id)?.state ?? 'missing') === state).map((r) => r.id);
         if (ids.length) await tx.ispRadioIncident.updateMany({ where: { id: { in: ids } }, data: { last_observed_state: state } });
       }
       const offline = observations.filter((radio) => radio.state === 'offline');
       // Mantém a resolução dos incidentes legados de rádio sem abrir novos para CPEs.
-      const onlineIds = new Set([...radios.filter((r) => r.state === 'online'),
-        ...observations.filter((r) => r.kind === 'POP' && r.state === 'online')].map((r) => r.id));
-      const newIncidents = offline.filter((radio) => !byDevice.has(radio.id));
+      const observedOpenIds = new Set([...matched.values()].filter((r) => !!r).map((r) => r!.id));
+      const newIncidents = offline.filter((radio) => !observedOpenIds.has(radio.id));
       if (newIncidents.length) await tx.ispRadioIncident.createMany({ data: newIncidents.map((radio) => ({
         connection_id: connectionId, device_id: radio.id, device_name: radio.name, model: radio.model,
         kind: radio.kind, ticket_suppressed: radio.ticket_suppressed, last_observed_state: 'offline',
         site_id: radio.site_id, site_name: radio.site_name, tags: radio.tags,
         active_key: `${connectionId}:${radio.id}`, status: 'OPEN', opened_at: observedAt, last_seen_at: observedAt,
       })) });
-      const stillOffline = [...radios.filter((r) => r.state === 'offline'), ...offline]
-        .filter((radio) => byDevice.has(radio.id)).map((radio) => byDevice.get(radio.id)!.id);
+      const stillOffline = open.filter((r) => matched.get(r.id)?.state === 'offline').map((r) => r.id);
       if (stillOffline.length) await tx.ispRadioIncident.updateMany({ where: { id: { in: stillOffline } }, data: { last_seen_at: observedAt } });
       // Libera incidentes individuais após uma recuperação parcial do site.
       for (const kind of ['DEVICE', 'POP'] as const) for (const suppressed of [true, false]) {
@@ -49,9 +48,11 @@ export class IspRadioMonitorRepository {
         if (ids.length) await tx.ispRadioIncident.updateMany({ where: { id: { in: ids } },
           data: { kind, ticket_suppressed: suppressed } });
       }
-      const resolvedIds = open.filter((r) => onlineIds.has(r.device_id)).map((r) => r.id);
+      const resolvedIds = open.filter((r) => matched.get(r.id)?.state === 'online' ||
+        (!matched.get(r.id) && r.ticket_occurrence?.up_skipped &&
+          r.ticket_occurrence.ticket.closed_at && !r.ticket_occurrence.ticket.ixc_os_id)).map((r) => r.id);
       if (resolvedIds.length) await tx.ispRadioIncident.updateMany({ where: { id: { in: resolvedIds } }, data: {
-        status: 'RESOLVED', resolved_at: observedAt, last_seen_at: observedAt, active_key: null, ticket_suppressed: false,
+        status: 'RESOLVED', resolved_at: observedAt, active_key: null, ticket_suppressed: false,
       } });
       await reconcileWhatsappGroups(tx, connectionId, observedAt, radios, sites);
       await tx.ispRadioMonitor.upsert({ where: { connection_id: connectionId }, create: {
@@ -65,6 +66,17 @@ export class IspRadioMonitorRepository {
     return this.prisma.ispRadioMonitor.upsert({ where: { connection_id: connectionId },
       create: { connection_id: connectionId, last_attempt_at: at, last_error: message },
       update: { last_attempt_at: at, last_error: message },
+    });
+  }
+
+  async closeUnconfirmed(connectionId: string, incidentId: string) {
+    return this.prisma.$transaction(async (tx) => {
+      const result = await tx.ispRadioIncident.updateMany({ where: { id: incidentId, connection_id: connectionId,
+        status: 'OPEN', last_observed_state: { in: ['missing', 'inactive', 'unknown'] } },
+        data: { status: 'RESOLVED', resolved_at: new Date(), active_key: null, ticket_suppressed: false } });
+      if (result.count) await tx.ispRadioTicketOccurrence.updateMany({ where: { incident_id: incidentId },
+        data: { up_skipped: true } });
+      return result.count;
     });
   }
 

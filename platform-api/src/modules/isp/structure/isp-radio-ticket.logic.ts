@@ -124,7 +124,8 @@ export function normalizeRadioEvent(message: string, incident: RadioEvent, previ
   const hadOnline = !!oldOnline && result.includes(oldOnline);
   if (hadOnline) result = result.replace(oldOnline!, '').replace(/\n{3,}/g, '\n\n').trim();
   const newDown = radioEventText(incident, 'DOWN', previous);
-  for (const old of [oldDown, radioName(incident) + ' offline detectado em ' + stamp(incident.opened_at)]) {
+  for (const old of [oldDown, legacyRadioEventText(incident, 'DOWN', null),
+    radioName(incident) + ' offline detectado em ' + stamp(incident.opened_at)]) {
     if (result.includes(old)) result = result.replace(old, newDown);
   }
   return hadOnline ? appendRadioOnline(result, incident, previous) : result;

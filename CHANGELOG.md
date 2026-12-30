@@ -1,5 +1,13 @@
 # Changelog
 
+## [v0.13.93] — Reconciliação de incidentes antigos
+
+- Reconhece equipamentos com ID legado ou nome único no mesmo site quando retornam online.
+- Encerra administrativamente incidentes não retornados cujo vínculo de OS foi encerrado ou removido.
+- Permite encerrar localmente incidentes sem estado confirmado, com confirmação do operador.
+- Corrige uma vez as mensagens legadas de OS abertas, removendo referências geradas ao site.
+- Distingue encerramento administrativo de retorno online no painel.
+
 ## [v0.13.92] — Equipamentos na OS e retorno WhatsApp
 
 - Usa os nomes dos equipamentos nas anotações da OS, mantendo o POP apenas como estrutura.

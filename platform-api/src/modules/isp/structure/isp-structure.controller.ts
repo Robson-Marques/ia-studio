@@ -121,6 +121,13 @@ export class IspStructureController {
   @RequirePermissions(PERMISSIONS.ISP_INCIDENTS_WRITE)
   sync(@Param('connectionId') id: string) { return this.monitor.sync(id); }
 
+  @Post('monitor/:connectionId/incidents/:incidentId/close')
+  @RequirePermissions(PERMISSIONS.ISP_INCIDENTS_WRITE)
+  closeUnconfirmed(@Param('connectionId') id: string, @Param('incidentId') incidentId: string,
+    @Body() body: Record<string, unknown>) {
+    return this.monitor.closeUnconfirmed(id, incidentId, body?.confirmed);
+  }
+
   @Get(':connectionId')
   @RequirePermissions(PERMISSIONS.ISP_INCIDENTS_READ)
   analyze(@Param('connectionId') id: string) { return this.structure.analyze(id); }

@@ -74,6 +74,15 @@ function RadioIncidents({ connectionId, canSync }) {
     } catch (err) { setError(extractErrorMessage(err, 'Falha ao reprocessar chamados IXC.')); }
     finally { setSyncing(false); }
   }
+  async function closeIncident(incident) {
+    if (!window.confirm('Encerrar este incidente local sem confirmar a normalização pelo UISP? A OS no IXC não será alterada.')) return;
+    setSyncing(true); setError('');
+    try {
+      await api.post(`/isp/structure/monitor/${encodeURIComponent(connectionId)}/incidents/${encodeURIComponent(incident.id)}/close`, { confirmed: true });
+      setRevision((v) => v + 1);
+    } catch (err) { setError(extractErrorMessage(err, 'Falha ao encerrar o incidente local.')); }
+    finally { setSyncing(false); }
+  }
   const date = (value) => value ? new Date(value).toLocaleString('pt-BR') : 'Ainda não realizada';
   return <Card><div className="space-y-4 p-5">
     <div className="flex flex-wrap items-center justify-between gap-3">
@@ -109,7 +118,10 @@ function RadioIncidents({ connectionId, canSync }) {
             Último estado UISP · {{ online: 'Online', offline: 'Offline', inactive: 'Inativo', unknown: 'Desconhecido', missing: 'Não retornado' }[incident.last_observed_state] || 'Não informado'}
           </p>}
           {incident.status === 'OPEN' && <p>Último offline observado em {date(incident.last_seen_at)}</p>}
-          {incident.resolved_at && <p>Online detectado em {date(incident.resolved_at)}</p>}
+          {incident.resolved_at && <p>{incident.last_observed_state === 'online' ? 'Online detectado em ' :
+            ['missing', 'inactive'].includes(incident.last_observed_state) ? 'Encerrado administrativamente em ' : 'Encerrado em '}{date(incident.resolved_at)}</p>}
+          {canSync && incident.status === 'OPEN' && ['missing', 'inactive', 'unknown'].includes(incident.last_observed_state) &&
+            <Button variant="secondary" disabled={syncing} onClick={() => closeIncident(incident)}>Encerrar incidente local</Button>}
           {incident.status === 'OPEN' && !incident.ticket_occurrence?.ticket?.ixc_os_id && <p>
             {incident.last_observed_state === 'missing' ? 'Equipamento não retornado na última coleta. Confira o vínculo e o ID no UISP.' :
               incident.last_observed_state === 'unknown' ? 'Estado atual desconhecido. Aguardando confirmação do UISP.' :
