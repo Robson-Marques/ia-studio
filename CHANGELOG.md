@@ -1,5 +1,14 @@
 # Changelog
 
+## [v0.13.78] - 2026-12-28 — Sincronização automática de estruturas IXC
+
+- Ativa a sincronização dos sites UISP com estruturas próprias no IXC.
+- Vincula cadastros ativos de nome único e cria estruturas para sites novos.
+- Inativa estruturas após duas coletas válidas sem o site, preservando o histórico.
+- Nunca exclui nem reaproveita estruturas inativas. Mantém o vínculo histórico de cada geração.
+- Adiciona configuração de conexão, filial e cidade com ativação e estado da varredura.
+- Registra falhas por site e retoma a sincronização periodicamente.
+
 ## [v0.13.77] - 2026-12-28 — Fluxo operacional de identificação
 
 - Restaura a associação automática do cadastro localizado pelo CPF/CNPJ e

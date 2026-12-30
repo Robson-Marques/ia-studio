@@ -1,15 +1,31 @@
-import { Controller, Get, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Put, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { RequirePermissions } from '../../../shared/auth/permissions.decorator';
 import { PERMISSIONS } from '../../../shared/permissions.constants';
 import { IspStructureService } from './isp-structure.service';
 import { IspRadioMonitorService } from './isp-radio-monitor.service';
+import { IspStructureSyncService } from './isp-structure-sync.service';
 
 @ApiTags('ISP — Estrutura de rádio')
 @ApiBearerAuth()
 @Controller('isp/structure')
 export class IspStructureController {
-  constructor(private readonly structure: IspStructureService, private readonly monitor: IspRadioMonitorService) {}
+  constructor(private readonly structure: IspStructureService, private readonly monitor: IspRadioMonitorService,
+    private readonly structureSync: IspStructureSyncService) {}
+
+  @Get('ixc/connections')
+  @RequirePermissions(PERMISSIONS.ISP_INCIDENTS_READ)
+  ixcConnections() { return this.structureSync.options(); }
+
+  @Get('ixc/config/:uispId')
+  @RequirePermissions(PERMISSIONS.ISP_INCIDENTS_READ)
+  structureConfig(@Param('uispId') id: string) { return this.structureSync.config(id); }
+
+  @Put('ixc/config/:uispId')
+  @RequirePermissions(PERMISSIONS.ISP_INCIDENTS_WRITE)
+  saveStructureConfig(@Param('uispId') id: string, @Body() body: Record<string, unknown>) {
+    return this.structureSync.save(id, body ?? {});
+  }
 
   @Get('connections')
   @RequirePermissions(PERMISSIONS.ISP_INCIDENTS_READ)

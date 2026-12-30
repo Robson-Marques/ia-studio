@@ -73,7 +73,7 @@ export function analyzeUispStructure(rawSites: unknown, rawDevices: unknown) {
   let tagsAvailable = false;
   const sites = new Map<string, {
     id: string; name: string; type: string; parent_id: string | null; state: NetworkState;
-    tags: string[]; devices: UispDevice[];
+    tags: string[]; latitude: string | null; longitude: string | null; devices: UispDevice[];
   }>();
   for (const item of rawSites) {
     const row = record(item), id = record(row.identification);
@@ -81,9 +81,18 @@ export function analyzeUispStructure(rawSites: unknown, rawDevices: unknown) {
     if (!key || sites.has(key)) throw new Error('UISP retornou sites sem ID único.');
     const tags = tagsOf(row, id, record(row.description));
     tagsAvailable ||= tags.available;
+    const location = record(row.location ?? id.location);
+    const coordinate = (v: unknown) => {
+      if (v === null || v === undefined || v === '') return null;
+      const n = Number(v);
+      return Number.isFinite(n) ? String(n) : null;
+    };
+    const lat = coordinate(location.latitude), lon = coordinate(location.longitude);
     sites.set(key, { id: key, name: string(id.name) || key, type: string(id.type),
       parent_id: string(id.parent) || string(record(id.parent).id) || null,
-      state: state(id.status), tags: tags.tags, devices: [] });
+      state: state(id.status), tags: tags.tags,
+      latitude: lat !== null && Math.abs(Number(lat)) <= 90 ? lat : null,
+      longitude: lon !== null && Math.abs(Number(lon)) <= 180 ? lon : null, devices: [] });
   }
   const unassigned: UispDevice[] = [];
   const seen = new Set<string>();

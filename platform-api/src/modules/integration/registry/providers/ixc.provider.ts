@@ -27,7 +27,7 @@ import {
   ProviderContext,
   ProviderMetadata,
 } from '../../../../shared/integration/provider.interface';
-import { IxcGridFilter, IxcListParams, buildGridParam, ixcErrorMessage } from './ixc.helpers';
+import { IxcGridFilter, IxcListParams, buildGridParam, ixcErrorMessage, extractRegistros, redactRow } from './ixc.helpers';
 import { eqFilter, firstLabel, payloadFromArgs, strArg } from './ixc/_helpers';
 import { IxcTableOperations } from './ixc/ixc-table.operations';
 import { IxcCustomerOperations } from './ixc/ixc-customer.operations';
@@ -35,7 +35,7 @@ import { IxcBillingOperations } from './ixc/ixc-billing.operations';
 import { IxcConnectivityOperations } from './ixc/ixc-connectivity.operations';
 import { IxcWorkOrderOperations } from './ixc/ixc-work-order.operations';
 import { IxcTicketOperations } from './ixc/ixc-ticket.operations';
-import { ixcList, ixcRawList, ixcToken, ixcWrite } from './ixc/_http';
+import { ixcAssertOk, ixcList, ixcRawList, ixcToken, ixcWrite } from './ixc/_http';
 import { Operation, OPERATIONS, T } from './ixc/_constants';
 
 @Injectable()
@@ -225,6 +225,19 @@ export class IxcProvider extends BaseProvider {
 
       case 'atendimento.listar_motivo_atendimento':
         return { data: await ixcList(ctx, token, T.osAssunto, { rp: '200', sortname: `${T.osAssunto}.id` }) };
+
+      case 'estrutura.listar': {
+        const res = await ixcRawList(ctx, token, 'estrutura', {
+          qtype: 'estrutura.id', query: strArg(args, 'id') ?? '0',
+          oper: strArg(args, 'id') ? '=' : '>', page: strArg(args, 'page') ?? '1',
+          rp: '200', sortname: 'estrutura.id', sortorder: 'asc',
+        }, 20000);
+        ixcAssertOk(res.status, res.data, 'estrutura');
+        const envelope = res.data as Record<string, unknown> | null;
+        if (!envelope || !envelope.registros || typeof envelope.registros !== 'object')
+          throw new BadRequestException('IXC retornou uma listagem de estruturas inválida.');
+        return { data: extractRegistros(envelope).map(redactRow), total: envelope.total };
+      }
 
       // ─── Genericas ────────────────────────────────────
       case 'ixc.listar': {

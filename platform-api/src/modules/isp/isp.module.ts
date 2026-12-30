@@ -43,6 +43,8 @@ import { IspStructureController } from './structure/isp-structure.controller';
 import { IspRadioMonitorRepository } from './structure/isp-radio-monitor.repository';
 import { IspRadioMonitorService } from './structure/isp-radio-monitor.service';
 import { IspRadioMonitorCron } from './structure/isp-radio-monitor.cron';
+import { IspStructureSyncService } from './structure/isp-structure-sync.service';
+import { IspStructureSyncCron } from './structure/isp-structure-sync.cron';
 
 @Module({
   imports: [IntegrationModule, CommModule, AutomationModule, AiModule, SettingsModule],
@@ -53,6 +55,8 @@ import { IspRadioMonitorCron } from './structure/isp-radio-monitor.cron';
     IspRadioMonitorRepository,
     IspRadioMonitorService,
     IspRadioMonitorCron,
+    IspStructureSyncService,
+    IspStructureSyncCron,
     IspConnectionResolver,
     IspConnectivityService,
     IspDiagnosisService,

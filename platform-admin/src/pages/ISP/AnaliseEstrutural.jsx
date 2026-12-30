@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Badge, Button, Card, Field, Input, PageHeader, Screen, Select, Spinner, useToast } from '@/components/ds';
 import { usePermissions } from '../../hooks/usePermissions';
 import api, { extractErrorMessage } from '../../lib/api';
+import IxcStructureSync from './IxcStructureSync';
 
 const STATES = {
   online: ['Online', 'success'], offline: ['Offline', 'danger'],
@@ -145,6 +146,7 @@ export default function AnaliseEstrutural() {
       <Button variant="primary" disabled={!uisp || collecting} loading={collecting} onClick={collect}>Consultar estrutura</Button>
     </div></Card>
     {uisp && <RadioIncidents key={uisp} connectionId={uisp} canSync={canWrite} />}
+    {uisp && <IxcStructureSync key={'ixc-' + uisp} connectionId={uisp} canWrite={canWrite} />}
     {(loading || collecting) && <Spinner center />}
     {analysis && <>
       <Card><div className="space-y-3 p-5">

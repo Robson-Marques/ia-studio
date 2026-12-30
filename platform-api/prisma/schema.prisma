@@ -1675,6 +1675,40 @@ model IspRadioMonitor {
   @@map("isp_radio_monitors")
 }
 
+// Sincronização de sites UISP com estruturas próprias no IXC.
+model IspStructureSyncConfig {
+  uisp_id       String   @id
+  ixc_id        String
+  filial_id     String
+  cidade_id     String
+  enabled       Boolean  @default(false)
+  lease_token   String?
+  lease_until   DateTime?
+  last_run_at   DateTime?
+  last_result   Json?
+  last_error    String?
+  updated_at    DateTime @updatedAt
+}
+
+// Cada geração conserva o ID IXC, inclusive depois da retirada do site.
+model IspStructureBinding {
+  id             String   @id @default(uuid())
+  uisp_id        String
+  ixc_id         String
+  site_id        String
+  site_name      String
+  active_key     String?  @unique
+  ixc_structure_id String?
+  state          String   @default("PENDING")
+  missing_count  Int      @default(0)
+  created_at     DateTime @default(now())
+  updated_at     DateTime @updatedAt
+  retired_at     DateTime?
+
+  @@unique([ixc_id, ixc_structure_id])
+  @@index([uisp_id, ixc_id, state])
+}
+
 // Cliente afetado por um incidente — resolvido pelo escopo (conectividade) ou
 // vinculado manualmente. included controla o checkbox incluir/excluir do disparo.
 model IspIncidentTarget {
