@@ -1,5 +1,12 @@
 # Changelog
 
+## [v0.13.88] — Correção de OS estrutural IXC
+
+- Remove as escritas legadas em `su_ticket` do monitor de rádio.
+- Preserva atendimentos antigos e cria OS estrutural diretamente para incidentes ainda abertos.
+- Envia assunto, setor, tipo, estrutura, status e prioridade atuais ao atualizar a OS.
+- Evita criar OS retroativa para incidentes já normalizados sem OS.
+
 ## [v0.13.87] — Retorno do teste WhatsApp
 
 - Evita erro interno no teste quando o WAHA responde sem um identificador reconhecível.

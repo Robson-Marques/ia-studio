@@ -3,7 +3,7 @@ import { randomUUID } from 'crypto';
 import { IspRadioIncident, IspRadioTicket } from '@prisma/client';
 import { PrismaService } from '../../../shared/prisma/prisma.service';
 import { ConnectionsService } from '../../integration/connections/connections.service';
-import { eventMarker, radioEventText, ticketState, TicketRow } from './isp-radio-ticket.logic';
+import { eventMarker, radioEventText, TicketRow } from './isp-radio-ticket.logic';
 
 const numeric = (value: unknown, label: string) => {
   const id = String(value ?? '').trim();
@@ -25,7 +25,7 @@ export class IspRadioTicketService {
 
   async config(uispId: string) {
     const c = await this.db.ispStructureSyncConfig.findUnique({ where: { uisp_id: uispId } });
-    const pending = await this.db.ispRadioTicket.findMany({ where: { connection_id: uispId, OR: [
+    const pending = await this.db.ispRadioTicket.findMany({ where: { connection_id: uispId, ixc_os_id: null, OR: [
       { ixc_ticket_id: null, create_attempt_at: { not: null } },
       { ixc_os_id: null, os_create_attempt_at: { not: null } }] },
       select: { id: true, device_id: true, create_attempt_at: true, os_create_attempt_at: true, ixc_os_id: true } });
@@ -89,61 +89,6 @@ export class IspRadioTicketService {
     return row;
   }
 
-  private async remote(ticket: IspRadioTicket) {
-    if (!ticket.ixc_ticket_id) throw new Error('Atendimento IXC ainda não confirmado.');
-    const read = async () => {
-      const result = await this.ixc.execute(ticket.ixc_id, 'atendimento.estrutura_listar', { id: ticket.ixc_ticket_id }) as { data: TicketRow[] };
-      const row = result.data?.find((r) => String(r.id) === ticket.ixc_ticket_id);
-      if (!row) throw new Error('Atendimento IXC #' + ticket.ixc_ticket_id + ' não encontrado.');
-      return row;
-    };
-    const valid = (row: TicketRow) => String(row.id_estrutura ?? '').trim() === ticket.structure_id &&
-      String(row.tipo ?? '').trim().toUpperCase() === 'E';
-    let row = await read();
-    if (valid(row)) return row;
-    // Algumas versões do IXC omitem tipo e id_estrutura na projeção da listagem.
-    // Confirma os dois campos por filtros, incluindo controles negativos para
-    // detectar servidores que ignoram os filtros.
-    const absent = (v: unknown) => v === undefined || v === null || String(v).trim() === '';
-    if ((absent(row.id_estrutura) || String(row.id_estrutura) === ticket.structure_id) &&
-        (absent(row.tipo) || String(row.tipo).toUpperCase() === 'E') &&
-        (absent(row.id_estrutura) || absent(row.tipo))) {
-      const matches = async (structure: string, type: string) => {
-        const result = await this.ixc.execute(ticket.ixc_id, 'ixc.listar', {
-          tabela: 'su_ticket', qtype: 'su_ticket.id', query: ticket.ixc_ticket_id, oper: '=',
-          rp: '200', page: '1', grid_param: [
-            { TB: 'su_ticket.id_estrutura', OP: '=', P: structure },
-            { TB: 'su_ticket.tipo', OP: '=', P: type },
-          ],
-        }) as { data?: TicketRow[] };
-        if (!Array.isArray(result?.data)) throw new Error('IXC não confirmou a consulta de vínculo.');
-        return result.data.some((r) => String(r.id) === ticket.ixc_ticket_id);
-      };
-      if (await matches(ticket.structure_id, 'E') &&
-          !await matches('0', 'E') && !await matches(ticket.structure_id, 'C'))
-        return { ...row, tipo: 'E', id_estrutura: ticket.structure_id };
-    }
-    // Só tenta corrigir um atendimento criado por nós, sem cliente ou outra estrutura vinculada.
-    const structure = String(row.id_estrutura ?? '').trim();
-    const customer = String(row.id_cliente ?? '').trim();
-    const type = String(row.tipo ?? '').trim().toUpperCase();
-    const owned = String(row.menssagem ?? '').includes(ticketMarker(ticket.id));
-    const safe = owned && ['', '0'].includes(customer) && ['', '0', ticket.structure_id].includes(structure) &&
-      ['', 'C', 'E'].includes(type) && ticketState(row) === 'open';
-    const lastAttempt = ticket.structure_repair_attempt_at?.getTime() ?? 0;
-    if (safe && Date.now() - lastAttempt > 900000) {
-      await this.db.ispRadioTicket.update({ where: { id: ticket.id }, data: { structure_repair_attempt_at: new Date() } });
-      await this.ixc.execute(ticket.ixc_id, 'ixc.editar', { tabela: 'su_ticket', id: ticket.ixc_ticket_id,
-        dados: { tipo: 'E', id_estrutura: ticket.structure_id } });
-      row = await read();
-      if (valid(row)) return row;
-    }
-    const display = (v: unknown) => /^[a-z0-9_-]{1,20}$/i.test(String(v ?? '').trim()) ? String(v).trim() : 'ausente';
-    throw new Error('IXC atendimento #' + ticket.ixc_ticket_id + ': estrutura esperada #' + ticket.structure_id +
-      ', retornada ' + display(row.id_estrutura) + ', tipo ' + display(row.tipo) +
-      '. Confira o vínculo no IXC; nenhum novo chamado será aberto para este vínculo.');
-  }
-
   private async recover(ticket: IspRadioTicket) {
     const matches: TicketRow[] = [];
     for (let page = 1; page <= 100; page++) {
@@ -201,14 +146,13 @@ export class IspRadioTicketService {
     if (found) {
       ticket = await this.db.ispRadioTicket.update({ where: { id: ticket.id }, data: { ixc_os_id: numeric(found.id, 'ID da OS') } });
     } else {
-      if (ticket.os_create_attempt_at || (ticket.create_attempt_at && !ticket.ixc_ticket_id))
+      if (ticket.os_create_attempt_at)
         throw new Error('Criação sem confirmação. Confira o IXC antes de autorizar nova tentativa.');
       ticket = await this.db.ispRadioTicket.update({ where: { id: ticket.id }, data: { os_create_attempt_at: new Date() } });
       const response = await this.ixc.execute(ticket.ixc_id, 'ixc.inserir', { tabela: 'su_oss_chamado', dados: {
         tipo: 'E', id_estrutura: ticket.structure_id, id_filial: filial, id_assunto: assunto,
         setor, origem_endereco: 'M', origem_endereco_estrutura: 'E', prioridade: 'N',
         status: 'A', gera_comissao: 'N', liberado: '1', origem_cadastro: 'P',
-        ...(ticket.ixc_ticket_id ? { id_ticket: ticket.ixc_ticket_id } : {}),
         mensagem: osMarker(ticket.id) + '\n' + radioEventText(incident, 'DOWN', previous),
       } }) as TicketRow;
       ticket = await this.db.ispRadioTicket.update({ where: { id: ticket.id },
@@ -226,28 +170,22 @@ export class IspRadioTicketService {
       const state = osState(row);
       if (state === 'closed') return false;
       if (state !== 'open') throw new Error('Estado da OS IXC não reconhecido.');
+      // O IXC pode validar campos obrigatórios também no PUT. Preserve os
+      // valores atuais da OS, incluindo alterações feitas pela equipe.
+      const assunto = numeric(row.id_assunto, 'Assunto da OS existente');
+      const setor = numeric(row.setor, 'Setor da OS existente');
+      const prioridade = String(row.prioridade ?? '').trim();
+      if (!prioridade) throw new Error('IXC não retornou a prioridade da OS. Nenhuma alteração foi enviada.');
       await this.ixc.execute(ticket.ixc_id, 'ixc.editar', { tabela: 'su_oss_chamado', id: ticket.ixc_os_id,
-        dados: { mensagem: row.mensagem + '\n\n' + radioEventText(incident, kind, previous) } });
+        dados: { tipo: 'E', id_estrutura: ticket.structure_id, id_assunto: assunto, setor,
+          status: row.status, prioridade,
+          ...(row.id_filial ? { id_filial: row.id_filial } : {}),
+          mensagem: row.mensagem + '\n\n' + radioEventText(incident, kind, previous) } });
       if (!String((await this.remoteOs(ticket)).mensagem ?? '').includes(eventMarker(incident.id, kind)))
         throw new Error('IXC não confirmou a anotação da OS.');
       return true;
     }
-    const row = await this.remote(ticket);
-    if (typeof row.menssagem !== 'string')
-      throw new Error('IXC não retornou a mensagem do atendimento. Anotação preservada; confira a permissão de leitura.');
-    const original = String(row.menssagem ?? '');
-    if (original.includes(eventMarker(incident.id, kind))) return true;
-    const state = ticketState(row);
-    if (state === 'closed') return false;
-    if (state !== 'open') throw new Error('Estado do atendimento IXC não reconhecido. Verifique o status no IXC.');
-    const message = original + (original ? '\n\n' : '') + radioEventText(incident, kind, previous);
-    // Preserva a mensagem existente. Não envia campos de status ou encerramento.
-    await this.ixc.execute(ticket.ixc_id, 'ixc.editar', { tabela: 'su_ticket', id: ticket.ixc_ticket_id,
-      dados: { menssagem: message } });
-    const confirmed = await this.remote(ticket);
-    if (!String(confirmed.menssagem ?? '').includes(eventMarker(incident.id, kind)))
-      throw new Error('O IXC não confirmou a anotação do atendimento.');
-    return true;
+    throw new Error('OS IXC ainda não confirmada. O atendimento legado será preservado.');
   }
 
   private async renew(uispId: string, token: string) {
@@ -277,7 +215,7 @@ export class IspRadioTicketService {
         AND: [{ OR: [{ kind: { in: ['DEVICE', 'AP', 'POP'] }, ticket_suppressed: false },
           { ticket_occurrence: { isNot: null } }] }, { OR: [{ ticket_occurrence: null }, { status: 'RESOLVED',
           ticket_occurrence: { up_delivered_at: null, up_skipped: false } },
-          { ticket_occurrence: { down_delivered_at: null } },
+          { ticket_occurrence: { down_delivered_at: null, up_skipped: false } },
           { status: 'OPEN', ticket_occurrence: { ticket: { ixc_os_id: null } } }] },
           { OR: [{ status: 'RESOLVED' }, { last_observed_state: 'offline' }, { ticket_occurrence: { isNot: null } }] }] },
         orderBy: [{ opened_at: 'asc' }, { id: 'asc' }] });
@@ -315,6 +253,12 @@ export class IspRadioTicketService {
               ticket_id: ticket.id, previous_up_at: prev?.incident.resolved_at }, include: { ticket: true } });
           }
           let ticket = occurrence.ticket;
+          // Incidentes antigos já normalizados preservam o atendimento legado.
+          // Nenhuma OS retroativa é criada.
+          if (!ticket.ixc_os_id && incident.status === 'RESOLVED') {
+            await this.db.ispRadioTicketOccurrence.update({ where: { incident_id: incident.id }, data: { up_skipped: true } });
+            continue;
+          }
           if (!ticket.ixc_os_id && incident.status === 'OPEN') {
             ticket = await this.ensureRemote(ticket, incident, config.ticket_assunto_id, config.os_setor_id, config.filial_id, occurrence.previous_up_at);
           }

@@ -2,42 +2,31 @@ import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import { IspRadioTicketService } from './isp-radio-ticket.service';
 
-test('confirma vínculo omitido pela listagem apenas com filtros efetivos', async () => {
+test('legacy tickets never receive partial updates', async () => {
   const ticket: any = { id: 'local', ixc_id: 'x', ixc_ticket_id: '42', structure_id: '9' };
-  let ignoresFilters = false;
-  const ixc: any = { execute: async (_id: string, op: string, args: any) => {
-    if (op === 'atendimento.estrutura_listar') return { data: [{ id: '42', status: 'T' }] };
-    if (op === 'ixc.listar') {
-      const match = args.grid_param[0].P === '9' && args.grid_param[1].P === 'E';
-      return { data: ignoresFilters || match ? [{ id: '42' }] : [] };
-    }
-    throw new Error('Não deve editar atendimento sem confirmação.');
-  } };
-  const service = new IspRadioTicketService({} as never, ixc) as any;
-  assert.equal((await service.remote(ticket)).id_estrutura, '9');
-  ignoresFilters = true;
-  await assert.rejects(() => service.remote(ticket), /Confira o vínculo/);
+  let calls = 0;
+  const service = new IspRadioTicketService({} as never, { execute: async () => { calls++; } } as never) as any;
+  await assert.rejects(() => service.deliver(ticket, { id: 'i' }, 'DOWN', null), /OS IXC ainda/);
+  assert.equal(calls, 0);
 });
 
-test('repara vínculo ausente somente em atendimento próprio identificado', async () => {
-  const ticket: any = { id: 'local', ixc_id: 'x', ixc_ticket_id: '42', structure_id: '9' };
-  const row: any = { id: '42', tipo: 'C', id_estrutura: '0', id_cliente: '0', status: 'T', su_status: 'EP',
-    menssagem: '[IASTUDIO-RADIO-TICKET:local]' };
-  const writes: any[] = [];
-  const db: any = { ispRadioTicket: { update: async ({ data }: any) => Object.assign(ticket, data) } };
-  const ixc: any = { execute: async (_id: string, op: string, args: any) => {
-    if (op === 'atendimento.estrutura_listar') return { data: [row] };
-    writes.push(args); Object.assign(row, args.dados); return {};
-  } };
-  const service = new IspRadioTicketService(db, ixc) as any;
-  assert.equal((await service.remote(ticket)).id_estrutura, '9');
-  assert.deepEqual(writes[0].dados, { tipo: 'E', id_estrutura: '9' });
-  row.id_estrutura = '88'; row.tipo = 'E';
-  await assert.rejects(() => service.remote(ticket), /esperada #9, retornada 88/);
-  assert.equal(writes.length, 1);
-  row.id_estrutura = '0'; row.id_cliente = '123'; ticket.structure_repair_attempt_at = null;
-  await assert.rejects(() => service.remote(ticket), /Confira o vínculo/);
-  assert.equal(writes.length, 1);
+test('incidente legado resolvido não cria OS nem altera atendimento', async () => {
+  const updates: any[] = [];
+  const db: any = {
+    ispStructureSyncConfig: {
+      findUnique: async () => ({ enabled: true, tickets_enabled: true, tickets_enabled_at: new Date(),
+        os_enabled_at: new Date(), ticket_assunto_id: '2', os_setor_id: '3' }),
+      updateMany: async () => ({ count: 1 }),
+    },
+    ispRadioIncident: { findMany: async () => [{ id: 'i', device_id: 'd', status: 'RESOLVED' }] },
+    ispRadioTicketOccurrence: {
+      findUnique: async () => ({ ticket: { id: 't', ixc_ticket_id: '42', ixc_os_id: null } }),
+      update: async (args: any) => { updates.push(args); },
+    },
+  };
+  const service = new IspRadioTicketService(db, { execute: async () => { throw new Error('IXC não deve ser chamado'); } } as never);
+  await service.process('u');
+  assert.deepEqual(updates[0].data, { up_skipped: true });
 });
 
 test('reutiliza chamado nas reincidências, respeita fechamento humano e não fecha no retorno', async () => {
@@ -111,6 +100,9 @@ test('reutiliza chamado nas reincidências, respeita fechamento humano e não fe
   assert.equal(remote[0].tipo, 'E');
   assert.equal(remote[0].id_estrutura, '9');
   assert.equal(remote[0].setor, '3');
+  assert.equal(remote[0].id_assunto, '2');
+  assert.equal(remote[0].prioridade, 'N');
+  assert.match(remote[0].mensagem, /Offline detectado/);
   assert.equal(remote[0].status, 'A');
   assert.equal(remote[0].id_ticket, undefined);
   (first as any).resolved_at = new Date(61000);
@@ -140,6 +132,13 @@ test('reutiliza chamado nas reincidências, respeita fechamento humano e não fe
   assert.equal(remote.length, 3);
   await service.process('u');
   assert.equal(remote.length, 3); // Recupera o POST aceito pelo marcador.
-  for (const write of writes.filter((w) => w.op === 'ixc.editar'))
-    assert.deepEqual(Object.keys(write.args.dados), ['mensagem']);
+  for (const write of writes.filter((w) => w.op === 'ixc.editar')) {
+    assert.equal(write.args.dados.tipo, 'E');
+    assert.equal(write.args.dados.id_estrutura, '9');
+    assert.equal(write.args.dados.id_assunto, '2');
+    assert.equal(write.args.dados.setor, '3');
+    assert.equal(write.args.dados.prioridade, 'N');
+    assert.equal(write.args.dados.status, 'A');
+    assert.ok(write.args.dados.mensagem);
+  }
 });
