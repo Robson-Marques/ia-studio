@@ -1676,6 +1676,51 @@ model IspRadioMonitor {
   @@map("isp_radio_monitors")
 }
 
+model IspWhatsappGroupRoute {
+  id String @id @default(uuid())
+  uisp_id String
+  whatsapp_id String
+  chat_id String
+  group_name String
+  enabled Boolean @default(false)
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+  states IspWhatsappSiteState[]
+  events IspWhatsappGroupEvent[]
+
+  @@unique([uisp_id, whatsapp_id, chat_id])
+  @@index([uisp_id, enabled])
+}
+
+model IspWhatsappSiteState {
+  route_id String
+  site_id String
+  state String
+  down_at DateTime?
+  revision Int @default(0)
+  route IspWhatsappGroupRoute @relation(fields: [route_id], references: [id])
+
+  @@id([route_id, site_id])
+}
+
+model IspWhatsappGroupEvent {
+  id String @id @default(uuid())
+  route_id String
+  site_id String
+  revision Int
+  body String
+  status String @default("PENDING")
+  started_at DateTime?
+  sent_at DateTime?
+  external_id String?
+  error String?
+  created_at DateTime @default(now())
+  route IspWhatsappGroupRoute @relation(fields: [route_id], references: [id])
+
+  @@unique([route_id, site_id, revision])
+  @@index([status, created_at])
+}
+
 // Sincronização de sites UISP com estruturas próprias no IXC.
 model IspStructureSyncConfig {
   uisp_id       String   @id

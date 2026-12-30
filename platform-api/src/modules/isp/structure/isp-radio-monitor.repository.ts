@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../../shared/prisma/prisma.service';
 import { UispDevice } from './uisp-structure';
+import { reconcileWhatsappGroups } from './isp-whatsapp-group.reconcile';
 
 export interface RadioObservation extends UispDevice { site_id: string | null; site_name: string | null }
 
@@ -32,6 +33,7 @@ export class IspRadioMonitorRepository {
       if (resolvedIds.length) await tx.ispRadioIncident.updateMany({ where: { id: { in: resolvedIds } }, data: {
         status: 'RESOLVED', resolved_at: observedAt, last_seen_at: observedAt, active_key: null,
       } });
+      await reconcileWhatsappGroups(tx, connectionId, observedAt, radios);
       await tx.ispRadioMonitor.upsert({ where: { connection_id: connectionId }, create: {
         connection_id: connectionId, last_attempt_at: observedAt, last_success_at: observedAt, last_error: null, last_counts: counts,
       }, update: { last_attempt_at: observedAt, last_success_at: observedAt, last_error: null, last_counts: counts } });

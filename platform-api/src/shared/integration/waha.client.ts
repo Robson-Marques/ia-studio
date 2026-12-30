@@ -199,9 +199,25 @@ export function getWahaMe(refs: WahaRefs): Promise<{ id?: string; pushName?: str
 
 export function normalizeWahaChatId(value: string): string {
   const input = value.trim();
+  if (/^\d+(?:-\d+)?@g\.us$/i.test(input)) return input.toLowerCase();
   const jid = input.match(/^(\d+)(?::\d+)?@(c\.us|s\.whatsapp\.net|lid)$/i);
   if (jid) return `${jid[1]}@${jid[2].toLowerCase() === 's.whatsapp.net' ? 'c.us' : jid[2].toLowerCase()}`;
   return `${input.replace(/\D/g, '')}@c.us`;
+}
+
+export async function listWahaGroups(refs: WahaRefs) {
+  const groups: Array<{ id: string; name: string }> = [];
+  for (let offset = 0; offset < 10000; offset += 100) {
+    const rows = await request<Array<Record<string, unknown>>>(refs,
+      `/api/${encodeURIComponent(refs.session)}/groups?limit=100&offset=${offset}&exclude=participants`);
+    if (!Array.isArray(rows)) throw new Error('WAHA retornou uma lista de grupos inválida.');
+    for (const row of rows) {
+      const id = String(row.id ?? '');
+      if (/^\d+(?:-\d+)?@g\.us$/i.test(id)) groups.push({ id, name: String(row.name ?? row.subject ?? id) });
+    }
+    if (rows.length < 100) return [...new Map(groups.map((g) => [g.id, g])).values()];
+  }
+  throw new Error('Limite de grupos WAHA atingido.');
 }
 
 export function wahaChatIdFromMessageId(messageId: string): string | null {

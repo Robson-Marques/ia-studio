@@ -5,6 +5,7 @@ import { usePermissions } from '../../hooks/usePermissions';
 import api, { extractErrorMessage } from '../../lib/api';
 import IxcStructureSync from './IxcStructureSync';
 import IxcRadioTickets from './IxcRadioTickets';
+import WhatsappRadioGroups from './WhatsappRadioGroups';
 
 const STATES = {
   online: ['Online', 'success'], offline: ['Offline', 'danger'],
@@ -173,6 +174,7 @@ export default function AnaliseEstrutural() {
     {tab === 'settings' && <div className="space-y-4">
       {uisp && <IxcStructureSync key={'ixc-' + uisp} connectionId={uisp} canWrite={canWrite} />}
       {uisp && <IxcRadioTickets key={'tickets-' + uisp} connectionId={uisp} canWrite={canWrite} />}
+      {uisp && <WhatsappRadioGroups key={'groups-' + uisp} connectionId={uisp} canWrite={canWrite} />}
       {can('integrations.connections.write') && <Card><div className="flex flex-wrap items-center justify-between gap-3 p-5">
         <div><h2 className="font-semibold">Conexões de integração</h2><p className="text-sm text-muted-foreground">Cadastrar acesso aos servidores UISP e IXC.</p></div>
         <div className="flex flex-wrap gap-2">

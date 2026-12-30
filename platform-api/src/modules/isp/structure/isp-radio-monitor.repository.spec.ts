@@ -6,6 +6,7 @@ test('abre uma vez, mantém em falha ou ausência, resolve online e reabre em no
   const incidents: Array<Record<string, any>> = [];
   let monitor: Record<string, any> | null = null;
   const tx = {
+    ispWhatsappGroupRoute: { findMany: async () => [] },
     $queryRaw: async () => [{ locked: true }],
     ispRadioMonitor: {
       findUnique: async () => monitor,

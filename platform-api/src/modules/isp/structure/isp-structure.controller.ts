@@ -6,13 +6,45 @@ import { IspStructureService } from './isp-structure.service';
 import { IspRadioMonitorService } from './isp-radio-monitor.service';
 import { IspStructureSyncService } from './isp-structure-sync.service';
 import { IspRadioTicketService } from './isp-radio-ticket.service';
+import { IspWhatsappGroupService } from './isp-whatsapp-group.service';
 
 @ApiTags('ISP — Estrutura de rádio')
 @ApiBearerAuth()
 @Controller('isp/structure')
 export class IspStructureController {
   constructor(private readonly structure: IspStructureService, private readonly monitor: IspRadioMonitorService,
-    private readonly structureSync: IspStructureSyncService, private readonly tickets: IspRadioTicketService) {}
+    private readonly structureSync: IspStructureSyncService, private readonly tickets: IspRadioTicketService,
+    private readonly groups: IspWhatsappGroupService) {}
+
+  @Get('whatsapp/connections')
+  @RequirePermissions(PERMISSIONS.ISP_INCIDENTS_READ)
+  whatsappConnections() { return this.groups.options(); }
+
+  @Get('whatsapp/groups/:connectionId')
+  @RequirePermissions(PERMISSIONS.ISP_INCIDENTS_WRITE)
+  whatsappGroups(@Param('connectionId') id: string) { return this.groups.groups(id); }
+
+  @Get('whatsapp/routes/:uispId')
+  @RequirePermissions(PERMISSIONS.ISP_INCIDENTS_READ)
+  whatsappRoutes(@Param('uispId') id: string) { return this.groups.routes(id); }
+
+  @Post('whatsapp/routes/:uispId')
+  @RequirePermissions(PERMISSIONS.ISP_INCIDENTS_WRITE)
+  addWhatsappRoute(@Param('uispId') id: string, @Body() body: Record<string, unknown>) {
+    return this.groups.add(id, body ?? {});
+  }
+
+  @Put('whatsapp/routes/:uispId/:routeId')
+  @RequirePermissions(PERMISSIONS.ISP_INCIDENTS_WRITE)
+  toggleWhatsappRoute(@Param('uispId') id: string, @Param('routeId') route: string, @Body() body: Record<string, unknown>) {
+    return this.groups.toggle(id, route, body?.enabled);
+  }
+
+  @Post('whatsapp/retry/:uispId/:eventId')
+  @RequirePermissions(PERMISSIONS.ISP_INCIDENTS_WRITE)
+  retryWhatsapp(@Param('uispId') id: string, @Param('eventId') event: string, @Body() body: Record<string, unknown>) {
+    return this.groups.retry(id, event, body?.confirmed, body?.delivered === true);
+  }
 
   @Get('ixc/tickets/config/:uispId')
   @RequirePermissions(PERMISSIONS.ISP_INCIDENTS_READ)

@@ -9,7 +9,7 @@ import { safeHttpsUrl } from '../../../../shared/integration/message-actions';
 import {
   WahaRefs, WahaApiError, downloadWahaMedia, ensureWahaSession, getWahaMe, getWahaSession,
   markWahaRead, sendWahaMedia, sendWahaText, sendWahaUrlButton, stopWahaSession,
-  resolveWahaRuntime,
+  resolveWahaRuntime, listWahaGroups,
 } from '../../../../shared/integration/waha.client';
 import { WHATSAPP_WAHA_PROVIDER_KEY } from '../../../../shared/integration/whatsapp-provider.constants';
 
@@ -26,7 +26,7 @@ export class WhatsappWahaProvider extends BaseProvider {
       countMetric: 'whatsapp_numbers',
       capabilities: [
         'health', 'discover', 'execute:sendText', 'execute:sendMedia',
-        'execute:uploadMedia', 'execute:sendRich', 'execute:downloadMedia', 'execute:markRead',
+        'execute:uploadMedia', 'execute:sendRich', 'execute:downloadMedia', 'execute:markRead', 'execute:listGroups',
       ],
       wizardSchema: {
         testable: true,
@@ -93,6 +93,7 @@ export class WhatsappWahaProvider extends BaseProvider {
   override async execute(ctx: ProviderContext, operation: string, params: unknown): Promise<unknown> {
     const refs = await this.refs(ctx);
     const p = (params ?? {}) as Record<string, unknown>;
+    if (operation === 'listGroups') return { groups: await listWahaGroups(refs) };
     if (operation === 'sendText') {
       const to = String(p['to'] ?? '');
       const body = String(p['body'] ?? '');

@@ -1,5 +1,12 @@
 # Changelog
 
+## [v0.13.82] - 2026-12-30 — Avisos de rede em grupos WhatsApp
+
+- Permite cadastrar grupos existentes de uma conexão WhatsApp por QR Code.
+- Envia avisos por site quando todos os rádios ativos ficam offline e quando todos voltam online.
+- Preserva o estado entre coletas e evita repetir avisos da mesma transição.
+- Exibe o histórico e permite confirmar ou repetir envios de resultado incerto.
+
 ## [v0.13.81] - 2026-12-30 — Chamados estruturais de rádio no IXC
 
 - Abre atendimento vinculado à estrutura IXC quando um rádio fica offline.

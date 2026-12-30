@@ -47,6 +47,8 @@ import { IspStructureSyncService } from './structure/isp-structure-sync.service'
 import { IspStructureSyncCron } from './structure/isp-structure-sync.cron';
 import { IspRadioTicketService } from './structure/isp-radio-ticket.service';
 import { IspRadioTicketCron } from './structure/isp-radio-ticket.cron';
+import { IspWhatsappGroupService } from './structure/isp-whatsapp-group.service';
+import { IspWhatsappGroupCron } from './structure/isp-whatsapp-group.cron';
 
 @Module({
   imports: [IntegrationModule, CommModule, AutomationModule, AiModule, SettingsModule],
@@ -59,6 +61,8 @@ import { IspRadioTicketCron } from './structure/isp-radio-ticket.cron';
     IspRadioMonitorCron,
     IspRadioTicketService,
     IspRadioTicketCron,
+    IspWhatsappGroupService,
+    IspWhatsappGroupCron,
     IspStructureSyncService,
     IspStructureSyncCron,
     IspConnectionResolver,
