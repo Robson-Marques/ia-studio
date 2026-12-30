@@ -1,5 +1,12 @@
 # Changelog
 
+## [v0.13.80] - 2026-12-28 — Listagem inicial de estruturas IXC
+
+- Reconhece respostas vazias da API IXC para iniciar o cadastro de estruturas.
+- Aceita listagens JSON em formatos alternativos e valida os IDs recebidos.
+- Mantém falhas de permissão e respostas inesperadas visíveis na sincronização.
+- Adiciona testes para bases vazias, respostas válidas e erros de listagem.
+
 ## [v0.13.79] - 2026-12-28 — Abas e seleção de cadastros IXC
 
 - Organiza a Análise estrutural em Relatório da rede, Incidentes e Configurações.

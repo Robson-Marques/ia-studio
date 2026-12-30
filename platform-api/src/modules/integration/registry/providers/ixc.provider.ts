@@ -27,7 +27,8 @@ import {
   ProviderContext,
   ProviderMetadata,
 } from '../../../../shared/integration/provider.interface';
-import { IxcGridFilter, IxcListParams, buildGridParam, ixcErrorMessage, extractRegistros, redactRow } from './ixc.helpers';
+import { IxcGridFilter, IxcListParams, buildGridParam, ixcErrorMessage } from './ixc.helpers';
+import { isIxcExplicitEmptyList, normalizeIxcStructureResponse, parseIxcStructureList } from './ixc/ixc-structure-list';
 import { eqFilter, firstLabel, payloadFromArgs, strArg } from './ixc/_helpers';
 import { IxcTableOperations } from './ixc/ixc-table.operations';
 import { IxcCustomerOperations } from './ixc/ixc-customer.operations';
@@ -232,11 +233,12 @@ export class IxcProvider extends BaseProvider {
           oper: strArg(args, 'id') ? '=' : '>', page: strArg(args, 'page') ?? '1',
           rp: '200', sortname: 'estrutura.id', sortorder: 'asc',
         }, 20000);
-        ixcAssertOk(res.status, res.data, 'estrutura');
-        const envelope = res.data as Record<string, unknown> | null;
-        if (!envelope || !envelope.registros || typeof envelope.registros !== 'object')
-          throw new BadRequestException('IXC retornou uma listagem de estruturas inválida.');
-        return { data: extractRegistros(envelope).map(redactRow), total: envelope.total };
+        const envelope = normalizeIxcStructureResponse(res.data);
+        // Algumas instalações informam ausência de registros em uma mensagem.
+        if (res.status >= 200 && res.status < 300 && isIxcExplicitEmptyList(envelope))
+          return { data: [], total: 0 };
+        ixcAssertOk(res.status, envelope, 'estrutura');
+        return parseIxcStructureList(envelope);
       }
 
       // ─── Genericas ────────────────────────────────────
