@@ -44,6 +44,19 @@ export function latestLatency(raw: unknown, now = new Date()): RadioLatency | nu
   return latest;
 }
 
+export function latencySamples(raw: unknown, now = new Date()): RadioLatency[] {
+  const points = row(raw).ping;
+  if (!Array.isArray(points)) return [];
+  const samples = new Map<number, number>();
+  for (const point of points) {
+    const p = row(point), x = number(p.x), ms = number(p.y);
+    if (x === null || ms === null) continue;
+    const time = x < 100000000000 ? x * 1000 : x;
+    if (time >= now.getTime() - 900000 && time <= now.getTime() + 30000) samples.set(time, ms);
+  }
+  return [...samples].sort(([a], [b]) => a - b).map(([time, ms]) => ({ ms, at: new Date(time).toISOString() }));
+}
+
 export function connectedStations(raw: unknown): Array<{ name: string; latencyMs: number | null }> {
   const interfaces = row(raw).interfaces;
   if (!Array.isArray(interfaces)) return [];
@@ -261,8 +274,14 @@ export function diagnosticText(d: Diagnostic | null | undefined, phase: 'DOWN' |
   }
   if (phase === 'UP') {
     if (d.restart !== null) lines.push(d.restart ? 'Reinicialização provável pelo uptime.' : d.communication_interrupted
-      ? 'Oscilação de comunicação observada, sem reinício detectado. Causa não confirmada.' : 'Uptime compatível com continuidade.');
+      ? 'Sem reinicialização detectada; perda de comunicação observada. Causa não confirmada.'
+      : 'Sem reinicialização detectada pelo uptime.');
     else if (d.before?.uptime != null && d.after?.uptime != null) lines.push('Uptime inconclusivo para determinar reinício.');
+    const priorPing = d.before?.latency;
+    if (d.communication_interrupted && priorPing && d.before_at &&
+      Date.parse(d.before_at) - Date.parse(priorPing.at) >= 0 &&
+      Date.parse(d.before_at) - Date.parse(priorPing.at) <= 300000 && priorPing.ms >= 100)
+      lines.push('Latência elevada antes da perda: ' + priorPing.ms + ' ms. Causa não confirmada.');
     if (d.restart && d.before?.uptime != null) lines.push('Uptime anterior: ' + uptimeText(d.before.uptime));
     for (const change of healthChanges(d).filter((c) => c.kind !== 'RESTART')) lines.push(change.text);
   }

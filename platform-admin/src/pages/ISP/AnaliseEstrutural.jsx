@@ -189,7 +189,7 @@ function RadioIncidents({ connectionId, canSync }) {
             ['missing', 'inactive'].includes(incident.last_observed_state) ? 'Encerrado administrativamente em ' : 'Encerrado em '}{date(incident.resolved_at)}</p>}
           {canSync && incident.status === 'OPEN' && ['missing', 'inactive', 'unknown'].includes(incident.last_observed_state) &&
             <Button variant="secondary" disabled={syncing} onClick={() => closeIncident(incident)}>Encerrar incidente local</Button>}
-          {incident.status === 'OPEN' && !incident.ticket_occurrence?.ticket?.ixc_os_id && <p>
+          {incident.status === 'OPEN' && !incident.alert_episode?.ticket?.ixc_os_id && !incident.ticket_occurrence?.ticket?.ixc_os_id && <p>
             {incident.last_observed_state === 'missing' ? 'Equipamento não retornado na última coleta. Confira o vínculo e o ID no UISP.' :
               incident.last_observed_state === 'unknown' ? 'Estado atual desconhecido. Aguardando confirmação do UISP.' :
               incident.last_observed_state === 'inactive' ? 'Equipamento inativo no UISP.' :
@@ -197,7 +197,8 @@ function RadioIncidents({ connectionId, canSync }) {
               incident.kind === 'LEGACY' ? 'Incidente antigo aguardando identificação na coleta.' :
               'Sem chamado IXC confirmado. Confira a configuração e o diagnóstico IXC acima.'}
           </p>}
-          {incident.ticket_occurrence?.ticket?.ixc_os_id ? <p>OS IXC #{incident.ticket_occurrence.ticket.ixc_os_id} · {incident.ticket_occurrence.ticket.closed_at ? 'Encerramento identificado' : 'Acompanhamento no IXC'}</p>
+          {incident.alert_episode?.ticket?.ixc_os_id ? <p>OS IXC #{incident.alert_episode.ticket.ixc_os_id} · {incident.alert_episode.ticket.closed_at ? 'Encerramento identificado' : 'Acompanhamento no IXC'} · {incident.alert_episode.occurrence_count} ocorrência(s) no episódio</p>
+            : incident.ticket_occurrence?.ticket?.ixc_os_id ? <p>OS IXC #{incident.ticket_occurrence.ticket.ixc_os_id} · {incident.ticket_occurrence.ticket.closed_at ? 'Encerramento identificado' : 'Acompanhamento no IXC'}</p>
             : incident.ticket_occurrence?.ticket?.ixc_ticket_id && <p>Atendimento IXC #{incident.ticket_occurrence.ticket.ixc_ticket_id}</p>}
         </div>
       </details>)}

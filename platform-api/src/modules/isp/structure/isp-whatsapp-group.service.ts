@@ -158,9 +158,28 @@ export class IspWhatsappGroupService {
           data: { error: error instanceof Error ? error.message : 'Conexão WhatsApp indisponível.' } });
         continue;
       }
-      const claimed = await this.db.ispWhatsappGroupEvent.updateMany({ where: { id: event.id, status: 'PENDING',
-        route: { enabled: true } }, data: { status: 'SENDING', started_at: new Date(), error: null } });
-      if (!claimed.count) continue;
+      const claimed = await this.db.$transaction(async (tx) => {
+        const [lock] = await tx.$queryRaw<Array<{ locked: boolean }>>`
+          SELECT pg_try_advisory_xact_lock(hashtext(${'isp-whatsapp:' + event.route.whatsapp_id})) AS locked`;
+        if (!lock.locked) return false;
+        const now = new Date();
+        const lease = await tx.ispWhatsappSendLease.findUnique({ where: { whatsapp_id: event.route.whatsapp_id } });
+        if (lease && lease.next_send_at > now) return false;
+        const sending = await tx.ispWhatsappGroupEvent.count({ where: { status: 'SENDING',
+          route: { whatsapp_id: event.route.whatsapp_id } } });
+        if (sending) return false;
+        const earlier = await tx.ispWhatsappGroupEvent.count({ where: { route_id: event.route_id,
+          site_id: event.site_id, revision: { lt: event.revision }, status: { in: ['PENDING', 'SENDING', 'UNCERTAIN'] } } });
+        if (earlier) return false;
+        const claim = await tx.ispWhatsappGroupEvent.updateMany({ where: { id: event.id, status: 'PENDING',
+          route: { enabled: true } }, data: { status: 'SENDING', started_at: now, error: null } });
+        if (!claim.count) return false;
+        const next_send_at = new Date(now.getTime() + 15000);
+        await tx.ispWhatsappSendLease.upsert({ where: { whatsapp_id: event.route.whatsapp_id },
+          create: { whatsapp_id: event.route.whatsapp_id, next_send_at }, update: { next_send_at } });
+        return true;
+      });
+      if (!claimed) continue;
       try {
         const result = await this.integration.execute(event.route.whatsapp_id, 'sendText',
           { to: event.route.chat_id, body: event.body }) as { wamid?: string | null };

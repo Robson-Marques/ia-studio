@@ -95,16 +95,31 @@ function previousDiagnosticText(incident: RadioEvent, phase: 'DOWN' | 'UP') {
   const d = incident.diagnostics as Diagnostic | null | undefined;
   if (!d || !Array.isArray(d.path)) return '';
   return diagnosticText(d, phase).split('\n').filter((line) => !line.startsWith('Amostra de ping UISP:') &&
-    !line.startsWith('Uptime inconclusivo')).map((line) => {
+    !line.startsWith('Latência elevada antes da perda:') && !line.startsWith('Uptime inconclusivo')).map((line) => {
     if (line.startsWith('Uptime anterior:') && d.before?.uptime != null) return 'Uptime anterior: ' + Math.floor(d.before.uptime) + ' s';
     if (line.startsWith('Uptime atual:') && d.after?.uptime != null) return 'Uptime atual: ' + Math.floor(d.after.uptime) + ' s';
-    if (line.startsWith('Oscilação de comunicação observada')) return 'Uptime compatível com continuidade.';
+    if (line.startsWith('Sem reinicialização detectada')) return 'Uptime compatível com continuidade.';
     return line;
   }).join('\n');
 }
 
 export function expandRadioLines(message: string, incident: RadioEvent) {
   const forms = lineForms(incident);
+  const d = incident.diagnostics as Diagnostic | null | undefined;
+  // Reconhece as duas redações antigas antes de formatar uma OS existente.
+  if (d && Array.isArray(d.path) && incident.resolved_at && forms.expandedCycle) {
+    const oldAfter = diagnosticText(d, 'UP').split('\n').filter(line =>
+      !line.startsWith('Latência elevada antes da perda:'));
+    const oldBefore = diagnosticText(d, 'DOWN');
+    for (const wording of ['Uptime compatível com continuidade.',
+      'Oscilação de comunicação observada, sem reinício detectado. Causa não confirmada.']) {
+      const after = oldAfter.map(line => line.startsWith('Sem reinicialização detectada') ? wording : line).join('\n');
+      const old = [downLine(incident), oldBefore, 'Normalização detectada em ' + stamp(incident.resolved_at),
+        'Duração observada: ' + elapsed((incident.resolved_at.getTime() - incident.opened_at.getTime()) / 1000),
+        after, openNote].filter(Boolean).join('\n');
+      message = replaceLines(message, old, forms.expandedCycle);
+    }
+  }
   const oldBefore = previousDiagnosticText(incident, 'DOWN');
   const oldDown = [downLine(incident), oldBefore].filter(Boolean).join('\n');
   if (incident.resolved_at) {

@@ -25,14 +25,22 @@ export class IspRadioMonitorService {
           .map((device) => ({ ...device, site_id: site.id, site_name: site.name }))),
         ...analysis.unassigned.map((device) => ({ ...device, site_id: null, site_name: null })),
       ];
-      // Consulta estatísticas somente nas transições. Falhas de telemetria não impedem o monitoramento.
+      // Prioriza transições e percorre os demais equipamentos em lotes limitados.
       const transitions = (await this.repository.latencyTransitions(connectionId, radios)).slice(0, 24);
+      const candidates = radios.filter(d => d.state === 'online' || d.state === 'offline')
+        .sort((a, b) => a.id.localeCompare(b.id));
+      const offset = candidates.length ? (Math.floor(observedAt.getTime() / 60000) * 32) % candidates.length : 0;
+      const periodic = Array.from({ length: Math.min(32, candidates.length) }, (_, i) => candidates[(offset + i) % candidates.length]);
+      const batch = [...new Map([...transitions, ...periodic].map(d => [d.id, d])).values()];
       let next = 0;
-      await Promise.all(Array.from({ length: Math.min(8, transitions.length) }, async () => {
+      await Promise.all(Array.from({ length: Math.min(8, batch.length) }, async () => {
         for (;;) {
-          const device = transitions[next++];
+          const device = batch[next++];
           if (!device) break;
-          try { device.latency = await this.structure.deviceLatency(connectionId, device.id); }
+          try {
+            device.latencySamples = await this.structure.deviceLatencySamples(connectionId, device.id);
+            device.latency = device.latencySamples.at(-1) ?? null;
+          }
           catch { /* UISP pode não disponibilizar estatísticas para este equipamento. */ }
         }
       }));

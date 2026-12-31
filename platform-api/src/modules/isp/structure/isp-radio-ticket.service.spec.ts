@@ -244,3 +244,43 @@ test('reutiliza chamado nas reincidências, respeita fechamento humano e não fe
   await service.process('u');
   assert.equal(remote[2].mensagem.split('1000 Mbps FULL → 100 Mbps FULL').length - 1, 1);
 });
+
+test('resumo de episódio atualiza o mesmo texto da OS e preserva notas humanas', async () => {
+  const events: any[] = [
+    { id: 'e1', episode_id: 'ep', ticket_id: null, site_id: 's', device_id: 'd', device_name: 'AP A',
+      observed_at: new Date(1000), message: 'AP A\nOcorrências: 1', previous_message: null },
+    { id: 'e2', episode_id: 'ep', ticket_id: null, site_id: 's', device_id: 'd', device_name: 'AP A',
+      observed_at: new Date(2000), message: 'AP A\nOcorrências: 3', previous_message: 'AP A\nOcorrências: 1' },
+  ];
+  const episode: any = { id: 'ep', ticket_id: null, condition_active: true };
+  const ticket: any = { id: 't', ixc_id: 'x', ixc_os_id: '42', structure_id: '9' };
+  const row: any = { id: '42', tipo: 'E', id_estrutura: '9', id_assunto: '2', setor: '3',
+    prioridade: 'N', status: 'A', mensagem: 'Nota da equipe' };
+  const db: any = {
+    ispRadioHealthEvent: {
+      findMany: async () => events.filter(e => !e.ixc_delivered_at),
+      findFirst: async () => null,
+      update: async ({ where, data }: any) => Object.assign(events.find(e => e.id === where.id), data),
+    },
+    ispRadioAlertEpisode: { findUnique: async () => episode,
+      update: async ({ data }: any) => Object.assign(episode, data) },
+    ispStructureBinding: { findFirst: async () => ({ ixc_structure_id: '9' }) },
+    ispRadioTicket: { findUnique: async () => ticket },
+    ispStructureSyncConfig: { updateMany: async () => ({ count: 1 }) },
+  };
+  let writes = 0;
+  const service = new IspRadioTicketService(db, { execute: async (_: string, op: string, args: any) => {
+    if (op === 'ixc.listar') return { data: [row] };
+    if (op === 'ixc.editar') { writes++; Object.assign(row, args.dados); return {}; }
+    throw new Error('Operação inesperada');
+  } } as never) as any;
+  service.structureTicket = async () => ticket;
+  service.ensureRemote = async () => ticket;
+  const errors: string[] = [];
+  await service.processHealth('u', { ixc_id: 'x', filial_id: '1', ticket_assunto_id: '2',
+    os_setor_id: '3', os_enabled_at: new Date(0) }, 'token', errors);
+  assert.deepEqual(errors, []);
+  assert.equal(writes, 2);
+  assert.equal(row.mensagem, 'Nota da equipe\n\nAP A\nOcorrências: 3');
+  assert.equal(episode.ticket_id, 't');
+});

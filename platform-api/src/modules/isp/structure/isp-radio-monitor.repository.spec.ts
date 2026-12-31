@@ -8,6 +8,10 @@ test('abre uma vez, mantém em falha ou ausência, resolve online e reabre em no
   const tx = {
     ispWhatsappGroupRoute: { findMany: async () => [] },
     ispRadioTelemetry: { findMany: async () => [] },
+    ispRadioAlertWatch: { findMany: async () => [] },
+    ispRadioAlertEpisode: { findMany: async () => [], create: async ({ data }: any) => ({ ...data, id: 'episode', revision: 1 }) },
+    ispRadioHealthEvent: { createMany: async () => {} },
+    $executeRaw: async () => 0,
     $queryRaw: async () => [{ locked: true }],
     ispRadioMonitor: {
       findUnique: async () => monitor,

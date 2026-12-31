@@ -1,5 +1,14 @@
 # Changelog
 
+## [v0.13.96] — Episódios persistentes e diagnóstico de latência
+
+- Agrupa oscilações no banco e atualiza a mesma OS com resumos no máximo a cada hora.
+- Consulta amostras de ping do UISP em lotes e identifica latência elevada sustentada.
+- Exibe o ping observado e informa quando a latência está indisponível.
+- Explica perdas de comunicação sem reinicialização detectada e preserva a causa como inconclusiva quando necessário.
+- Limita envios simultâneos no WhatsApp por conexão e mantém envios incertos bloqueados para revisão.
+- Exibe o vínculo da OS nos incidentes gerenciados por episódios.
+
 ## [v0.13.95] — Histórico por linha e diagnóstico UISP
 
 - Agrupa queda, normalização e duração observada na mesma linha de cada ciclo.

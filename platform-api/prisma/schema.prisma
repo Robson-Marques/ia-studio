@@ -1653,6 +1653,7 @@ model IspRadioIncident {
   ticket_suppressed Boolean             @default(false)
   last_observed_state String            @default("unknown")
   diagnostics    Json?
+  episode_managed Boolean @default(false)
   site_id        String?
   site_name      String?
   tags           Json                   @default("[]")
@@ -1704,9 +1705,57 @@ model IspRadioHealthEvent {
   observed_at DateTime
   ticket_id String?
   ixc_delivered_at DateTime?
+  episode_id String?
+  previous_message String?
   created_at DateTime @default(now())
 
   @@index([connection_id, ixc_delivered_at, observed_at])
+  @@index([episode_id, ixc_delivered_at, observed_at])
+}
+
+// Estado durável da detecção e dos episódios de rede.
+model IspRadioAlertWatch {
+  connection_id String
+  device_id String
+  communication_active Boolean @default(false)
+  latency_active Boolean @default(false)
+  high_count Int @default(0)
+  low_count Int @default(0)
+  high_started_at DateTime?
+  last_sample_at DateTime?
+  last_latency_ms Float?
+  current_kind String?
+  @@id([connection_id, device_id])
+}
+
+model IspRadioAlertEpisode {
+  id String @id @default(uuid())
+  connection_id String
+  device_id String
+  device_name String
+  site_id String?
+  kind String
+  active_key String? @unique
+  first_at DateTime
+  last_at DateTime
+  quiet_since DateTime?
+  condition_active Boolean @default(true)
+  reported_active Boolean @default(true)
+  occurrence_count Int @default(1)
+  reported_count Int @default(1)
+  revision Int @default(1)
+  detail String?
+  next_summary_at DateTime
+  summary_pending Boolean @default(false)
+  message String
+  ticket_id String?
+  closed_at DateTime?
+  @@index([connection_id, closed_at])
+}
+
+model IspWhatsappSendLease {
+  whatsapp_id String @id
+  next_send_at DateTime
 }
 
 model IspWhatsappGroupRoute {
@@ -1809,6 +1858,7 @@ model IspRadioTicketOccurrence {
   up_skipped Boolean @default(false)
   message_normalized_at DateTime?
   line_formatted_at DateTime?
+  diagnostic_wording_at DateTime?
   previous_up_at DateTime?
   incident IspRadioIncident @relation(fields: [incident_id], references: [id])
   ticket IspRadioTicket @relation(fields: [ticket_id], references: [id])

@@ -1,16 +1,15 @@
-import { randomUUID } from 'crypto';
 import type { Prisma } from '@prisma/client';
 import type { RadioObservation } from './isp-radio-monitor.repository';
-import { Diagnostic, diagnosticText, healthChanges, NetworkTopology, radioDiagnostic, TelemetrySample } from './uisp-telemetry';
+import { Diagnostic, healthChanges, NetworkTopology, radioDiagnostic, TelemetrySample } from './uisp-telemetry';
+
+export type HealthPulse = { device_id: string; kind: string; detail: string };
 
 export async function reconcileRadioTelemetry(tx: Prisma.TransactionClient, connectionId: string, at: Date,
-  devices: RadioObservation[], topology?: NetworkTopology) {
+  devices: RadioObservation[], topology?: NetworkTopology, pulses: HealthPulse[] = []) {
   const stored = await tx.ispRadioTelemetry.findMany({ where: { connection_id: connectionId } });
   const previous = new Map(stored.map((s) => [s.device_id, s]));
   const contexts = new Map<string, Diagnostic>();
   const updates: Array<Record<string, unknown>> = [];
-  const events: Array<{ id: string; connection_id: string; device_id: string; device_name: string;
-    site_id: string | null; site_name: string | null; kind: string; message: string; observed_at: Date }> = [];
   for (const device of devices) {
     if (device.state !== 'online' && device.state !== 'offline') continue;
     let old = previous.get(device.id) as TelemetrySample | undefined;
@@ -26,12 +25,7 @@ export async function reconcileRadioTelemetry(tx: Prisma.TransactionClient, conn
     if (old?.last_state === 'online' && device.state === 'online' && current) {
       const changes = healthChanges(context);
       if (changes.length) {
-        const date = at.toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' });
-        events.push({ id: randomUUID(), connection_id: connectionId, device_id: device.id, device_name: device.name,
-          site_id: device.site_id, site_name: device.site_name, kind: changes[0].kind,
-          message: [device.name, ['Alteração detectada em ' + date, ...diagnosticText(context, 'UP').split('\n')]
-            .filter(Boolean).join(' | ')].join('\n'),
-          observed_at: at });
+        for (const change of changes) pulses.push({ device_id: device.id, kind: change.kind, detail: change.text });
       }
     }
     if (!current && !old) continue;
@@ -50,14 +44,6 @@ export async function reconcileRadioTelemetry(tx: Prisma.TransactionClient, conn
         last_state = EXCLUDED.last_state, last_online_at = EXCLUDED.last_online_at,
         metrics = EXCLUDED.metrics, observed_at = EXCLUDED.observed_at
     `;
-  }
-  if (events.length) {
-    await tx.ispRadioHealthEvent.createMany({ data: events });
-    const routes = await tx.ispWhatsappGroupRoute.findMany({ where: { uisp_id: connectionId, enabled: true } });
-    const notifications = events.flatMap((event) => routes.map((route) => ({
-      route_id: route.id, site_id: 'health:' + event.id, revision: 1, body: '🟠 ' + event.message,
-    })));
-    if (notifications.length) await tx.ispWhatsappGroupEvent.createMany({ data: notifications });
   }
   return contexts;
 }

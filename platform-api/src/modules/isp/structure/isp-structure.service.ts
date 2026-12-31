@@ -3,7 +3,7 @@ import { ConnectionStatus } from '@prisma/client';
 import { ConnectionsRepository } from '../../integration/connections/connections.repository';
 import { ConnectionsService } from '../../integration/connections/connections.service';
 import { analyzeUispStructure } from './uisp-structure';
-import { connectedStations, latestLatency } from './uisp-telemetry';
+import { connectedStations, latestLatency, latencySamples } from './uisp-telemetry';
 
 @Injectable()
 export class IspStructureService {
@@ -41,6 +41,11 @@ export class IspStructureService {
   async deviceLatency(connectionId: string, deviceId: string) {
     const result = await this.integration.execute(connectionId, 'estrutura.latencia', { id: deviceId });
     return latestLatency((result as { data: unknown }).data);
+  }
+
+  async deviceLatencySamples(connectionId: string, deviceId: string) {
+    const result = await this.integration.execute(connectionId, 'estrutura.latencia', { id: deviceId });
+    return latencySamples((result as { data: unknown }).data);
   }
 
   async deviceDiagnostics(connectionId: string, deviceId: string, includeStations: boolean) {

@@ -100,8 +100,20 @@ test('converte diagnóstico v94 com segundos para o histórico compacto', () => 
     kind: 'DEVICE', diagnostics: d };
   const down = radioEventText(incident, 'DOWN', null).replace('0h 16min 40s', '1000 s');
   const up = radioEventText(incident, 'UP', null).replace('0h 21min 40s', '1300 s');
-  const old = down + '\n' + up.replace('Uptime compatível com continuidade.', 'Uptime compatível com continuidade.');
+  const old = down + '\n' + up.replace('Sem reinicialização detectada pelo uptime.', 'Uptime compatível com continuidade.');
   const compact = compactRadioLines(expandRadioLines(old + '\nNota da equipe', incident), incident);
   assert.match(compact, /Queda detectada em [^\n]+ \| Normalização detectada em [^\n]+ \| Duração observada:/);
   assert.match(compact, /Nota da equipe/);
+});
+
+test('explica perda sem reinício e informa o ping observado com evidência temporal', () => {
+  const before = { ...metric(1000, '1000-full', t0), latency: { ms: 145, at: t0.toISOString() } };
+  const after = { ...metric(1300, '1000-full', t1), latency: { ms: 42, at: t1.toISOString() } };
+  const d = { ...radioDiagnostic({ last_state: 'offline', last_online_at: t0, metrics: before }, after, t1),
+    communication_interrupted: true };
+  const text = diagnosticText(d, 'UP');
+  assert.match(text, /Sem reinicialização detectada; perda de comunicação observada/);
+  assert.match(text, /Amostra de ping UISP: 42 ms/);
+  assert.match(text, /Latência elevada antes da perda: 145 ms/);
+  assert.doesNotMatch(text, /Uptime compatível com continuidade/);
 });

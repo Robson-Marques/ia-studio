@@ -21,19 +21,20 @@ test('persiste mudanças online uma vez e enfileira IXC e WhatsApp', async () =>
   } as any;
   const device = { id: 'd', name: 'AP original', site_id: 's', site_name: 'POP', state: 'online' as const,
     model: '', type: '', tags: [], last_seen: null, is_radio: true, metrics: metrics('100-full', end) };
-  await reconcileRadioTelemetry(tx, 'conn', end, [device]);
-  assert.equal(health.length, 1);
-  assert.equal(health[0].kind, 'ETHERNET_DEGRADED');
-  assert.match(health[0].message, /1000 Mbps FULL → 100 Mbps FULL/);
-  assert.equal(whatsapp.length, 1);
-  assert.match(whatsapp[0].body, /AP original/);
-  await reconcileRadioTelemetry(tx, 'conn', end, [device]);
-  assert.equal(health.length, 1);
+  const pulses: any[] = [];
+  await reconcileRadioTelemetry(tx, 'conn', end, [device], undefined, pulses);
+  assert.equal(pulses.length, 1);
+  assert.equal(pulses[0].kind, 'ETHERNET_DEGRADED');
+  assert.match(pulses[0].detail, /1000 Mbps FULL → 100 Mbps FULL/);
+  assert.equal(health.length, 0);
+  assert.equal(whatsapp.length, 0);
+  await reconcileRadioTelemetry(tx, 'conn', end, [device], undefined, pulses);
+  assert.equal(pulses.length, 1);
   const down = await reconcileRadioTelemetry(tx, 'conn', new Date(end.getTime() + 60000), [{ ...device, state: 'offline',
     latency: { ms: 45, at: end.toISOString() } }]);
   assert.match(diagnosticText(down.get('d'), 'DOWN'), /Amostra de ping UISP: 45 ms/);
   const recovered = await reconcileRadioTelemetry(tx, 'conn', new Date(end.getTime() + 120000), [{ ...device,
     metrics: metrics('10-full', new Date(end.getTime() + 120000)) }]);
   assert.match(recovered.get('d')!.before!.ports[0].mbps.toString(), /100/);
-  assert.equal(health.length, 1); // A mudança entra na normalização do incidente.
+  assert.equal(health.length, 0); // A mudança entra na normalização do incidente.
 });

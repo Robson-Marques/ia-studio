@@ -2,6 +2,16 @@ import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import { IspWhatsappGroupService } from './isp-whatsapp-group.service';
 
+function withSendLease(db: any) {
+  let lease: { next_send_at: Date } | null = null;
+  db.$queryRaw = async () => [{ locked: true }];
+  db.ispWhatsappSendLease = { findUnique: async () => lease, upsert: async ({ create, update }: any) => {
+    lease = lease ? update : create;
+  } };
+  db.$transaction = async (fn: any) => fn(db);
+  return () => { lease = null; };
+}
+
 test('cadastra grupo por ID sem depender da listagem WAHA e só envia teste com confirmação', async () => {
   const routes: any[] = [];
   const sends: any[] = [];
@@ -40,8 +50,8 @@ test('envio incerto bloqueia o próximo aviso até confirmação humana', async 
       return { count: matches.length };
     },
     findMany: async ({ where }: any) => where.status ? events.filter((e) => e.status === where.status) : events,
-    count: async ({ where }: any) => events.filter((e) => e.revision < where.revision.lt &&
-      where.status.in.includes(e.status)).length,
+    count: async ({ where }: any) => where.status === 'SENDING' ? events.filter(e => e.status === 'SENDING').length
+      : events.filter((e) => e.revision < where.revision.lt && where.status.in.includes(e.status)).length,
   } };
   const connections: any = { findById: async () => ({ status: 'ACTIVE', provider_key: 'whatsapp-waha',
     config: { allow_automations: 'sim' } }) };
@@ -51,6 +61,7 @@ test('envio incerto bloqueia o próximo aviso até confirmação humana', async 
     return { wamid: 'message-2' };
   } };
   const service = new IspWhatsappGroupService(db, connections, integration);
+  const expire = withSendLease(db);
   await service.process();
   assert.equal(events[0].status, 'UNCERTAIN');
   assert.equal(events[1].status, 'PENDING');
@@ -58,6 +69,9 @@ test('envio incerto bloqueia o próximo aviso até confirmação humana', async 
   await service.retry('u', '1', true, true);
   // A confirmação persistida libera a sequência.
   assert.equal(events[0].status, 'SENT');
+  await service.process();
+  assert.equal(events[1].status, 'PENDING');
+  expire();
   await service.process();
   assert.equal(events[1].status, 'SENT');
   assert.equal(sends.length, 2);
@@ -90,14 +104,15 @@ test('aceite WAHA sem ID libera a normalização sem reenviar a queda', async ()
       matches.forEach((e) => Object.assign(e, data)); return { count: matches.length };
     },
     findMany: async () => events.filter((e) => e.status === 'PENDING'),
-    count: async ({ where }: any) => events.filter((e) => e.revision < where.revision.lt &&
-      where.status.in.includes(e.status)).length,
+    count: async ({ where }: any) => where.status === 'SENDING' ? events.filter(e => e.status === 'SENDING').length
+      : events.filter((e) => e.revision < where.revision.lt && where.status.in.includes(e.status)).length,
   } };
   const connections: any = { findById: async () => ({ status: 'ACTIVE', provider_key: 'whatsapp-waha' }) };
   const sends: any[] = [];
   const integration: any = { execute: async (_id: string, _op: string, args: any) => {
     sends.push(args); return { wamid: null };
   } };
+  withSendLease(db);
   await new IspWhatsappGroupService(db, connections, integration).process();
   assert.equal(events[0].status, 'SENT');
   assert.equal(events[1].status, 'SENT');

@@ -324,19 +324,41 @@ export class IspRadioTicketService {
     ixc_id: string; filial_id: string; ticket_assunto_id: string; os_setor_id: string; os_enabled_at: Date;
   }, token: string, errors: string[]) {
     const events = await this.db.ispRadioHealthEvent.findMany({ where: { connection_id: uispId,
-      ixc_delivered_at: null, observed_at: { gte: config.os_enabled_at } },
+      ixc_delivered_at: null, OR: [{ observed_at: { gte: config.os_enabled_at } }, { episode_id: { not: null } }] },
       orderBy: [{ observed_at: 'asc' }, { id: 'asc' }], take: 100 });
     for (const event of events) {
       await this.renew(uispId, token);
       try {
+        const episode = event.episode_id ? await this.db.ispRadioAlertEpisode.findUnique({ where: { id: event.episode_id } }) : null;
+        if (event.episode_id) {
+          const earlier = await this.db.ispRadioHealthEvent.findFirst({ where: { episode_id: event.episode_id,
+            ixc_delivered_at: null, observed_at: { lt: event.observed_at } } });
+          if (earlier) continue;
+          if (!episode || event.observed_at < config.os_enabled_at && (!episode.condition_active || episode.closed_at)) {
+            await this.db.ispRadioHealthEvent.update({ where: { id: event.id }, data: { ixc_delivered_at: new Date() } });
+            continue;
+          }
+        }
         if (!event.site_id) throw new Error('Equipamento sem site associado.');
         const binding = await this.db.ispStructureBinding.findFirst({ where: { uisp_id: uispId,
           ixc_id: config.ixc_id, site_id: event.site_id, state: 'ACTIVE', active_key: { not: null } } });
         if (!binding?.ixc_structure_id) throw new Error('Site sem estrutura ativa no IXC.');
-        let ticket = event.ticket_id ? await this.db.ispRadioTicket.findUnique({ where: { id: event.ticket_id } }) : null;
+        const linkedId = episode?.ticket_id ?? event.ticket_id;
+        let ticket = linkedId ? await this.db.ispRadioTicket.findUnique({ where: { id: linkedId } }) : null;
+        if (episode && ticket?.closed_at) {
+          await this.db.ispRadioHealthEvent.update({ where: { id: event.id }, data: { ixc_delivered_at: new Date() } });
+          continue;
+        }
+        if (episode && ticket && episode.ticket_id !== ticket.id)
+          await this.db.ispRadioAlertEpisode.update({ where: { id: episode.id }, data: { ticket_id: ticket.id } });
         if (ticket?.ixc_os_id) {
           const row = await this.remoteOs(ticket);
           if (String(row.mensagem ?? '').includes(event.message)) {
+            await this.db.ispRadioHealthEvent.update({ where: { id: event.id }, data: { ixc_delivered_at: new Date() } });
+            continue;
+          }
+          if (osState(row) === 'closed' && episode) {
+            await this.db.ispRadioTicket.update({ where: { id: ticket.id }, data: { active_key: null, closed_at: new Date() } });
             await this.db.ispRadioHealthEvent.update({ where: { id: event.id }, data: { ixc_delivered_at: new Date() } });
             continue;
           }
@@ -346,6 +368,7 @@ export class IspRadioTicketService {
         if (!ticket) {
           ticket = await this.structureTicket(uispId, config.ixc_id, binding.ixc_structure_id, event.site_id, event.device_id);
           await this.db.ispRadioHealthEvent.update({ where: { id: event.id }, data: { ticket_id: ticket.id } });
+          if (episode) await this.db.ispRadioAlertEpisode.update({ where: { id: episode.id }, data: { ticket_id: ticket.id } });
         }
         const incident: TicketIncident = { id: event.id, device_name: event.device_name, site_name: event.site_name,
           opened_at: event.observed_at, resolved_at: null, kind: 'DEVICE', diagnostics: null };
@@ -354,7 +377,9 @@ export class IspRadioTicketService {
         const row = await this.remoteOs(ticket);
         if (!String(row.mensagem ?? '').includes(event.message)) {
           if (osState(row) !== 'open' || typeof row.mensagem !== 'string') throw new Error('OS IXC indisponível para anotação.');
-          const message = [row.mensagem, event.message].filter(Boolean).join('\n\n');
+          const message = event.previous_message && row.mensagem.includes(event.previous_message)
+            ? row.mensagem.replace(event.previous_message, event.message)
+            : [row.mensagem, event.message].filter(Boolean).join('\n\n');
           await this.ixc.execute(ticket.ixc_id, 'ixc.editar', { tabela: 'su_oss_chamado', id: ticket.ixc_os_id,
             dados: { ...osUpdateFields(row, ticket), mensagem: message } });
           if (!String((await this.remoteOs(ticket)).mensagem ?? '').includes(event.message))
@@ -364,7 +389,8 @@ export class IspRadioTicketService {
       } catch (error) {
         if (error instanceof MissingIxcOsError) {
           await this.forgetMissingOs(error.ticket);
-          await this.db.ispRadioHealthEvent.update({ where: { id: event.id }, data: { ticket_id: null } });
+          await this.db.ispRadioHealthEvent.update({ where: { id: event.id }, data: event.episode_id
+            ? { ixc_delivered_at: new Date() } : { ticket_id: null } });
         }
         if (errors.length < 8) errors.push(event.device_name + ': ' + (error instanceof Error ? error.message : 'Falha no IXC.'));
       }
@@ -388,7 +414,7 @@ export class IspRadioTicketService {
     try {
       // Corrige mensagens antigas de OS abertas uma vez por ocorrência.
       const unformatted = await this.db.ispRadioTicketOccurrence.findMany({ where: {
-        OR: [{ message_normalized_at: null }, { line_formatted_at: null }],
+        OR: [{ message_normalized_at: null }, { line_formatted_at: null }, { diagnostic_wording_at: null }],
         ticket: { connection_id: uispId, ixc_os_id: { not: null }, closed_at: null },
       }, include: { incident: true, ticket: true }, orderBy: { incident: { opened_at: 'asc' } }, take: 100 });
       for (const occurrence of unformatted) {
@@ -403,7 +429,7 @@ export class IspRadioTicketService {
               await this.deliver(ticket, incident, 'UP', previous);
           }
           if (done) await this.db.ispRadioTicketOccurrence.update({ where: { incident_id: incident.id },
-            data: { message_normalized_at: new Date(), line_formatted_at: new Date() } });
+            data: { message_normalized_at: new Date(), line_formatted_at: new Date(), diagnostic_wording_at: new Date() } });
         } catch (error) {
           if (error instanceof MissingIxcOsError) { await this.forgetMissingOs(error.ticket); continue; }
           if (errors.length < 8) errors.push('OS #' + occurrence.ticket.ixc_os_id + ': ' +
@@ -423,7 +449,7 @@ export class IspRadioTicketService {
           if (errors.length < 8) errors.push('OS #' + ticket.ixc_os_id + ': ' + (error instanceof Error ? error.message : 'Falha na limpeza.'));
         }
       }
-      const incidents = await this.db.ispRadioIncident.findMany({ where: { connection_id: uispId,
+      const incidents = await this.db.ispRadioIncident.findMany({ where: { connection_id: uispId, episode_managed: false,
         OR: [{ status: 'OPEN' }, { opened_at: { gte: config.os_enabled_at } }, { ticket_occurrence: { isNot: null } }],
         AND: [{ OR: [{ kind: { in: ['DEVICE', 'AP', 'POP'] }, ticket_suppressed: false },
           { ticket_occurrence: { isNot: null } }] }, { OR: [{ ticket_occurrence: null }, { status: 'RESOLVED',
@@ -500,7 +526,8 @@ export class IspRadioTicketService {
                 throw new Error('Novo atendimento encerrado antes de registrar a queda.');
             }
             await this.db.ispRadioTicketOccurrence.update({ where: { incident_id: incident.id },
-              data: { down_delivered_at: new Date(), message_normalized_at: new Date(), line_formatted_at: new Date() } });
+              data: { down_delivered_at: new Date(), message_normalized_at: new Date(), line_formatted_at: new Date(),
+                diagnostic_wording_at: new Date() } });
           } else if (incident.status === 'OPEN' && ticket.ixc_os_id) {
             // Reescreve somente trechos antigos reconhecidos, sem alterar notas da equipe.
             await this.deliver(ticket, incident, 'DOWN', occurrence.previous_up_at, true);
