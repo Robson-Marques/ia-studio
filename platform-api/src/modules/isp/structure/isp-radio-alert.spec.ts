@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import * as assert from 'node:assert/strict';
-import { advanceAlertWatch, alertEpisodeMessage, latencyEvidence } from './isp-radio-alert.logic';
+import { advanceAlertWatch, alertEpisodeMessage, latencyEvidence, stripUnavailableLatency } from './isp-radio-alert.logic';
 import { reconcileRadioAlerts } from './isp-radio-alert.repository';
 import type { RadioObservation } from './isp-radio-monitor.repository';
 
@@ -12,18 +12,25 @@ test('latência sustentada e evidência ausente ou isolada', () => {
   const high = [sample(0, 120), sample(1, 130), sample(2, 140)];
   const w = advanceAlertWatch(undefined, 'online', high, date(2));
   assert.equal(w.current_kind, 'LATENCY');
-  assert.match(latencyEvidence(w, date(2)), /140 ms.*latência elevada sustentada/);
+  assert.match(latencyEvidence(w, date(2))!, /140 ms.*latência elevada sustentada/);
   const repeated = advanceAlertWatch(w, 'offline', high, date(3));
   assert.equal(repeated.high_count, 3);
   const low = advanceAlertWatch(repeated, 'online', [sample(4, 60), sample(5, 65)], date(5));
   assert.equal(low.current_kind, null);
   assert.equal(advanceAlertWatch(undefined, 'offline', high, date(20)).current_kind, 'COMMUNICATION');
   const isolated = advanceAlertWatch(undefined, 'offline', [sample(0, 150)], date(0));
-  assert.match(latencyEvidence(isolated, date(0)), /150 ms.*amostra elevada isolada/);
+  assert.match(latencyEvidence(isolated, date(0))!, /150 ms.*amostra elevada isolada/);
+  assert.equal(latencyEvidence(advanceAlertWatch(undefined, 'offline', [], date(0)), date(0)), null);
   assert.match(alertEpisodeMessage('AP A', 'LATENCY', date(0), 3, false), /3 vezes.*|Estado: normalizado/);
   const blocked = advanceAlertWatch({ ...repeated, blocked_until_clear: true }, 'offline', [], date(4));
   assert.equal(blocked.current_kind, null);
   assert.equal(blocked.blocked_until_clear, true);
+});
+
+test('remove somente o aviso de latência indisponível', () => {
+  const prefix = 'AP A\nPerda de comunicação | Estado: ativo';
+  assert.equal(stripUnavailableLatency(prefix + ' | Latência UISP indisponível no momento do registro.'), prefix);
+  assert.equal(stripUnavailableLatency(prefix + ' | Último ping UISP: 20 ms.'), prefix + ' | Último ping UISP: 20 ms.');
 });
 
 test('conta apenas retornos e mantém o episódio durante a OS aberta', async () => {
@@ -75,6 +82,14 @@ test('conta apenas retornos e mantém o episódio durante a OS aberta', async ()
   assert.equal(episodes[0].occurrence_count, 2);
   assert.equal(events.length, 3);
   assert.match(events[2].message, /Oscilação de comunicação observada.*2 vezes/);
+  const oldMessage = episodes[0].message + ' | Latência UISP indisponível no momento do registro.';
+  episodes[0].message = oldMessage;
+  await run(124, 'online');
+  assert.equal(events.length, 4);
+  assert.equal(events[3].format_only, true);
+  assert.equal(events[3].previous_message, oldMessage);
+  assert.equal(events[3].cycle_count, null);
+  assert.doesNotMatch(episodes[0].message, /Latência UISP indisponível/);
 });
 
 test('incorpora incidente legado com OS aberta sem criar outro aviso inicial', async () => {

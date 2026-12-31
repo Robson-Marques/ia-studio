@@ -4,6 +4,7 @@ import { IspRadioHealthEvent, IspRadioIncident, IspRadioTicket } from '@prisma/c
 import { PrismaService } from '../../../shared/prisma/prisma.service';
 import { ConnectionsService } from '../../integration/connections/connections.service';
 import { appendRadioDown, appendRadioOnline, compactRadioLines, downTextCandidates, eventMarker, expandRadioLines, normalizeRadioEvent, radioEventText, removePopAnnotations, repairRadioLayout, TicketRow } from './isp-radio-ticket.logic';
+import { stripUnavailableLatency } from './isp-radio-alert.logic';
 type TicketIncident = Pick<IspRadioIncident, 'id' | 'device_name' | 'site_name' | 'opened_at' | 'resolved_at' | 'kind' | 'diagnostics'>;
 
 const numeric = (value: unknown, label: string) => {
@@ -394,7 +395,8 @@ export class IspRadioTicketService {
     const events = await this.db.ispRadioHealthEvent.findMany({ where: { connection_id: uispId,
       ixc_delivered_at: null, OR: [{ observed_at: { gte: config.os_enabled_at } }, { episode_id: { not: null } }] },
       orderBy: [{ observed_at: 'asc' }, { id: 'asc' }], take: 100 });
-    for (const event of events) {
+    for (const storedEvent of events) {
+      const event = { ...storedEvent, message: stripUnavailableLatency(storedEvent.message) };
       await this.renew(uispId, token);
       try {
         const episode = event.episode_id ? await this.db.ispRadioAlertEpisode.findUnique({ where: { id: event.episode_id } }) : null;
@@ -417,6 +419,21 @@ export class IspRadioTicketService {
         if (!binding?.ixc_structure_id) throw new Error('Site sem estrutura ativa no IXC.');
         const linkedId = episode?.ticket_id ?? event.ticket_id;
         let ticket = linkedId ? await this.db.ispRadioTicket.findUnique({ where: { id: linkedId } }) : null;
+        if (event.format_only) {
+          if (ticket?.ixc_os_id && !ticket.closed_at && previousBody) {
+            const row = await this.remoteOs(ticket);
+            if (osState(row) === 'open' && typeof row.mensagem === 'string' && row.mensagem.includes(previousBody)) {
+              const message = row.mensagem.replace(previousBody, eventBody);
+              await this.ixc.execute(ticket.ixc_id, 'ixc.editar', { tabela: 'su_oss_chamado', id: ticket.ixc_os_id,
+                dados: { ...osUpdateFields(row, ticket), mensagem: message } });
+              if (!String((await this.remoteOs(ticket)).mensagem ?? '').includes(eventBody))
+                throw new Error('IXC não confirmou a correção de formato.');
+            }
+          }
+          if (ticket) await this.finishHealth(event, ticket);
+          else await this.db.ispRadioHealthEvent.update({ where: { id: event.id }, data: { ixc_delivered_at: new Date() } });
+          continue;
+        }
         if (episode && ticket?.closed_at) {
           await this.retireTicketEpisodes(uispId, ticket.id);
           await this.db.ispRadioHealthEvent.update({ where: { id: event.id }, data: { ixc_delivered_at: new Date() } });
@@ -475,7 +492,7 @@ export class IspRadioTicketService {
   }
 
   private async finishHealth(event: IspRadioHealthEvent, ticket: IspRadioTicket) {
-    if (!event.episode_id) {
+    if (!event.episode_id || event.format_only) {
       await this.db.ispRadioHealthEvent.update({ where: { id: event.id }, data: { ixc_delivered_at: new Date() } });
       return;
     }

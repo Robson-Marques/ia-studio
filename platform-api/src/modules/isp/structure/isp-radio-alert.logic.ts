@@ -70,9 +70,14 @@ export function alertEpisodeMessage(name: string, kind: string, first: Date, cou
   return [name, heading, [detail, countText].filter(Boolean).join(' | ')].filter(Boolean).join('\n');
 }
 
-export function latencyEvidence(w: AlertWatch, at: Date): string {
+export function stripUnavailableLatency(text: string): string {
+  if (!text.includes('Latência UISP indisponível no momento do registro.')) return text;
+  return text.replace(/(?:\s*\|\s*|\s+)?Latência UISP indisponível no momento do registro\./g, '').trim();
+}
+
+export function latencyEvidence(w: AlertWatch, at: Date): string | null {
   if (w.last_latency_ms == null || !w.last_sample_at || at.getTime() - w.last_sample_at.getTime() > 300000)
-    return 'Latência UISP indisponível no momento do registro.';
+    return null;
   const time = w.last_sample_at.toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' });
   return 'Último ping UISP: ' + w.last_latency_ms + ' ms em ' + time +
     (w.latency_active ? ' (latência elevada sustentada).' :

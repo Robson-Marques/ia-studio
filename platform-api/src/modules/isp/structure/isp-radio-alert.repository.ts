@@ -3,7 +3,7 @@ import type { Prisma, IspRadioAlertEpisode, IspRadioIncident, IspRadioTicket, Is
 import type { RadioObservation } from './isp-radio-monitor.repository';
 import type { HealthPulse } from './isp-radio-telemetry.repository';
 import type { Diagnostic } from './uisp-telemetry';
-import { advanceAlertWatch, alertEpisodeMessage, latencyEvidence, SUMMARY_MS, type AlertWatch } from './isp-radio-alert.logic';
+import { advanceAlertWatch, alertEpisodeMessage, latencyEvidence, stripUnavailableLatency, SUMMARY_MS, type AlertWatch } from './isp-radio-alert.logic';
 
 type LegacyIncident = IspRadioIncident & { ticket_occurrence?: (IspRadioTicketOccurrence & { ticket: IspRadioTicket }) | null };
 
@@ -41,12 +41,26 @@ export async function reconcileRadioAlerts(tx: Prisma.TransactionClient, connect
   const currentWatches = new Map<string, AlertWatch>();
   const emitted: Array<{ id: string; device_id: string; device_name: string; site_id: string | null;
     site_name: string | null; kind: string; message: string; observed_at: Date; episode_id: string;
-    previous_message: string | null; ticket_id: string | null; connection_id: string; cycle_count: number }> = [];
-  const emit = (e: IspRadioAlertEpisode, d: RadioObservation, prior: string | null) => {
+    previous_message: string | null; ticket_id: string | null; connection_id: string; cycle_count: number | null;
+    format_only: boolean }> = [];
+  const emit = (e: IspRadioAlertEpisode, d: RadioObservation, prior: string | null, formatOnly = false) => {
     emitted.push({ id: randomUUID(), device_id: d.id, device_name: d.name, site_id: d.site_id,
       site_name: d.site_name, kind: e.kind, message: e.message, observed_at: at, connection_id: connectionId,
-      episode_id: e.id, previous_message: prior, ticket_id: e.ticket_id, cycle_count: e.occurrence_count });
+      episode_id: e.id, previous_message: prior, ticket_id: e.ticket_id,
+      cycle_count: formatOnly ? null : e.occurrence_count, format_only: formatOnly });
   };
+  // Retira apenas a frase gerada pela automação. A fila atualiza a OS sem novo aviso.
+  for (const [key, e] of byKey) {
+    const d = byDevice.get(e.device_id);
+    if (!d) continue;
+    const previousMessage = e.message;
+    const message = stripUnavailableLatency(previousMessage);
+    const detail = e.detail ? stripUnavailableLatency(e.detail) || null : null;
+    if (message === e.message && detail === e.detail) continue;
+    const updated = await tx.ispRadioAlertEpisode.update({ where: { id: e.id }, data: { message, detail } });
+    byKey.set(key, updated);
+    if (message !== previousMessage && e.ticket_id) emit(updated, d, previousMessage, true);
+  }
   const create = async (d: RadioObservation, kind: string, active: boolean, detail: string | null, silent = false) => {
     const key = connectionId + ':' + d.id + ':' + kind;
     const count = active ? 0 : 1;
@@ -144,7 +158,7 @@ export async function reconcileRadioAlerts(tx: Prisma.TransactionClient, connect
       const diagnostic = diagnostics.get(d.id);
       const conclusion = diagnostic?.restart === true ? 'Reinicialização provável pelo uptime.' :
         e.kind === 'COMMUNICATION' ? 'Oscilação de comunicação observada.' : 'Latência normalizada.';
-      const detail = [conclusion, latencyEvidence(w, at)].join(' ');
+      const detail = [conclusion, latencyEvidence(w, at)].filter(Boolean).join(' ');
       const count = e.occurrence_count + 1;
       const message = alertEpisodeMessage(e.device_name, e.kind, e.first_at, count, false, detail,
         { down: e.down_at ?? e.last_at, up: at });

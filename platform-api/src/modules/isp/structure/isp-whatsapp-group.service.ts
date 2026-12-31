@@ -4,6 +4,7 @@ import { PrismaService } from '../../../shared/prisma/prisma.service';
 import { WHATSAPP_WAHA_PROVIDER_KEY } from '../../../shared/integration/whatsapp-provider.constants';
 import { ConnectionsRepository } from '../../integration/connections/connections.repository';
 import { ConnectionsService } from '../../integration/connections/connections.service';
+import { stripUnavailableLatency } from './isp-radio-alert.logic';
 
 @Injectable()
 export class IspWhatsappGroupService {
@@ -186,7 +187,7 @@ export class IspWhatsappGroupService {
       if (!claimed) continue;
       try {
         const result = await this.integration.execute(event.route.whatsapp_id, 'sendText',
-          { to: event.route.chat_id, body: event.body }) as { wamid?: string | null };
+          { to: event.route.chat_id, body: stripUnavailableLatency(event.body) }) as { wamid?: string | null };
         if (!result || !Object.prototype.hasOwnProperty.call(result, 'wamid'))
           throw new Error('Resposta de envio WhatsApp inválida.');
         await this.db.ispWhatsappGroupEvent.updateMany({ where: { id: event.id, status: 'SENDING' },

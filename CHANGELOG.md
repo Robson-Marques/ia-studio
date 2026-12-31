@@ -1,5 +1,11 @@
 # Changelog
 
+## [v0.13.98] — Remoção de texto de latência indisponível
+
+- Omite a frase de latência quando não há amostra recente do UISP.
+- Corrige blocos reconhecidos em OS abertas sem emitir novo aviso ou contar reincidência.
+- Remove a frase dos avisos pendentes antes do envio, preservando medições disponíveis.
+
 ## [v0.13.97] — Leitura de uptime e diagnóstico em linhas separadas
 
 - Exibe uptime em dias, horas, minutos e segundos quando houver dias completos.

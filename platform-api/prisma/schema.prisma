@@ -1708,6 +1708,7 @@ model IspRadioHealthEvent {
   episode_id String?
   previous_message String?
   cycle_count Int?
+  format_only Boolean @default(false)
   created_at DateTime @default(now())
 
   @@index([connection_id, ixc_delivered_at, observed_at])
