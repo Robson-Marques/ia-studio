@@ -1652,6 +1652,7 @@ model IspRadioIncident {
   kind           String                 @default("LEGACY")
   ticket_suppressed Boolean             @default(false)
   last_observed_state String            @default("unknown")
+  diagnostics    Json?
   site_id        String?
   site_name      String?
   tags           Json                   @default("[]")
@@ -1677,6 +1678,35 @@ model IspRadioMonitor {
   updated_at      DateTime @updatedAt
 
   @@map("isp_radio_monitors")
+}
+
+model IspRadioTelemetry {
+  connection_id String
+  device_id String
+  last_state String
+  last_online_at DateTime?
+  metrics Json?
+  observed_at DateTime
+
+  @@id([connection_id, device_id])
+  @@map("isp_radio_telemetry")
+}
+
+model IspRadioHealthEvent {
+  id String @id @default(uuid())
+  connection_id String
+  device_id String
+  device_name String
+  site_id String?
+  site_name String?
+  kind String
+  message String
+  observed_at DateTime
+  ticket_id String?
+  ixc_delivered_at DateTime?
+  created_at DateTime @default(now())
+
+  @@index([connection_id, ixc_delivered_at, observed_at])
 }
 
 model IspWhatsappGroupRoute {

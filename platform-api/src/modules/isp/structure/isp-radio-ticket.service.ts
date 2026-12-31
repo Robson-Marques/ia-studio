@@ -4,6 +4,7 @@ import { IspRadioIncident, IspRadioTicket } from '@prisma/client';
 import { PrismaService } from '../../../shared/prisma/prisma.service';
 import { ConnectionsService } from '../../integration/connections/connections.service';
 import { appendRadioDown, appendRadioOnline, downTextCandidates, eventMarker, normalizeRadioEvent, radioEventText, removePopAnnotations, TicketRow } from './isp-radio-ticket.logic';
+type TicketIncident = Pick<IspRadioIncident, 'id' | 'device_name' | 'site_name' | 'opened_at' | 'resolved_at' | 'kind' | 'diagnostics'>;
 
 const numeric = (value: unknown, label: string) => {
   const id = String(value ?? '').trim();
@@ -126,9 +127,11 @@ export class IspRadioTicketService {
     throw new Error('Não foi possível concluir a busca de atendimento no IXC.');
   }
 
-  private async recoverOs(ticket: IspRadioTicket, incident?: IspRadioIncident, previous: Date | null = null) {
+  private async recoverOs(ticket: IspRadioTicket, incident?: TicketIncident, previous: Date | null = null, initialMessage?: string) {
     const matches: TicketRow[] = [];
-    const expected = incident ? downTextCandidates(incident, previous) : [];
+    const health = await this.db.ispRadioHealthEvent.findFirst({ where: { ticket_id: ticket.id }, orderBy: { observed_at: 'asc' } });
+    const expected = [...(incident ? downTextCandidates(incident, previous) : []),
+      ...(initialMessage ? [initialMessage] : []), ...(health ? [health.message] : [])];
     for (let page = 1; page <= 100; page++) {
       const rows = await this.list(ticket.ixc_id, 'su_oss_chamado', 'id_estrutura', ticket.structure_id, page);
       matches.push(...rows.filter((r) => {
@@ -225,13 +228,15 @@ export class IspRadioTicketService {
       ixc_id: ixcId, structure_id: structureId, active_key: uispId + ':structure:' + structureId } });
   }
 
-  private async ensureRemote(ticket: IspRadioTicket, incident: IspRadioIncident, assunto: string, setor: string, filial: string, previous: Date | null) {
+  private async ensureRemote(ticket: IspRadioTicket, incident: TicketIncident, assunto: string, setor: string, filial: string,
+    previous: Date | null, initialMessage?: string) {
     if (ticket.ixc_os_id) return ticket;
     let found: TicketRow | undefined;
+    const first = ticket.os_create_attempt_at || initialMessage
+      ? await this.db.ispRadioTicketOccurrence.findFirst({ where: { ticket_id: ticket.id },
+        orderBy: { incident: { opened_at: 'asc' } }, include: { incident: true } }) : null;
     if (ticket.os_create_attempt_at) {
-      const first = await this.db.ispRadioTicketOccurrence.findFirst({ where: { ticket_id: ticket.id },
-        orderBy: { incident: { opened_at: 'asc' } }, include: { incident: true } });
-      found = await this.recoverOs(ticket, first?.incident ?? incident, first?.previous_up_at ?? previous);
+      found = await this.recoverOs(ticket, first?.incident ?? incident, first?.previous_up_at ?? previous, initialMessage);
     }
     if (found) {
       ticket = await this.db.ispRadioTicket.update({ where: { id: ticket.id }, data: { ixc_os_id: numeric(found.id, 'ID da OS') } });
@@ -243,7 +248,8 @@ export class IspRadioTicketService {
         tipo: 'E', id_estrutura: ticket.structure_id, id_filial: filial, id_assunto: assunto,
         setor, origem_endereco: 'M', origem_endereco_estrutura: 'E', prioridade: 'N',
         status: 'A', gera_comissao: 'N', liberado: '1', origem_cadastro: 'P',
-        mensagem: radioEventText(incident, 'DOWN', previous),
+        mensagem: first ? radioEventText(first.incident, 'DOWN', first.previous_up_at) :
+          initialMessage ?? radioEventText(incident, 'DOWN', previous),
       } }) as TicketRow;
       ticket = await this.db.ispRadioTicket.update({ where: { id: ticket.id },
         data: { ixc_os_id: numeric(response?.id ?? response?.id_gerado, 'ID da OS'), os_markers_cleaned_at: new Date() } });
@@ -311,6 +317,57 @@ export class IspRadioTicketService {
         throw new Error('IXC não confirmou a atualização da OS.');
     }
     return true;
+  }
+
+  private async processHealth(uispId: string, config: {
+    ixc_id: string; filial_id: string; ticket_assunto_id: string; os_setor_id: string; os_enabled_at: Date;
+  }, token: string, errors: string[]) {
+    const events = await this.db.ispRadioHealthEvent.findMany({ where: { connection_id: uispId,
+      ixc_delivered_at: null, observed_at: { gte: config.os_enabled_at } },
+      orderBy: [{ observed_at: 'asc' }, { id: 'asc' }], take: 100 });
+    for (const event of events) {
+      await this.renew(uispId, token);
+      try {
+        if (!event.site_id) throw new Error('Equipamento sem site associado.');
+        const binding = await this.db.ispStructureBinding.findFirst({ where: { uisp_id: uispId,
+          ixc_id: config.ixc_id, site_id: event.site_id, state: 'ACTIVE', active_key: { not: null } } });
+        if (!binding?.ixc_structure_id) throw new Error('Site sem estrutura ativa no IXC.');
+        let ticket = event.ticket_id ? await this.db.ispRadioTicket.findUnique({ where: { id: event.ticket_id } }) : null;
+        if (ticket?.ixc_os_id) {
+          const row = await this.remoteOs(ticket);
+          if (String(row.mensagem ?? '').includes(event.message)) {
+            await this.db.ispRadioHealthEvent.update({ where: { id: event.id }, data: { ixc_delivered_at: new Date() } });
+            continue;
+          }
+          if (osState(row) === 'closed') ticket = null;
+          else if (osState(row) !== 'open') throw new Error('Estado da OS IXC não reconhecido.');
+        }
+        if (!ticket) {
+          ticket = await this.structureTicket(uispId, config.ixc_id, binding.ixc_structure_id, event.site_id, event.device_id);
+          await this.db.ispRadioHealthEvent.update({ where: { id: event.id }, data: { ticket_id: ticket.id } });
+        }
+        const incident: TicketIncident = { id: event.id, device_name: event.device_name, site_name: event.site_name,
+          opened_at: event.observed_at, resolved_at: null, kind: 'DEVICE', diagnostics: null };
+        ticket = await this.ensureRemote(ticket, incident, config.ticket_assunto_id, config.os_setor_id,
+          config.filial_id, null, event.message);
+        const row = await this.remoteOs(ticket);
+        if (!String(row.mensagem ?? '').includes(event.message)) {
+          if (osState(row) !== 'open' || typeof row.mensagem !== 'string') throw new Error('OS IXC indisponível para anotação.');
+          const message = [row.mensagem, event.message].filter(Boolean).join('\n\n');
+          await this.ixc.execute(ticket.ixc_id, 'ixc.editar', { tabela: 'su_oss_chamado', id: ticket.ixc_os_id,
+            dados: { ...osUpdateFields(row, ticket), mensagem: message } });
+          if (!String((await this.remoteOs(ticket)).mensagem ?? '').includes(event.message))
+            throw new Error('IXC não confirmou a anotação de saúde.');
+        }
+        await this.db.ispRadioHealthEvent.update({ where: { id: event.id }, data: { ixc_delivered_at: new Date() } });
+      } catch (error) {
+        if (error instanceof MissingIxcOsError) {
+          await this.forgetMissingOs(error.ticket);
+          await this.db.ispRadioHealthEvent.update({ where: { id: event.id }, data: { ticket_id: null } });
+        }
+        if (errors.length < 8) errors.push(event.device_name + ': ' + (error instanceof Error ? error.message : 'Falha no IXC.'));
+      }
+    }
   }
 
   async process(uispId: string) {
@@ -460,6 +517,9 @@ export class IspRadioTicketService {
           if (errors.length < 8) errors.push(incident.device_name + ': ' + (error instanceof Error ? error.message : 'Falha no IXC.'));
         }
       }
+      await this.processHealth(uispId, { ixc_id: config.ixc_id, filial_id: config.filial_id,
+        ticket_assunto_id: config.ticket_assunto_id, os_setor_id: config.os_setor_id,
+        os_enabled_at: config.os_enabled_at }, token, errors);
       await this.db.ispStructureSyncConfig.updateMany({ where: { uisp_id: uispId, ticket_lease_token: token },
         data: { ticket_last_run_at: new Date(), ticket_last_error: errors.length ? errors.join(' | ').slice(0, 700) : null } });
     } finally {

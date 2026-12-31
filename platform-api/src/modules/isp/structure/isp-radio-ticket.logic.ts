@@ -1,3 +1,4 @@
+import { Diagnostic, diagnosticText } from './uisp-telemetry';
 export type TicketRow = Record<string, unknown>;
 
 export function ticketState(row: TicketRow): 'open' | 'closed' | 'unknown' {
@@ -23,7 +24,7 @@ function stamp(date: Date) {
 }
 
 export function legacyRadioEventText(
-  incident: { id: string; device_name: string; site_name: string | null; opened_at: Date; resolved_at: Date | null; kind?: string },
+  incident: { id: string; device_name: string; site_name: string | null; opened_at: Date; resolved_at: Date | null; kind?: string; diagnostics?: unknown },
   kind: 'DOWN' | 'UP', previousUp: Date | null,
 ) {
   const lines: string[] = [];
@@ -48,19 +49,23 @@ type RadioEvent = Parameters<typeof legacyRadioEventText>[0];
 const openNote = 'Atendimento permanece aberto para encerramento pela equipe.';
 const radioName = (i: RadioEvent) => i.device_name;
 const downLine = (i: RadioEvent) => 'Queda detectada em ' + stamp(i.opened_at);
+const details = (i: RadioEvent, phase: 'DOWN' | 'UP') => {
+  const d = i.diagnostics as Diagnostic | null | undefined;
+  return d && Array.isArray(d.path) ? diagnosticText(d, phase) : '';
+};
 
 export function radioEventText(incident: RadioEvent, kind: 'DOWN' | 'UP', previousUp: Date | null) {
   if (kind === 'UP') {
     if (!incident.resolved_at) throw new Error('Restabelecimento ainda não observado.');
     return ['Normalização detectada em ' + stamp(incident.resolved_at),
       'Duração observada: ' + elapsed((incident.resolved_at.getTime() - incident.opened_at.getTime()) / 1000),
-      openNote].join('\n');
+      details(incident, 'UP'), openNote].filter(Boolean).join('\n');
   }
-  return radioName(incident) + '\n' + downLine(incident);
+  return [radioName(incident), downLine(incident), details(incident, 'DOWN')].filter(Boolean).join('\n');
 }
 
 export function downTextCandidates(incident: RadioEvent, previous: Date | null) {
-  return [radioEventText(incident, 'DOWN', previous),
+  return [radioEventText(incident, 'DOWN', previous), radioName(incident) + '\n' + downLine(incident),
     radioName(incident) + ' offline detectado em ' + stamp(incident.opened_at),
     legacyRadioEventText(incident, 'DOWN', previous)];
 }
@@ -82,7 +87,7 @@ export function appendRadioDown(message: string, incident: RadioEvent, previous:
     if (block.text.split('\n').includes(downLine(incident))) return message;
     const note = block.text.indexOf('\n' + openNote);
     const pos = note < 0 ? block.end : block.start + note;
-    return message.slice(0, pos) + '\n' + downLine(incident) + message.slice(pos);
+    return message.slice(0, pos) + '\n' + [downLine(incident), details(incident, 'DOWN')].filter(Boolean).join('\n') + message.slice(pos);
   }
   return [message, radioEventText(incident, 'DOWN', previous)].filter(Boolean).join('\n\n');
 }
@@ -90,18 +95,21 @@ export function appendRadioDown(message: string, incident: RadioEvent, previous:
 // Insere a normalização logo após a queda correspondente no bloco do equipamento.
 export function appendRadioOnline(message: string, incident: RadioEvent, previous: Date | null) {
   const online = radioEventText(incident, 'UP', previous).split('\n');
+  const onlineBody = online.filter((line) => line !== openNote).join('\n');
   if (message.includes(eventMarker(incident.id, 'UP')) ||
       message.includes(legacyRadioEventText(incident, 'UP', previous))) return message;
   const block = deviceBlock(message, incident);
   const line = downLine(incident);
   if (block && block.text.split('\n').includes(line)) {
-    const pos = block.start + block.text.indexOf(line) + line.length;
+    let pos = block.start + block.text.indexOf(line) + line.length;
+    const downDetails = details(incident, 'DOWN');
+    if (downDetails && message.slice(pos).startsWith('\n' + downDetails)) pos += downDetails.length + 1;
     if (message.slice(pos).startsWith('\n' + online[0])) return message;
     const hasNote = block.text.includes(openNote);
-    const addition = '\n' + online.slice(0, 2).join('\n') + (hasNote ? '' : '\n' + openNote);
+    const addition = '\n' + onlineBody + (hasNote ? '' : '\n' + openNote);
     // A nota fica ao final do bloco quando há reincidências.
     if (hasNote) return message.slice(0, pos) + addition + message.slice(pos);
-    if (pos !== block.end) return message.slice(0, pos) + '\n' + online.slice(0, 2).join('\n') + message.slice(pos, block.end) + '\n' + openNote + message.slice(block.end);
+    if (pos !== block.end) return message.slice(0, pos) + '\n' + onlineBody + message.slice(pos, block.end) + '\n' + openNote + message.slice(block.end);
     return message.slice(0, pos) + addition + message.slice(pos);
   }
   for (const down of downTextCandidates(incident, previous)) {

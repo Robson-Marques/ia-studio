@@ -17,7 +17,7 @@ function StateBadge({ state }) {
   return <Badge tone={tone}>{label}</Badge>;
 }
 
-function DeviceList({ devices }) {
+function DeviceList({ devices, topology }) {
   const [page, setPage] = useState(1);
   const size = 20;
   if (!devices.length) return <p className="text-sm text-muted-foreground">Nenhum equipamento associado.</p>;
@@ -25,6 +25,16 @@ function DeviceList({ devices }) {
     <div key={device.id} className="flex flex-wrap items-center justify-between gap-2 border-b py-2">
       <div><strong>{device.name}</strong><div className="text-sm text-muted-foreground">{[device.model, device.type, ...device.tags].filter(Boolean).join(' · ')}</div></div>
       <div className="text-xs text-muted-foreground">UISP overview: {device.overview_status || 'sem valor'} · identificação: {device.identification_status || 'sem valor'}</div>
+      <div className="w-full text-sm text-muted-foreground">
+        {device.metrics?.uptime != null && <>Uptime · {device.metrics.uptime} s · </>}
+        {device.metrics?.power != null && <>Alimentação UISP · {device.metrics.power} · </>}
+        {device.metrics?.runningOnBattery != null && <>Em bateria · {device.metrics.runningOnBattery ? 'Sim' : 'Não'} · </>}
+        {device.metrics?.voltage != null && <>Entrada · {device.metrics.voltage} V · </>}
+        {(device.metrics?.ports || []).map((p) => <span key={p.name}>{p.name} · {p.mbps} Mbps {p.duplex.toUpperCase()} · </span>)}
+        {topology?.devices?.[device.id]?.neighbors?.length > 0 && <>Conexões · {topology.devices[device.id].neighbors.join(', ')}</>}
+        {topology?.devices?.[device.id]?.path?.length > 1 && <div>Caminho provável · {topology.devices[device.id].path.join(' → ')}</div>}
+        {topology?.devices?.[device.id]?.ambiguous && <div>Há caminhos de mesmo comprimento. Origem indeterminada.</div>}
+      </div>
       <StateBadge state={device.state} />
     </div>
   ))}
@@ -34,6 +44,28 @@ function DeviceList({ devices }) {
       <Button variant="secondary" disabled={page * size >= devices.length} onClick={() => setPage((p) => p + 1)}>Próxima</Button>
     </div>}
   </div>;
+}
+
+function TopologyReport({ analysis }) {
+  const [page, setPage] = useState(1);
+  const topology = analysis.topology;
+  const names = new Map([...(analysis.sites || []).map((s) => ['s:' + s.id, s.name]),
+    ...[...(analysis.sites || []).flatMap((s) => s.devices), ...(analysis.unassigned || [])].map((d) => ['d:' + d.id, d.name])]);
+  const links = topology?.links || [];
+  return <Card><div className="space-y-3 p-5">
+    <h2 className="font-semibold">Topologia UISP</h2>
+    {!topology?.available ? <p className="text-sm">O UISP não retornou os enlaces nesta coleta.</p> : <>
+      <p className="text-sm text-muted-foreground">{links.length} enlaces informados pelo UISP. Caminhos são estimados a partir dos gateways identificados.</p>
+      {links.slice((page - 1) * 20, page * 20).map((link) => <div key={link.id} className="border-b py-2 text-sm">
+        {names.get(link.from) || link.from} ↔ {names.get(link.to) || link.to} · {link.type} · {link.state}
+      </div>)}
+      {links.length > 20 && <div className="flex items-center gap-3">
+        <Button variant="secondary" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>Anterior</Button>
+        <span>{page} de {Math.ceil(links.length / 20)}</span>
+        <Button variant="secondary" disabled={page * 20 >= links.length} onClick={() => setPage((p) => p + 1)}>Próxima</Button>
+      </div>}
+    </>}
+  </div></Card>;
 }
 
 function RadioIncidents({ connectionId, canSync }) {
@@ -238,6 +270,7 @@ export default function AnaliseEstrutural() {
         </div>
         {!analysis.tags_available && <p className="text-sm text-muted-foreground">A resposta UISP não forneceu tags nesta coleta.</p>}
       </div></Card>
+      <TopologyReport key={analysis.collected_at} analysis={analysis} />
       <Card><div className="space-y-4 p-5">
         <div className="flex flex-wrap gap-3">
           <Field label="Buscar site ou equipamento"><Input value={search} onChange={(e) => setSearch(e.target.value)} /></Field>
@@ -252,7 +285,7 @@ export default function AnaliseEstrutural() {
             <p className="text-sm text-muted-foreground">{[site.type, ...site.tags].filter(Boolean).join(' · ')}{site.parent_id ? ` · Site pai: ${site.parent_id}` : ''}</p>
             <p className="text-sm">Endereço · {site.address || 'Não informado pelo UISP'}</p>
             <p className="text-sm">Coordenadas · {site.latitude ?? 'Sem latitude'}, {site.longitude ?? 'sem longitude'}</p>
-            <DeviceList devices={site.devices} />
+            <DeviceList devices={site.devices} topology={analysis.topology} />
           </div>
         </details>)}
         {sites.length > pageSize && <div className="flex items-center gap-3">
@@ -262,7 +295,7 @@ export default function AnaliseEstrutural() {
         </div>}
         {analysis.unassigned.length > 0 && <details className="rounded border p-3">
           <summary className="cursor-pointer">Sem site associado · {analysis.unassigned.length}</summary>
-          <DeviceList devices={analysis.unassigned.slice((unassignedPage - 1) * pageSize, unassignedPage * pageSize)} />
+          <DeviceList devices={analysis.unassigned.slice((unassignedPage - 1) * pageSize, unassignedPage * pageSize)} topology={analysis.topology} />
           {analysis.unassigned.length > pageSize && <div className="flex items-center gap-3 pt-3">
             <Button variant="secondary" disabled={unassignedPage <= 1} onClick={() => setUnassignedPage((p) => p - 1)}>Anterior</Button>
             <span className="text-sm">Página {unassignedPage}</span>

@@ -6,6 +6,8 @@ import { reconcileWhatsappGroups } from './isp-whatsapp-group.reconcile';
 import type { AlertSite } from './isp-whatsapp-group.logic';
 import { networkIncidentObservations } from './isp-pop.logic';
 import { matchIncidentObservation } from './isp-incident-match';
+import { reconcileRadioTelemetry } from './isp-radio-telemetry.repository';
+import { Diagnostic, NetworkTopology } from './uisp-telemetry';
 
 export interface RadioObservation extends UispDevice { site_id: string | null; site_name: string | null }
 
@@ -13,13 +15,15 @@ export interface RadioObservation extends UispDevice { site_id: string | null; s
 export class IspRadioMonitorRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  async reconcile(connectionId: string, observedAt: Date, radios: RadioObservation[], counts: Prisma.InputJsonValue, sites: AlertSite[] = []) {
+  async reconcile(connectionId: string, observedAt: Date, radios: RadioObservation[], counts: Prisma.InputJsonValue,
+    sites: AlertSite[] = [], topology?: NetworkTopology) {
     return this.prisma.$transaction(async (tx) => {
       const [lock] = await tx.$queryRaw<Array<{ locked: boolean }>>`
         SELECT pg_try_advisory_xact_lock(hashtext(${`uisp-radio:${connectionId}`})) AS locked`;
       if (!lock.locked) return { skipped: true, opened: 0, resolved: 0 };
       const monitor = await tx.ispRadioMonitor.findUnique({ where: { connection_id: connectionId } });
       if (monitor?.last_success_at && monitor.last_success_at >= observedAt) return { skipped: true, opened: 0, resolved: 0 };
+      const diagnostics = await reconcileRadioTelemetry(tx, connectionId, observedAt, radios, topology);
       const open = await tx.ispRadioIncident.findMany({ where: { connection_id: connectionId, status: 'OPEN' },
         include: { ticket_occurrence: { include: { ticket: true } } } });
       const byDevice = new Map(open.map((item) => [item.device_id, item]));
@@ -38,6 +42,7 @@ export class IspRadioMonitorRepository {
         kind: radio.kind, ticket_suppressed: radio.ticket_suppressed, last_observed_state: 'offline',
         site_id: radio.site_id, site_name: radio.site_name, tags: radio.tags,
         active_key: `${connectionId}:${radio.id}`, status: 'OPEN', opened_at: observedAt, last_seen_at: observedAt,
+        ...(radio.kind === 'DEVICE' && diagnostics.has(radio.id) ? { diagnostics: diagnostics.get(radio.id)! as Prisma.InputJsonValue } : {}),
       })) });
       const stillOffline = open.filter((r) => matched.get(r.id)?.state === 'offline').map((r) => r.id);
       if (stillOffline.length) await tx.ispRadioIncident.updateMany({ where: { id: { in: stillOffline } }, data: { last_seen_at: observedAt } });
@@ -54,7 +59,16 @@ export class IspRadioMonitorRepository {
       if (resolvedIds.length) await tx.ispRadioIncident.updateMany({ where: { id: { in: resolvedIds } }, data: {
         status: 'RESOLVED', resolved_at: observedAt, active_key: null, ticket_suppressed: false,
       } });
-      await reconcileWhatsappGroups(tx, connectionId, observedAt, radios, sites);
+      for (const incident of open.filter((r) => resolvedIds.includes(r.id))) {
+        const observation = matched.get(incident.id);
+        const current = observation && diagnostics.get(observation.id);
+        if (!current || current.after === null) continue;
+        const old = incident.diagnostics as Diagnostic | null;
+        const merged = { ...current, upstream: old?.upstream ?? current.upstream,
+          path: old?.path?.length ? old.path : current.path };
+        await tx.ispRadioIncident.update({ where: { id: incident.id }, data: { diagnostics: merged as Prisma.InputJsonValue } });
+      }
+      await reconcileWhatsappGroups(tx, connectionId, observedAt, radios, sites, diagnostics);
       await tx.ispRadioMonitor.upsert({ where: { connection_id: connectionId }, create: {
         connection_id: connectionId, last_attempt_at: observedAt, last_success_at: observedAt, last_error: null, last_counts: counts,
       }, update: { last_attempt_at: observedAt, last_success_at: observedAt, last_error: null, last_counts: counts } });

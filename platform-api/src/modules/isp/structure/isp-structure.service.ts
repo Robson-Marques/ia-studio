@@ -22,12 +22,15 @@ export class IspStructureService {
 
   async analyze(id: string) {
     await this.requireConnection(id, 'uisp');
-    const [sites, devices] = await Promise.all([
+    const [sites, devices, links] = await Promise.all([
       this.integration.execute(id, 'estrutura.sites', {}),
-      this.integration.execute(id, 'estrutura.devices', {}),
+      this.integration.execute(id, 'estrutura.devices', {}).catch(() =>
+        this.integration.execute(id, 'estrutura.devices.basico', {})),
+      this.integration.execute(id, 'estrutura.links', {}).catch(() => null),
     ]);
     try {
-      const result = analyzeUispStructure((sites as { data: unknown }).data, (devices as { data: unknown }).data);
+      const result = analyzeUispStructure((sites as { data: unknown }).data, (devices as { data: unknown }).data,
+        (links as { data: unknown } | null)?.data);
       return { ...result, connection_id: id, collected_at: new Date().toISOString() };
     } catch (error) {
       throw new ServiceUnavailableException(error instanceof Error ? error.message : 'Resposta estrutural inválida.');

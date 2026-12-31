@@ -5,7 +5,9 @@ import { BaseProvider } from './base.provider';
 
 const OPERATIONS: Record<string, string> = {
   'estrutura.sites': '/sites',
-  'estrutura.devices': '/devices',
+  'estrutura.devices': '/devices?withInterfaces=true',
+  'estrutura.devices.basico': '/devices',
+  'estrutura.links': '/data-links',
 };
 
 @Injectable()

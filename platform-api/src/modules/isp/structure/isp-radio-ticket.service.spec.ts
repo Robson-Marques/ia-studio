@@ -54,6 +54,7 @@ test('remove somente marcadores conhecidos da OS e preserva a mensagem e o statu
 test('incidente legado resolvido não cria OS nem altera atendimento', async () => {
   const updates: any[] = [];
   const db: any = {
+    ispRadioHealthEvent: { findMany: async () => [], findFirst: async () => null },
     ispStructureSyncConfig: {
       findUnique: async () => ({ enabled: true, tickets_enabled: true, tickets_enabled_at: new Date(),
         os_enabled_at: new Date(), ticket_assunto_id: '2', os_setor_id: '3' }),
@@ -78,10 +79,16 @@ test('reutiliza chamado nas reincidências, respeita fechamento humano e não fe
   const incidents: any[] = [];
   const tickets: any[] = [];
   const occurrences: any[] = [];
+  const health: any[] = [];
   const remote: any[] = [];
   const writes: any[] = [];
   let loseNextResponse = false;
   const db: any = {
+    ispRadioHealthEvent: {
+      findMany: async () => health.filter((e) => !e.ixc_delivered_at),
+      findFirst: async ({ where }: any) => health.find((e) => e.ticket_id === where.ticket_id) ?? null,
+      update: async ({ where, data }: any) => Object.assign(health.find((e) => e.id === where.id), data),
+    },
     ispStructureSyncConfig: {
       findUnique: async () => config,
       updateMany: async () => ({ count: 1 }),
@@ -228,4 +235,12 @@ test('reutiliza chamado nas reincidências, respeita fechamento humano e não fe
     assert.equal(write.args.dados.origem_endereco_estrutura, 'E');
     assert.ok(write.args.dados.mensagem);
   }
+  health.push({ id: 'h1', device_id: 'r3', device_name: 'CLI IGREJA ROQUE', site_id: 's',
+    observed_at: new Date(500000), message: 'CLI IGREJA ROQUE\nEthernet eth0: 1000 Mbps FULL → 100 Mbps FULL.' });
+  await service.process('u');
+  assert.equal(remote.length, 4);
+  assert.ok(health[0].ixc_delivered_at);
+  assert.match(remote[2].mensagem, /1000 Mbps FULL → 100 Mbps FULL/);
+  await service.process('u');
+  assert.equal(remote[2].mensagem.split('1000 Mbps FULL → 100 Mbps FULL').length - 1, 1);
 });

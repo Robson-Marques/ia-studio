@@ -1,3 +1,4 @@
+import { buildTopology, readRadioMetrics, RadioMetrics } from './uisp-telemetry';
 type RecordValue = Record<string, unknown>;
 export type NetworkState = 'online' | 'offline' | 'inactive' | 'unknown';
 export interface UispDevice {
@@ -6,6 +7,8 @@ export interface UispDevice {
   is_ap?: boolean;
   identification_status?: string | null; overview_status?: string | null;
   status_source?: 'overview' | 'identification' | null;
+  role?: string | null;
+  metrics?: RadioMetrics | null;
 }
 
 function record(value: unknown): RecordValue {
@@ -73,7 +76,7 @@ function tagsOf(...sources: RecordValue[]): { tags: string[]; available: boolean
 }
 
 /** Projeta apenas dados operacionais. Estados desconhecidos permanecem desconhecidos. */
-export function analyzeUispStructure(rawSites: unknown, rawDevices: unknown) {
+export function analyzeUispStructure(rawSites: unknown, rawDevices: unknown, rawLinks?: unknown) {
   if (!Array.isArray(rawSites) || !Array.isArray(rawDevices)) throw new Error('Listas UISP inválidas.');
   let tagsAvailable = false;
   const sites = new Map<string, {
@@ -123,7 +126,8 @@ export function analyzeUispStructure(rawSites: unknown, rawDevices: unknown) {
     const name = string(id.displayName) || string(id.name) || string(id.hostname) || key;
     const device = { id: key, name, is_ap: isNamedAp(name),
       model: string(id.modelName) || string(id.model), type: string(id.type), ...uispDeviceStatus(id, overview),
-      tags: tags.tags, last_seen: timestamp(overview.lastSeen), is_radio: isRadio(id) || isNamedAp(name) };
+      tags: tags.tags, last_seen: timestamp(overview.lastSeen), is_radio: isRadio(id) || isNamedAp(name),
+      role: string(id.role) || null, metrics: readRadioMetrics(row) };
     const parent = sites.get(string(site.id) || string(id.site));
     if (parent) parent.devices.push(device);
     else unassigned.push(device);
@@ -133,5 +137,9 @@ export function analyzeUispStructure(rawSites: unknown, rawDevices: unknown) {
   const counts = { sites: allSites.length, sites_offline: allSites.filter((s) => s.state === 'offline').length,
     devices: devices.length, online: 0, offline: 0, inactive: 0, unknown: 0 };
   for (const device of devices) counts[device.state]++;
-  return { counts, tags_available: tagsAvailable, sites: allSites, unassigned };
+  const topology = buildTopology(rawLinks, [
+    ...allSites.flatMap((s) => s.devices.map((d) => ({ ...d, site_id: s.id }))),
+    ...unassigned.map((d) => ({ ...d, site_id: null })),
+  ], allSites);
+  return { counts, tags_available: tagsAvailable, sites: allSites, unassigned, topology };
 }

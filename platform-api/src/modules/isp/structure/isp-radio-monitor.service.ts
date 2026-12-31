@@ -31,7 +31,7 @@ export class IspRadioMonitorService {
         offline: radioCounts.filter((r) => r.state === 'offline').length,
         unknown: radioCounts.filter((r) => r.state === 'unknown').length,
         inactive: radioCounts.filter((r) => r.state === 'inactive').length,
-      }, analysis.sites.map(({ id, name, state }) => ({ id, name, state })));
+      }, analysis.sites.map(({ id, name, state }) => ({ id, name, state })), analysis.topology);
     } catch (error) {
       const message = error instanceof HttpException ? error.message : 'Falha ao sincronizar a rede UISP.';
       await this.repository.recordFailure(connectionId, observedAt, message);

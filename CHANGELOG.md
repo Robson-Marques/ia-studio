@@ -1,5 +1,13 @@
 # Changelog
 
+## [v0.13.94] — Topologia e diagnóstico de rede UISP
+
+- Consulta enlaces e interfaces do UISP e exibe conexões e caminhos estimados a partir de gateways.
+- Registra uptime, alimentação, tensão e velocidade Ethernet negociada com duplex quando disponíveis.
+- Compara leituras antes da queda e após o retorno, sinalizando reinicialização provável e mudanças de enlace.
+- Registra mudanças de velocidade, duplex e bateria mesmo com o equipamento online na OS da estrutura e no WhatsApp.
+- Indica possível falha a montante quando há evidência topológica sem rota alternativa conhecida.
+
 ## [v0.13.93] — Reconciliação de incidentes antigos
 
 - Reconhece equipamentos com ID legado ou nome único no mesmo site quando retornam online.
