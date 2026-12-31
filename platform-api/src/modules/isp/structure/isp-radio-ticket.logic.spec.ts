@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import { appendRadioDown, appendRadioOnline, elapsed, eventMarker, legacyRadioEventText, normalizeRadioEvent, radioEventText, removePopAnnotations, ticketState } from './isp-radio-ticket.logic';
+import { appendRadioDown, appendRadioOnline, compactRadioLines, elapsed, eventMarker, expandRadioLines, legacyRadioEventText, normalizeRadioEvent, radioEventText, removePopAnnotations, ticketState } from './isp-radio-ticket.logic';
 
 const incident = { id: 'i1', device_name: 'AP', site_name: 'POP',
   opened_at: new Date('2026-01-01T12:00:00Z'), resolved_at: new Date('2026-01-01T12:02:00Z') };
@@ -69,4 +69,20 @@ test('status desconhecido nunca autoriza criar outro atendimento', () => {
   assert.equal(ticketState({ status: 'T', su_status: 'S' }), 'closed');
   assert.equal(ticketState({ status: 'F' }), 'closed');
   assert.equal(ticketState({ status: 'T', su_status: 'NOVO' }), 'unknown');
+});
+
+test('cada ciclo ocupa uma linha e pode ser reaberto para edição sem perder notas', () => {
+  const expanded = appendRadioOnline(radioEventText(incident, 'DOWN', null), incident, null) + '\n\nNota da equipe';
+  const compact = compactRadioLines(expanded, incident);
+  assert.match(compact, /AP\nQueda detectada em [^\n]+ \| Normalização detectada em [^\n]+ \| Duração observada: 0h 2min 0s/);
+  assert.equal(expandRadioLines(compact, incident), expanded);
+  assert.equal(compactRadioLines(compact, incident), compact);
+  const next = { ...incident, id: 'i2', opened_at: new Date('2026-01-01T13:00:00Z'),
+    resolved_at: new Date('2026-01-01T13:01:00Z') };
+  const down = compactRadioLines(appendRadioDown(compact, next, incident.resolved_at), next);
+  const both = compactRadioLines(appendRadioOnline(expandRadioLines(down, next), next, incident.resolved_at), next);
+  assert.equal(both.split('Queda detectada').length - 1, 2);
+  assert.equal(both.split('Normalização detectada').length - 1, 2);
+  assert.match(both, /Nota da equipe/);
+  assert.equal(compactRadioLines(appendRadioOnline(expandRadioLines(both, next), next, incident.resolved_at), next), both);
 });

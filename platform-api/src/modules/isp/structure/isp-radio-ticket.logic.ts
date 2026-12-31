@@ -70,6 +70,62 @@ export function downTextCandidates(incident: RadioEvent, previous: Date | null) 
     legacyRadioEventText(incident, 'DOWN', previous)];
 }
 
+// O editor trabalha com o formato expandido. No IXC cada ciclo ocupa uma linha.
+// Somente trechos gerados para esta ocorrência são convertidos, preservando notas da equipe.
+function lineForms(incident: RadioEvent) {
+  const down = downLine(incident), before = details(incident, 'DOWN');
+  const expandedDown = [down, before].filter(Boolean).join('\n');
+  const compactDown = [down, ...before.split('\n').filter(Boolean)].join(' | ');
+  if (!incident.resolved_at) return { expandedDown, compactDown };
+  const online = radioEventText(incident, 'UP', null).split('\n').filter((s) => s !== openNote);
+  const after = online.slice(2).join('\n');
+  const expandedCycle = [expandedDown, ...online].join('\n');
+  const compactCycle = [down, online[0], online[1],
+    ...(before ? ['Antes: ' + before.split('\n').join(' · ')] : []),
+    ...(after ? ['Após: ' + after.split('\n').join(' · ')] : [])].join(' | ');
+  return { expandedDown, compactDown, expandedCycle, compactCycle };
+}
+
+function replaceLines(message: string, from: string, to: string) {
+  if (from === to) return message;
+  return ('\n' + message + '\n').replace('\n' + from + '\n', () => '\n' + to + '\n').slice(1, -1);
+}
+
+function previousDiagnosticText(incident: RadioEvent, phase: 'DOWN' | 'UP') {
+  const d = incident.diagnostics as Diagnostic | null | undefined;
+  if (!d || !Array.isArray(d.path)) return '';
+  return diagnosticText(d, phase).split('\n').filter((line) => !line.startsWith('Amostra de ping UISP:') &&
+    !line.startsWith('Uptime inconclusivo')).map((line) => {
+    if (line.startsWith('Uptime anterior:') && d.before?.uptime != null) return 'Uptime anterior: ' + Math.floor(d.before.uptime) + ' s';
+    if (line.startsWith('Uptime atual:') && d.after?.uptime != null) return 'Uptime atual: ' + Math.floor(d.after.uptime) + ' s';
+    if (line.startsWith('Oscilação de comunicação observada')) return 'Uptime compatível com continuidade.';
+    return line;
+  }).join('\n');
+}
+
+export function expandRadioLines(message: string, incident: RadioEvent) {
+  const forms = lineForms(incident);
+  const oldBefore = previousDiagnosticText(incident, 'DOWN');
+  const oldDown = [downLine(incident), oldBefore].filter(Boolean).join('\n');
+  if (incident.resolved_at) {
+    const oldUp = ['Normalização detectada em ' + stamp(incident.resolved_at),
+      'Duração observada: ' + elapsed((incident.resolved_at.getTime() - incident.opened_at.getTime()) / 1000),
+      previousDiagnosticText(incident, 'UP')].filter(Boolean).join('\n');
+    if (forms.expandedCycle) message = replaceLines(message, oldDown + '\n' + oldUp, forms.expandedCycle);
+  }
+  if (oldBefore && oldDown !== forms.expandedDown) message = replaceLines(message, oldDown, forms.expandedDown);
+  if (forms.compactCycle && forms.expandedCycle)
+    message = replaceLines(message, forms.compactCycle, forms.expandedCycle);
+  return replaceLines(message, forms.compactDown, forms.expandedDown);
+}
+
+export function compactRadioLines(message: string, incident: RadioEvent) {
+  const forms = lineForms(incident);
+  if (forms.expandedCycle && forms.compactCycle)
+    message = replaceLines(message, forms.expandedCycle, forms.compactCycle);
+  return replaceLines(message, forms.expandedDown, forms.compactDown);
+}
+
 function deviceBlock(message: string, incident: RadioEvent) {
   const name = radioName(incident);
   const start = message === name || message.startsWith(name + '\n') ? 0 : message.indexOf('\n' + name + '\n') + 1;

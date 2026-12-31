@@ -3,7 +3,7 @@ import { randomUUID } from 'crypto';
 import { IspRadioIncident, IspRadioTicket } from '@prisma/client';
 import { PrismaService } from '../../../shared/prisma/prisma.service';
 import { ConnectionsService } from '../../integration/connections/connections.service';
-import { appendRadioDown, appendRadioOnline, downTextCandidates, eventMarker, normalizeRadioEvent, radioEventText, removePopAnnotations, TicketRow } from './isp-radio-ticket.logic';
+import { appendRadioDown, appendRadioOnline, compactRadioLines, downTextCandidates, eventMarker, expandRadioLines, normalizeRadioEvent, radioEventText, removePopAnnotations, TicketRow } from './isp-radio-ticket.logic';
 type TicketIncident = Pick<IspRadioIncident, 'id' | 'device_name' | 'site_name' | 'opened_at' | 'resolved_at' | 'kind' | 'diagnostics'>;
 
 const numeric = (value: unknown, label: string) => {
@@ -248,8 +248,8 @@ export class IspRadioTicketService {
         tipo: 'E', id_estrutura: ticket.structure_id, id_filial: filial, id_assunto: assunto,
         setor, origem_endereco: 'M', origem_endereco_estrutura: 'E', prioridade: 'N',
         status: 'A', gera_comissao: 'N', liberado: '1', origem_cadastro: 'P',
-        mensagem: first ? radioEventText(first.incident, 'DOWN', first.previous_up_at) :
-          initialMessage ?? radioEventText(incident, 'DOWN', previous),
+        mensagem: first ? compactRadioLines(radioEventText(first.incident, 'DOWN', first.previous_up_at), first.incident) :
+          initialMessage ?? compactRadioLines(radioEventText(incident, 'DOWN', previous), incident),
       } }) as TicketRow;
       ticket = await this.db.ispRadioTicket.update({ where: { id: ticket.id },
         data: { ixc_os_id: numeric(response?.id ?? response?.id_gerado, 'ID da OS'), os_markers_cleaned_at: new Date() } });
@@ -263,9 +263,10 @@ export class IspRadioTicketService {
       const row = await this.remoteOs(ticket);
       if (typeof row.mensagem !== 'string') throw new Error('IXC não retornou a mensagem da OS.');
       const original = row.mensagem;
-      const normalized = normalizeRadioEvent(original, incident, previous);
-      const message = formatOnly ? normalized : kind === 'UP' ? appendRadioOnline(normalized, incident, previous)
+      const normalized = normalizeRadioEvent(expandRadioLines(original, incident), incident, previous);
+      const edited = formatOnly ? normalized : kind === 'UP' ? appendRadioOnline(normalized, incident, previous)
         : appendRadioDown(normalized, incident, previous);
+      const message = compactRadioLines(edited, incident);
       if (message === original) return true;
       const state = osState(row);
       if (state === 'closed') return false;
@@ -387,7 +388,8 @@ export class IspRadioTicketService {
     try {
       // Corrige mensagens antigas de OS abertas uma vez por ocorrência.
       const unformatted = await this.db.ispRadioTicketOccurrence.findMany({ where: {
-        message_normalized_at: null, ticket: { connection_id: uispId, ixc_os_id: { not: null }, closed_at: null },
+        OR: [{ message_normalized_at: null }, { line_formatted_at: null }],
+        ticket: { connection_id: uispId, ixc_os_id: { not: null }, closed_at: null },
       }, include: { incident: true, ticket: true }, orderBy: { incident: { opened_at: 'asc' } }, take: 100 });
       for (const occurrence of unformatted) {
         await this.renew(uispId, token);
@@ -401,7 +403,7 @@ export class IspRadioTicketService {
               await this.deliver(ticket, incident, 'UP', previous);
           }
           if (done) await this.db.ispRadioTicketOccurrence.update({ where: { incident_id: incident.id },
-            data: { message_normalized_at: new Date() } });
+            data: { message_normalized_at: new Date(), line_formatted_at: new Date() } });
         } catch (error) {
           if (error instanceof MissingIxcOsError) { await this.forgetMissingOs(error.ticket); continue; }
           if (errors.length < 8) errors.push('OS #' + occurrence.ticket.ixc_os_id + ': ' +
@@ -498,7 +500,7 @@ export class IspRadioTicketService {
                 throw new Error('Novo atendimento encerrado antes de registrar a queda.');
             }
             await this.db.ispRadioTicketOccurrence.update({ where: { incident_id: incident.id },
-              data: { down_delivered_at: new Date(), message_normalized_at: new Date() } });
+              data: { down_delivered_at: new Date(), message_normalized_at: new Date(), line_formatted_at: new Date() } });
           } else if (incident.status === 'OPEN' && ticket.ixc_os_id) {
             // Reescreve somente trechos antigos reconhecidos, sem alterar notas da equipe.
             await this.deliver(ticket, incident, 'DOWN', occurrence.previous_up_at, true);

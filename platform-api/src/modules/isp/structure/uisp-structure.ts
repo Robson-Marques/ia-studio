@@ -128,7 +128,7 @@ export function analyzeUispStructure(rawSites: unknown, rawDevices: unknown, raw
       model: string(id.modelName) || string(id.model), type: string(id.type), ...uispDeviceStatus(id, overview),
       tags: tags.tags, last_seen: timestamp(overview.lastSeen), is_radio: isRadio(id) || isNamedAp(name),
       role: string(id.role) || null, metrics: readRadioMetrics(row) };
-    const parent = sites.get(string(site.id) || string(id.site));
+    const parent = sites.get(string(site.id) || string(id.site) || string(id.siteId));
     if (parent) parent.devices.push(device);
     else unassigned.push(device);
   }

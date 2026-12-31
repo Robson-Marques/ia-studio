@@ -3,6 +3,7 @@ import { ConnectionStatus } from '@prisma/client';
 import { ConnectionsRepository } from '../../integration/connections/connections.repository';
 import { ConnectionsService } from '../../integration/connections/connections.service';
 import { analyzeUispStructure } from './uisp-structure';
+import { connectedStations, latestLatency } from './uisp-telemetry';
 
 @Injectable()
 export class IspStructureService {
@@ -37,4 +38,22 @@ export class IspStructureService {
     }
   }
 
+  async deviceLatency(connectionId: string, deviceId: string) {
+    const result = await this.integration.execute(connectionId, 'estrutura.latencia', { id: deviceId });
+    return latestLatency((result as { data: unknown }).data);
+  }
+
+  async deviceDiagnostics(connectionId: string, deviceId: string, includeStations: boolean) {
+    await this.requireConnection(connectionId, 'uisp');
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(deviceId))
+      throw new BadRequestException('ID de equipamento UISP inválido.');
+    const [ping, detail] = await Promise.allSettled([
+      this.deviceLatency(connectionId, deviceId),
+      includeStations ? this.integration.execute(connectionId, 'estrutura.estacoes', { id: deviceId }) : Promise.resolve(null),
+    ]);
+    const raw = detail.status === 'fulfilled' ? (detail.value as { data: any } | null)?.data : null;
+    const available = Array.isArray(raw?.interfaces) && raw.interfaces.some((i: any) => Array.isArray(i?.stations));
+    return { latency: ping.status === 'fulfilled' ? ping.value : null,
+      latencyAvailable: ping.status === 'fulfilled', stations: available ? connectedStations(raw) : null };
+  }
 }

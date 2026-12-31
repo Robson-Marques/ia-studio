@@ -8,12 +8,24 @@ import { networkIncidentObservations } from './isp-pop.logic';
 import { matchIncidentObservation } from './isp-incident-match';
 import { reconcileRadioTelemetry } from './isp-radio-telemetry.repository';
 import { Diagnostic, NetworkTopology } from './uisp-telemetry';
+import type { RadioLatency } from './uisp-telemetry';
 
-export interface RadioObservation extends UispDevice { site_id: string | null; site_name: string | null }
+export interface RadioObservation extends UispDevice { site_id: string | null; site_name: string | null; latency?: RadioLatency | null }
 
 @Injectable()
 export class IspRadioMonitorRepository {
   constructor(private readonly prisma: PrismaService) {}
+
+  async latencyTransitions(connectionId: string, devices: RadioObservation[]) {
+    const open = await this.prisma.ispRadioIncident.findMany({ where: { connection_id: connectionId, status: 'OPEN' } });
+    const observations = networkIncidentObservations(devices);
+    const openIds = new Set(open.flatMap((i) => {
+      const match = matchIncidentObservation(i, devices, observations);
+      return match?.kind === 'DEVICE' ? [match.id] : [];
+    }));
+    return devices.filter((d) => d.state === 'offline' && !openIds.has(d.id) || d.state === 'online' && openIds.has(d.id))
+      .sort((a, b) => Number(b.state === 'online') - Number(a.state === 'online'));
+  }
 
   async reconcile(connectionId: string, observedAt: Date, radios: RadioObservation[], counts: Prisma.InputJsonValue,
     sites: AlertSite[] = [], topology?: NetworkTopology) {
@@ -64,7 +76,7 @@ export class IspRadioMonitorRepository {
         const current = observation && diagnostics.get(observation.id);
         if (!current || current.after === null) continue;
         const old = incident.diagnostics as Diagnostic | null;
-        const merged = { ...current, upstream: old?.upstream ?? current.upstream,
+        const merged = { ...current, communication_interrupted: true, upstream: old?.upstream ?? current.upstream,
           path: old?.path?.length ? old.path : current.path };
         await tx.ispRadioIncident.update({ where: { id: incident.id }, data: { diagnostics: merged as Prisma.InputJsonValue } });
       }

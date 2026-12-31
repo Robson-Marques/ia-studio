@@ -111,6 +111,13 @@ export class IspStructureController {
   @RequirePermissions(PERMISSIONS.ISP_INCIDENTS_READ)
   connections() { return this.structure.listConnections(); }
 
+  @Get('devices/:connectionId/:deviceId/diagnostics')
+  @RequirePermissions(PERMISSIONS.ISP_INCIDENTS_READ)
+  deviceDiagnostics(@Param('connectionId') id: string, @Param('deviceId') deviceId: string,
+    @Query('stations') stations?: string) {
+    return this.structure.deviceDiagnostics(id, deviceId, stations === 'true');
+  }
+
   @Get('monitor/:connectionId')
   @RequirePermissions(PERMISSIONS.ISP_INCIDENTS_READ)
   dashboard(@Param('connectionId') id: string, @Query('status') status?: string, @Query('page') page?: string) {

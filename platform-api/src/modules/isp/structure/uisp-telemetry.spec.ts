@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import * as assert from 'node:assert/strict';
-import { buildTopology, diagnosticText, healthChanges, radioDiagnostic, readRadioMetrics } from './uisp-telemetry';
-import { radioEventText, appendRadioOnline } from './isp-radio-ticket.logic';
+import { buildTopology, connectedStations, diagnosticText, healthChanges, latestLatency, radioDiagnostic, readRadioMetrics, uptimeText } from './uisp-telemetry';
+import { radioEventText, appendRadioOnline, compactRadioLines, expandRadioLines } from './isp-radio-ticket.logic';
 
 const t0 = new Date('2026-12-30T19:00:00Z');
 const t1 = new Date('2026-12-30T19:05:00Z');
@@ -68,4 +68,40 @@ test('mantém queda e normalização em ordem no bloco do dispositivo', () => {
   assert.ok(message.indexOf('Queda detectada') < message.indexOf('Normalização detectada'));
   assert.match(message, /1000 Mbps FULL → 100 Mbps FULL/);
   assert.equal(appendRadioOnline(message, incident, null), message);
+  const compact = compactRadioLines(message, incident);
+  assert.match(compact, /Queda detectada em [^\n]+ \| Normalização detectada em [^\n]+ \| Duração observada:/);
+  assert.match(compact, /1000 Mbps FULL → 100 Mbps FULL/);
+  assert.equal(expandRadioLines(compact, incident), message);
+});
+
+test('formata uptime e deixa leituras incompatíveis inconclusivas', () => {
+  assert.equal(uptimeText(114596), '31h 49min 56s');
+  const before = metric(114596, '100-full', t0);
+  const after = metric(151192, '100-full', new Date(t0.getTime() + 59000));
+  const d = radioDiagnostic({ last_state: 'offline', last_online_at: t0, metrics: before }, after, t1);
+  assert.equal(d.restart, null);
+  assert.match(diagnosticText(d, 'UP'), /Uptime inconclusivo/);
+});
+
+test('seleciona ping recente e nomes de estações conectadas sem expor IP', () => {
+  assert.deepEqual(latestLatency({ ping: [
+    { x: t0.getTime(), y: 20 }, { x: t1.getTime() / 1000, y: 45 }, { x: t1.getTime(), y: null },
+  ] }, t1), { ms: 45, at: t1.toISOString() });
+  assert.equal(latestLatency({ ping: [{ x: t0.getTime(), y: 1 }] }, new Date(t0.getTime() + 3600001)), null);
+  const station = { connected: true, name: 'CLI A', ipAddress: '192.168.1.2', mac: 'abc', latency: 12 };
+  assert.deepEqual(connectedStations({ interfaces: [{ stations: [station, station,
+    { connected: false, name: 'CLI B' }, { connected: true, name: '192.168.1.3' }] }] }), [{ name: 'CLI A', latencyMs: 12 }]);
+});
+
+test('converte diagnóstico v94 com segundos para o histórico compacto', () => {
+  const d = radioDiagnostic({ last_state: 'offline', last_online_at: t0, metrics: metric(1000, '1000-full', t0) },
+    metric(1300, '100-full', t1), t1);
+  const incident = { id: 'old', device_name: 'AP', site_name: 'POP', opened_at: t0, resolved_at: t1,
+    kind: 'DEVICE', diagnostics: d };
+  const down = radioEventText(incident, 'DOWN', null).replace('0h 16min 40s', '1000 s');
+  const up = radioEventText(incident, 'UP', null).replace('0h 21min 40s', '1300 s');
+  const old = down + '\n' + up.replace('Uptime compatível com continuidade.', 'Uptime compatível com continuidade.');
+  const compact = compactRadioLines(expandRadioLines(old + '\nNota da equipe', incident), incident);
+  assert.match(compact, /Queda detectada em [^\n]+ \| Normalização detectada em [^\n]+ \| Duração observada:/);
+  assert.match(compact, /Nota da equipe/);
 });

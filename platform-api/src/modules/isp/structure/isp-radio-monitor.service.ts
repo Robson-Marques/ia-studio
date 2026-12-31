@@ -25,6 +25,17 @@ export class IspRadioMonitorService {
           .map((device) => ({ ...device, site_id: site.id, site_name: site.name }))),
         ...analysis.unassigned.map((device) => ({ ...device, site_id: null, site_name: null })),
       ];
+      // Consulta estatísticas somente nas transições. Falhas de telemetria não impedem o monitoramento.
+      const transitions = (await this.repository.latencyTransitions(connectionId, radios)).slice(0, 24);
+      let next = 0;
+      await Promise.all(Array.from({ length: Math.min(8, transitions.length) }, async () => {
+        for (;;) {
+          const device = transitions[next++];
+          if (!device) break;
+          try { device.latency = await this.structure.deviceLatency(connectionId, device.id); }
+          catch { /* UISP pode não disponibilizar estatísticas para este equipamento. */ }
+        }
+      }));
       const radioCounts = radios;
       return await this.repository.reconcile(connectionId, observedAt, radios, {
         total: radioCounts.length, online: radioCounts.filter((r) => r.state === 'online').length,

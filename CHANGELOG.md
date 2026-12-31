@@ -1,5 +1,15 @@
 # Changelog
 
+## [v0.13.95] — Histórico por linha e diagnóstico UISP
+
+- Agrupa queda, normalização e duração observada na mesma linha de cada ciclo.
+- Mantém o nome do equipamento como título do bloco e separa os dados por barras verticais.
+- Compacta registros reconhecidos em OS abertas, preservando notas da equipe e dados de diagnóstico.
+- Exibe uptime em horas, minutos e segundos e sinaliza leituras inconclusivas.
+- Consulta o último ping do UISP nas transições e sob demanda no relatório.
+- Lista os nomes dos clientes conectados ao AP e a latência do enlace quando informada.
+- Identifica avisos de comunicação e diferencia continuidade, reinício provável e diagnóstico inconclusivo.
+
 ## [v0.13.94] — Topologia e diagnóstico de rede UISP
 
 - Consulta enlaces e interfaces do UISP e exibe conexões e caminhos estimados a partir de gateways.

@@ -13,8 +13,14 @@ export async function reconcileRadioTelemetry(tx: Prisma.TransactionClient, conn
     site_id: string | null; site_name: string | null; kind: string; message: string; observed_at: Date }> = [];
   for (const device of devices) {
     if (device.state !== 'online' && device.state !== 'offline') continue;
-    const old = previous.get(device.id) as TelemetrySample | undefined;
-    const current = device.state === 'online' ? device.metrics ?? null : null;
+    let old = previous.get(device.id) as TelemetrySample | undefined;
+    const emptyMetrics = { uptime: null, power: null, batteryTime: null, ports: [] };
+    if (device.state === 'offline' && device.latency) {
+      old = { last_state: old?.last_state ?? 'unknown', last_online_at: old?.last_online_at ?? null,
+        metrics: { ...(old?.metrics as object ?? emptyMetrics), latency: device.latency } };
+    }
+    const current = device.state === 'online' && (device.metrics || device.latency)
+      ? { ...(device.metrics ?? emptyMetrics), ...(device.latency ? { latency: device.latency } : {}) } : null;
     const context = radioDiagnostic(old, current, at, topology?.devices[device.id]);
     contexts.set(device.id, context);
     if (old?.last_state === 'online' && device.state === 'online' && current) {
@@ -23,7 +29,8 @@ export async function reconcileRadioTelemetry(tx: Prisma.TransactionClient, conn
         const date = at.toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' });
         events.push({ id: randomUUID(), connection_id: connectionId, device_id: device.id, device_name: device.name,
           site_id: device.site_id, site_name: device.site_name, kind: changes[0].kind,
-          message: [device.name, 'Alteração detectada em ' + date, diagnosticText(context, 'UP')].filter(Boolean).join('\n'),
+          message: [device.name, ['Alteração detectada em ' + date, ...diagnosticText(context, 'UP').split('\n')]
+            .filter(Boolean).join(' | ')].join('\n'),
           observed_at: at });
       }
     }

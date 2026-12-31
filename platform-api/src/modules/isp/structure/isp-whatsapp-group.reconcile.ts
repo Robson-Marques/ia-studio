@@ -25,9 +25,12 @@ export async function reconcileWhatsappGroups(tx: Prisma.TransactionClient, uisp
         create: { route_id: route.id, site_id: key, state: site.state, down_at: downAt, revision },
         update: { state: site.state, down_at: downAt, revision } });
       if (notify) {
-        const detail = site.id.startsWith('device:') ? diagnosticText(diagnostics.get(site.id.slice(7)), site.state === 'DOWN' ? 'DOWN' : 'UP') : '';
+        const isDevice = site.id.startsWith('device:');
+        const diagnostic = isDevice ? diagnostics.get(site.id.slice(7)) : undefined;
+        const detail = diagnosticText(diagnostic && site.state === 'UP' ? { ...diagnostic, communication_interrupted: true } : diagnostic,
+          site.state === 'DOWN' ? 'DOWN' : 'UP');
         await tx.ispWhatsappGroupEvent.create({ data: { route_id: route.id, site_id: key, revision,
-          body: groupAlertText(site.name, site.state, at, previousDownAt, site.siteName) + (detail ? '\n' + detail : '') } });
+          body: groupAlertText(site.name, site.state, at, previousDownAt, site.siteName, isDevice) + (detail ? '\n' + detail : '') } });
       }
     }
   }

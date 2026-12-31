@@ -1,10 +1,13 @@
 import type { NetworkState } from './uisp-structure';
+import { isIP } from 'net';
 
 type Row = Record<string, unknown>;
 export type EthernetPort = { name: string; mbps: number; duplex: 'full' | 'half' };
+export type RadioLatency = { ms: number; at: string };
 export type RadioMetrics = {
   uptime: number | null; power: string | null; batteryTime: number | null; ports: EthernetPort[];
   measuredAt?: string | null; runningOnBattery?: boolean | null; voltage?: number | null;
+  latency?: RadioLatency | null;
 };
 export type TopologyDevice = {
   id: string; name: string; site_id: string | null; state: NetworkState; role?: string | null;
@@ -18,6 +21,7 @@ export type TelemetrySample = { last_state: string; last_online_at: Date | null;
 export type Diagnostic = {
   before: RadioMetrics | null; after: RadioMetrics | null; before_at: string | null;
   restart: boolean | null; upstream: string | null; path: string[];
+  communication_interrupted?: boolean;
 };
 export type HealthChange = { kind: 'RESTART' | 'ETHERNET_DEGRADED' | 'ETHERNET_RECOVERED' | 'POWER_CHANGED'; text: string };
 
@@ -25,6 +29,46 @@ const row = (v: unknown): Row => v && typeof v === 'object' && !Array.isArray(v)
 const str = (v: unknown) => typeof v === 'string' && v.trim() ? v.trim() : null;
 const number = (v: unknown) => typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : null;
 const idOf = (v: unknown) => str(row(v).id);
+
+export function latestLatency(raw: unknown, now = new Date()): RadioLatency | null {
+  const points = row(raw).ping;
+  if (!Array.isArray(points)) return null;
+  let latest: RadioLatency | null = null;
+  for (const point of points) {
+    const p = row(point), x = number(p.x), ms = number(p.y);
+    if (x === null || ms === null) continue;
+    const time = x < 100000000000 ? x * 1000 : x;
+    if (time < now.getTime() - 3600000 || time > now.getTime() + 30000) continue;
+    if (!latest || time > Date.parse(latest.at)) latest = { ms, at: new Date(time).toISOString() };
+  }
+  return latest;
+}
+
+export function connectedStations(raw: unknown): Array<{ name: string; latencyMs: number | null }> {
+  const interfaces = row(raw).interfaces;
+  if (!Array.isArray(interfaces)) return [];
+  const stations = new Map<string, { name: string; latencyMs: number | null }>();
+  for (const iface of interfaces) {
+    const list = row(iface).stations;
+    if (!Array.isArray(list)) continue;
+    for (const value of list) {
+      const station = row(value), id = row(station.deviceIdentification);
+      if (station.connected !== true) continue;
+      const name = [str(id.displayName), str(id.name), str(station.name)]
+        .find((n) => n && !isIP(n)) ?? null;
+      if (!name) continue;
+      // Identificadores técnicos são usados apenas para deduplicação interna.
+      const key = str(id.id) ?? str(station.mac) ?? name;
+      stations.set(key, { name, latencyMs: number(station.latency) });
+    }
+  }
+  return [...stations.values()].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+}
+
+export function uptimeText(seconds: number) {
+  const s = Math.max(0, Math.floor(seconds));
+  return Math.floor(s / 3600) + 'h ' + Math.floor(s % 3600 / 60) + 'min ' + s % 60 + 's';
+}
 
 export function readRadioMetrics(raw: unknown): RadioMetrics | null {
   const r = row(raw), overview = row(r.overview);
@@ -152,7 +196,10 @@ function parseMetrics(value: unknown): RadioMetrics | null {
   });
   return { uptime: number(m.uptime), power: str(m.power), batteryTime: number(m.batteryTime), ports,
     measuredAt: str(m.measuredAt), runningOnBattery: typeof m.runningOnBattery === 'boolean' ? m.runningOnBattery : null,
-    voltage: number(m.voltage) };
+    voltage: number(m.voltage), latency: (() => {
+      const l = row(m.latency), ms = number(l.ms), at = str(l.at);
+      return ms !== null && at && Number.isFinite(Date.parse(at)) ? { ms, at } : null;
+    })() };
 }
 
 export function radioDiagnostic(sample: TelemetrySample | undefined, current: RadioMetrics | null,
@@ -164,8 +211,10 @@ export function radioDiagnostic(sample: TelemetrySample | undefined, current: Ra
   let restart: boolean | null = null;
   if (before?.uptime != null && current?.uptime != null && beforeTime != null && Number.isFinite(beforeTime) && Number.isFinite(afterTime)) {
     // Sem timestamps do equipamento, uma leitura repetida pode ser cache do UISP.
-    if ((before.measuredAt && current.measuredAt && afterTime > beforeTime) || current.uptime < before.uptime) {
-      restart = afterTime - current.uptime * 1000 > beforeTime - before.uptime * 1000 + 90000;
+    if ((before.measuredAt && current.measuredAt && afterTime > beforeTime) ||
+      ((!before.measuredAt || !current.measuredAt) && current.uptime < before.uptime)) {
+      const bootShift = (afterTime - current.uptime * 1000) - (beforeTime - before.uptime * 1000);
+      restart = bootShift > 90000 ? true : bootShift < -90000 ? null : false;
     } else if (before.measuredAt && current.measuredAt && afterTime === beforeTime && current.uptime === before.uptime) {
       restart = false;
     }
@@ -201,7 +250,9 @@ export function diagnosticText(d: Diagnostic | null | undefined, phase: 'DOWN' |
   if (d.path.length > 1) lines.push('Caminho estimado UISP: ' + d.path.join(' → '));
   const m = phase === 'DOWN' ? d.before : d.after;
   if (m) {
-    if (m.uptime !== null) lines.push('Uptime ' + (phase === 'DOWN' ? 'anterior' : 'atual') + ': ' + Math.floor(m.uptime) + ' s');
+    if (m.uptime !== null) lines.push('Uptime ' + (phase === 'DOWN' ? 'anterior' : 'atual') + ': ' + uptimeText(m.uptime));
+    if (m.latency) lines.push('Amostra de ping UISP: ' + m.latency.ms + ' ms em ' +
+      new Date(m.latency.at).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' }));
     if (m.power !== null) lines.push('Estado de alimentação UISP: ' + m.power);
     if (m.runningOnBattery != null) lines.push('Em bateria: ' + (m.runningOnBattery ? 'sim' : 'não'));
     if (m.voltage != null) lines.push('Tensão de entrada: ' + m.voltage + ' V');
@@ -209,8 +260,10 @@ export function diagnosticText(d: Diagnostic | null | undefined, phase: 'DOWN' |
     for (const p of m.ports) lines.push('Ethernet ' + p.name + ': ' + p.mbps + ' Mbps ' + p.duplex.toUpperCase());
   }
   if (phase === 'UP') {
-    if (d.restart !== null) lines.push(d.restart ? 'Reinicialização provável pelo uptime.' : 'Uptime compatível com continuidade.');
-    if (d.restart && d.before?.uptime != null) lines.push('Uptime anterior: ' + Math.floor(d.before.uptime) + ' s');
+    if (d.restart !== null) lines.push(d.restart ? 'Reinicialização provável pelo uptime.' : d.communication_interrupted
+      ? 'Oscilação de comunicação observada, sem reinício detectado. Causa não confirmada.' : 'Uptime compatível com continuidade.');
+    else if (d.before?.uptime != null && d.after?.uptime != null) lines.push('Uptime inconclusivo para determinar reinício.');
+    if (d.restart && d.before?.uptime != null) lines.push('Uptime anterior: ' + uptimeText(d.before.uptime));
     for (const change of healthChanges(d).filter((c) => c.kind !== 'RESTART')) lines.push(change.text);
   }
   return lines.join('\n');

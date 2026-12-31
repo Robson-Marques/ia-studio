@@ -8,6 +8,8 @@ const OPERATIONS: Record<string, string> = {
   'estrutura.devices': '/devices?withInterfaces=true',
   'estrutura.devices.basico': '/devices',
   'estrutura.links': '/data-links',
+  'estrutura.latencia': '/devices/{id}/statistics?interval=hour',
+  'estrutura.estacoes': '/devices/{id}/detail?withStations=true',
 };
 
 @Injectable()
@@ -31,7 +33,7 @@ export class UispProvider extends BaseProvider {
     };
   }
 
-  private async request(ctx: ProviderContext, path: string): Promise<unknown> {
+  private async request(ctx: ProviderContext, path: string, timeout = 30000): Promise<unknown> {
     const config = ctx.connection.config as Record<string, unknown>;
     let origin: URL;
     try {
@@ -45,7 +47,7 @@ export class UispProvider extends BaseProvider {
     try {
       response = await fetch(`${origin.origin}/nms/api/v2.1${path}`, {
         headers: { accept: 'application/json', 'x-auth-token': token },
-        redirect: 'error', signal: AbortSignal.timeout(30000),
+        redirect: 'error', signal: AbortSignal.timeout(timeout),
       });
     } catch { throw new ServiceUnavailableException('Não foi possível consultar o servidor UISP.'); }
     if (response.status === 401 || response.status === 403) {
@@ -66,11 +68,19 @@ export class UispProvider extends BaseProvider {
     }
   }
 
-  async execute(ctx: ProviderContext, operation: string): Promise<unknown> {
-    const path = Object.prototype.hasOwnProperty.call(OPERATIONS, operation) ? OPERATIONS[operation] : undefined;
+  async execute(ctx: ProviderContext, operation: string, params?: unknown): Promise<unknown> {
+    let path = Object.prototype.hasOwnProperty.call(OPERATIONS, operation) ? OPERATIONS[operation] : undefined;
     if (!path) throw new BadRequestException('Operação UISP não suportada.');
-    const data = await this.request(ctx, path);
-    if (!Array.isArray(data)) throw new ServiceUnavailableException('UISP retornou uma lista inválida.');
+    const deviceOperation = operation === 'estrutura.latencia' || operation === 'estrutura.estacoes';
+    if (deviceOperation) {
+      const id = String((params as { id?: unknown } | null)?.id ?? '');
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))
+        throw new BadRequestException('ID de equipamento UISP inválido.');
+      path = path.replace('{id}', id);
+    }
+    const data = await this.request(ctx, path, deviceOperation ? 5000 : 30000);
+    if (deviceOperation ? !data || typeof data !== 'object' || Array.isArray(data) : !Array.isArray(data))
+      throw new ServiceUnavailableException('UISP retornou uma resposta inválida.');
     return { data };
   }
 

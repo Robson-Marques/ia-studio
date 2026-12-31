@@ -1808,6 +1808,7 @@ model IspRadioTicketOccurrence {
   up_delivered_at DateTime?
   up_skipped Boolean @default(false)
   message_normalized_at DateTime?
+  line_formatted_at DateTime?
   previous_up_at DateTime?
   incident IspRadioIncident @relation(fields: [incident_id], references: [id])
   ticket IspRadioTicket @relation(fields: [ticket_id], references: [id])

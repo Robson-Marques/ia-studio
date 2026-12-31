@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import * as assert from 'node:assert/strict';
 import { reconcileRadioTelemetry } from './isp-radio-telemetry.repository';
-import { readRadioMetrics } from './uisp-telemetry';
+import { diagnosticText, readRadioMetrics } from './uisp-telemetry';
 
 test('persiste mudanças online uma vez e enfileira IXC e WhatsApp', async () => {
   const start = new Date('2026-12-30T19:00:00Z'), end = new Date('2026-12-30T19:01:00Z');
@@ -29,7 +29,9 @@ test('persiste mudanças online uma vez e enfileira IXC e WhatsApp', async () =>
   assert.match(whatsapp[0].body, /AP original/);
   await reconcileRadioTelemetry(tx, 'conn', end, [device]);
   assert.equal(health.length, 1);
-  await reconcileRadioTelemetry(tx, 'conn', new Date(end.getTime() + 60000), [{ ...device, state: 'offline' }]);
+  const down = await reconcileRadioTelemetry(tx, 'conn', new Date(end.getTime() + 60000), [{ ...device, state: 'offline',
+    latency: { ms: 45, at: end.toISOString() } }]);
+  assert.match(diagnosticText(down.get('d'), 'DOWN'), /Amostra de ping UISP: 45 ms/);
   const recovered = await reconcileRadioTelemetry(tx, 'conn', new Date(end.getTime() + 120000), [{ ...device,
     metrics: metrics('10-full', new Date(end.getTime() + 120000)) }]);
   assert.match(recovered.get('d')!.before!.ports[0].mbps.toString(), /100/);

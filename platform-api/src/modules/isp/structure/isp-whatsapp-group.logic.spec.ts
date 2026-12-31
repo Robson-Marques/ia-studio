@@ -44,16 +44,16 @@ test('avisa transições sem repetir e preserva estado legado de AP', async () =
   await reconcileWhatsappGroups(tx, 'u', at, [device('online'), device('offline', 'r2', 'Switch sala')]);
   await reconcileWhatsappGroups(tx, 'u', at, [device('unknown'), device('online', 'r2', 'Switch sala')]);
   assert.equal(events.length, 3);
-  assert.match(events[0].body, /AP Centro online/);
-  assert.match(events[1].body, /Switch sala offline/);
-  assert.match(events[2].body, /Switch sala online/);
+  assert.match(events[0].body, /AP Centro comunicação restabelecida/);
+  assert.match(events[1].body, /Switch sala sem comunicação com UISP/);
+  assert.match(events[2].body, /Switch sala comunicação restabelecida/);
   assert.equal(events[0].revision, 2);
   assert.equal(events[1].revision, 1);
   assert.equal(events[2].revision, 2);
   assert.equal(states.get('ap:r1').state, 'UP');
   await reconcileWhatsappGroups(tx, 'u', at, [device('offline', 'r2', 'Switch sala')]);
   assert.equal(events.length, 4);
-  assert.match(events[3].body, /Switch sala offline/);
+  assert.match(events[3].body, /Switch sala sem comunicação com UISP/);
 });
 
 test('normaliza POP com cadastro active sem conectividade explícita, inclusive vínculo legado', async () => {

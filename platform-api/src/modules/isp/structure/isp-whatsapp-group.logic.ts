@@ -35,11 +35,11 @@ export function networkAlertStates(devices: RadioObservation[], sites: AlertSite
   ];
 }
 
-export function groupAlertText(name: string, state: string, at: Date, downAt: Date | null, siteName?: string | null) {
+export function groupAlertText(name: string, state: string, at: Date, downAt: Date | null, siteName?: string | null, device = false) {
   const date = at.toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' });
   const location = siteName && siteName !== name ? '\nSite: ' + siteName : '';
-  if (state === 'DOWN') return '🔴 ' + name + ' offline' + location + '\nDetectado em ' + date;
+  if (state === 'DOWN') return '🔴 ' + name + (device ? ' sem comunicação com UISP' : ' offline') + location + '\nDetectado em ' + date;
   const seconds = downAt ? Math.max(0, Math.floor((at.getTime() - downAt.getTime()) / 1000)) : null;
-  return '🟢 ' + name + ' online' + location + '\nDetectado em ' + date +
+  return '🟢 ' + name + (device ? ' comunicação restabelecida' : ' online') + location + '\nDetectado em ' + date +
     (seconds === null ? '' : '\nDuração observada: ' + Math.floor(seconds / 60) + 'min ' + seconds % 60 + 's');
 }

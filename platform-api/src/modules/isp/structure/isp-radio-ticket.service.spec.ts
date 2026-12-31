@@ -207,7 +207,7 @@ test('reutiliza chamado nas reincidências, respeita fechamento humano e não fe
   await service.process('u');
   assert.equal(remote.length, 3);
   assert.match(remote[2].mensagem, /Normalização detectada/);
-  assert.match(remote[2].mensagem, /Outro rádio\nQueda detectada em [^\n]+\nNormalização detectada em /);
+  assert.match(remote[2].mensagem, /Outro rádio\nQueda detectada em [^\n]+ \| Normalização detectada em [^\n]+ \| Duração observada:/);
   assert.doesNotMatch(remote[2].mensagem, /IASTUDIO-RADIO/);
   // Uma OS antiga por dispositivo já vinculada é reconciliada com a OS da estrutura.
   const legacy = { id: 'i6', device_id: 'r3', device_name: 'CLI IGREJA ROQUE', site_id: 's', site_name: 'POP',

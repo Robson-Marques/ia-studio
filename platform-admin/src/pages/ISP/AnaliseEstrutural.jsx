@@ -17,7 +17,41 @@ function StateBadge({ state }) {
   return <Badge tone={tone}>{label}</Badge>;
 }
 
-function DeviceList({ devices, topology }) {
+function uptimeLabel(seconds) {
+  const s = Math.max(0, Math.floor(seconds));
+  return `${Math.floor(s / 3600)}h ${Math.floor(s % 3600 / 60)}min ${s % 60}s`;
+}
+
+function DeviceDiagnostics({ connectionId, device }) {
+  const [result, setResult] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const isAp = device.role?.toLowerCase() === 'ap' || device.is_ap;
+  async function consult() {
+    setLoading(true); setError('');
+    try {
+      const { data } = await api.get(`/isp/structure/devices/${encodeURIComponent(connectionId)}/${encodeURIComponent(device.id)}/diagnostics`,
+        { params: { stations: isAp ? 'true' : 'false' } });
+      setResult(data);
+    } catch (err) { setError(extractErrorMessage(err, 'Falha ao consultar o UISP.')); }
+    finally { setLoading(false); }
+  }
+  return <div className="w-full space-y-2 text-sm">
+    <Button variant="secondary" disabled={loading} onClick={consult}>{loading ? 'Consultando…' : 'Consultar latência' + (isAp ? ' e clientes' : '')}</Button>
+    {error && <p role="alert">{error}</p>}
+    {result && <div className="space-y-1 text-muted-foreground">
+      <p>{result.latency ? `Ping UISP · ${result.latency.ms} ms · ${new Date(result.latency.at).toLocaleString('pt-BR')}` :
+        result.latencyAvailable ? 'Sem amostra recente de ping no UISP.' : 'Estatística de ping indisponível.'}</p>
+      {isAp && (result.stations === null ? <p>Lista de clientes indisponível no UISP.</p> : <>
+        <p>Clientes conectados informados pelo UISP</p>
+        {result.stations.length ? <ul className="list-disc pl-5">{result.stations.map((s, i) => <li key={i}>
+          {s.name}{s.latencyMs != null ? ` · enlace ${s.latencyMs} ms` : ''}</li>)}</ul> : <p>Nenhum cliente conectado informado.</p>}
+      </>)}
+    </div>}
+  </div>;
+}
+
+function DeviceList({ devices, topology, connectionId }) {
   const [page, setPage] = useState(1);
   const size = 20;
   if (!devices.length) return <p className="text-sm text-muted-foreground">Nenhum equipamento associado.</p>;
@@ -26,7 +60,7 @@ function DeviceList({ devices, topology }) {
       <div><strong>{device.name}</strong><div className="text-sm text-muted-foreground">{[device.model, device.type, ...device.tags].filter(Boolean).join(' · ')}</div></div>
       <div className="text-xs text-muted-foreground">UISP overview: {device.overview_status || 'sem valor'} · identificação: {device.identification_status || 'sem valor'}</div>
       <div className="w-full text-sm text-muted-foreground">
-        {device.metrics?.uptime != null && <>Uptime · {device.metrics.uptime} s · </>}
+        {device.metrics?.uptime != null && <>Uptime · {uptimeLabel(device.metrics.uptime)} · </>}
         {device.metrics?.power != null && <>Alimentação UISP · {device.metrics.power} · </>}
         {device.metrics?.runningOnBattery != null && <>Em bateria · {device.metrics.runningOnBattery ? 'Sim' : 'Não'} · </>}
         {device.metrics?.voltage != null && <>Entrada · {device.metrics.voltage} V · </>}
@@ -36,6 +70,7 @@ function DeviceList({ devices, topology }) {
         {topology?.devices?.[device.id]?.ambiguous && <div>Há caminhos de mesmo comprimento. Origem indeterminada.</div>}
       </div>
       <StateBadge state={device.state} />
+      <DeviceDiagnostics connectionId={connectionId} device={device} />
     </div>
   ))}
     {devices.length > size && <div className="flex items-center gap-3 pt-2">
@@ -285,7 +320,7 @@ export default function AnaliseEstrutural() {
             <p className="text-sm text-muted-foreground">{[site.type, ...site.tags].filter(Boolean).join(' · ')}{site.parent_id ? ` · Site pai: ${site.parent_id}` : ''}</p>
             <p className="text-sm">Endereço · {site.address || 'Não informado pelo UISP'}</p>
             <p className="text-sm">Coordenadas · {site.latitude ?? 'Sem latitude'}, {site.longitude ?? 'sem longitude'}</p>
-            <DeviceList devices={site.devices} topology={analysis.topology} />
+            <DeviceList devices={site.devices} topology={analysis.topology} connectionId={uisp} />
           </div>
         </details>)}
         {sites.length > pageSize && <div className="flex items-center gap-3">
@@ -295,7 +330,7 @@ export default function AnaliseEstrutural() {
         </div>}
         {analysis.unassigned.length > 0 && <details className="rounded border p-3">
           <summary className="cursor-pointer">Sem site associado · {analysis.unassigned.length}</summary>
-          <DeviceList devices={analysis.unassigned.slice((unassignedPage - 1) * pageSize, unassignedPage * pageSize)} topology={analysis.topology} />
+          <DeviceList devices={analysis.unassigned.slice((unassignedPage - 1) * pageSize, unassignedPage * pageSize)} topology={analysis.topology} connectionId={uisp} />
           {analysis.unassigned.length > pageSize && <div className="flex items-center gap-3 pt-3">
             <Button variant="secondary" disabled={unassignedPage <= 1} onClick={() => setUnassignedPage((p) => p - 1)}>Anterior</Button>
             <span className="text-sm">Página {unassignedPage}</span>
