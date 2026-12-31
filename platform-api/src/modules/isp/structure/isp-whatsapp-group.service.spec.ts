@@ -42,6 +42,7 @@ test('envio incerto bloqueia o próximo aviso até confirmação humana', async 
   const db: any = { ispWhatsappGroupRoute: { findMany: async () => [route] }, ispWhatsappGroupEvent: {
     updateMany: async ({ where, data }: any) => {
       const matches = events.filter((e) => (!where.id || e.id === where.id) &&
+        (!where.site_id || e.site_id.startsWith(where.site_id.startsWith)) &&
         (!where.body || e.body.startsWith(where.body.startsWith)) &&
         (!where.NOT || where.NOT.every((c: any) => !e.site_id.startsWith(c.site_id.startsWith))) &&
         (!where.status || e.status === where.status) && (!where.started_at || e.started_at < where.started_at.lt) &&
@@ -98,6 +99,7 @@ test('aceite WAHA sem ID libera a normalização sem reenviar a queda', async ()
   const db: any = { ispWhatsappGroupEvent: {
     updateMany: async ({ where, data }: any) => {
       const matches = events.filter((e) => (!where.id || e.id === where.id) &&
+        (!where.site_id || e.site_id.startsWith(where.site_id.startsWith)) &&
         (!where.status || e.status === where.status) && (!where.error || e.error === where.error) &&
         (!where.route || where.route.enabled === undefined || where.route.enabled === route.enabled) &&
         (!where.started_at || (e.started_at && e.started_at < where.started_at.lt)));

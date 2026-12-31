@@ -1,4 +1,4 @@
-import { Diagnostic, diagnosticText } from './uisp-telemetry';
+import { Diagnostic, diagnosticText, uptimeText } from './uisp-telemetry';
 export type TicketRow = Record<string, unknown>;
 
 export function ticketState(row: TicketRow): 'open' | 'closed' | 'unknown' {
@@ -70,19 +70,23 @@ export function downTextCandidates(incident: RadioEvent, previous: Date | null) 
     legacyRadioEventText(incident, 'DOWN', previous)];
 }
 
-// O editor trabalha com o formato expandido. No IXC cada ciclo ocupa uma linha.
+// O ciclo ocupa uma linha. As leituras e a conclusão ficam em linhas próprias.
 // Somente trechos gerados para esta ocorrência são convertidos, preservando notas da equipe.
 function lineForms(incident: RadioEvent) {
   const down = downLine(incident), before = details(incident, 'DOWN');
   const expandedDown = [down, before].filter(Boolean).join('\n');
-  const compactDown = [down, ...before.split('\n').filter(Boolean)].join(' | ');
+  const compactDown = [down, before ? 'Antes: ' + before.split('\n').join(' · ') : ''].filter(Boolean).join('\n');
   if (!incident.resolved_at) return { expandedDown, compactDown };
   const online = radioEventText(incident, 'UP', null).split('\n').filter((s) => s !== openNote);
   const after = online.slice(2).join('\n');
   const expandedCycle = [expandedDown, ...online].join('\n');
-  const compactCycle = [down, online[0], online[1],
+  const afterLines = after.split('\n').filter(Boolean);
+  const conclusion = (line: string) => /^(Oscilação de comunicação|Sem reinicialização|Reinicialização provável|Uptime inconclusivo|Uptime compatível|Latência elevada antes da perda:)/.test(line);
+  const readings = afterLines.filter(line => !conclusion(line));
+  const compactCycle = [[down, online[0], online[1]].join(' | '),
     ...(before ? ['Antes: ' + before.split('\n').join(' · ')] : []),
-    ...(after ? ['Após: ' + after.split('\n').join(' · ')] : [])].join(' | ');
+    ...(readings.length ? ['Após: ' + readings.join(' · ')] : []),
+    ...afterLines.filter(conclusion)].join('\n');
   return { expandedDown, compactDown, expandedCycle, compactCycle };
 }
 
@@ -103,6 +107,8 @@ function previousDiagnosticText(incident: RadioEvent, phase: 'DOWN' | 'UP') {
   }).join('\n');
 }
 
+// Formatos usados antes da separação das leituras. A correspondência inclui
+// a queda e os dados exatos do incidente para preservar edições da equipe.
 export function expandRadioLines(message: string, incident: RadioEvent) {
   const forms = lineForms(incident);
   const d = incident.diagnostics as Diagnostic | null | undefined;
@@ -139,6 +145,68 @@ export function compactRadioLines(message: string, incident: RadioEvent) {
   if (forms.expandedCycle && forms.compactCycle)
     message = replaceLines(message, forms.expandedCycle, forms.compactCycle);
   return replaceLines(message, forms.expandedDown, forms.compactDown);
+}
+
+// Reconstrói apenas o trecho gerado de um ciclo identificado. Versões antigas
+// misturaram separadores e quebras de linha no mesmo bloco.
+export function repairRadioLayout(message: string, incident: RadioEvent, completed?: number, replacementText?: string): string | null {
+  if (!incident.resolved_at) return null;
+  const down = downLine(incident);
+  const normal = 'Normalização detectada em ' + stamp(incident.resolved_at);
+  const duration = 'Duração observada: ' + elapsed((incident.resolved_at.getTime() - incident.opened_at.getTime()) / 1000);
+  const start = message.indexOf(down);
+  if (start < 0 || start > 0 && message[start - 1] !== '\n') return null;
+  const before: string[] = [], after: string[] = [], conclusions: string[] = [];
+  let phase: 'before' | 'after' = 'before', end = start + down.length, sawNormal = false, sawNote = false;
+  let priorCount: number | undefined;
+  while (end < message.length) {
+    const separator = message.slice(end).match(/^(?:\r?\n| \| | · )/);
+    if (!separator) break;
+    const from = end + separator[0].length;
+    const rest = message.slice(from);
+    const next = rest.search(/\r?\n| \| | · /);
+    const raw = (next < 0 ? rest : rest.slice(0, next)).trim();
+    let token = raw;
+    if (token.startsWith('Antes: ')) { phase = 'before'; token = token.slice(7); }
+    else if (token.startsWith('Após: ')) { phase = 'after'; token = token.slice(6); }
+    if (token === normal) { sawNormal = true; phase = 'after'; }
+    else if (token === duration || token === down) { /* trecho repetido */ }
+    else if (token === openNote) sawNote = true;
+    else if (/^(Causa não confirmada\.|Uptime inconclusivo para determinar reinício\.)$/.test(token)) { /* conclusão antiga */ }
+    else if (/^Este incidente já aconteceu (\d+) vez(?:es)?\.$/.test(token)) {
+      priorCount = Number(token.match(/\d+/)![0]);
+    }
+    else if (/^(Oscilação de comunicação|Sem reinicialização|Reinicialização provável|Uptime compatível|Uptime inconclusivo|Latência elevada antes da perda:)/.test(token)) {
+      const cleaned = /^(Oscilação de comunicação|Sem reinicialização|Uptime compatível)/.test(token)
+        ? 'Oscilação de comunicação observada.' : token.replace(' Causa não confirmada.', '');
+      if (!conclusions.includes(cleaned)) conclusions.push(cleaned);
+    } else if (/^(Uptime (anterior|atual):|Ethernet |Amostra de ping UISP:|Estado de alimentação UISP:|Em bateria:|Tensão de entrada:|Tempo de bateria informado:|Possível falha a montante:|Caminho estimado UISP:)/.test(token)) {
+      const uptime = token.match(/^Uptime (anterior|atual): (\d+)h (\d+)min (\d+)s$/);
+      const seconds = token.match(/^Uptime (anterior|atual): (\d+) s$/);
+      if (uptime) token = 'Uptime ' + uptime[1] + ': ' + uptimeText(+uptime[2] * 3600 + +uptime[3] * 60 + +uptime[4]);
+      else if (seconds) token = 'Uptime ' + seconds[1] + ': ' + uptimeText(+seconds[2]);
+      if (token.startsWith('Uptime anterior:')) phase = 'before';
+      if (token.startsWith('Uptime atual:')) phase = 'after';
+      const list = phase === 'before' ? before : after;
+      if (!list.includes(token)) list.push(token);
+    } else break;
+    end = from + (next < 0 ? rest.length : next);
+  }
+  if (!sawNormal && replacementText == null) return null;
+  if (replacementText != null) {
+    const body = replacementText.startsWith(incident.device_name + '\n')
+      ? replacementText.slice(incident.device_name.length + 1) : replacementText;
+    return message.slice(0, start) + body + (sawNote ? '\n' + openNote : '') + message.slice(end);
+  }
+  const reading = [before.length ? 'Antes: ' + before.join(' · ') : '',
+    after.length ? 'Após: ' + after.join(' · ') : ''].filter(Boolean).join(' | ');
+  const conclusion = conclusions.length ? conclusions : ['Oscilação de comunicação observada.'];
+  const count = completed ?? priorCount;
+  if (count != null && count > 0)
+    conclusion.push('Este incidente já aconteceu ' + count + (count === 1 ? ' vez.' : ' vezes.'));
+  const replacement = [[down, normal, duration].join(' | '), reading, conclusion.join(' | '),
+    sawNote ? openNote : ''].filter(Boolean).join('\n');
+  return message.slice(0, start) + replacement + message.slice(end);
 }
 
 function deviceBlock(message: string, incident: RadioEvent) {

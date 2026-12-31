@@ -75,12 +75,13 @@ test('mantém queda e normalização em ordem no bloco do dispositivo', () => {
 });
 
 test('formata uptime e deixa leituras incompatíveis inconclusivas', () => {
-  assert.equal(uptimeText(114596), '31h 49min 56s');
+  assert.equal(uptimeText(114596), '1d 7h 49min 56s');
+  assert.equal(uptimeText(238 * 3600 + 59 * 60 + 10), '9d 22h 59min 10s');
   const before = metric(114596, '100-full', t0);
   const after = metric(151192, '100-full', new Date(t0.getTime() + 59000));
   const d = radioDiagnostic({ last_state: 'offline', last_online_at: t0, metrics: before }, after, t1);
   assert.equal(d.restart, null);
-  assert.match(diagnosticText(d, 'UP'), /Uptime inconclusivo/);
+  assert.doesNotMatch(diagnosticText(d, 'UP'), /Uptime compatível com continuidade/);
 });
 
 test('seleciona ping recente e nomes de estações conectadas sem expor IP', () => {
@@ -112,8 +113,9 @@ test('explica perda sem reinício e informa o ping observado com evidência temp
   const d = { ...radioDiagnostic({ last_state: 'offline', last_online_at: t0, metrics: before }, after, t1),
     communication_interrupted: true };
   const text = diagnosticText(d, 'UP');
-  assert.match(text, /Sem reinicialização detectada; perda de comunicação observada/);
+  assert.match(text, /Oscilação de comunicação observada/);
   assert.match(text, /Amostra de ping UISP: 42 ms/);
   assert.match(text, /Latência elevada antes da perda: 145 ms/);
+  assert.doesNotMatch(text, /Causa não confirmada/);
   assert.doesNotMatch(text, /Uptime compatível com continuidade/);
 });

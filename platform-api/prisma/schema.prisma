@@ -1707,6 +1707,7 @@ model IspRadioHealthEvent {
   ixc_delivered_at DateTime?
   episode_id String?
   previous_message String?
+  cycle_count Int?
   created_at DateTime @default(now())
 
   @@index([connection_id, ixc_delivered_at, observed_at])
@@ -1725,6 +1726,7 @@ model IspRadioAlertWatch {
   last_sample_at DateTime?
   last_latency_ms Float?
   current_kind String?
+  blocked_until_clear Boolean @default(false)
   @@id([connection_id, device_id])
 }
 
@@ -1739,9 +1741,13 @@ model IspRadioAlertEpisode {
   first_at DateTime
   last_at DateTime
   quiet_since DateTime?
+  down_at DateTime?
+  legacy_incident_id String?
   condition_active Boolean @default(true)
   reported_active Boolean @default(true)
   occurrence_count Int @default(1)
+  cycle_counted Boolean @default(false)
+  accounted_cycles Int @default(0)
   reported_count Int @default(1)
   revision Int @default(1)
   detail String?
@@ -1751,6 +1757,7 @@ model IspRadioAlertEpisode {
   ticket_id String?
   closed_at DateTime?
   @@index([connection_id, closed_at])
+  @@index([ticket_id])
 }
 
 model IspWhatsappSendLease {
@@ -1845,6 +1852,14 @@ model IspRadioTicket {
   structure_repair_attempt_at DateTime?
   created_at DateTime @default(now())
   closed_at DateTime?
+  notify_on_open Boolean @default(false)
+  notification_initialized_at DateTime?
+  completed_cycles Int @default(0)
+  notified_cycles Int @default(0)
+  communication_cycles Int @default(0)
+  latency_cycles Int @default(0)
+  notified_communication_cycles Int @default(0)
+  notified_latency_cycles Int @default(0)
   occurrences IspRadioTicketOccurrence[]
 
   @@index([connection_id, device_id])
@@ -1859,6 +1874,7 @@ model IspRadioTicketOccurrence {
   message_normalized_at DateTime?
   line_formatted_at DateTime?
   diagnostic_wording_at DateTime?
+  diagnostic_layout_at DateTime?
   previous_up_at DateTime?
   incident IspRadioIncident @relation(fields: [incident_id], references: [id])
   ticket IspRadioTicket @relation(fields: [ticket_id], references: [id])

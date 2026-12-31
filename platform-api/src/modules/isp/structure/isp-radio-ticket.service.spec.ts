@@ -54,6 +54,7 @@ test('remove somente marcadores conhecidos da OS e preserva a mensagem e o statu
 test('incidente legado resolvido não cria OS nem altera atendimento', async () => {
   const updates: any[] = [];
   const db: any = {
+    ispRadioAlertEpisode: { findMany: async () => [] },
     ispRadioHealthEvent: { findMany: async () => [], findFirst: async () => null },
     ispStructureSyncConfig: {
       findUnique: async () => ({ enabled: true, tickets_enabled: true, tickets_enabled_at: new Date(),
@@ -84,6 +85,7 @@ test('reutiliza chamado nas reincidências, respeita fechamento humano e não fe
   const writes: any[] = [];
   let loseNextResponse = false;
   const db: any = {
+    ispRadioAlertEpisode: { findMany: async () => [] },
     ispRadioHealthEvent: {
       findMany: async () => health.filter((e) => !e.ixc_delivered_at),
       findFirst: async ({ where }: any) => health.find((e) => e.ticket_id === where.ticket_id) ?? null,
@@ -94,6 +96,7 @@ test('reutiliza chamado nas reincidências, respeita fechamento humano e não fe
       updateMany: async () => ({ count: 1 }),
     },
     ispStructureBinding: { findFirst: async () => ({ ixc_structure_id: '9' }) },
+    ispWhatsappGroupRoute: { findMany: async () => [] },
     ispRadioIncident: { findMany: async () => incidents.filter((i) => {
       const o = occurrences.find((x) => x.incident_id === i.id);
       return !o || !o.down_delivered_at || i.status === 'OPEN' || (i.resolved_at && !o.up_delivered_at && !o.up_skipped);
@@ -107,6 +110,11 @@ test('reutiliza chamado nas reincidências, respeita fechamento humano e não fe
       findUnique: async ({ where }: any) => tickets.find((t) => t.active_key === where.active_key) ?? null,
       create: async ({ data }: any) => { const t = { ...data, id: String(tickets.length + 1), ixc_ticket_id: null }; tickets.push(t); return t; },
       update: async ({ where, data }: any) => Object.assign(tickets.find((t) => t.id === where.id), data),
+      updateMany: async ({ where, data }: any) => {
+        const t = tickets.find(x => x.id === where.id && !x.notification_initialized_at);
+        if (t) Object.assign(t, data);
+        return { count: t ? 1 : 0 };
+      },
     },
     ispRadioTicketOccurrence: {
       findMany: async () => [],
@@ -133,6 +141,7 @@ test('reutiliza chamado nas reincidências, respeita fechamento humano e não fe
       count: async ({ where }: any) => occurrences.filter((o) => o.ticket_id === where.ticket_id).length,
     },
   };
+  db.$transaction = async (fn: any) => fn(db);
   const ixc: any = { execute: async (_id: string, op: string, args: any) => {
     if (op === 'ixc.listar') {
       if (args.tabela === 'su_oss_chamado') return { data: remote.filter((r) => String(r[args.qtype.split('.')[1]]) === args.query) };
@@ -252,8 +261,9 @@ test('resumo de episódio atualiza o mesmo texto da OS e preserva notas humanas'
     { id: 'e2', episode_id: 'ep', ticket_id: null, site_id: 's', device_id: 'd', device_name: 'AP A',
       observed_at: new Date(2000), message: 'AP A\nOcorrências: 3', previous_message: 'AP A\nOcorrências: 1' },
   ];
-  const episode: any = { id: 'ep', ticket_id: null, condition_active: true };
-  const ticket: any = { id: 't', ixc_id: 'x', ixc_os_id: '42', structure_id: '9' };
+  const episode: any = { id: 'ep', ticket_id: null, condition_active: true, kind: 'COMMUNICATION', accounted_cycles: 0 };
+  const ticket: any = { id: 't', ixc_id: 'x', ixc_os_id: '42', structure_id: '9',
+    completed_cycles: 0, notified_cycles: 0, notify_on_open: false };
   const row: any = { id: '42', tipo: 'E', id_estrutura: '9', id_assunto: '2', setor: '3',
     prioridade: 'N', status: 'A', mensagem: 'Nota da equipe' };
   const db: any = {
@@ -265,9 +275,11 @@ test('resumo de episódio atualiza o mesmo texto da OS e preserva notas humanas'
     ispRadioAlertEpisode: { findUnique: async () => episode,
       update: async ({ data }: any) => Object.assign(episode, data) },
     ispStructureBinding: { findFirst: async () => ({ ixc_structure_id: '9' }) },
-    ispRadioTicket: { findUnique: async () => ticket },
+    ispRadioTicket: { findUnique: async () => ticket, update: async ({ data }: any) => Object.assign(ticket, data) },
     ispStructureSyncConfig: { updateMany: async () => ({ count: 1 }) },
   };
+  db.$queryRaw = async () => [];
+  db.$transaction = async (fn: any) => fn(db);
   let writes = 0;
   const service = new IspRadioTicketService(db, { execute: async (_: string, op: string, args: any) => {
     if (op === 'ixc.listar') return { data: [row] };
@@ -283,4 +295,43 @@ test('resumo de episódio atualiza o mesmo texto da OS e preserva notas humanas'
   assert.equal(writes, 2);
   assert.equal(row.mensagem, 'Nota da equipe\n\nAP A\nOcorrências: 3');
   assert.equal(episode.ticket_id, 't');
+});
+
+test('notifica a abertura e cada dez retornos confirmados uma única vez', async () => {
+  const ticket: any = { id: 't', ixc_os_id: '42', notify_on_open: true, notification_initialized_at: null,
+    completed_cycles: 0, notified_cycles: 0, communication_cycles: 0, latency_cycles: 0,
+    notified_communication_cycles: 0, notified_latency_cycles: 0, closed_at: null };
+  const episode: any = { id: 'ep', kind: 'COMMUNICATION', accounted_cycles: 0 };
+  const notices: any[] = [], events: any[] = [];
+  const db: any = {
+    ispRadioTicket: { findUnique: async () => ticket, update: async ({ data }: any) => Object.assign(ticket, data) },
+    ispRadioAlertEpisode: { findUnique: async () => episode, update: async ({ data }: any) => {
+      episode.accounted_cycles += data.accounted_cycles.increment; return episode;
+    } },
+    ispWhatsappGroupRoute: { findMany: async () => [{ id: 'r' }] },
+    ispWhatsappGroupEvent: { createMany: async ({ data }: any) => notices.push(...data) },
+    ispRadioHealthEvent: { update: async (args: any) => events.push(args) },
+    $queryRaw: async () => [],
+    $transaction: async (fn: any) => fn(db),
+  };
+  const service = new IspRadioTicketService(db, {} as never) as any;
+  const event = { id: 'e', episode_id: 'ep', connection_id: 'u', site_name: 'POP A', device_name: 'AP A',
+    message: 'AP A', cycle_count: 0 };
+  await service.finishHealth(event, ticket);
+  assert.equal(notices.length, 1);
+  for (let n = 1; n <= 9; n++) await service.finishHealth({ ...event, cycle_count: n }, ticket);
+  assert.equal(notices.length, 1);
+  await service.finishHealth({ ...event, cycle_count: 10 }, ticket);
+  await service.finishHealth({ ...event, cycle_count: 10 }, ticket);
+  assert.equal(ticket.completed_cycles, 10);
+  assert.equal(notices.length, 2);
+  assert.match(notices[1].body, /10 ciclos recentes/);
+  assert.equal(notices[1].revision, 2);
+  episode.kind = 'LATENCY'; episode.accounted_cycles = 0;
+  await service.finishHealth({ ...event, cycle_count: 9 }, ticket);
+  assert.equal(notices.length, 2);
+  await service.finishHealth({ ...event, cycle_count: 10 }, ticket);
+  assert.equal(notices.length, 3);
+  assert.equal(notices[2].revision, 3);
+  assert.match(notices[2].body, /Latência elevada/);
 });

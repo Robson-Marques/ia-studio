@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import { appendRadioDown, appendRadioOnline, compactRadioLines, elapsed, eventMarker, expandRadioLines, legacyRadioEventText, normalizeRadioEvent, radioEventText, removePopAnnotations, ticketState } from './isp-radio-ticket.logic';
+import { appendRadioDown, appendRadioOnline, compactRadioLines, elapsed, eventMarker, expandRadioLines, legacyRadioEventText, normalizeRadioEvent, radioEventText, removePopAnnotations, repairRadioLayout, ticketState } from './isp-radio-ticket.logic';
 
 const incident = { id: 'i1', device_name: 'AP', site_name: 'POP',
   opened_at: new Date('2026-01-01T12:00:00Z'), resolved_at: new Date('2026-01-01T12:02:00Z') };
@@ -85,4 +85,32 @@ test('cada ciclo ocupa uma linha e pode ser reaberto para edição sem perder no
   assert.equal(both.split('Normalização detectada').length - 1, 2);
   assert.match(both, /Nota da equipe/);
   assert.equal(compactRadioLines(appendRadioOnline(expandRadioLines(both, next), next, incident.resolved_at), next), both);
+});
+
+test('reformata ciclo antigo em horas sem perder a conclusão ou notas', () => {
+  const opened = new Date('2026-12-31T14:32:00Z'), resolved = new Date('2026-12-31T14:33:00Z');
+  const metrics = (uptime: number) => ({ uptime, power: null, batteryTime: null,
+    ports: [{ name: 'eth0', mbps: 100, duplex: 'full' as const }] });
+  const incident = { id: 'layout', device_name: 'CLI VILA 2', site_name: 'POP',
+    opened_at: opened, resolved_at: resolved, diagnostics: {
+      before: metrics(238 * 3600 + 59 * 60 + 10), after: metrics(239 * 3600 + 2 * 60 + 25),
+      before_at: opened.toISOString(), restart: false, communication_interrupted: true, upstream: null, path: [] } };
+  const old = 'CLI VILA 2\nQueda detectada em 31/12/2026, 11:32:00 | Normalização detectada em 31/12/2026, 11:33:00 | Duração observada: 0h 1min 0s | Antes: Uptime anterior: 238h 59min 10s · Ethernet eth0: 100 Mbps FULL | Após: Uptime atual: 239h 2min 25s · Ethernet eth0: 100 Mbps FULL · Oscilação de comunicação observada, sem reinício detectado. Causa não confirmada.\nAtendimento permanece aberto para encerramento pela equipe.\nNota da equipe';
+  const result = repairRadioLayout(old, incident, 3)!;
+  assert.match(result, /Queda detectada em [^\n]+ \| Normalização detectada em [^\n]+ \| Duração observada: 0h 1min 0s\nAntes: Uptime anterior: 9d 22h 59min 10s/);
+  assert.match(result, /Após: Uptime atual: 9d 23h 2min 25s · Ethernet eth0: 100 Mbps FULL\nOscilação de comunicação observada. \| Este incidente já aconteceu 3 vezes/);
+  assert.match(result, /Nota da equipe/);
+  assert.equal(repairRadioLayout(result, incident, 3), result);
+  const mixed = old.replace(' | Normalização', '\nNormalização').replace(' | Duração', '\nDuração')
+    .replace(' | Antes:', '\nUptime atual: 239h 2min 25s\nEthernet eth0: 100 Mbps FULL\nSem reinicialização detectada; perda de comunicação observada. Causa não confirmada.\nAtendimento permanece aberto para encerramento pela equipe. | Normalização detectada em 31/12/2026, 11:33:00 | Duração observada: 0h 1min 0s | Antes:');
+  const fixed = repairRadioLayout(mixed, incident, 3)!;
+  assert.equal(fixed.split('Normalização detectada').length - 1, 1);
+  assert.equal(fixed.split('Atendimento permanece').length - 1, 1);
+  assert.doesNotMatch(fixed, /Causa não confirmada|238h/);
+  const generatedOnly = mixed.replace('\nNota da equipe', '');
+  const repairedOnly = repairRadioLayout(generatedOnly, incident, 3)!;
+  assert.equal(repairedOnly.split('Oscilação de comunicação observada.').length - 1, 1);
+  assert.equal(repairedOnly.split('Este incidente já aconteceu').length - 1, 1);
+  assert.equal(repairedOnly.split('Atendimento permanece').length - 1, 1);
+  assert.doesNotMatch(repairedOnly, /Nota da equipe/);
 });

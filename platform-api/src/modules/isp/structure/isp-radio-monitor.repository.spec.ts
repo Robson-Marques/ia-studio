@@ -9,6 +9,7 @@ test('abre uma vez, mantém em falha ou ausência, resolve online e reabre em no
     ispWhatsappGroupRoute: { findMany: async () => [] },
     ispRadioTelemetry: { findMany: async () => [] },
     ispRadioAlertWatch: { findMany: async () => [] },
+    ispRadioTicket: { findMany: async () => [] },
     ispRadioAlertEpisode: { findMany: async () => [], create: async ({ data }: any) => ({ ...data, id: 'episode', revision: 1 }) },
     ispRadioHealthEvent: { createMany: async () => {} },
     $executeRaw: async () => 0,

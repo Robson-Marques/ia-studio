@@ -1,5 +1,14 @@
 # Changelog
 
+## [v0.13.97] — Leitura de uptime e diagnóstico em linhas separadas
+
+- Exibe uptime em dias, horas, minutos e segundos quando houver dias completos.
+- Separa a conclusão de comunicação da linha de queda, normalização e duração.
+- Reformata blocos reconhecidos de OS abertas, preservando notas da equipe.
+- Conta reincidências somente no retorno confirmado e atualiza a mesma OS.
+- Notifica a abertura da OS e cada dez ciclos completos no WhatsApp.
+- Repara blocos misturados de versões anteriores e remove conclusões redundantes.
+
 ## [v0.13.96] — Episódios persistentes e diagnóstico de latência
 
 - Agrupa oscilações no banco e atualiza a mesma OS com resumos no máximo a cada hora.

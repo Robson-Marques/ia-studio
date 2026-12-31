@@ -132,6 +132,10 @@ export class IspWhatsappGroupService {
 
   async process() {
     const stale = new Date(Date.now() - 300000);
+    // Avisos de episódios antigos precedem a confirmação da OS e foram
+    // substituídos pelos avisos associados à ordem de serviço.
+    await this.db.ispWhatsappGroupEvent.updateMany({ where: { status: 'PENDING', site_id: { startsWith: 'episode:' } },
+      data: { status: 'CANCELED' } });
     await this.db.ispWhatsappGroupEvent.updateMany({ where: { status: 'SENDING', started_at: { lt: stale } },
       data: { status: 'UNCERTAIN', error: 'Envio interrompido. Confira o grupo antes de tentar novamente.' } });
     await this.db.ispWhatsappGroupEvent.updateMany({ where: { status: 'PENDING', route: { enabled: false } },

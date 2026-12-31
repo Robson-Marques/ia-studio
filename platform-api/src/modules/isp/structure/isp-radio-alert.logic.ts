@@ -4,11 +4,13 @@ export const SUMMARY_MS = 60 * 60 * 1000;
 export type AlertWatch = {
   communication_active: boolean; latency_active: boolean; high_count: number; low_count: number;
   high_started_at: Date | null; last_sample_at: Date | null; last_latency_ms: number | null; current_kind: string | null;
+  blocked_until_clear: boolean;
 };
 
 export function advanceAlertWatch(old: AlertWatch | undefined, state: string, samples: RadioLatency[], at: Date): AlertWatch {
   const w: AlertWatch = old ? { ...old } : { communication_active: false, latency_active: false,
-    high_count: 0, low_count: 0, high_started_at: null, last_sample_at: null, last_latency_ms: null, current_kind: null };
+    high_count: 0, low_count: 0, high_started_at: null, last_sample_at: null, last_latency_ms: null,
+    current_kind: null, blocked_until_clear: false };
   const newest = samples.reduce((max, s) => Math.max(max, Date.parse(s.at) || 0), 0);
   const freshSamples = at.getTime() - newest <= 300000 ? samples : [];
   for (const sample of freshSamples) {
@@ -33,6 +35,11 @@ export function advanceAlertWatch(old: AlertWatch | undefined, state: string, sa
   }
   if (state === 'offline') w.communication_active = true;
   if (state === 'online') w.communication_active = false;
+  if (w.blocked_until_clear) {
+    if (state === 'online' && !w.latency_active) w.blocked_until_clear = false;
+    w.current_kind = null;
+    return w;
+  }
   // A classificação inicial permanece enquanto houver uma condição ativa.
   if (w.communication_active || w.latency_active) {
     const recentLatency = w.latency_active && w.last_sample_at &&
@@ -42,7 +49,8 @@ export function advanceAlertWatch(old: AlertWatch | undefined, state: string, sa
   return w;
 }
 
-export function alertEpisodeMessage(name: string, kind: string, first: Date, count: number, active: boolean, detail?: string | null) {
+export function alertEpisodeMessage(name: string, kind: string, first: Date, count: number, active: boolean,
+  detail?: string | null, cycle?: { down: Date; up?: Date }) {
   const label: Record<string, string> = {
     LATENCY: 'Latência elevada', COMMUNICATION: 'Perda de comunicação',
     RESTART: 'Reinicialização provável', ETHERNET_DEGRADED: 'Redução de velocidade Ethernet',
@@ -50,9 +58,16 @@ export function alertEpisodeMessage(name: string, kind: string, first: Date, cou
   };
   const date = first.toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' });
   const instantaneous = kind !== 'LATENCY' && kind !== 'COMMUNICATION';
-  return [name, [label[kind] ?? kind, 'Primeiro registro: ' + date, 'Ocorrências: ' + count,
-    instantaneous ? 'Estado: registrado' : active ? 'Estado: ativo' : 'Estado: normalizado', detail]
-    .filter(Boolean).join(' | ')].filter(Boolean).join('\n');
+  const stamp = (d: Date) => d.toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' });
+  const seconds = cycle?.up ? Math.max(0, Math.floor((cycle.up.getTime() - cycle.down.getTime()) / 1000)) : null;
+  const heading = cycle ? [
+    (kind === 'LATENCY' ? 'Latência elevada detectada em ' : 'Queda detectada em ') + stamp(cycle.down),
+    ...(cycle.up && seconds != null ? ['Normalização detectada em ' + stamp(cycle.up),
+      'Duração observada: ' + Math.floor(seconds / 3600) + 'h ' + Math.floor(seconds % 3600 / 60) + 'min ' + seconds % 60 + 's'] : []),
+  ].join(' | ') : [label[kind] ?? kind, 'Primeiro registro: ' + date,
+    instantaneous ? 'Estado: registrado' : active ? 'Estado: ativo' : 'Estado: normalizado'].join(' | ');
+  const countText = count > 0 ? 'Este incidente já aconteceu ' + count + (count === 1 ? ' vez.' : ' vezes.') : null;
+  return [name, heading, [detail, countText].filter(Boolean).join(' | ')].filter(Boolean).join('\n');
 }
 
 export function latencyEvidence(w: AlertWatch, at: Date): string {
