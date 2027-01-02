@@ -102,6 +102,8 @@ function previousDiagnosticText(incident: RadioEvent, phase: 'DOWN' | 'UP') {
     !line.startsWith('Latência elevada antes da perda:') && !line.startsWith('Uptime inconclusivo')).map((line) => {
     if (line.startsWith('Uptime anterior:') && d.before?.uptime != null) return 'Uptime anterior: ' + Math.floor(d.before.uptime) + ' s';
     if (line.startsWith('Uptime atual:') && d.after?.uptime != null) return 'Uptime atual: ' + Math.floor(d.after.uptime) + ' s';
+    if (line === 'UISP: offline → online.') return 'Oscilação de comunicação observada.';
+    if (line.startsWith('Evidência: uptime ') && line.includes('reinício identificado')) return 'Reinicialização provável pelo uptime.';
     if (line.startsWith('Sem reinicialização detectada')) return 'Uptime compatível com continuidade.';
     return line;
   }).join('\n');

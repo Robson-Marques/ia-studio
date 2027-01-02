@@ -3,7 +3,7 @@ import type { Prisma, IspRadioAlertEpisode, IspRadioIncident, IspRadioTicket, Is
 import type { RadioObservation } from './isp-radio-monitor.repository';
 import type { HealthPulse } from './isp-radio-telemetry.repository';
 import type { Diagnostic } from './uisp-telemetry';
-import { advanceAlertWatch, alertEpisodeMessage, latencyEvidence, stripUnavailableLatency, SUMMARY_MS, type AlertWatch } from './isp-radio-alert.logic';
+import { advanceAlertWatch, alertEpisodeMessage, alertEvidence, latencyEvidence, repairLegacyEvidence, stripUnavailableLatency, SUMMARY_MS, type AlertWatch } from './isp-radio-alert.logic';
 
 type LegacyIncident = IspRadioIncident & { ticket_occurrence?: (IspRadioTicketOccurrence & { ticket: IspRadioTicket }) | null };
 
@@ -49,13 +49,13 @@ export async function reconcileRadioAlerts(tx: Prisma.TransactionClient, connect
       episode_id: e.id, previous_message: prior, ticket_id: e.ticket_id,
       cycle_count: formatOnly ? null : e.occurrence_count, format_only: formatOnly });
   };
-  // Retira apenas a frase gerada pela automação. A fila atualiza a OS sem novo aviso.
+  // Corrige apenas frases geradas pela automação. A fila atualiza a OS sem novo aviso.
   for (const [key, e] of byKey) {
     const d = byDevice.get(e.device_id);
     if (!d) continue;
     const previousMessage = e.message;
-    const message = stripUnavailableLatency(previousMessage);
-    const detail = e.detail ? stripUnavailableLatency(e.detail) || null : null;
+    const message = repairLegacyEvidence(stripUnavailableLatency(previousMessage));
+    const detail = e.detail ? repairLegacyEvidence(stripUnavailableLatency(e.detail)) || null : null;
     if (message === e.message && detail === e.detail) continue;
     const updated = await tx.ispRadioAlertEpisode.update({ where: { id: e.id }, data: { message, detail } });
     byKey.set(key, updated);
@@ -112,11 +112,16 @@ export async function reconcileRadioAlerts(tx: Prisma.TransactionClient, connect
     if (w.current_kind) {
       const key = connectionId + ':' + d.id + ':' + w.current_kind;
       const e = byKey.get(key);
-      if (!e) await create(d, w.current_kind, true, latencyEvidence(w, at), !old && legacyIds.has(d.id));
+      const detail = alertEvidence(w.current_kind, 'DOWN', w, diagnostics.get(d.id), at);
+      if (!e) await create(d, w.current_kind, true, detail, !old && legacyIds.has(d.id));
       else if (!e.condition_active) {
+        const previousMessage = e.message;
+        const message = alertEpisodeMessage(e.device_name, e.kind, e.first_at, e.occurrence_count, true, detail, { down: at });
         const updated = await tx.ispRadioAlertEpisode.update({ where: { id: e.id }, data: {
-          condition_active: true, quiet_since: null, down_at: at, last_at: at } });
+          condition_active: true, quiet_since: null, down_at: at, last_at: at, detail, message,
+          reported_active: true, revision: { increment: 1 } } });
         byKey.set(key, updated);
+        emit(updated, d, previousMessage);
       }
     }
   }
@@ -141,10 +146,11 @@ export async function reconcileRadioAlerts(tx: Prisma.TransactionClient, connect
     const d = byDevice.get(p.device_id);
     if (!d) continue;
     const key = connectionId + ':' + d.id + ':' + p.kind, e = byKey.get(key);
-    if (!e) await create(d, p.kind, false, p.detail);
+    const detail = p.detail.startsWith('Evidência: ') ? p.detail : 'Evidência: ' + p.detail;
+    if (!e) await create(d, p.kind, false, detail);
     else {
       const updated = await tx.ispRadioAlertEpisode.update({ where: { id: e.id }, data: {
-        last_at: at, quiet_since: at, occurrence_count: { increment: 1 }, summary_pending: true, detail: p.detail } });
+        last_at: at, quiet_since: at, occurrence_count: { increment: 1 }, summary_pending: true, detail } });
       byKey.set(key, updated);
     }
   }
@@ -155,10 +161,9 @@ export async function reconcileRadioAlerts(tx: Prisma.TransactionClient, connect
     const w = currentWatches.get(d.id);
     // Apenas um retorno confirmado conclui e conta o ciclo.
     if (condition && e.condition_active && d.state === 'online' && w && w.current_kind !== e.kind) {
-      const diagnostic = diagnostics.get(d.id);
-      const conclusion = diagnostic?.restart === true ? 'Reinicialização provável pelo uptime.' :
-        e.kind === 'COMMUNICATION' ? 'Oscilação de comunicação observada.' : 'Latência normalizada.';
-      const detail = [conclusion, latencyEvidence(w, at)].filter(Boolean).join(' ');
+      const evidence = [e.detail?.startsWith('Evidência: ') ? e.detail.slice('Evidência: '.length) : '',
+        alertEvidence(e.kind, 'UP', w, diagnostics.get(d.id), at).replace(/^Evidência: /, '')].filter(Boolean);
+      const detail = evidence.length ? 'Evidência: ' + [...new Set(evidence)].join(' · ') : '';
       const count = e.occurrence_count + 1;
       const message = alertEpisodeMessage(e.device_name, e.kind, e.first_at, count, false, detail,
         { down: e.down_at ?? e.last_at, up: at });

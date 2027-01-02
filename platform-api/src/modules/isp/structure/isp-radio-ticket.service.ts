@@ -4,7 +4,7 @@ import { IspRadioHealthEvent, IspRadioIncident, IspRadioTicket } from '@prisma/c
 import { PrismaService } from '../../../shared/prisma/prisma.service';
 import { ConnectionsService } from '../../integration/connections/connections.service';
 import { appendRadioDown, appendRadioOnline, compactRadioLines, downTextCandidates, eventMarker, expandRadioLines, normalizeRadioEvent, radioEventText, removePopAnnotations, repairRadioLayout, TicketRow } from './isp-radio-ticket.logic';
-import { stripUnavailableLatency } from './isp-radio-alert.logic';
+import { repairLegacyEvidence, stripUnavailableLatency } from './isp-radio-alert.logic';
 import { IspRadioOsFollowupService } from './isp-radio-os-followup.service';
 type TicketIncident = Pick<IspRadioIncident, 'id' | 'device_name' | 'site_name' | 'opened_at' | 'resolved_at' | 'kind' | 'diagnostics'>;
 
@@ -415,7 +415,7 @@ export class IspRadioTicketService {
       ixc_delivered_at: null, OR: [{ observed_at: { gte: config.os_enabled_at } }, { episode_id: { not: null } }] },
       orderBy: [{ observed_at: 'asc' }, { id: 'asc' }], take: 100 });
     for (const storedEvent of events) {
-      const event = { ...storedEvent, message: stripUnavailableLatency(storedEvent.message) };
+      const event = { ...storedEvent, message: repairLegacyEvidence(stripUnavailableLatency(storedEvent.message)) };
       await this.renew(uispId, token);
       try {
         const episode = event.episode_id ? await this.db.ispRadioAlertEpisode.findUnique({ where: { id: event.episode_id } }) : null;

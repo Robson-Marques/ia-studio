@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import * as assert from 'node:assert/strict';
-import { advanceAlertWatch, alertEpisodeMessage, latencyEvidence, stripUnavailableLatency } from './isp-radio-alert.logic';
+import { advanceAlertWatch, alertEpisodeMessage, alertEvidence, latencyEvidence, repairLegacyEvidence, stripUnavailableLatency } from './isp-radio-alert.logic';
 import { reconcileRadioAlerts } from './isp-radio-alert.repository';
 import type { RadioObservation } from './isp-radio-monitor.repository';
 
@@ -31,6 +31,23 @@ test('remove somente o aviso de latência indisponível', () => {
   const prefix = 'AP A\nPerda de comunicação | Estado: ativo';
   assert.equal(stripUnavailableLatency(prefix + ' | Latência UISP indisponível no momento do registro.'), prefix);
   assert.equal(stripUnavailableLatency(prefix + ' | Último ping UISP: 20 ms.'), prefix + ' | Último ping UISP: 20 ms.');
+});
+
+test('descreve a medição que sustentou a classificação de latência', () => {
+  const w = advanceAlertWatch(undefined, 'online', [sample(0, 120), sample(1, 130), sample(2, 140)], date(2));
+  assert.match(alertEvidence('LATENCY', 'DOWN', w, undefined, date(2)), /ping 140 ms, 3 amostras elevadas desde/);
+  const low = advanceAlertWatch(w, 'online', [sample(3, 60), sample(4, 65)], date(4));
+  assert.match(alertEvidence('LATENCY', 'UP', low, undefined, date(4)), /ping normalizado em 65 ms/);
+  assert.equal(alertEvidence('LATENCY', 'DOWN', w, undefined, date(20)), '');
+  assert.equal(alertEvidence('COMMUNICATION', 'UP', low, undefined, date(4)), 'Evidência: UISP offline → online');
+});
+
+test('corrige frases legadas sem inventar leituras históricas', () => {
+  assert.equal(repairLegacyEvidence('Oscilação de comunicação observada.'), 'Evidência: UISP offline → online.');
+  const old = repairLegacyEvidence('Reinicialização provável | Estado: registrado\nReinicialização provável pelo uptime.');
+  assert.match(old, /Reinício indicado pelo uptime/);
+  assert.match(old, /leituras históricas não registradas/);
+  assert.doesNotMatch(old, /provável/);
 });
 
 test('conta apenas retornos e mantém o episódio durante a OS aberta', async () => {
@@ -76,19 +93,21 @@ test('conta apenas retornos e mantém o episódio durante a OS aberta', async ()
   await run(120, 'online'); await run(121, 'offline');
   assert.equal(episodes.length, 1);
   assert.equal(episodes[0].occurrence_count, 1);
+  assert.equal(events.length, 3);
+  assert.match(events[2].message, /Evidência: UISP offline/);
   await run(122, 'unknown');
   assert.equal(episodes[0].occurrence_count, 1);
   await run(123, 'online');
   assert.equal(episodes[0].occurrence_count, 2);
-  assert.equal(events.length, 3);
-  assert.match(events[2].message, /Oscilação de comunicação observada.*2 vezes/);
+  assert.equal(events.length, 4);
+  assert.match(events[3].message, /UISP offline → online.*2 vezes/);
   const oldMessage = episodes[0].message + ' | Latência UISP indisponível no momento do registro.';
   episodes[0].message = oldMessage;
   await run(124, 'online');
-  assert.equal(events.length, 4);
-  assert.equal(events[3].format_only, true);
-  assert.equal(events[3].previous_message, oldMessage);
-  assert.equal(events[3].cycle_count, null);
+  assert.equal(events.length, 5);
+  assert.equal(events[4].format_only, true);
+  assert.equal(events[4].previous_message, oldMessage);
+  assert.equal(events[4].cycle_count, null);
   assert.doesNotMatch(episodes[0].message, /Latência UISP indisponível/);
 });
 

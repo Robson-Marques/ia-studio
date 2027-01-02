@@ -36,10 +36,21 @@ export function parseOsAiSummary(text: string): OsAiSummary {
     intervencao: value.intervencao as OsAiSummary['intervencao'] };
 }
 
-export function followupBody(osId: string, site: string, closed: boolean, summary: OsAiSummary): string {
+export function changedEvidence(current: string, previous: string): string[] {
+  const prior = new Set(previous.split('\n').filter(l => l.startsWith('Evidência: ')));
+  const lines = current.split('\n');
+  return lines.flatMap((line, i) => {
+    if (!line.startsWith('Evidência: ') || prior.has(line)) return [];
+    const name = lines[i - 2];
+    const device = name && name.length < 100 && !name.includes(' | ') && !name.includes(':') ? clean(name, 100) : '';
+    return [clean((device ? device + ' · ' : '') + line, 450)];
+  }).slice(-3);
+}
+
+export function followupBody(osId: string, site: string, closed: boolean, summary: OsAiSummary, evidence: string[] = []): string {
   const title = (closed ? '🟢 OS IXC #' + osId + ' finalizada' : '🟠 OS IXC #' + osId + ' pendente · atualização') +
     (site ? ' · ' + site : '');
   const intervention = summary.intervencao === 'sim' ? 'Intervenção registrada.' :
     summary.intervencao === 'nao' ? 'Sem intervenção, conforme registro.' : '';
-  return [title, summary.resumo, intervention].filter(Boolean).join('\n');
+  return [title, summary.resumo, ...evidence, intervention].filter(Boolean).join('\n');
 }

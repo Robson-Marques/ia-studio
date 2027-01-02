@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.14.02 — Evidências de telemetria nas OS e no WhatsApp
+
+- Registra ping, horário e amostras de latência sustentada quando disponíveis.
+- Mostra transições offline/online, uptime anterior e atual e mudanças Ethernet observadas.
+- Valida a plausibilidade temporal de reinício antes de classificá-lo pelo uptime.
+- Corrige frases antigas reconhecidas nas OS abertas sem inventar medições históricas.
+- Preserva as novas evidências nos resumos por IA do WhatsApp.
+
 ## v0.14.01 — Acompanhamento e finalização de OS com IA
 
 - Consulta as OS vinculadas e resume mudanças relevantes por IA em janelas de 60 minutos.

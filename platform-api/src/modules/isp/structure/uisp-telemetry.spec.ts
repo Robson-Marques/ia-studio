@@ -31,10 +31,12 @@ test('distingue continuidade, reinício provável e leitura em cache', () => {
   assert.match(diagnosticText(continuous, 'UP'), /1000 Mbps FULL → 100 Mbps FULL/);
   const reboot = radioDiagnostic(sample, metric(30, '10-half', t1), t1);
   assert.equal(reboot.restart, true);
-  assert.match(diagnosticText(reboot, 'UP'), /Reinicialização provável/);
+  assert.match(diagnosticText(reboot, 'UP'), /uptime 0h 16min 40s → 0h 0min 30s; reinício identificado/);
   assert.equal(radioDiagnostic(sample, before, t1).restart, false);
   assert.equal(radioDiagnostic({ ...sample, metrics: { uptime: 1000, ports: [] } },
     { uptime: 1000, power: null, batteryTime: null, ports: [] }, t1).restart, null);
+  // A mudança de relógio não pode situar o suposto boot antes da leitura anterior.
+  assert.notEqual(radioDiagnostic(sample, metric(900, '1000-full', t1), t1).restart, true);
 });
 
 test('orienta enlaces por gateway e não atribui falha a pai com rota alternativa', () => {
@@ -113,7 +115,7 @@ test('explica perda sem reinício e informa o ping observado com evidência temp
   const d = { ...radioDiagnostic({ last_state: 'offline', last_online_at: t0, metrics: before }, after, t1),
     communication_interrupted: true };
   const text = diagnosticText(d, 'UP');
-  assert.match(text, /Oscilação de comunicação observada/);
+  assert.match(text, /UISP: offline → online/);
   assert.match(text, /Amostra de ping UISP: 42 ms/);
   assert.match(text, /Latência elevada antes da perda: 145 ms/);
   assert.doesNotMatch(text, /Causa não confirmada/);

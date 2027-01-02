@@ -229,7 +229,11 @@ export function radioDiagnostic(sample: TelemetrySample | undefined, current: Ra
     if ((before.measuredAt && current.measuredAt && afterTime > beforeTime) ||
       ((!before.measuredAt || !current.measuredAt) && current.uptime < before.uptime)) {
       const bootShift = (afterTime - current.uptime * 1000) - (beforeTime - before.uptime * 1000);
-      restart = bootShift > 90000 ? true : bootShift < -90000 ? null : false;
+      const newBoot = afterTime - current.uptime * 1000;
+      const plausibleBoot = afterTime > beforeTime && newBoot >= beforeTime - 30000 && newBoot <= afterTime;
+      restart = plausibleBoot && (bootShift > 90000 ||
+        !!(before.measuredAt && current.measuredAt && current.uptime < before.uptime && bootShift > 10000))
+        ? true : Math.abs(bootShift) > 90000 ? null : false;
     } else if (before.measuredAt && current.measuredAt && afterTime === beforeTime && current.uptime === before.uptime) {
       restart = false;
     }
@@ -240,7 +244,9 @@ export function radioDiagnostic(sample: TelemetrySample | undefined, current: Ra
 
 export function healthChanges(d: Diagnostic): HealthChange[] {
   const changes: HealthChange[] = [];
-  if (d.restart) changes.push({ kind: 'RESTART', text: 'Reinicialização provável pelo uptime.' });
+  if (d.restart && d.before?.uptime != null && d.after?.uptime != null)
+    changes.push({ kind: 'RESTART', text: 'Evidência: uptime ' + uptimeText(d.before.uptime) + ' → ' +
+      uptimeText(d.after.uptime) + '; reinício identificado pela mudança do uptime.' });
   if (d.before?.runningOnBattery != null && d.after?.runningOnBattery != null &&
     d.before.runningOnBattery !== d.after.runningOnBattery) {
     changes.push({ kind: 'POWER_CHANGED', text: d.after.runningOnBattery
@@ -256,6 +262,30 @@ export function healthChanges(d: Diagnostic): HealthChange[] {
         ' → ' + port.mbps + ' Mbps ' + port.duplex.toUpperCase() + '.' });
   }
   return changes;
+}
+
+// Leituras observadas, sem atribuir causa a uma simples perda de comunicação.
+export function diagnosticEvidence(d: Diagnostic | undefined, phase: 'DOWN' | 'UP', at: Date): string[] {
+  if (!d) return [];
+  const parts: string[] = [];
+  const m = phase === 'DOWN' ? d.before : d.after;
+  if (phase === 'UP' && d.restart === true && d.before?.uptime != null && d.after?.uptime != null)
+    parts.push('uptime ' + uptimeText(d.before.uptime) + ' → ' + uptimeText(d.after.uptime) +
+      '; reinício identificado pela mudança do uptime');
+  else if (m?.uptime != null) parts.push('uptime ' + (phase === 'DOWN' ? 'anterior ' : 'atual ') + uptimeText(m.uptime));
+  if (phase === 'DOWN' && d.upstream) parts.push('equipamento a montante offline: ' + d.upstream);
+  if (phase === 'UP') {
+    for (const change of healthChanges(d).filter(c => c.kind !== 'RESTART')) parts.push(change.text.replace(/\.$/, ''));
+  }
+  const pingAt = m?.latency ? Date.parse(m.latency.at) : NaN;
+  if (m?.latency && Number.isFinite(pingAt) && pingAt <= +at + 30000 && +at - pingAt <= 300000)
+    parts.push('ping UISP ' + m.latency.ms + ' ms em ' +
+      new Date(pingAt).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' }));
+  for (const p of m?.ports ?? []) {
+    if (!parts.some(s => s.startsWith('Ethernet ' + p.name + ':')))
+      parts.push('Ethernet ' + p.name + ': ' + p.mbps + ' Mbps ' + p.duplex.toUpperCase());
+  }
+  return parts;
 }
 
 export function diagnosticText(d: Diagnostic | null | undefined, phase: 'DOWN' | 'UP') {
@@ -275,8 +305,8 @@ export function diagnosticText(d: Diagnostic | null | undefined, phase: 'DOWN' |
     for (const p of m.ports) lines.push('Ethernet ' + p.name + ': ' + p.mbps + ' Mbps ' + p.duplex.toUpperCase());
   }
   if (phase === 'UP') {
-    if (d.communication_interrupted) lines.push('Oscilação de comunicação observada.');
-    if (d.restart === true) lines.push('Reinicialização provável pelo uptime.');
+    if (d.communication_interrupted) lines.push('UISP: offline → online.');
+    if (d.restart === true) lines.push(...healthChanges(d).filter(c => c.kind === 'RESTART').map(c => c.text));
     else if (!d.communication_interrupted && d.restart === null && !d.before && !d.after)
       lines.push('Causa não identificada.');
     const priorPing = d.before?.latency;

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import { strict as assert } from 'node:assert';
-import { followupBody, osSnapshot, parseOsAiSummary, snapshotHash } from './isp-radio-os-followup.logic';
+import { changedEvidence, followupBody, osSnapshot, parseOsAiSummary, snapshotHash } from './isp-radio-os-followup.logic';
 import { IspRadioOsFollowupService } from './isp-radio-os-followup.service';
 
 test('snapshot estável remove credenciais e dados pessoais e valida resposta da IA', () => {
@@ -11,6 +11,16 @@ test('snapshot estável remove credenciais e dados pessoais e valida resposta da
   assert.throws(() => parseOsAiSummary('{"resumo":"ok","relevante":true,"intervencao":"talvez"}'));
   const summary = parseOsAiSummary('{"resumo":"Cabo substituído.","relevante":true,"intervencao":"sim"}');
   assert.match(followupBody('42', 'POP A', true, summary), /finalizada.*POP A\nCabo substituído.\nIntervenção registrada/);
+});
+
+test('preserva medições novas no WhatsApp sem repetir a evidência comunicada', () => {
+  const previous = 'AP A\nQueda detectada\nEvidência: UISP offline';
+  const current = previous + '\nAP B\nNormalização detectada\nEvidência: Ethernet eth0: 1000 Mbps FULL → 10 Mbps HALF.';
+  const evidence = changedEvidence(current, previous);
+  assert.deepEqual(evidence, ['AP B · Evidência: Ethernet eth0: 1000 Mbps FULL → 10 Mbps HALF.']);
+  const body = followupBody('42', 'POP A', false,
+    { resumo: 'Velocidade Ethernet reduzida.', relevante: true, intervencao: 'nao_informada' }, evidence);
+  assert.match(body, /1000 Mbps FULL → 10 Mbps HALF/);
 });
 
 test('acompanha mudanças, limita avisos e finaliza uma vez sem avisos sem novidade', async () => {

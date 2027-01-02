@@ -1,4 +1,5 @@
 import type { RadioLatency } from './uisp-telemetry';
+import { diagnosticEvidence, type Diagnostic } from './uisp-telemetry';
 
 export const SUMMARY_MS = 60 * 60 * 1000;
 export type AlertWatch = {
@@ -53,7 +54,7 @@ export function alertEpisodeMessage(name: string, kind: string, first: Date, cou
   detail?: string | null, cycle?: { down: Date; up?: Date }) {
   const label: Record<string, string> = {
     LATENCY: 'Latência elevada', COMMUNICATION: 'Perda de comunicação',
-    RESTART: 'Reinicialização provável', ETHERNET_DEGRADED: 'Redução de velocidade Ethernet',
+    RESTART: 'Reinício detectado pelo uptime', ETHERNET_DEGRADED: 'Redução de velocidade Ethernet',
     ETHERNET_RECOVERED: 'Recuperação de velocidade Ethernet', POWER_CHANGED: 'Alteração de alimentação',
   };
   const date = first.toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' });
@@ -70,9 +71,36 @@ export function alertEpisodeMessage(name: string, kind: string, first: Date, cou
   return [name, heading, [detail, countText].filter(Boolean).join(' | ')].filter(Boolean).join('\n');
 }
 
+export function alertEvidence(kind: string, phase: 'DOWN' | 'UP', w: AlertWatch, d: Diagnostic | undefined, at: Date): string {
+  const parts: string[] = [];
+  if (kind === 'COMMUNICATION') parts.push(phase === 'DOWN' ? 'UISP offline' : 'UISP offline → online');
+  if (kind === 'LATENCY') {
+    if (phase === 'DOWN' && w.last_latency_ms != null && w.high_started_at && w.last_sample_at &&
+      at.getTime() - w.last_sample_at.getTime() <= 300000)
+      parts.push('ping ' + w.last_latency_ms + ' ms, ' + w.high_count + ' amostras elevadas desde ' +
+        w.high_started_at.toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' }));
+    if (phase === 'UP' && w.last_latency_ms != null && w.last_sample_at && w.low_count >= 2 &&
+      at.getTime() - w.last_sample_at.getTime() <= 300000)
+      parts.push('ping normalizado em ' + w.last_latency_ms + ' ms');
+  }
+  parts.push(...diagnosticEvidence(d, phase, at).filter(p => !parts.some(q => q.startsWith('ping ') && p.startsWith('ping UISP '))));
+  return parts.length ? 'Evidência: ' + parts.join(' · ') : '';
+}
+
 export function stripUnavailableLatency(text: string): string {
   if (!text.includes('Latência UISP indisponível no momento do registro.')) return text;
   return text.replace(/(?:\s*\|\s*|\s+)?Latência UISP indisponível no momento do registro\./g, '').trim();
+}
+
+// Ajusta apenas frases produzidas pelo detector antigo. Leituras históricas ausentes
+// não podem ser reconstruídas a partir da telemetria atual.
+export function repairLegacyEvidence(text: string): string {
+  const restart = /uptime (?:anterior|atual):/i.test(text)
+    ? 'Evidência: detector de uptime indicou reinício.'
+    : 'Evidência: detector de uptime indicou reinício; leituras históricas não registradas neste evento.';
+  return text.replace(/Oscilação de comunicação observada\./g, 'Evidência: UISP offline → online.')
+    .replace(/Reinicialização provável pelo uptime\./g, restart)
+    .replace(/Reinicialização provável \|/g, 'Reinício indicado pelo uptime |');
 }
 
 export function latencyEvidence(w: AlertWatch, at: Date): string | null {
