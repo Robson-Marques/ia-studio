@@ -297,7 +297,7 @@ test('resumo de episódio atualiza o mesmo texto da OS e preserva notas humanas'
   assert.equal(episode.ticket_id, 't');
 });
 
-test('notifica a abertura e cada dez retornos confirmados uma única vez', async () => {
+test('notifica a abertura uma vez e conta retornos sem disparos por ciclo', async () => {
   const ticket: any = { id: 't', ixc_os_id: '42', notify_on_open: true, notification_initialized_at: null,
     completed_cycles: 0, notified_cycles: 0, communication_cycles: 0, latency_cycles: 0,
     notified_communication_cycles: 0, notified_latency_cycles: 0, closed_at: null };
@@ -327,16 +327,12 @@ test('notifica a abertura e cada dez retornos confirmados uma única vez', async
   await service.finishHealth({ ...event, cycle_count: 10 }, ticket);
   await service.finishHealth({ ...event, cycle_count: 10 }, ticket);
   assert.equal(ticket.completed_cycles, 10);
-  assert.equal(notices.length, 2);
-  assert.match(notices[1].body, /10 ciclos recentes/);
-  assert.equal(notices[1].revision, 2);
+  assert.equal(notices.length, 1);
   episode.kind = 'LATENCY'; episode.accounted_cycles = 0;
   await service.finishHealth({ ...event, cycle_count: 9 }, ticket);
-  assert.equal(notices.length, 2);
+  assert.equal(notices.length, 1);
   await service.finishHealth({ ...event, cycle_count: 10 }, ticket);
-  assert.equal(notices.length, 3);
-  assert.equal(notices[2].revision, 3);
-  assert.match(notices[2].body, /Latência elevada/);
+  assert.equal(notices.length, 1);
 });
 
 test('bloqueio de encerramento retorna tipo suportado pelo Prisma', async () => {

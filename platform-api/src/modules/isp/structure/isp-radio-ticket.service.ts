@@ -1,10 +1,11 @@
-import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, Optional } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { IspRadioHealthEvent, IspRadioIncident, IspRadioTicket } from '@prisma/client';
 import { PrismaService } from '../../../shared/prisma/prisma.service';
 import { ConnectionsService } from '../../integration/connections/connections.service';
 import { appendRadioDown, appendRadioOnline, compactRadioLines, downTextCandidates, eventMarker, expandRadioLines, normalizeRadioEvent, radioEventText, removePopAnnotations, repairRadioLayout, TicketRow } from './isp-radio-ticket.logic';
 import { stripUnavailableLatency } from './isp-radio-alert.logic';
+import { IspRadioOsFollowupService } from './isp-radio-os-followup.service';
 type TicketIncident = Pick<IspRadioIncident, 'id' | 'device_name' | 'site_name' | 'opened_at' | 'resolved_at' | 'kind' | 'diagnostics'>;
 
 const numeric = (value: unknown, label: string) => {
@@ -43,7 +44,8 @@ function osState(row: TicketRow): 'open' | 'closed' | 'unknown' {
 
 @Injectable()
 export class IspRadioTicketService {
-  constructor(private readonly db: PrismaService, private readonly ixc: ConnectionsService) {}
+  constructor(private readonly db: PrismaService, private readonly ixc: ConnectionsService,
+    @Optional() private readonly followup?: IspRadioOsFollowupService) {}
 
   async config(uispId: string) {
     const c = await this.db.ispStructureSyncConfig.findUnique({ where: { uisp_id: uispId } });
@@ -214,7 +216,11 @@ export class IspRadioTicketService {
         continue;
       }
       let state: ReturnType<typeof osState>;
-      try { state = osState(await this.remoteOs(candidate)); }
+      try {
+        const row = await this.remoteOs(candidate);
+        state = osState(row);
+        if (state === 'closed') await this.followup?.observe(candidate, row, true);
+      }
       catch (error) {
         if (!(error instanceof MissingIxcOsError)) throw error;
         await this.forgetMissingOs(error.ticket);
@@ -320,14 +326,20 @@ export class IspRadioTicketService {
     const linked = await this.db.ispRadioAlertEpisode.findMany({ where: { connection_id: uispId,
       closed_at: null, ticket_id: { not: null } }, select: { ticket_id: true } });
     const ids = [...new Set(linked.flatMap(e => e.ticket_id ? [e.ticket_id] : []))];
-    if (!ids.length) return;
-    const tickets = await this.db.ispRadioTicket.findMany({ where: { id: { in: ids }, closed_at: null,
+    if (!ids.length && !this.followup) return;
+    const tickets = await this.db.ispRadioTicket.findMany({ where: { connection_id: uispId,
+      ...(!this.followup ? { id: { in: ids } } : {}), closed_at: null,
       ixc_os_id: { not: null } } });
     for (const ticket of tickets) {
       await this.renew(uispId, token);
       try {
         let closed = false;
-        try { closed = osState(await this.remoteOs(ticket)) === 'closed'; }
+        try {
+          const row = await this.remoteOs(ticket);
+          const state = osState(row);
+          closed = state === 'closed';
+          if (state !== 'unknown') await this.followup?.observe(ticket, row, closed);
+        }
         catch (error) {
           if (!(error instanceof MissingIxcOsError)) throw error;
           await this.forgetMissingOs(ticket);
@@ -343,6 +355,13 @@ export class IspRadioTicketService {
   }
 
   private async retireTicketEpisodes(uispId: string, ticketId: string) {
+    if (this.followup) {
+      const ticket = await this.db.ispRadioTicket.findUnique({ where: { id: ticketId } });
+      if (ticket?.ixc_os_id && !ticket.closed_at) {
+        const row = await this.remoteOs(ticket);
+        if (osState(row) === 'closed') await this.followup.observe(ticket, row, true);
+      }
+    }
     await this.db.$transaction(async tx => {
       await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${'uisp-radio:' + uispId}))::text AS acquired`;
       const episodes = await tx.ispRadioAlertEpisode.findMany({ where: { ticket_id: ticketId, closed_at: null },
@@ -507,25 +526,15 @@ export class IspRadioTicketService {
       const first = !current.notification_initialized_at && current.notify_on_open;
       const latency = episode.kind === 'LATENCY';
       const categoryTotal = (latency ? current.latency_cycles : current.communication_cycles) + delta;
-      const notified = latency ? current.notified_latency_cycles : current.notified_communication_cycles;
-      const milestone = Math.floor(categoryTotal / 10) * 10;
-      const summary = condition && milestone > notified;
-      const recentCycles = milestone - notified;
       if (delta) await tx.ispRadioAlertEpisode.update({ where: { id: episode.id }, data: { accounted_cycles: { increment: delta } } });
       await tx.ispRadioTicket.update({ where: { id: current.id }, data: {
         completed_cycles: total, notification_initialized_at: current.notification_initialized_at ?? new Date(),
-        ...(condition ? latency ? { latency_cycles: categoryTotal } : { communication_cycles: categoryTotal } : {}),
-        ...(summary ? latency ? { notified_latency_cycles: milestone, notified_cycles: current.notified_cycles + recentCycles }
-          : { notified_communication_cycles: milestone, notified_cycles: current.notified_cycles + recentCycles } : {}) } });
-      if (first || summary) {
+        ...(condition ? latency ? { latency_cycles: categoryTotal } : { communication_cycles: categoryTotal } : {}) } });
+      if (first) {
         const routes = await tx.ispWhatsappGroupRoute.findMany({ where: { uisp_id: event.connection_id, enabled: true } });
         const notices = [
           ...(first ? [{ revision: 1, body: '🔴 OS IXC #' + current.ixc_os_id + ' aberta · ' +
             (event.site_name ?? event.device_name) + '\n' + event.message }] : []),
-          ...(summary ? [{ revision: milestone / 10 * 2 + (latency ? 1 : 0), body: '🟠 ' + (event.site_name ?? event.device_name) +
-            ' | ' + recentCycles + ' ciclos recentes de queda e retorno' +
-            ' | Total desta categoria: ' + categoryTotal + ' | OS IXC #' + current.ixc_os_id +
-            ' | ' + (episode.kind === 'LATENCY' ? 'Latência elevada' : 'Oscilação de comunicação') }] : []),
         ];
         if (routes.length) await tx.ispWhatsappGroupEvent.createMany({ skipDuplicates: true,
           data: routes.flatMap(route => notices.map(n => ({ ...n, route_id: route.id, site_id: 'os:' + current.id }))) });
@@ -657,6 +666,10 @@ export class IspRadioTicketService {
             if (!await this.deliver(ticket, incident, 'DOWN', occurrence.previous_up_at)) {
               // A equipe pode encerrar o atendimento entre a associação e a anotação.
               const old = ticket;
+              if (this.followup && old.ixc_os_id) {
+                const row = await this.remoteOs(old);
+                if (osState(row) === 'closed') await this.followup.observe(old, row, true);
+              }
               await this.db.ispRadioTicket.update({ where: { id: old.id }, data: { active_key: null, closed_at: new Date() } });
               const next = await this.structureTicket(uispId, old.ixc_id, old.structure_id, old.site_id, incident.device_id);
               await this.db.ispRadioTicketOccurrence.update({ where: { incident_id: incident.id },

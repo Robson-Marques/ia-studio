@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.14.01 — Acompanhamento e finalização de OS com IA
+
+- Consulta as OS vinculadas e resume mudanças relevantes por IA em janelas de 60 minutos.
+- Envia um único aviso de finalização após confirmar o status finalizado no IXC.
+- Informa intervenção somente quando registrada e sinaliza falta de descrição de solução.
+- Substitui os avisos por dez ciclos pelo acompanhamento periódico e limita envios WhatsApp a um por minuto por conexão.
+- Persiste resumos, controle de duplicidade e tentativas; erros de IA aparecem na área de grupos.
+
 ## [v0.13.99] — Correção de bloqueios PostgreSQL na fila de OS
 
 - Converte o retorno dos bloqueios consultivos para texto, tipo aceito pelo Prisma.

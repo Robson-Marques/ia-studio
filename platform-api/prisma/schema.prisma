@@ -1866,6 +1866,26 @@ model IspRadioTicket {
   @@index([connection_id, device_id])
 }
 
+// Estado persistente dos resumos enviados aos grupos, por geração de OS.
+model IspRadioOsFollowup {
+  ticket_id String @id
+  connection_id String
+  snapshot Json
+  snapshot_hash String
+  reported_hash String?
+  reported_snapshot Json?
+  closed_observed_at DateTime?
+  final_queued_at DateTime?
+  next_notice_at DateTime
+  revision Int @default(0)
+  lease_token String?
+  lease_until DateTime?
+  last_error String?
+  updated_at DateTime @updatedAt
+
+  @@index([connection_id, next_notice_at, final_queued_at])
+}
+
 model IspRadioTicketOccurrence {
   incident_id String @id
   ticket_id String

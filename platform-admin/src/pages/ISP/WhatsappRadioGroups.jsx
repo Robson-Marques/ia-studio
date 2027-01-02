@@ -93,7 +93,7 @@ export default function WhatsappRadioGroups({ connectionId, canWrite }) {
   const labels = { PENDING: 'Pendente', SENDING: 'Enviando', SENT: 'Aceito pelo WhatsApp', UNCERTAIN: 'Envio incerto', CANCELED: 'Cancelado' };
   return <Card><div className="space-y-4 p-5">
     <h2 className="font-semibold">Grupos WhatsApp para avisos de rede</h2>
-    <p className="text-sm text-muted-foreground">Receba avisos de queda e normalização de equipamentos e sites informados pelo UISP, usando os nomes originais. Cadastrar e ativar autoriza os avisos neste grupo.</p>
+    <p className="text-sm text-muted-foreground">Receba a abertura da OS, resumos de mudanças relevantes a cada 60 minutos e a finalização confirmada no IXC. Cadastrar e ativar autoriza os avisos neste grupo.</p>
     {canWrite && <>
       <div className="grid gap-3 md:grid-cols-2">
         <Field label="Conexão WhatsApp"><Select value={whatsapp} placeholder="Selecione a conexão" disabled={busy}
@@ -143,6 +143,10 @@ export default function WhatsappRadioGroups({ connectionId, canWrite }) {
         </div>}
       </div>)}</div>
     </details>}
+    {data.followupErrors?.length > 0 && <div role="alert" className="space-y-1 text-sm text-red-500">
+      <p>Falhas no resumo de ordens de serviço</p>
+      {data.followupErrors.map((e) => <p key={e.ticket_id}>{e.last_error}</p>)}
+    </div>}
     {error && <p role="alert" className="text-sm text-red-500">{error}</p>}
     {notice && <p role="status" className="text-sm text-emerald-500">{notice}</p>}
   </div></Card>;

@@ -57,15 +57,17 @@ export class IspWhatsappGroupService {
   async routes(uispId: string) {
     const routes = await this.db.ispWhatsappGroupRoute.findMany({ where: { uisp_id: uispId }, orderBy: { created_at: 'asc' } });
     const select = { id: true, route_id: true, status: true, created_at: true, sent_at: true, error: true, body: true } as const;
-    const [recent, uncertain] = await Promise.all([
+    const [recent, uncertain, followupErrors] = await Promise.all([
       this.db.ispWhatsappGroupEvent.findMany({ where: { route: { uisp_id: uispId } },
         orderBy: { created_at: 'desc' }, take: 30, select }),
       this.db.ispWhatsappGroupEvent.findMany({ where: { route: { uisp_id: uispId }, status: 'UNCERTAIN' },
         orderBy: { created_at: 'desc' }, select }),
+      this.db.ispRadioOsFollowup.findMany({ where: { connection_id: uispId, last_error: { not: null } },
+        select: { ticket_id: true, last_error: true }, take: 20 }),
     ]);
     const events = [...new Map([...recent, ...uncertain].map((e) => [e.id, e])).values()]
       .sort((a, b) => b.created_at.getTime() - a.created_at.getTime());
-    return { routes, events };
+    return { routes, events, followupErrors };
   }
 
   async add(uispId: string, input: Record<string, unknown>) {
@@ -137,6 +139,10 @@ export class IspWhatsappGroupService {
     // substituídos pelos avisos associados à ordem de serviço.
     await this.db.ispWhatsappGroupEvent.updateMany({ where: { status: 'PENDING', site_id: { startsWith: 'episode:' } },
       data: { status: 'CANCELED' } });
+    // Resumos antigos por dez ciclos foram substituídos pelo acompanhamento periódico.
+    await this.db.ispWhatsappGroupEvent.updateMany({ where: { status: 'PENDING',
+      site_id: { startsWith: 'os:' }, body: { contains: 'ciclos recentes de queda e retorno' } },
+      data: { status: 'CANCELED' } });
     await this.db.ispWhatsappGroupEvent.updateMany({ where: { status: 'SENDING', started_at: { lt: stale } },
       data: { status: 'UNCERTAIN', error: 'Envio interrompido. Confira o grupo antes de tentar novamente.' } });
     await this.db.ispWhatsappGroupEvent.updateMany({ where: { status: 'PENDING', route: { enabled: false } },
@@ -179,7 +185,7 @@ export class IspWhatsappGroupService {
         const claim = await tx.ispWhatsappGroupEvent.updateMany({ where: { id: event.id, status: 'PENDING',
           route: { enabled: true } }, data: { status: 'SENDING', started_at: now, error: null } });
         if (!claim.count) return false;
-        const next_send_at = new Date(now.getTime() + 15000);
+        const next_send_at = new Date(now.getTime() + 60000);
         await tx.ispWhatsappSendLease.upsert({ where: { whatsapp_id: event.route.whatsapp_id },
           create: { whatsapp_id: event.route.whatsapp_id, next_send_at }, update: { next_send_at } });
         return true;

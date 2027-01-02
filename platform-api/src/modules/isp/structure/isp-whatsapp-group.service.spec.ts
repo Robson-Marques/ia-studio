@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { IspWhatsappGroupService } from './isp-whatsapp-group.service';
 
 function withSendLease(db: any) {
+  db.ispRadioOsFollowup = { findMany: async () => [] };
   let lease: { next_send_at: Date } | null = null;
   db.$queryRaw = async () => [{ locked: true }];
   db.ispWhatsappSendLease = { findUnique: async () => lease, upsert: async ({ create, update }: any) => {
@@ -19,7 +20,7 @@ test('cadastra grupo por ID sem depender da listagem WAHA e só envia teste com 
     findUnique: async () => null,
     create: async ({ data }: any) => { routes.push({ ...data, id: 'r' }); },
     findFirst: async () => routes[0], findMany: async () => routes,
-  }, ispWhatsappGroupEvent: { findMany: async () => [] } };
+  }, ispWhatsappGroupEvent: { findMany: async () => [] }, ispRadioOsFollowup: { findMany: async () => [] } };
   const connections: any = { findById: async (id: string) => id === 'u'
     ? { status: 'ACTIVE', provider_key: 'uisp' } : { status: 'ACTIVE', provider_key: 'whatsapp-waha' } };
   const integration: any = { execute: async (_id: string, op: string, args: any) => {
@@ -43,7 +44,8 @@ test('envio incerto bloqueia o próximo aviso até confirmação humana', async 
     updateMany: async ({ where, data }: any) => {
       const matches = events.filter((e) => (!where.id || e.id === where.id) &&
         (!where.site_id || e.site_id.startsWith(where.site_id.startsWith)) &&
-        (!where.body || e.body.startsWith(where.body.startsWith)) &&
+        (!where.body || (where.body.contains ? String(e.body ?? '').includes(where.body.contains)
+          : String(e.body ?? '').startsWith(where.body.startsWith))) &&
         (!where.NOT || where.NOT.every((c: any) => !e.site_id.startsWith(c.site_id.startsWith))) &&
         (!where.status || e.status === where.status) && (!where.started_at || e.started_at < where.started_at.lt) &&
         (!where.route || where.route.enabled === undefined || e.route.enabled === where.route.enabled));
