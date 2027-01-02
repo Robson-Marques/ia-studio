@@ -1,5 +1,11 @@
 # Changelog
 
+## [v0.13.99] — Correção de bloqueios PostgreSQL na fila de OS
+
+- Converte o retorno dos bloqueios consultivos para texto, tipo aceito pelo Prisma.
+- Permite confirmar a OS e enfileirar o aviso WhatsApp sem falha de desserialização.
+- Corrige também o bloqueio usado ao reconhecer uma OS encerrada.
+
 ## [v0.13.98] — Remoção de texto de latência indisponível
 
 - Omite a frase de latência quando não há amostra recente do UISP.

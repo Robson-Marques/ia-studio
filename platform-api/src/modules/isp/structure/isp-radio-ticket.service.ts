@@ -344,7 +344,7 @@ export class IspRadioTicketService {
 
   private async retireTicketEpisodes(uispId: string, ticketId: string) {
     await this.db.$transaction(async tx => {
-      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${'uisp-radio:' + uispId}))`;
+      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${'uisp-radio:' + uispId}))::text AS acquired`;
       const episodes = await tx.ispRadioAlertEpisode.findMany({ where: { ticket_id: ticketId, closed_at: null },
         select: { device_id: true } });
       const at = new Date();
@@ -497,7 +497,7 @@ export class IspRadioTicketService {
       return;
     }
     await this.db.$transaction(async tx => {
-      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${'isp-ticket-notify:' + ticket.id}))`;
+      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${'isp-ticket-notify:' + ticket.id}))::text AS acquired`;
       const current = await tx.ispRadioTicket.findUnique({ where: { id: ticket.id } });
       const episode = await tx.ispRadioAlertEpisode.findUnique({ where: { id: event.episode_id! } });
       if (!current?.ixc_os_id || current.closed_at || !episode) throw new Error('OS não confirmada para notificação.');

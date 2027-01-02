@@ -311,7 +311,10 @@ test('notifica a abertura e cada dez retornos confirmados uma única vez', async
     ispWhatsappGroupRoute: { findMany: async () => [{ id: 'r' }] },
     ispWhatsappGroupEvent: { createMany: async ({ data }: any) => notices.push(...data) },
     ispRadioHealthEvent: { update: async (args: any) => events.push(args) },
-    $queryRaw: async () => [],
+    $queryRaw: async (sql: TemplateStringsArray) => {
+      assert.match(sql.join('?'), /pg_advisory_xact_lock\(.*\)::text AS acquired/);
+      return [];
+    },
     $transaction: async (fn: any) => fn(db),
   };
   const service = new IspRadioTicketService(db, {} as never) as any;
@@ -334,4 +337,20 @@ test('notifica a abertura e cada dez retornos confirmados uma única vez', async
   assert.equal(notices.length, 3);
   assert.equal(notices[2].revision, 3);
   assert.match(notices[2].body, /Latência elevada/);
+});
+
+test('bloqueio de encerramento retorna tipo suportado pelo Prisma', async () => {
+  let locked = false;
+  const tx: any = {
+    $queryRaw: async (sql: TemplateStringsArray) => {
+      assert.match(sql.join('?'), /pg_advisory_xact_lock\(.*\)::text AS acquired/);
+      locked = true;
+    },
+    ispRadioAlertEpisode: { findMany: async () => [], updateMany: async () => ({ count: 0 }) },
+    ispRadioTicket: { updateMany: async () => ({ count: 0 }) },
+    ispRadioAlertWatch: { updateMany: async () => ({ count: 0 }) },
+  };
+  const service = new IspRadioTicketService({ $transaction: async (fn: any) => fn(tx) } as never, {} as never) as any;
+  await service.retireTicketEpisodes('u', 't');
+  assert.equal(locked, true);
 });
